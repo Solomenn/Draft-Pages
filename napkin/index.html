@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>An Infinitely Large Napkin 第 I–XV 部分</title>
+<title>An Infinitely Large Napkin 第 I–XV、XVII 部分</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -2106,6 +2106,35 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [] }, svg: 
     <div class="dots" id="p15e-dots"></div>
     <span class="count" id="p15e-count"></span>
     <button class="arrow-btn next" id="p15e-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="p17a-view" hidden data-key="p17-cats">
+  <h1 class="tex">第 67 章 对象和态射（Objects and morphisms）</h1>
+  <p class="gist tex">本质上是，把一类对象和对象之间的箭头放在一起，箭头首尾相接就能复合，每个对象都有一支什么都不做的恒等箭头；同构、始对象、积这些概念都只用箭头来定义，不看对象里面是什么。</p>
+  <div class="legend" id="p17a-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="p17a-diagram" viewBox="0 0 1000 480" role="group" aria-label="第 67 章 对象和态射（Objects and morphisms）">
+      <defs><marker id="p17a-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="p17a-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="p17a-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="p17a-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="p17a-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="p17a-noteTitle"></h2>
+      <button class="note-close" id="p17a-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="p17a-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="pov" id="p17a-pov" hidden></p>
+    <p class="say" id="p17a-say"></p>
+    <p class="code" id="p17a-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="p17a-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="p17a-dots"></div>
+    <span class="count" id="p17a-count"></span>
+    <button class="arrow-btn next" id="p17a-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
   </div>
 </div>
 </div>
@@ -9698,6 +9727,317 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
 })();
 
 })();
+
+/* ===== 第 XVII 部分 Category Theory ===== */
+(function () {
+/* 估计一段文字在图上的宽度（像素）：中文字符按 13，其他字符按 7.5 */
+function TW(t) { var w = 0; Array.from(t).forEach(function (c) { w += c.charCodeAt(0) > 255 ? 13 : 7.5; }); return w; }
+/* 交换图里的对象：在 (x, y) 写一个名字 t，颜色 c；返回 {x, y, rx, ry}，rx、ry 是箭头要避开的椭圆半径 */
+function OB(A, root, x, y, t, c, size) {
+  T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, color: c || INK, size: size || 15 });
+  return { x: x, y: y, rx: TW(t) * (size || 15) / 13 / 2 + 10, ry: 15 };
+}
+/* 从对象中心沿方向 (ux, uy) 走到椭圆边上的距离 */
+function EDGE(o, ux, uy) { return 1 / Math.sqrt((ux / o.rx) * (ux / o.rx) + (uy / o.ry) * (uy / o.ry)); }
+/* 交换图里的箭头：从对象 a 指向对象 b，名字 lab。
+   o.bend：箭头向左手边弯出去的像素数（负数向右手边弯）；o.cls："warm" 橙色、"back" 灰色虚线；
+   o.dash：画成点线（表示“唯一存在”的箭头）；o.side：名字放在左手边（1，默认）还是右手边（−1）；o.shift：整条箭头向左手边平移的像素数 */
+function AR(A, root, a, b, lab, o) {
+  o = o || {};
+  var dx = b.x - a.x, dy = b.y - a.y, L = Math.sqrt(dx * dx + dy * dy), nx = dy / L, ny = -dx / L;
+  var sh = o.shift || 0, ax = a.x + nx * sh, ay = a.y + ny * sh, bx = b.x + nx * sh, by = b.y + ny * sh;
+  var cx = (ax + bx) / 2 + nx * (o.bend || 0), cy = (ay + by) / 2 + ny * (o.bend || 0);
+  function unit(px, py, qx, qy) { var l = Math.sqrt((qx - px) * (qx - px) + (qy - py) * (qy - py)); return [(qx - px) / l, (qy - py) / l]; }
+  var u0 = unit(ax, ay, cx, cy), u1 = unit(bx, by, cx, cy);
+  var d0 = EDGE(a, u0[0], u0[1]) + 2, d1 = EDGE(b, u1[0], u1[1]) + 4;
+  var sx = ax + u0[0] * d0, sy = ay + u0[1] * d0, ex = bx + u1[0] * d1, ey = by + u1[1] * d1;
+  var p = A.arrow(root, "M" + sx.toFixed(1) + " " + sy.toFixed(1) + " Q" + cx.toFixed(1) + " " + cy.toFixed(1) + " " + ex.toFixed(1) + " " + ey.toFixed(1), o.cls);
+  if (o.dash) p.setAttribute("stroke-dasharray", "3 5");
+  if (lab) {
+    var mx = 0.25 * sx + 0.5 * cx + 0.25 * ex, my = 0.25 * sy + 0.5 * cy + 0.25 * ey, sd = o.side || 1;
+    var off = 11 + Math.abs(nx) * TW(lab) / 2 + Math.abs(ny) * 5;
+    T(A, root, mx + nx * off * sd, my + ny * off * sd + 4, lab, { code: true, anchor: "middle", bold: true, color: o.cls === "warm" ? WM : o.cls === "back" ? MU : AC });
+  }
+  return p;
+}
+/* 恒等箭头之类的自环：从对象 a 出发朝 ang 度方向（0 是右，90 是上）绕一圈回来，名字 lab 写在环的外侧 */
+function LOOP(A, root, a, ang, lab, cls) {
+  var t = ang * Math.PI / 180, s = 0.5, R = 66;
+  function pt(r, dt) { return [a.x + r * Math.cos(t + dt), a.y - r * Math.sin(t + dt)]; }
+  var p0 = pt(20, s), p1 = pt(R, s + 0.15), p2 = pt(R, -s - 0.15), p3 = pt(22, -s);
+  A.arrow(root, "M" + p0[0].toFixed(1) + " " + p0[1].toFixed(1) + " C" + p1[0].toFixed(1) + " " + p1[1].toFixed(1) + " " + p2[0].toFixed(1) + " " + p2[1].toFixed(1) + " " + p3[0].toFixed(1) + " " + p3[1].toFixed(1), cls);
+  var q = pt(R * 0.78 + TW(lab) * Math.abs(Math.cos(t)) / 2 + 8, 0);
+  T(A, root, q[0], q[1] + 4, lab, { code: true, anchor: "middle", bold: true, color: cls === "warm" ? WM : cls === "back" ? MU : AC });
+}
+
+/* ===== 第 67 章 对象和态射 ===== */
+(function () {
+  function draw(A, root, s) {
+    if (s.v === "cat") {
+      A.grid(root, 130, 30, [["同态 φ: G → H、ψ: H → G，φ ∘ ψ = id_H，ψ ∘ φ = id_G"], ["连续双射 f: X → Y，f⁻¹ 也连续"], ["线性双射 T: V → W，T⁻¹ 也线性"], ["一对互逆的环同态 R → S、S → R"]],
+        { title: "§67.1 以前各章里的“同构”", rows: ["群", "度量/拓扑空间", "向量空间", "环"], cols: ["同构 = 一对互逆的映射"], cws: [380] });
+      T(A, root, 40, 200, "每一行都只用到两样东西：一些对象，对象之间的映射。", { bold: true, color: WM });
+      var a1 = OB(A, root, 120, 300, "A₁"), a2 = OB(A, root, 330, 300, "A₂"), a3 = OB(A, root, 330, 430, "A₃");
+      AR(A, root, a1, a2, "f");
+      AR(A, root, a2, a3, "g", { side: -1 });
+      AR(A, root, a1, a3, "h = g ∘ f", { cls: "warm", side: -1 });
+      LOOP(A, root, a2, 70, "id_A₂", "back");
+      T(A, root, 40, 466, "交换图：h = g ∘ f，叫 h 经过 A₂ 分解", { color: MU });
+      T(A, root, 560, 222, "Definition 67.2.1：范畴 𝒜 由四样东西组成：", { bold: true });
+      T(A, root, 560, 248, "① 一类对象，记作 obj(𝒜)；", { color: AC });
+      T(A, root, 560, 272, "② 每两个对象 A₁、A₂ 之间有一类箭头（态射），", { color: AC });
+      T(A, root, 560, 296, "    记作 Hom_𝒜(A₁, A₂)；", { color: AC });
+      T(A, root, 560, 320, "③ f: A₁ → A₂、g: A₂ → A₃ 能复合成 g ∘ f: A₁ → A₃，", { color: AC });
+      T(A, root, 560, 344, "    复合满足结合律；", { color: AC });
+      T(A, root, 560, 368, "④ 每个对象 A 有恒等箭头 id_A：id_A ∘ f = f，g ∘ id_A = g。", { color: AC });
+      T(A, root, 560, 404, "Abuse 67.2.2：A ∈ 𝒜 指 A ∈ obj(𝒜)。", { color: MU });
+      T(A, root, 560, 428, "Abuse 67.2.3：“类”当作“集合”；总假设 Hom_𝒜(A₁, A₂)", { color: MU });
+      T(A, root, 560, 452, "是集合（局部小）。", { color: MU });
+    }
+    if (s.v === "iso") {
+      A.grid(root, 150, 30, [["群", "群同态"], ["交换环", "环同态"], ["拓扑空间", "连续映射"], ["(X, x₀)", "f(x₀) = y₀ 的连续映射"], ["k 上的向量空间", "线性映射"], ["有限维的", "线性映射"], ["集合", "任意映射"]],
+        { title: "Example 67.2.4：基本的范畴", rows: ["Grp", "CRing", "Top", "Top_∗", "Vect_k", "FDVect_k", "Set"], cols: ["对象", "箭头"], cws: [140, 190] });
+      var a1 = OB(A, root, 140, 380, "A₁"), a2 = OB(A, root, 380, 380, "A₂");
+      AR(A, root, a1, a2, "f", { bend: 30 });
+      AR(A, root, a2, a1, "g", { bend: 30, cls: "warm" });
+      T(A, root, 260, 452, "f ∘ g = id_A₂，g ∘ f = id_A₁", { code: true, anchor: "middle", color: WM, bold: true });
+      T(A, root, 560, 60, "Definition 67.2.5：箭头 f: A₁ → A₂ 叫同构，", { bold: true });
+      T(A, root, 560, 84, "如果存在 g: A₂ → A₁ 使 f ∘ g = id_A₂、g ∘ f = id_A₁；", { bold: true });
+      T(A, root, 560, 108, "这时说 A₁、A₂ 同构，记作 A₁ ≅ A₂。", { bold: true });
+      T(A, root, 560, 144, "Remark 67.2.6：在 Set 里 X ≅ Y ⇔ |X| = |Y|。", { color: MU });
+      T(A, root, 560, 168, "Question 67.2.7：每个对象都和自己同构（取 id）。", { color: MU });
+      T(A, root, 560, 214, "这个定义只用箭头，就判断出两个群（环、空间）", { bold: true, color: AC });
+      T(A, root, 560, 238, "是否同构。", { bold: true, color: AC });
+      T(A, root, 560, 274, "作者的结论：通过对象之间的函数来了解对象；", { color: WM, bold: true });
+      T(A, root, 560, 298, "范畴论把这一点推到极端：只看箭头，", { color: WM });
+      T(A, root, 560, 322, "不管对象本身是什么。", { color: WM });
+    }
+    if (s.v === "poset") {
+      var a = OB(A, root, 140, 380, "a"), b = OB(A, root, 420, 380, "b"), c = OB(A, root, 140, 140, "c"), d = OB(A, root, 420, 140, "d");
+      AR(A, root, a, b, "a ≤ b", { side: -1 });
+      AR(A, root, a, c, "a ≤ c");
+      AR(A, root, a, d, "a ≤ d", { cls: "warm" });
+      AR(A, root, c, d, "c ≤ d");
+      LOOP(A, root, a, 225, "id_a", "back"); LOOP(A, root, b, 315, "id_b", "back");
+      LOOP(A, root, c, 135, "id_c", "back"); LOOP(A, root, d, 45, "id_d", "back");
+      T(A, root, 280, 466, "a ≤ b，a ≤ c ≤ d 的偏序集看成范畴（书里的图）", { anchor: "middle", color: MU });
+      T(A, root, 560, 60, "Example 67.2.8：偏序集 𝒫 是一个范畴 P：", { bold: true });
+      T(A, root, 560, 86, "对象：𝒫 的元素；", { color: AC });
+      T(A, root, 560, 110, "箭头：每个 p 有 id_p；p ≤ q 且 p ≠ q 时有一支 p → q；", { color: AC });
+      T(A, root, 560, 134, "没有别的箭头。", { color: AC });
+      T(A, root, 560, 158, "复合只有一种做法：p → q、q → r 复合成 p → r。", { color: AC });
+      T(A, root, 560, 196, "a → c、c → d 复合出来的就是 a → d（橙色）。", { color: WM });
+      T(A, root, 560, 234, "Question 67.2.9：偏序集里两个不同的对象不同构。", { color: MU });
+      T(A, root, 560, 280, "作者的结论：范畴的箭头可以和函数完全不同。", { bold: true, color: WM });
+      T(A, root, 560, 318, "具体范畴：箭头真的是集合之间“保持结构的映射”，", { color: MU });
+      T(A, root, 560, 342, "例如 Grp、Top、CRing。", { color: MU });
+    }
+    if (s.v === "group") {
+      var st = OB(A, root, 230, 230, "∗", INK, 22);
+      st.rx = 16; st.ry = 16;
+      LOOP(A, root, st, 90, "1 = id_∗", "back");
+      LOOP(A, root, st, 180, "g₂");
+      LOOP(A, root, st, 270, "g₃");
+      LOOP(A, root, st, 0, "g₄");
+      T(A, root, 230, 360, "群 G 看成只有一个对象 ∗ 的范畴 𝒢（书里的图）", { anchor: "middle", color: MU });
+      T(A, root, 230, 386, "箭头 = G 的元素；复合 = G 的乘法；每支箭头都是同构", { anchor: "middle", color: AC, bold: true });
+      T(A, root, 520, 60, "Example 67.2.10：群 G = 只有一个对象 ∗、", { bold: true });
+      T(A, root, 520, 84, "每支箭头都是同构的范畴。", { bold: true });
+      T(A, root, 520, 116, "Leinster 的说法（我的转述）：群是一个东西的全部对称", { color: WM });
+      T(A, root, 520, 140, "放在一起；对称是把东西可逆地映到自己。范畴是很多对象", { color: WM });
+      T(A, root, 520, 164, "和它们之间的映射；群就是只有一个对象、映射全可逆的特例。", { color: WM });
+      T(A, root, 520, 196, "Exercise 67.2.11：验证这两种数据是一回事。", { color: MU });
+      T(A, root, 520, 240, "Example 67.2.12：由旧范畴造新范畴", { bold: true });
+      T(A, root, 520, 266, "(a) 反范畴 𝒜^{op}：对象相同，所有箭头反向。", { color: AC });
+      T(A, root, 520, 290, "(b) 积范畴 𝒜 × ℬ：对象是 (A, B)，", { color: AC });
+      T(A, root, 520, 314, "    箭头是一对 (f: A₁ → A₂, g: B₁ → B₂)。", { color: AC });
+      var p = OB(A, root, 600, 400, "A₁"), q = OB(A, root, 780, 400, "A₂");
+      AR(A, root, p, q, "f  在 𝒜 里");
+      var p2 = OB(A, root, 600, 450, "A₁"), q2 = OB(A, root, 780, 450, "A₂");
+      AR(A, root, q2, p2, "f  在 𝒜^{op} 里", { cls: "warm", side: -1 });
+    }
+    if (s.v === "special") {
+      A.grid(root, 150, 30, [["∅", "{∗}"], ["{1}", "{1}"], ["ℤ", "零环 0"], ["空空间", "单点空间"], ["最小元（如果有）", "最大元（如果有）"]],
+        { title: "Example 67.3.1 / 67.3.4：始对象和终对象", rows: ["Set", "Grp", "CRing", "Top", "偏序集"], cols: ["始对象", "终对象"], cws: [130, 130], hiRows: [2] });
+      var I = OB(A, root, 120, 330, "A_init", AC), X1 = OB(A, root, 330, 270, "A"), X2 = OB(A, root, 330, 340, "B"), X3 = OB(A, root, 330, 410, "A_init");
+      AR(A, root, I, X1, "恰好 1 支");
+      AR(A, root, I, X2, "");
+      AR(A, root, I, X3, "", { side: -1 });
+      T(A, root, 40, 460, "始对象：到每个对象（包括自己）恰好有 1 支箭头", { color: MU });
+      A.grid(root, 640, 30, [["{∗} → S", "S 的元素"], ["{∗} → X", "X 的点"], ["ℤ → G", "G 的元素"], ["ℤ[x] → R", "R 的元素"]],
+        { title: "自由对象：用箭头代替元素", rows: ["Set", "Top", "Grp", "CRing"], cols: ["箭头", "对应"], cws: [100, 100] });
+      T(A, root, 470, 240, "Exercise 67.3.2：两个始对象唯一同构：它们之间只有", { bold: true, color: AC });
+      T(A, root, 470, 264, "一个同构。所以可以说“那个”始对象。", { bold: true, color: AC });
+      T(A, root, 470, 296, "Remark 67.3.3：数学里通常不在乎“相等”还是“同构”，", { color: MU });
+      T(A, root, 470, 320, "例如 ℝ 有很多种构造，大家都只说“实数”。", { color: MU });
+      T(A, root, 470, 356, "Question 67.3.5：𝒜 的终对象 = 𝒜^{op} 的始对象，", { bold: true, color: WM });
+      T(A, root, 470, 380, "所以终对象也唯一同构。", { bold: true, color: WM });
+      T(A, root, 470, 404, "对偶：𝒜 的每个概念在 𝒜^{op} 里都有对偶概念，", { color: WM });
+      T(A, root, 470, 428, "名字常常加前缀“余”（co-）。", { color: WM });
+      T(A, root, 470, 460, "CRing 的环同态要把 1 送到 1，所以始对象是 ℤ。", { color: MU });
+    }
+    if (s.v === "product") {
+      var Aa = OB(A, root, 90, 230, "A"), P = OB(A, root, 330, 230, "X × Y", AC), X = OB(A, root, 500, 100, "X"), Y = OB(A, root, 500, 360, "Y");
+      AR(A, root, Aa, X, "g", { bend: 40, cls: "warm" });
+      AR(A, root, Aa, Y, "h", { bend: -40, cls: "warm", side: -1 });
+      AR(A, root, Aa, P, "∃! f", { dash: true });
+      AR(A, root, P, X, "π_X", { side: -1 });
+      AR(A, root, P, Y, "π_Y");
+      T(A, root, 290, 440, "积的泛性质：每一对 (g, h) 恰好给出一个 f", { anchor: "middle", color: MU });
+      T(A, root, 290, 464, "使 π_X ∘ f = g，π_Y ∘ f = h", { code: true, anchor: "middle", color: AC, bold: true });
+      T(A, root, 600, 60, "作者在 Set 里的关键观察：", { bold: true, color: WM });
+      T(A, root, 600, 84, "一个函数 A → X × Y 就是一对函数", { color: WM });
+      T(A, root, 600, 108, "(A → X, A → Y)。", { color: WM });
+      T(A, root, 600, 146, "范畴论只许谈箭头，所以用投影 π_X、π_Y", { color: MU });
+      T(A, root, 600, 170, "代替“取坐标”。", { color: MU });
+      T(A, root, 600, 210, "Definition 67.4.1：X、Y 的积是一个对象 X × Y", { bold: true });
+      T(A, root, 600, 234, "加上箭头 π_X、π_Y；要求对任何对象 A 和", { bold: true });
+      T(A, root, 600, 258, "g: A → X、h: A → Y，恰好有一个 f: A → X × Y", { bold: true });
+      T(A, root, 600, 282, "使左图交换。", { bold: true });
+      T(A, root, 600, 320, "Abuse 67.4.2：积本来是对象和两个投影一起；", { color: MU });
+      T(A, root, 600, 344, "投影清楚时，只把对象 X × Y 叫作积。", { color: MU });
+      T(A, root, 600, 382, "积不一定存在：例如只有两个对象、", { color: MU });
+      T(A, root, 600, 406, "没有非恒等箭头的范畴。", { color: MU });
+    }
+    if (s.v === "unique") {
+      var P1 = OB(A, root, 70, 230, "P₁", AC), P2 = OB(A, root, 270, 230, "P₂", WM), P1b = OB(A, root, 470, 230, "P₁", AC), X = OB(A, root, 270, 60, "X"), Y = OB(A, root, 270, 400, "Y");
+      AR(A, root, P1, P2, "f", { cls: "warm" });
+      AR(A, root, P2, P1b, "g", { cls: "warm" });
+      AR(A, root, P1, X, "π_X¹", { side: 1 });
+      AR(A, root, P1, Y, "π_Y¹", { side: -1 });
+      AR(A, root, P2, X, "π_X²", { side: -1 });
+      AR(A, root, P2, Y, "π_Y²", { side: 1 });
+      AR(A, root, P1b, X, "π_X¹", { side: -1 });
+      AR(A, root, P1b, Y, "π_Y¹", { side: 1 });
+      T(A, root, 270, 460, "g ∘ f 和 id_P₁ 都是让外面大方块交换的 P₁ → P₁", { anchor: "middle", color: MU });
+      A.grid(root, 690, 30, [["笛卡尔积 X × Y"], ["G × H"], ["V ⊕ W"], ["R × S"], ["min{x, y}"], ["x ∩ y"], ["gcd(x, y)"]],
+        { title: "Example 67.4.6：积的例子", rows: ["Set", "Grp", "Vect_k", "CRing", "(ℝ, ≤)", "子集按 ⊆", "正整数按整除"], cols: ["X、Y 的积"], cws: [160], hiRows: [4, 5, 6] });
+      T(A, root, 560, 290, "Proposition 67.4.3：积存在时，在同构意义下唯一。", { bold: true, color: AC });
+      T(A, root, 560, 316, "证明：P₂ 是积 ⇒ 有唯一的 f；P₁ 是积 ⇒ 有唯一的 g。", { color: MU });
+      T(A, root, 560, 340, "g ∘ f 让外面的大方块交换，id_P₁ 也让它交换，", { color: MU });
+      T(A, root, 560, 364, "P₁ 的泛性质说这样的箭头只有一支 ⇒ g ∘ f = id_P₁；", { color: MU });
+      T(A, root, 560, 388, "同理 f ∘ g = id_P₂。", { color: MU });
+      T(A, root, 560, 420, "Abuse 67.4.4：这里只说两个对象同构，不管投影。", { color: MU });
+      T(A, root, 560, 444, "Exercise 67.4.5：保持投影的同构只有 f、g（唯一同构）。", { color: MU });
+    }
+    if (s.v === "cone") {
+      var Aa = OB(A, root, 250, 50, "A"), P = OB(A, root, 250, 250, "P", AC);
+      var Xs = [OB(A, root, 70, 400, "X₁"), OB(A, root, 190, 400, "X₂"), OB(A, root, 310, 400, "X₃"), OB(A, root, 430, 400, "X₄")];
+      AR(A, root, Aa, P, "∃! f", { dash: true, side: -1 });
+      Xs.forEach(function (x, j) {
+        AR(A, root, Aa, x, "", { bend: j < 2 ? -40 - (1 - j) * 40 : 40 + (j - 2) * 40, cls: "warm" });
+        AR(A, root, P, x, "");
+      });
+      T(A, root, 250, 456, "积 P = 泛的锥：每个锥 A 恰好有一支 A → P", { anchor: "middle", color: MU });
+      var X = OB(A, root, 600, 300, "X"), Y = OB(A, root, 600, 440, "Y"), S = OB(A, root, 750, 370, "X + Y", AC), B = OB(A, root, 920, 370, "A");
+      AR(A, root, X, S, "ι_X", { side: -1 });
+      AR(A, root, Y, S, "ι_Y");
+      AR(A, root, X, B, "g", { bend: 50, cls: "warm" });
+      AR(A, root, Y, B, "h", { bend: -50, cls: "warm", side: -1 });
+      AR(A, root, S, B, "∃! f", { dash: true });
+      T(A, root, 520, 60, "多个对象 (X_i)_{i ∈ I} 的积：", { bold: true });
+      T(A, root, 520, 84, "X_i 上的锥：一个对象 A，加上到每个 X_i 的“投影”箭头；", { color: AC });
+      T(A, root, 520, 108, "积：一个泛的锥 P：任何锥 A 都恰好有一支 A → P", { color: AC });
+      T(A, root, 520, 132, "使左图交换。（Problem 67C 用到它。）", { color: AC });
+      T(A, root, 520, 170, "对偶：余积 X + Y 加上 ι_X: X → X + Y、ι_Y: Y → X + Y；", { bold: true, color: WM });
+      T(A, root, 520, 194, "对任何 A 和 g: X → A、h: Y → A，恰有一个 f: X + Y → A", { color: WM });
+      T(A, root, 520, 218, "使下图交换。余积是泛的余锥。", { color: WM });
+      T(A, root, 520, 252, "Exercise 67.4.7：描述 Set 里的余积。", { color: MU });
+    }
+    if (s.v === "monic") {
+      var Aa = OB(A, root, 90, 120, "A"), X = OB(A, root, 280, 120, "X"), Y = OB(A, root, 450, 120, "Y");
+      AR(A, root, Aa, X, "g", { shift: 9 });
+      AR(A, root, Aa, X, "h", { shift: -9, side: -1 });
+      AR(A, root, X, Y, "f", { cls: "warm" });
+      T(A, root, 270, 190, "monic：f ∘ g = f ∘ h ⇒ g = h", { code: true, anchor: "middle", bold: true, color: WM, size: 15 });
+      T(A, root, 40, 236, "Definition 67.5.1：f: X → Y 叫 monic（单态射），", { bold: true });
+      T(A, root, 40, 260, "如果上图交换（f ∘ g = f ∘ h）总能推出 g = h。", { bold: true });
+      T(A, root, 40, 296, "Question 67.5.2：具体范畴里 单射 ⇒ monic。", { color: MU });
+      T(A, root, 40, 320, "Question 67.5.3：两个 monic 的复合是 monic。", { color: MU });
+      T(A, root, 40, 356, "Exercise 67.5.4：在 Set、Grp、CRing 里 monic ⇒ 单射，", { color: AC });
+      T(A, root, 40, 380, "分别取 A = {∗}、ℤ、ℤ[x]：这时 monic 就是", { color: AC });
+      T(A, root, 40, 404, "“f 在 Hom_𝒜(A, X) 上是单射”。", { color: AC });
+      A.grid(root, 640, 40, [["0", "0"], ["1/2", "1/2"], ["1", "0"], ["3/2", "1/2"]], { title: "ℚ → ℚ/ℤ 不是单射（我取的几个值）", rows: ["x = 0", "x = 1/2", "x = 1", "x = 3/2"], cols: ["x", "x mod 1"], cws: [80, 90], hiRows: [0, 2] });
+      T(A, root, 540, 236, "反例：可除群 = 加法交换群 G，对每个 x ∈ G 和", { bold: true, color: WM });
+      T(A, root, 540, 260, "整数 n > 0 都有 y ∈ G 使 ny = x；", { bold: true, color: WM });
+      T(A, root, 540, 284, "这些群组成范畴 DivAbGrp。", { bold: true, color: WM });
+      T(A, root, 540, 320, "Exercise 67.5.5：在 DivAbGrp 里，投影 ℚ → ℚ/ℤ", { color: WM });
+      T(A, root, 540, 344, "是 monic，但不是单射。", { color: WM });
+      T(A, root, 540, 380, "上表：0 和 1 都被送到 0，所以不是单射。", { color: MU });
+    }
+    if (s.v === "epic") {
+      var X = OB(A, root, 90, 110, "X"), Y = OB(A, root, 260, 110, "Y"), Aa = OB(A, root, 450, 110, "A");
+      AR(A, root, X, Y, "f", { cls: "warm" });
+      AR(A, root, Y, Aa, "g", { shift: 9 });
+      AR(A, root, Y, Aa, "h", { shift: -9, side: -1 });
+      T(A, root, 270, 180, "epic：g ∘ f = h ∘ f ⇒ g = h", { code: true, anchor: "middle", bold: true, color: WM, size: 15 });
+      T(A, root, 40, 226, "Definition 67.5.6：f: X → Y 叫 epic（满态射），", { bold: true });
+      T(A, root, 40, 250, "如果 g ∘ f = h ∘ f 总能推出 g = h。", { bold: true });
+      T(A, root, 40, 284, "具体范畴里 满射 ⇒ epic。", { color: MU });
+      T(A, root, 40, 308, "Exercise 67.5.7：在 Set、Grp、Ab、Vect_k、Top 里", { color: AC });
+      T(A, root, 40, 332, "epic ⇔ 满射（Set 取 A = {0, 1}）。", { color: AC });
+      T(A, root, 40, 368, "Example 67.5.8：epic 但不是满射", { bold: true, color: WM });
+      T(A, root, 40, 392, "(a) CRing 里 ℤ ↪ ℚ：两个同态 ℚ → A 在整数上相同，", { color: WM });
+      T(A, root, 40, 416, "      就处处相同；", { color: WM });
+      T(A, root, 40, 440, "(b) Hausdorff 空间里 epic ⇔ 像稠密（例如 ℚ ↪ ℝ）。", { color: WM });
+      A.grid(root, 640, 40, [["Vect_k：始对象、终对象？域特征 0：始对象、终对象？"], ["Vect_k 和偏序集里的余积 X + Y"], ["(X × Y) × Z ≅ X × (Y × Z)"], ["有零对象时，投影 X × Y → X 是 epic"]],
+        { title: "§67.6 习题", rows: ["Problem 67A", "Problem 67B", "Problem 67C", "Problem 67D"], cols: ["问题"], cws: [330] });
+      T(A, root, 540, 220, "Problem 67A 的书后解答：", { bold: true });
+      T(A, root, 540, 244, "Vect_k 里 0 维空间既是始对象又是终对象；", { color: AC });
+      T(A, root, 540, 268, "特征 0 的域里 ℚ 是始对象，没有终对象：", { color: AC });
+      T(A, root, 540, 292, "f: ℚ(i) → T 由 f(i) 决定，把 f(i) 换成 −f(i)", { color: MU });
+      T(A, root, 540, 316, "得到第二个不同的映射。", { color: MU });
+      T(A, root, 540, 352, "零对象：既是始对象又是终对象的对象（Problem 67D）。", { color: MU });
+    }
+  }
+  var STEPS = [
+    { v: "cat",
+      pov: "作者说这几章不可能把范畴论讲透，只做一个很高层的概览：前面各章遇到的许多概念，怎样改写成范畴的语言。例子取自前面所有章节，没学过的可以跳过；想深入学的读者，作者强烈推荐 Leinster 的《Basic Category Theory》。",
+      say: "§67.1 先回忆前面各章里“同构”的定义（上表）：两个群 G、H 同构，是有双射的同态，等价地说，有同态 φ: G → H 和 ψ: H → G 互为逆映射，φ ∘ ψ = id_H，ψ ∘ φ = id_G；两个度量空间或拓扑空间 X、Y 同构（同胚），是有连续的双射 f: X → Y 且 f⁻¹ 也连续；两个向量空间同构，是有双射的线性映射 T: V → W，也就是 T 和 T⁻¹ 都是线性映射；两个环同构，是有双射的环同态，也就是一对互逆的环同态。每种情况里都有一些对象和一些映射，同构本身也只是映射。§67.2 用这一点给出范畴的定义。Definition 67.2.1：范畴 𝒜 由这些东西组成：一类对象，记作 obj(𝒜)；任意两个对象 A₁、A₂ 之间有一类箭头（也叫态射或映射），这些箭头组成的集合记作 Hom_𝒜(A₁, A₂)；f: A₁ → A₂ 和 g: A₂ → A₃ 能复合成箭头 g ∘ f: A₁ → A₃，复合运算 ∘ 是 𝒜 的一部分数据，并且必须满足结合律；每个对象 A 都有一支恒等箭头 id_A，f: A′ → A 时 id_A ∘ f = f，g: A → A′ 时 g ∘ id_A = g。左下的交换图里 h = g ∘ f，书里说 h 经过 A₂ 分解。Abuse 67.2.2：以后 A ∈ 𝒜 的意思是 A ∈ obj(𝒜)。Abuse 67.2.3：“类”可以当作“集合”来想；不用“集合”这个词，是因为太大的集合会出悖论，Cantor 悖论说没有“全体集合的集合”。作者从此总假设范畴是局部小的：任意两个给定对象之间的 Hom_𝒜(A₁, A₂) 是集合，而全体对象不一定组成集合。",
+      code: "obj(𝒜)；  Hom_𝒜(A₁, A₂)；  f: A₁ → A₂, g: A₂ → A₃ ⇒ g ∘ f: A₁ → A₃；  id_A ∘ f = f, g ∘ id_A = g" },
+    { v: "iso",
+      pov: "作者说这个定义“应该让你觉得有点厉害”：判断两个群（环、空间）是否同构，只用到对象之间的函数。作者把它写成全书反复出现的一个主题：通过对象之间的函数来了解对象；范畴论把这一点推到极端，只看箭头，完全不管对象本身是什么。",
+      say: "Example 67.2.4（上表）把开头的动机写成正式的范畴：(a) 群的范畴 Grp：对象是群，箭头是群之间的同态，复合是函数的复合；(b) 同样有（交换）环的范畴 CRing；(c) 拓扑空间的范畴 Top，箭头是连续映射；(d) 带基点的拓扑空间的范畴 Top_∗：对象是一对 (X, x₀)，x₀ ∈ X，箭头是满足 f(x₀) = y₀ 的连续映射 f: X → Y；(e) 域 k 上的向量空间（可以是无穷维）的范畴 Vect_k，箭头是线性映射；还有有限维向量空间的范畴 FDVect_k；(f) 集合的范畴 Set，箭头是任意映射。有了范畴，就能定义同构。Definition 67.2.5：箭头 f: A₁ → A₂ 叫同构，如果存在箭头 g: A₂ → A₁ 使 f ∘ g = id_A₂ 并且 g ∘ f = id_A₁（左下图）；这时说 A₁ 和 A₂ 同构，记作 A₁ ≅ A₂。Remark 67.2.6：在 Set 里，X ≅ Y 当且仅当 |X| = |Y|。Question 67.2.7（作者说“简单得冒犯人”）：验证范畴里每个对象都和自己同构，取 f = g = id_A 就行。",
+      code: "f ∘ g = id_A₂, g ∘ f = id_A₁ ⇒ A₁ ≅ A₂；  Set 里 X ≅ Y ⇔ |X| = |Y|" },
+    { v: "poset",
+      pov: "作者用偏序集说明：范畴的箭头可以和函数完全不同。偏序集里的箭头 p → q 只记录“p ≤ q”这件事，它不是任何集合之间的函数。",
+      say: "前面的例子里箭头都是函数，但还有更有意思的范畴。Example 67.2.8：𝒫 是偏序集，用它构造范畴 P：P 的对象是 𝒫 的元素；P 的箭头是：每个对象 p 有恒等箭头 id_p，每一对不同的对象 p ≤ q 加一支箭头 p → q，没有别的箭头；复合只有一种做法，作者留给读者想：p → q 和 q → r 都存在时，由传递性 p ≤ r，复合就是那支唯一的 p → r。左图是书里的例子：四个对象 {a, b, c, d}，a ≤ b，a ≤ c ≤ d，箭头是 a → b、a → c、a → d、c → d 加上四个恒等箭头；橙色的 a → d 正是 a → c 和 c → d 的复合。具体范畴这个词指箭头真的是“集合之间保持结构的映射”的范畴，例如 Grp、Top、CRing（正式定义在后面的 Remark 68.2.9）。Question 67.2.9：验证偏序集里两个不同的对象不同构：p → q 和 q → p 都存在需要 p ≤ q 和 q ≤ p，于是 p = q。",
+      code: "p ≤ q ⇔ 恰有一支箭头 p → q；  (a → c) 和 (c → d) 复合成 (a → d)" },
+    { v: "group",
+      pov: "作者引用 Leinster 的一段话（这里是我的转述）：第一次听说“群是一种范畴”，容易以为这只是巧合或花招，其实不是。设想你先学了范畴论、还没学过群，有人告诉你：群就是把一个东西的全部对称放在一起；对称是把这个东西可逆地映到自己。你会回答：这是我见过的概念的特例；范畴是很多对象和它们之间的映射，映射不一定可逆；群就是只有一个对象、所有映射恰好都可逆的情形。",
+      say: "Example 67.2.10（作者标为“重要”）：群 G 可以看成只有一个对象 ∗ 的范畴 𝒢，𝒢 的每一支箭头都是同构。左图是书里的图：箭头就是 G 的元素 1 = id_∗、g₂、g₃、g₄，两支箭头的复合就是 G 里的乘法，每支箭头 g 都有逆箭头 g⁻¹，所以都是同构。Exercise 67.2.11：验证这件事，也就是说明“只有一个对象、所有箭头都是同构的范畴”的数据，和“一个群”的数据是一样的：结合律来自复合的结合律，单位元是 id_∗，逆元来自“每支箭头都是同构”。最后是由已有范畴造新范畴的方法。Example 67.2.12：(a) 给定范畴 𝒜，反范畴 𝒜^{op} 和 𝒜 一样，只是所有箭头反向（右下图）；(b) 给定范畴 𝒜 和 ℬ，积范畴 𝒜 × ℬ 的对象是一对 (A, B)，A ∈ 𝒜，B ∈ ℬ，从 (A₁, B₁) 到 (A₂, B₂) 的箭头是一对 (f: A₁ → A₂, g: B₁ → B₂)；复合和恒等作者留给读者猜：两个分量分别复合，恒等箭头是 (id_A, id_B)。",
+      code: "群 G = 一个对象 ∗，Hom(∗, ∗) = G，复合 = 乘法；  𝒜^{op}：箭头反向；  𝒜 × ℬ：(f, g)" },
+    { v: "special",
+      pov: "作者说，数学里我们通常既不知道也不在乎两个对象是真的相等还是只是同构，所以定义一个范畴概念后，要检查它在同构意义下唯一；在范畴的语言里这件事做得很干净，像始对象这样，定义本身就推出唯一性。",
+      say: "§67.3 范畴里有些对象有特殊性质。Example 67.3.1：𝒜 的始对象 A_init 满足：对每个对象 A（包括 A = A_init），从 A_init 到 A 恰好有一支箭头（左下图）。上表第一列：Set 的始对象是空集 ∅；Grp 的始对象是平凡群 {1}；CRing 的始对象是环 ℤ，因为环同态 R → S 要把 1_R 送到 1_S；Top 的始对象是空空间；偏序集的始对象是它的最小元（如果有）。Exercise 67.3.2（作者标为“重要”）：𝒜 的任意两个始对象 A₁、A₂ 唯一同构，也就是它们之间恰好有一个同构；所以通常说“那个”始对象。Remark 67.3.3：例如 ℝ 有很多互相竞争的定义方式，我们仍然只说“那个”实数。对偶的概念是终对象。Example 67.3.4：𝒜 的终对象 A_final 满足：从每个对象 A 到 A_final 恰好有一支箭头。上表第二列：Set 的终对象是单点集 {∗}（单点集有很多个，但作为集合它们都同构）；Grp 的终对象是 {1}；CRing 的终对象是零环 0；Top 的终对象是单点空间；偏序集的终对象是最大元（如果有）。Question 67.3.5：𝒜 的终对象就是 𝒜^{op} 的始对象，所以终对象也在同构意义下唯一。一般地，𝒜 的任何范畴概念都能翻译成 𝒜^{op} 里的对偶概念，名字常常加前缀“余”（co-）。最后一个构造（右上表）：在具体范畴里，想谈元素可以改谈箭头：Set 里 {∗} → S 的箭头对应 S 的元素；Top 里 {∗} → X 的箭头对应 X 的点；Grp 里 ℤ → G 的箭头对应 G 的元素；CRing 里 ℤ[x] → R 的箭头对应 R 的元素。这些情形里的 {∗}、ℤ、ℤ[x] 叫自由对象。",
+      code: "A_init → A 恰好 1 支；  A → A_final 恰好 1 支；  𝒜 的终对象 = 𝒜^{op} 的始对象" },
+    { v: "product",
+      pov: "作者在这里引入“泛性质”：用箭头描述一个对象，并且这个描述把对象确定到“唯一同构”。好处是不用给出具体构造：只要对象存在，泛性质就说明“有这些性质的对象在唯一同构意义下唯一”，用它的性质时不需要知道它内部怎么搭起来。",
+      say: "§67.4 先在 Set 里看。有两个集合 X、Y，想只用映射、不提集合里的元素，来构造笛卡尔积 X × Y。关键观察是：一个函数 f: A → X × Y 恰好相当于一对函数 g: A → X 和 h: A → Y。换成箭头的说法：X × Y 有两个自然的投影 π_X: X × Y → X 和 π_Y: X × Y → Y（只能用投影而不能用元素，因为范畴论只许谈箭头）；函数 f: A → X × Y 和函数对 (g, h) 之间有一一对应，所以每一对 g、h 都恰好给出一个 f。X × Y 的特殊之处在于它是“泛的”：对任何集合 A，给了 A → X 和 A → Y，就能造出唯一的 A → X × Y，使左图交换，也就是 π_X ∘ f = g，π_Y ∘ f = h。Definition 67.4.1：X、Y 是任意范畴 𝒜 的对象，X、Y 的积由一个对象 X × Y 和箭头 π_X、π_Y 组成，要求对任何对象 A 和箭头 g: A → X、h: A → Y，恰好存在一个 f: A → X × Y 使左图交换。Abuse 67.4.2：严格说积包括对象 X × Y 和两个投影；投影清楚时，常用 X × Y 指这个对象，也把它叫作积。积不一定存在：例如一个只有两个对象、除了恒等箭头没有别的箭头的范畴。",
+      code: "π_X ∘ f = g,  π_Y ∘ f = h；  Hom(A, X × Y) ⟷ Hom(A, X) × Hom(A, Y)" },
+    { v: "unique",
+      pov: "作者坦白 Proposition 67.4.3 “不是道义上正确的定理”：它只证明了两个对象同构，没有说投影之间的关系；作者不打算定义“整个积的同构”，所以以后说“P₁ 和 P₂ 同构”时只指对象同构。",
+      say: "Proposition 67.4.3（积的唯一性）：积存在时，在同构意义下唯一：X、Y 的两个积 P₁、P₂ 之间有一个同构。证明和始对象唯一的证明很像（左图）：把 P₁、P₂ 和它们的投影画在一起，由 P₂ 的泛性质（取 A = P₁）有唯一的 f: P₁ → P₂ 使图交换，由 P₁ 的泛性质有唯一的 g: P₂ → P₁。再只看 g ∘ f 和外面的大方块：g ∘ f 是一支 P₁ → P₁ 的箭头，它使外面的方块交换，由 P₁ 的泛性质这样的箭头只有一支；可是 id_P₁ 也使方块交换，所以 id_P₁ = g ∘ f（灰色箭头）。同理 f ∘ g = id_P₂，所以 f、g 是同构。Abuse 67.4.4：见上面作者的观点。Exercise 67.4.5：其实积在唯一同构意义下唯一：上面的 f、g 是 P₁、P₂ 之间仅有的保持投影的同构。当然也可以给出具体例子。Example 67.4.6（右表）：(a) Set 里 X、Y 的积是笛卡尔积 X × Y；(b) Grp 里 G、H 的积是群的积 G × H；(c) Vect_k 里 V、W 的积是 V ⊕ W；(d) CRing 里 R、S 的积是环的积 R × S；(e) 偏序集看成范畴时，x、y 的积是最大下界：在 (ℝ, ≤) 里是 min{x, y}，在一个有限集的全体子集按包含关系的偏序里是 x ∩ y，在正整数按整除关系的偏序里是 gcd(x, y)。",
+      code: "g ∘ f 和 id_P₁ 都让大方块交换 ⇒ g ∘ f = id_P₁；  (ℝ, ≤) 里 x × y = min{x, y}；  整除偏序里 x × y = gcd(x, y)" },
+    { v: "cone",
+      pov: "作者在这里预告：积的这种构造可以大大推广，叫“极限”，在第 69 章讲。积是泛的锥，余积是泛的余锥。",
+      say: "积不只能对两个对象定义。考虑范畴 𝒜 里的一族对象 (X_i)_{i ∈ I}。X_i 上的锥是一个对象 A，加上到每个 X_i 的“投影”箭头。积是一个泛的锥 P：对任何别的锥 A，恰好有一支 A → P 使整个图交换（左图，书里画了 X₁ 到 X₄）。简单说，积就是泛的锥。另见 Problem 67C。做对偶的构造就得到余积（右下图）：给定 X、Y，余积是对象 X + Y 加上箭头 ι_X: X → X + Y、ι_Y: Y → X + Y（ι 是希腊字母 iota，想成“包含”），要求对任何对象 A 和箭头 g: X → A、h: Y → A，恰好有一个 f: X + Y → A 使图交换。这次作者把具体例子留作习题，例如 Exercise 67.4.7：描述 Set 里的余积。可以预见的术语：余积是泛的余锥。",
+      code: "积 = 泛的锥：A → P 唯一；  余积：f ∘ ι_X = g, f ∘ ι_Y = h" },
+    { v: "monic",
+      pov: "作者的意思是：在任意范畴里箭头不一定是函数，“单射”没有意义，正确的范畴概念是 monic；在有“自由对象”可以当作元素的范畴里，monic 的定义读出来就是“f 在 Hom_𝒜(A, X) 上是单射”，所以两者一致。",
+      say: "§67.5 Definition 67.5.1：箭头 f: X → Y 叫 monic（单态射），如果对任何交换图 A ⇉ X → Y（左上图，两支箭头 g、h: A → X），都必须有 g = h；也就是说 f ∘ g = f ∘ h ⇒ g = h。Question 67.5.2：在具体范畴里，单射 ⇒ monic（具体范畴的正式定义在 Remark 68.2.9，作者说可以读到那里再回来做）。Question 67.5.3：证明两个 monic 箭头的复合是 monic。大多数情形下反过来也成立，但不是全部。Exercise 67.5.4：在 Set、Grp、CRing 里 monic ⇒ 单射，提示是分别取 A = {∗}、A = ℤ、A = ℤ[x]。原因是前面说过：集合的元素是函数 {∗} → S，环的元素是函数 ℤ[x] → R，等等；在这些范畴里 monic 的定义正好是“f 在 Hom_𝒜(A, X) 上是单射”。标准的反例：加法交换群 G = (G, +) 叫可除群，如果对每个 x ∈ G 和每个整数 n > 0 都有 y ∈ G 使 ny = x；可除群组成范畴 DivAbGrp。Exercise 67.5.5：在 DivAbGrp 里，投影 ℚ → ℚ/ℤ 是 monic，但不是单射。右上表是我取的几个值：0 和 1 都被送到 ℚ/ℤ 的 0，所以它不是单射。",
+      code: "monic：f ∘ g = f ∘ h ⇒ g = h；  Set、Grp、CRing 里 monic ⇔ 单射；  DivAbGrp 里 ℚ → ℚ/ℤ 是 monic" },
+    { v: "epic",
+      pov: "作者说 epic 有点像满射，但这次差得更远；出问题的原因是：有时函数 f: X → Y 只看 X 的一部分点就被确定了。",
+      say: "对偶的概念：Definition 67.5.6：箭头 f: X → Y 叫 epic（满态射），如果对任何交换图 X → Y ⇉ A（左上图，两支箭头 g、h: Y → A），都必须有 g = h；也就是说 g ∘ f = h ∘ f ⇒ g = h。具体范畴里 满射 ⇒ epic。Exercise 67.5.7：证明在 Set、Grp、Ab、Vect_k、Top 里 epic 和满射是一回事（Set 取 A = {0, 1}）。但反例更多。Example 67.5.8（epic 但不是满射）：(a) 在 CRing 里，包含映射 ℤ ↪ ℚ 是 epic，不是满射：两个同态 ℚ → A 如果在每个整数上相同，就处处相同（作者问为什么：同态把 1/n 送到 n 的像的逆，所以由整数的像决定）；(b) 在 Hausdorff 拓扑空间（任意两点有不相交的开邻域）的范畴里，epic ⇔ 像稠密，例如 ℚ ↪ ℝ。§67.6 习题（右表）：Problem 67A：(a) Vect_k 的始对象和终对象是什么？(b) 特征 0 的域组成的范畴里呢？书后解答：Vect_k 里 0 维空间既是始对象又是终对象；特征 0 的域里 ℚ 是始对象，没有终对象，一个证法是：T 是域时，映射 f: ℚ(i) → T 由 f(i) 决定，把 f(i) 换成它的相反数就得到第二个不同的映射。Problem 67B：Vect_k 和偏序集里的余积 X + Y 是什么？Problem 67C：在所有积都存在的范畴里，证明 (X × Y) × Z ≅ X × (Y × Z)（两边都指对象，见 Abuse 67.4.2）。Problem 67D：范畴 𝒜 有零对象，也就是既是始对象又是终对象的对象；证明投影 X × Y → X 是 epic。",
+      code: "epic：g ∘ f = h ∘ f ⇒ g = h；  CRing 里 ℤ ↪ ℚ 是 epic；  Hausdorff 空间里 epic ⇔ 像稠密" }
+  ];
+  makeView({ P: "p17a-", key: "p17-cats", steps: STEPS, notes: {}, draw: draw, legend: [] });
+})();
+
+/* ===== 第 XVII 部分结束 ===== */
+})();
+
 </script>
 <script>
 /* 把页面里的 Unicode 公式文字转成 LaTeX。
@@ -9707,6 +10047,8 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
 var TEX = (function () {
   var OPS = "det mod log deg dim gcd lcm ord mult div Tr tr Re Im sin cos tan exp lim max min id Hom rank img pre Gal ker sup inf Var Cov Pr sgn arg Res Cl Log sinh cosh Spec Frac Aut End coker supp Supp diag vol erf Li Sym Ext Tor Ann rad Stab Fix Orb Frob".split(" ");
   var OPSET = {}; OPS.forEach(function (w) { OPSET[w] = 1; });
+  /* 第 XVII 部分（范畴论）专用：范畴的名字排成无衬线体，obj、op 排成正体 */
+  var CATW = {}; "Set Grp Top CRing Ring Vect FDVect Ab DivAbGrp Mod Field Cat Haus Fld Grpd Poset".split(" ").forEach(function (w) { CATW[w] = 1; });
   var SYM = {
     "α": "\\alpha ", "β": "\\beta ", "γ": "\\gamma ", "δ": "\\delta ", "ε": "\\varepsilon ", "ζ": "\\zeta ", "η": "\\eta ", "θ": "\\theta ", "ι": "\\iota ", "κ": "\\kappa ", "λ": "\\lambda ", "μ": "\\mu ", "ν": "\\nu ", "ξ": "\\xi ", "π": "\\pi ", "ρ": "\\rho ", "σ": "\\sigma ", "ς": "\\varsigma ", "τ": "\\tau ", "υ": "\\upsilon ", "φ": "\\varphi ", "ϕ": "\\phi ", "χ": "\\chi ", "ψ": "\\psi ", "ω": "\\omega ",
     "Γ": "\\Gamma ", "Δ": "\\Delta ", "Θ": "\\Theta ", "Λ": "\\Lambda ", "Ξ": "\\Xi ", "Π": "\\Pi ", "Σ": "\\Sigma ", "Φ": "\\Phi ", "Ψ": "\\Psi ", "Ω": "\\Omega ",
@@ -9732,6 +10074,7 @@ var TEX = (function () {
   function isWord(t) {
     if (/^§/.test(t)) return true;
     var w = t.replace(/^[(\[{,.;:!?'"]+|[)\]},.;:!?'"]+$/g, "");
+    if (TEX.cats && CATW[w]) return false;
     if (OPSET[w] || (w[0] === "d" && OPSET[w.slice(1)])) return false;
     return /^[A-Za-zÀ-ÿ][A-Za-zÀ-ÿ'’]*(-[A-Za-zÀ-ÿ]+)*$/.test(w) && w.replace(/[^A-Za-zÀ-ÿ]/g, "").length >= 3;
   }
@@ -9788,7 +10131,9 @@ var TEX = (function () {
       if (/[A-Za-z]/.test(c)) {
         var j2 = i; while (j2 < n && /[A-Za-z]/.test(s[j2]) && !(j2 > i && /[\u0300-\u036f]/.test(s[j2 + 1] || ""))) j2++;
         var w = s.slice(i, j2).join("");
-        if (OPSET[w]) out += "\\operatorname{" + w + "}";
+        if (TEX.cats && CATW[w]) out += "\\mathsf{" + w + "}";
+        else if (TEX.cats && (w === "obj" || w === "op")) out += "\\mathrm{" + w + "}";
+        else if (OPSET[w]) out += "\\operatorname{" + w + "}";
         else if (w.length > 1 && OPSET[w.slice(1)] && w[0] === "d") out += "d\\operatorname{" + w.slice(1) + "}";
         else out += w;
         i = j2; continue;
@@ -9856,13 +10201,13 @@ var TEX = (function () {
     segs.forEach(function (g) { var L = out[out.length - 1]; if (L && !L.m && !g.m) L.s += g.s; else out.push({ m: g.m, s: g.s }); });
     return out;
   }
-  return { loose: false, toSegs: toSegs, conv: conv, hasMath: function (s) { return toSegs(s).some(function (g) { return g.m; }); } };
+  return { loose: false, cats: false, toSegs: toSegs, conv: conv, hasMath: function (s) { return toSegs(s).some(function (g) { return g.m; }); } };
 })();
 if (typeof module !== "undefined") module.exports = TEX;
 
 /* ===== 合并页：目录、路由、公式排版 ===== */
 (function () {
-  var TOC = [{"num": 1, "roman": "I", "title": "Starting Out", "zh": "入门", "items": [{"key": "p1-pitch", "p": "p1a", "label": "第 0 章 推销"}, {"key": "p1-groups", "p": "p1b", "label": "第 1 章 群"}, {"key": "p1-metric", "p": "p1c", "label": "第 2 章 度量空间"}]}, {"num": 2, "roman": "II", "title": "Basic Abstract Algebra", "zh": "基础抽象代数", "items": [{"key": "p2-homo", "p": "p2a", "label": "第 3 章 同态和商群"}, {"key": "p2-rings", "p": "p2b", "label": "第 4 章 环和理想"}, {"key": "p2-flavors", "p": "p2c", "label": "第 5 章 环的种类"}]}, {"num": 3, "roman": "III", "title": "Basic Topology", "zh": "基础拓扑", "items": [{"key": "p3-props", "p": "p3a", "label": "第 6 章 度量空间的性质"}, {"key": "p3-topo", "p": "p3b", "label": "第 7 章 拓扑空间"}, {"key": "p3-compact", "p": "p3c", "label": "第 8 章 紧致性"}]}, {"num": 4, "roman": "IV", "title": "Linear Algebra", "zh": "线性代数", "items": [{"key": "p4-vec", "p": "p4a", "label": "第 9 章 向量空间"}, {"key": "p4-eigen", "p": "p4b", "label": "第 10 章 特征"}, {"key": "p4-dual", "p": "p4c", "label": "第 11 章 对偶和迹"}, {"key": "p4-det", "p": "p4d", "label": "第 12 章 行列式"}, {"key": "p4-inner", "p": "p4e", "label": "第 13 章 内积空间"}, {"key": "p4-fourier", "p": "p4f", "label": "第 14 章 Fourier 分析"}, {"key": "p4-adj", "p": "p4g", "label": "第 15 章 对偶、伴随和转置"}]}, {"num": 5, "roman": "V", "title": "More on Groups", "zh": "群论进阶", "items": [{"key": "p5-act", "p": "p5a", "label": "第 16 章 群作用"}, {"key": "p5-sylow", "p": "p5b", "label": "第 17 章 找出所有群"}, {"key": "p5-pid", "p": "p5c", "label": "第 18 章 PID 结构定理"}]}, {"num": 6, "roman": "VI", "title": "Representation Theory", "zh": "表示论", "items": [{"key": "p6-alg", "p": "p6a", "label": "第 19 章 代数的表示"}, {"key": "p6-semi", "p": "p6b", "label": "第 20 章 半单代数"}, {"key": "p6-chars", "p": "p6c", "label": "第 21 章 特征标"}, {"key": "p6-apps", "p": "p6d", "label": "第 22 章 一些应用"}]}, {"num": 7, "roman": "VII", "title": "Quantum Algorithms", "zh": "量子算法", "items": [{"key": "p7-qstate", "p": "p7a", "label": "第 23 章 量子态和测量"}, {"key": "p7-qcirc", "p": "p7b", "label": "第 24 章 量子电路"}, {"key": "p7-shor", "p": "p7c", "label": "第 25 章 Shor 算法"}]}, {"num": 8, "roman": "VIII", "title": "Calculus 101", "zh": "微积分 101", "items": [{"key": "p8-limits", "p": "p8a", "label": "第 26 章 极限与级数"}, {"key": "p8-padic", "p": "p8b", "label": "第 27 章 p 进数"}, {"key": "p8-diff", "p": "p8c", "label": "第 28 章 求导"}, {"key": "p8-power", "p": "p8d", "label": "第 29 章 幂级数"}, {"key": "p8-riemann", "p": "p8e", "label": "第 30 章 Riemann 积分"}]}, {"num": 9, "roman": "IX", "title": "Complex Analysis", "zh": "复分析", "items": [{"key": "p9-holo", "p": "p9a", "label": "第 31 章 全纯函数"}, {"key": "p9-mero", "p": "p9b", "label": "第 32 章 亚纯函数"}, {"key": "p9-log", "p": "p9c", "label": "第 33 章 平方根与对数"}, {"key": "p9-quintic", "p": "p9d", "label": "第 34 章 Abel–Ruffini"}]}, {"num": 10, "roman": "X", "title": "Measure Theory", "zh": "测度论", "items": [{"key": "p10-measure", "p": "p10a", "label": "第 35 章 测度空间"}, {"key": "p10-construct", "p": "p10b", "label": "第 36 章 构造测度"}, {"key": "p10-integral", "p": "p10c", "label": "第 37 章 Lebesgue 积分"}, {"key": "p10-swap", "p": "p10d", "label": "第 38 章 交换极限与积分"}, {"key": "p10-pontryagin", "p": "p10e", "label": "第 39 章 Pontryagin 对偶"}]}, {"num": 11, "roman": "XI", "title": "Probability", "zh": "概率论", "items": [{"key": "p11-rv", "p": "p11a", "label": "第 40 章 随机变量"}, {"key": "p11-lln", "p": "p11b", "label": "第 41 章 大数定律"}, {"key": "p11-martingale", "p": "p11c", "label": "第 42 章 鞅与停时"}]}, {"num": 12, "roman": "XII", "title": "Differential Geometry", "zh": "微分几何", "items": [{"key": "p12-deriv", "p": "p12a", "label": "第 43 章 多元微积分"}, {"key": "p12-forms", "p": "p12b", "label": "第 44 章 微分形式"}, {"key": "p12-stokes", "p": "p12c", "label": "第 45 章 积分与 Stokes"}, {"key": "p12-manifold", "p": "p12d", "label": "第 46 章 流形初步"}]}, {"num": 13, "roman": "XIII", "title": "Riemann Surfaces", "zh": "Riemann 曲面", "items": [{"key": "p13-basic", "p": "p13a", "label": "第 47 章 基本定义"}, {"key": "p13-morph", "p": "p13b", "label": "第 48 章 态射"}, {"key": "p13-curves", "p": "p13c", "label": "第 49 章 平面曲线"}, {"key": "p13-forms", "p": "p13d", "label": "第 50 章 微分形式"}, {"key": "p13-rr", "p": "p13e", "label": "第 51 章 Riemann-Roch"}, {"key": "p13-bundle", "p": "p13f", "label": "第 52 章 线丛"}]}, {"num": 14, "roman": "XIV", "title": "Algebraic NT I", "zh": "代数数论 I", "items": [{"key": "p14-algint", "p": "p14a", "label": "第 53 章 代数整数"}, {"key": "p14-ring", "p": "p14b", "label": "第 54 章 整数环"}, {"key": "p14-ufd", "p": "p14c", "label": "第 55 章 唯一分解"}, {"key": "p14-class", "p": "p14d", "label": "第 56 章 类群"}, {"key": "p14-disc", "p": "p14e", "label": "第 57 章 判别式"}, {"key": "p14-pell", "p": "p14f", "label": "第 58 章 Pell 方程"}]}, {"num": 15, "roman": "XV", "title": "Algebraic NT II", "zh": "代数数论 II", "items": [{"key": "p15-galois", "p": "p15a", "label": "第 59 章 Galois 理论"}, {"key": "p15-finite", "p": "p15b", "label": "第 60 章 有限域"}, {"key": "p15-ram", "p": "p15c", "label": "第 61 章 分歧理论"}, {"key": "p15-frob", "p": "p15d", "label": "第 62 章 Frobenius 元"}, {"key": "p15-artin", "p": "p15e", "label": "第 63 章 Artin 互反律"}]}];
+  var TOC = [{"num": 1, "roman": "I", "title": "Starting Out", "zh": "入门", "items": [{"key": "p1-pitch", "p": "p1a", "label": "第 0 章 推销"}, {"key": "p1-groups", "p": "p1b", "label": "第 1 章 群"}, {"key": "p1-metric", "p": "p1c", "label": "第 2 章 度量空间"}]}, {"num": 2, "roman": "II", "title": "Basic Abstract Algebra", "zh": "基础抽象代数", "items": [{"key": "p2-homo", "p": "p2a", "label": "第 3 章 同态和商群"}, {"key": "p2-rings", "p": "p2b", "label": "第 4 章 环和理想"}, {"key": "p2-flavors", "p": "p2c", "label": "第 5 章 环的种类"}]}, {"num": 3, "roman": "III", "title": "Basic Topology", "zh": "基础拓扑", "items": [{"key": "p3-props", "p": "p3a", "label": "第 6 章 度量空间的性质"}, {"key": "p3-topo", "p": "p3b", "label": "第 7 章 拓扑空间"}, {"key": "p3-compact", "p": "p3c", "label": "第 8 章 紧致性"}]}, {"num": 4, "roman": "IV", "title": "Linear Algebra", "zh": "线性代数", "items": [{"key": "p4-vec", "p": "p4a", "label": "第 9 章 向量空间"}, {"key": "p4-eigen", "p": "p4b", "label": "第 10 章 特征"}, {"key": "p4-dual", "p": "p4c", "label": "第 11 章 对偶和迹"}, {"key": "p4-det", "p": "p4d", "label": "第 12 章 行列式"}, {"key": "p4-inner", "p": "p4e", "label": "第 13 章 内积空间"}, {"key": "p4-fourier", "p": "p4f", "label": "第 14 章 Fourier 分析"}, {"key": "p4-adj", "p": "p4g", "label": "第 15 章 对偶、伴随和转置"}]}, {"num": 5, "roman": "V", "title": "More on Groups", "zh": "群论进阶", "items": [{"key": "p5-act", "p": "p5a", "label": "第 16 章 群作用"}, {"key": "p5-sylow", "p": "p5b", "label": "第 17 章 找出所有群"}, {"key": "p5-pid", "p": "p5c", "label": "第 18 章 PID 结构定理"}]}, {"num": 6, "roman": "VI", "title": "Representation Theory", "zh": "表示论", "items": [{"key": "p6-alg", "p": "p6a", "label": "第 19 章 代数的表示"}, {"key": "p6-semi", "p": "p6b", "label": "第 20 章 半单代数"}, {"key": "p6-chars", "p": "p6c", "label": "第 21 章 特征标"}, {"key": "p6-apps", "p": "p6d", "label": "第 22 章 一些应用"}]}, {"num": 7, "roman": "VII", "title": "Quantum Algorithms", "zh": "量子算法", "items": [{"key": "p7-qstate", "p": "p7a", "label": "第 23 章 量子态和测量"}, {"key": "p7-qcirc", "p": "p7b", "label": "第 24 章 量子电路"}, {"key": "p7-shor", "p": "p7c", "label": "第 25 章 Shor 算法"}]}, {"num": 8, "roman": "VIII", "title": "Calculus 101", "zh": "微积分 101", "items": [{"key": "p8-limits", "p": "p8a", "label": "第 26 章 极限与级数"}, {"key": "p8-padic", "p": "p8b", "label": "第 27 章 p 进数"}, {"key": "p8-diff", "p": "p8c", "label": "第 28 章 求导"}, {"key": "p8-power", "p": "p8d", "label": "第 29 章 幂级数"}, {"key": "p8-riemann", "p": "p8e", "label": "第 30 章 Riemann 积分"}]}, {"num": 9, "roman": "IX", "title": "Complex Analysis", "zh": "复分析", "items": [{"key": "p9-holo", "p": "p9a", "label": "第 31 章 全纯函数"}, {"key": "p9-mero", "p": "p9b", "label": "第 32 章 亚纯函数"}, {"key": "p9-log", "p": "p9c", "label": "第 33 章 平方根与对数"}, {"key": "p9-quintic", "p": "p9d", "label": "第 34 章 Abel–Ruffini"}]}, {"num": 10, "roman": "X", "title": "Measure Theory", "zh": "测度论", "items": [{"key": "p10-measure", "p": "p10a", "label": "第 35 章 测度空间"}, {"key": "p10-construct", "p": "p10b", "label": "第 36 章 构造测度"}, {"key": "p10-integral", "p": "p10c", "label": "第 37 章 Lebesgue 积分"}, {"key": "p10-swap", "p": "p10d", "label": "第 38 章 交换极限与积分"}, {"key": "p10-pontryagin", "p": "p10e", "label": "第 39 章 Pontryagin 对偶"}]}, {"num": 11, "roman": "XI", "title": "Probability", "zh": "概率论", "items": [{"key": "p11-rv", "p": "p11a", "label": "第 40 章 随机变量"}, {"key": "p11-lln", "p": "p11b", "label": "第 41 章 大数定律"}, {"key": "p11-martingale", "p": "p11c", "label": "第 42 章 鞅与停时"}]}, {"num": 12, "roman": "XII", "title": "Differential Geometry", "zh": "微分几何", "items": [{"key": "p12-deriv", "p": "p12a", "label": "第 43 章 多元微积分"}, {"key": "p12-forms", "p": "p12b", "label": "第 44 章 微分形式"}, {"key": "p12-stokes", "p": "p12c", "label": "第 45 章 积分与 Stokes"}, {"key": "p12-manifold", "p": "p12d", "label": "第 46 章 流形初步"}]}, {"num": 13, "roman": "XIII", "title": "Riemann Surfaces", "zh": "Riemann 曲面", "items": [{"key": "p13-basic", "p": "p13a", "label": "第 47 章 基本定义"}, {"key": "p13-morph", "p": "p13b", "label": "第 48 章 态射"}, {"key": "p13-curves", "p": "p13c", "label": "第 49 章 平面曲线"}, {"key": "p13-forms", "p": "p13d", "label": "第 50 章 微分形式"}, {"key": "p13-rr", "p": "p13e", "label": "第 51 章 Riemann-Roch"}, {"key": "p13-bundle", "p": "p13f", "label": "第 52 章 线丛"}]}, {"num": 14, "roman": "XIV", "title": "Algebraic NT I", "zh": "代数数论 I", "items": [{"key": "p14-algint", "p": "p14a", "label": "第 53 章 代数整数"}, {"key": "p14-ring", "p": "p14b", "label": "第 54 章 整数环"}, {"key": "p14-ufd", "p": "p14c", "label": "第 55 章 唯一分解"}, {"key": "p14-class", "p": "p14d", "label": "第 56 章 类群"}, {"key": "p14-disc", "p": "p14e", "label": "第 57 章 判别式"}, {"key": "p14-pell", "p": "p14f", "label": "第 58 章 Pell 方程"}]}, {"num": 15, "roman": "XV", "title": "Algebraic NT II", "zh": "代数数论 II", "items": [{"key": "p15-galois", "p": "p15a", "label": "第 59 章 Galois 理论"}, {"key": "p15-finite", "p": "p15b", "label": "第 60 章 有限域"}, {"key": "p15-ram", "p": "p15c", "label": "第 61 章 分歧理论"}, {"key": "p15-frob", "p": "p15d", "label": "第 62 章 Frobenius 元"}, {"key": "p15-artin", "p": "p15e", "label": "第 63 章 Artin 互反律"}]}, {"num": 17, "roman": "XVII", "title": "Category Theory", "zh": "范畴论", "items": [{"key": "p17-cats", "p": "p17a", "label": "第 67 章 对象和态射"}]}];
   var ALL = [], BY = {};
   TOC.forEach(function (pt) { pt.items.forEach(function (it) { it.part = pt; ALL.push(it); BY[it.key] = it; }); });
   var active = null;
@@ -9949,6 +10294,7 @@ if (typeof module !== "undefined") module.exports = TEX;
   }
   function texify(P) {
     TEX.loose = /^p[1-7][a-z]$/.test(P);
+    TEX.cats = /^p17[a-z]$/.test(P);
     if (!window.__mjReady || !window.MathJax || !MathJax.typesetPromise) return;
     var view = document.getElementById(P + "-view"), els = [];
     if (!view.__head) { view.__head = true; Array.prototype.forEach.call(view.querySelectorAll(".tex"), function (el) { el.textContent = conv(el.textContent); els.push(el); }); }
