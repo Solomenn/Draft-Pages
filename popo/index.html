@@ -263,7 +263,55 @@
   #f-view th, #f-view td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
   #f-view th { color: var(--muted); font-weight: 600; font-size: 13px; }
   #f-view .formula { font-family: var(--font-code); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; margin: 8px 0; display: inline-block; }
+
+  /* ===== POPO 死组重放的维度对齐（g-view） ===== */
+  #g-view .al-colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+  #g-view .al-rowlab { fill: var(--muted); font-size: 12.5px; }
+  #g-view .al-cell rect { stroke-width: 1.4; transition: fill .4s, stroke .4s; }
+  #g-view .al-cell text { font-family: var(--font-code); font-size: 12.5px; font-weight: 600; text-anchor: middle; }
+  #g-view .al-cell.al-tok rect { fill: var(--proc); stroke: var(--accent); }
+  #g-view .al-cell.al-tok text { fill: var(--ink); }
+  #g-view .al-cell.al-old rect { fill: var(--warmfill); stroke: var(--warm); }
+  #g-view .al-cell.al-old text { fill: var(--ink); }
+  #g-view .al-cell.al-pad rect { fill: var(--padfill); stroke: var(--line); stroke-dasharray: 4 3; }
+  #g-view .al-cell.al-pad text { fill: var(--muted); font-weight: 400; }
+  #g-view .al-cell.al-empty rect { fill: none; stroke: var(--warm); stroke-dasharray: 3 3; }
+  #g-view .al-cell.al-empty text { fill: var(--warm); }
+  #g-view .al-mask { font-family: var(--font-code); font-size: 10.5px; fill: var(--muted); text-anchor: middle; }
+  #g-view .al-adv { font-family: var(--font-code); font-size: 12.5px; text-anchor: middle; fill: var(--ink); }
+  #g-view .al-adv.al-old { fill: var(--warm); font-weight: 600; }
+  #g-view .al-deadbox { fill: none; stroke: var(--bad); stroke-width: 2; stroke-dasharray: 7 4; }
+  #g-view .al-deadlab { fill: var(--bad); font-size: 12.5px; font-weight: 700; }
+  #g-view .al-card { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  #g-view .al-card.al-hot { stroke: var(--warm); stroke-width: 3; }
+  #g-view .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  #g-view .sub { fill: var(--muted); font-size: 12.5px; }
+  #g-view .al-width { stroke: var(--accent); stroke-width: 1.6; fill: none; }
+  #g-view .al-width.al-grow { stroke: var(--warm); stroke-width: 2.2; }
+  #g-view .al-wlab { font-family: var(--font-code); font-size: 12.5px; fill: var(--accent); text-anchor: middle; font-weight: 600; }
+  #g-view .al-wlab.al-grow { fill: var(--warm); }
+  #g-view .al-arrow { fill: none; stroke: var(--warm); stroke-width: 2.2; }
+  #g-view .al-num { font-family: var(--font-code); font-size: 12.5px; text-anchor: middle; fill: var(--ink); }
+  #g-view .al-num.al-muted { fill: var(--muted); }
+  #g-view .al-num.al-clip { fill: var(--bad); font-weight: 700; }
+  #g-view .al-num.al-zero { fill: var(--muted); }
+  #g-view .al-numlab { font-size: 12.5px; fill: var(--muted); }
+  #g-view .al-field { font-family: var(--font-code); font-size: 12.5px; fill: var(--ink); }
+  #g-view .al-field.al-hot { fill: var(--warm); font-weight: 600; }
+
+  #g-view .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  #g-view .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  #g-view .legend i { width: 18px; height: 14px; border-radius: 3px; display: inline-block; border: 1.4px solid; }
+  #g-view .legend .al-l-tok { background: var(--proc); border-color: var(--accent); }
+  #g-view .legend .al-l-old { background: var(--warmfill); border-color: var(--warm); }
+  #g-view .legend .al-l-pad { background: var(--padfill); border-color: var(--line); border-style: dashed; }
+
+  #g-view { --warmfill: #f8ecd9; --padfill: #eef0f3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #g-view { --warmfill: #3a2c14; --padfill: #1c252e; } }
 </style>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 </head>
 <body>
 <nav class="tabs" role="tablist" aria-label="切换页面">
@@ -271,6 +319,7 @@
   <button class="tab" role="tab" id="tab-grpo" aria-selected="false">GRPOTrainer 运行机制</button>
   <button class="tab" role="tab" id="tab-trl" aria-selected="false">POPO / OPD 接入 TRL</button>
   <button class="tab" role="tab" id="tab-replay" aria-selected="false">POPO 死组重放</button>
+  <button class="tab" role="tab" id="tab-align" aria-selected="false">死组重放的维度对齐</button>
   <button class="tab" role="tab" id="tab-opd" aria-selected="false">OPD 运行机制</button>
   <button class="tab" role="tab" id="tab-io" aria-selected="false">交给模型与模型输出</button>
 </nav>
@@ -681,6 +730,36 @@ There we go! That's exactly what we needed.
     </table>
   </section>
 
+</div>
+<div class="view" id="g-view" hidden>
+  <h1>POPO 死组重放的维度对齐：历史组怎么摆进这一批</h1>
+  <p class="gist">每行盒子的宽度是固定的，历史组的回答比这一批的盒子长，就把整批盒子放宽到两者中较宽的那个：题目靠右放、回答靠左放，空位补 pad，跟回答逐 token 对齐的分数也补到同一宽度。图里每组只画 2 行，实际每组 8 行；token 和数字是示意值。</p>
+
+  <div class="stage">
+    <svg class="diagram" id="g-svg" viewBox="0 0 1000 580" role="img" aria-label="维度对齐分步图"></svg>
+  </div>
+  <div class="legend">
+    <span><i class="al-l-tok"></i>这一步 TRL 生成的真实 token（mask 为 1）</span>
+    <span><i class="al-l-old"></i>缓冲区里历史组的真实 token（mask 为 1）</span>
+    <span><i class="al-l-pad"></i>补位 pad（mask 为 0）</span>
+    <span>格子下面的小数字是 mask</span>
+  </div>
+
+  <div class="caption" aria-live="polite">
+    <p class="say" id="g-say"></p>
+    <p class="code" id="g-code"></p>
+  </div>
+
+  <div class="nav">
+    <button class="arrow-btn prev" id="g-prev" aria-label="上一步">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg>
+    </button>
+    <div class="dots" id="g-dots"></div>
+    <span class="count" id="g-count"></span>
+    <button class="arrow-btn next" id="g-next" aria-label="下一步">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg>
+    </button>
+  </div>
 </div>
 <div class="view" id="e-view" hidden>
   <h1>OPDTrainer 一步训练里发生了什么：学生正式运行的第 1 步</h1>
@@ -2471,9 +2550,210 @@ There we go! That's exactly what we needed.
 })();
 
 (function () {
-  var KEYS = ["popo", "grpo", "trl", "replay", "opd", "io"], active = "popo";
-  var VIEW = { popo: "b-view", grpo: "a-view", trl: "c-view", replay: "d-view", opd: "e-view", io: "f-view" };
-  var TITLE = { popo: "POPO-OPD-Relay 项目运行逐步讲解", grpo: "GRPOTrainer 运行机制逐步讲解", trl: "POPOTrainer 和 OPDTrainer 怎么接到 TRL 上", replay: "POPO 死组重放逐步讲解", opd: "OPD 运行机制逐步讲解", io: "POPO-OPD-Relay：交给模型的是什么，模型输出的是什么" };
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("g-svg");
+
+  // 布局
+  var PX = [112, 160, 208];                 // 题目的 3 个格子
+  var CX = [272, 320, 368, 416, 464, 512];  // 回答最多 6 个格子
+  var CW = 44, CH = 30;
+  var ROWY = [86, 144, 202, 260];
+  var ADVX = 590;
+  var BX = 668;                             // 缓冲区卡片左边
+
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function cell(x, y, w, kind, label, mask) {
+    var g = el("g", { "class": "al-cell al-" + kind });
+    el("rect", { x: x, y: y, width: w, height: CH, rx: 5 }, g);
+    el("text", { x: x + w / 2, y: y + 19.5 }, g, label);
+    if (mask !== undefined) el("text", { "class": "al-mask", x: x + w / 2, y: y + CH + 12 }, svg, mask);
+  }
+
+  // 这一批里每一行的样子（按步骤变化）
+  var LIVE = [
+    { lab: "行 0 · 组 0", p: ["q1", "q2", "q3"], c: ["x1", "x2", "x3", "x4"], adv: "+0.7" },
+    { lab: "行 1 · 组 0", p: ["q1", "q2", "q3"], c: ["y1", "y2", "pad", "pad"], adv: "−0.7" },
+    { lab: "行 2 · 组 1", p: ["pad", "r1", "r2"], c: ["u1", "u2", "u3", "pad"], adv: "0" },
+    { lab: "行 3 · 组 1", p: ["pad", "r1", "r2"], c: ["v1", "v2", "v3", "v4"], adv: "0" }
+  ];
+  var REPLAY = [
+    { p: ["pad", "p1", "p2"], c: ["b1", "b2", "b3", "b4", "b5", "b6"], adv: "+1.1" },
+    { p: ["pad", "p1", "p2"], c: ["c1", "c2", "c3", "pad", "pad", "pad"], adv: "−0.4" }
+  ];
+
+  var STEPS = [
+    { say: "TRL 照常生成回答并打分，返回结果字典 out。这一批有 2 组：题目靠右放、左边补 pad 到宽度 3；回答靠左放、右边补 pad 到宽度 4。宽度 4 等于这一批最长回答的 token 数。",
+      code: "src/POPO.py 的 GroupReplayGRPOTrainer._generate_and_score_completions\nout = super()._generate_and_score_completions(inputs)" },
+    { say: "代码逐组检查优势：组 1 的优势全都相同，说明这一组全对或全错，组 1 是死组；组 0 的优势不全相同，组 0 是活组。",
+      code: "if torch.equal(group_adv, group_adv[:1].expand_as(group_adv)):\n    dead_groups.append(group_idx)" },
+    { say: "缓冲区里的历史组是之前某一步存进去的。_record_live_group 存它的时候去掉了补位，只存真实 token，所以两份回答一份 6 个 token、一份 3 个 token，长度不同；每个 token 还存了采样时的 logp。",
+      code: "src/POPO.py 的 _record_live_group\nvalid = cm[row].bool()\ncompletions.append(tuple(out[\"completion_ids\"][row][valid].detach().cpu().tolist()))\nbehavior_logps.append(tuple(sampling_lp[row][valid].float().cpu().tolist()))" },
+    { say: "_replace_dead_groups 先算新宽度：题目宽度取 max(3, 2) = 3，回答宽度取 max(4, 6) = 6。新宽度只会变宽、不截断，所以历史组最长的回答 b1…b6 放得下。",
+      code: "src/POPO.py 的 _replace_dead_groups\nprompt_width = max(out[\"prompt_ids\"].shape[1], max(len(r.prompt_ids) for r in replay_records))\ncompletion_width = max(out[\"completion_ids\"].shape[1], max(len(c) for r in replay_records for c in r.completion_ids))" },
+    { say: "pack_replay_row 把历史组的题目和每份回答摆成一行：题目左边补 1 个 pad，回答右边补 pad 到 6，补位处 mask 为 0。这两行写进死组所在的行 2、行 3，优势也换成历史组当时的优势。",
+      code: "src/POPO.py 的 _replace_dead_groups\npids, pmask, cids, cmask = pack_replay_row(record.prompt_ids, record.completion_ids[local], record.completion_masks[local], prompt_width, completion_width, int(pad_id))\nadvantages[slot] = record.advantages[local]" },
+    { say: "活组的行 0、行 1 也要右补 pad 到 6，不然 4 行拼不成一整块张量。一共 7 个字段要改宽度：题目的 prompt_ids、prompt_mask 左补；跟回答逐 token 对齐的 completion_ids、completion_mask、old_per_token_logps、sampling_per_token_logps、importance_sampling_ratio 右补。",
+      code: "src/POPO.py 的 _replace_dead_groups\nout[\"completion_ids\"] = repad(\"completion_ids\", completion_width, int(pad_id))\nout[\"old_per_token_logps\"] = repad(\"old_per_token_logps\", completion_width, 0.0)\nout[\"importance_sampling_ratio\"] = repad(\"importance_sampling_ratio\", completion_width, 0.0)" },
+    { say: "以行 3 为例：采样时存的 logp 右补 0 到宽度 6；现在的模型在摆好的行上重新打分，得到的 logp 也是宽度 6。两者逐位相减再取 exp，得到每个 token 的 $\\rho = \\exp(\\log \\pi_{\\theta_{\\text{old}}} - \\log \\pi_\\beta)$。$\\rho$ 超过 rho_clip（$2.0$）的压到 $2.0$；mask 为 0 的位置 $\\rho$ 记为 $0$。",
+      code: "src/POPO.py 的 decoupled_is_weights\nratio = torch.exp(logp_theta_old.detach() - logp_behavior.detach())\nratio = torch.clamp(ratio, max=rho_clip)\nreturn torch.where(valid, ratio, torch.zeros_like(ratio)).detach(), clipped_fraction" },
+    { say: "最后改写 out 里行 2、行 3 的三个字段：old_per_token_logps 设成现在的 logp，sampling_per_token_logps 设成采样时的 logp，importance_sampling_ratio 设成 $\\rho$。TRL 算损失时把 importance_sampling_ratio 乘在 clip 之后的目标外面。",
+      code: "src/POPO.py 的 _replace_dead_groups\nout[\"old_per_token_logps\"][replay_rows] = current_logps.detach()\nout[\"sampling_per_token_logps\"][replay_rows] = behavior_batch\nout[\"importance_sampling_ratio\"][replay_rows] = outer_ratio" }
+  ];
+
+  function draw(step) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var replaced = step >= 4, widened = step >= 5, cw = step >= 3 ? 6 : 4;
+
+    // 表头
+    el("text", { "class": "al-colhead", x: 20, y: 26 }, null, "out（这一批）");
+    el("text", { "class": "al-colhead", x: PX[0], y: 40 }, null, "prompt_ids");
+    el("text", { "class": "al-colhead", x: CX[0], y: 40 }, null, "completion_ids");
+    el("text", { "class": "al-colhead", x: ADVX - 14, y: 40 }, null, "优势");
+
+    // 宽度标尺
+    var wy = 72;
+    el("path", { "class": "al-width", d: "M" + PX[0] + " " + (wy + 5) + "V" + wy + "H" + (PX[2] + CW) + "V" + (wy + 5) });
+    el("text", { "class": "al-wlab", x: (PX[0] + PX[2] + CW) / 2, y: wy - 4 }, null, "题目宽 3");
+    var cend = CX[cw - 1] + CW, grow = cw === 6;
+    el("path", { "class": "al-width" + (grow ? " al-grow" : ""), d: "M" + CX[0] + " " + (wy + 5) + "V" + wy + "H" + cend + "V" + (wy + 5) });
+    el("text", { "class": "al-wlab" + (grow ? " al-grow" : ""), x: (CX[0] + cend) / 2, y: wy - 4 }, null, grow ? "回答宽 4 → 6" : "回答宽 4");
+
+    // 每一行
+    for (var r = 0; r < 4; r++) {
+      var y = ROWY[r], isReplay = replaced && r >= 2;
+      var row = isReplay ? REPLAY[r - 2] : LIVE[r];
+      el("text", { "class": "al-rowlab", x: 20, y: y + 19.5 }, null, LIVE[r].lab);
+      for (var i = 0; i < 3; i++) {
+        var t = row.p[i];
+        cell(PX[i], y, CW, t === "pad" ? "pad" : (isReplay ? "old" : "tok"), t, t === "pad" ? 0 : 1);
+      }
+      for (var j = 0; j < cw; j++) {
+        var tc = row.c[j];
+        if (tc === undefined) {
+          if (widened) cell(CX[j], y, CW, "pad", "pad", 0);
+          else cell(CX[j], y, CW, "empty", "?");
+        } else {
+          cell(CX[j], y, CW, tc === "pad" ? "pad" : (isReplay ? "old" : "tok"), tc, tc === "pad" ? 0 : 1);
+        }
+      }
+      el("text", { "class": "al-adv" + (isReplay ? " al-old" : ""), x: ADVX, y: y + 19.5 }, null, row.adv);
+    }
+
+    // 死组框
+    if (step >= 1) {
+      el("rect", { "class": "al-deadbox", x: 12, y: ROWY[2] - 8, width: 610, height: ROWY[3] - ROWY[2] + CH + 26, rx: 10 });
+      el("text", { "class": "al-deadlab", x: 20, y: ROWY[3] + CH + 44 }, null, replaced ? "组 1（死组的位置，已换成历史组）" : "组 1：死组（优势全相同）");
+    }
+
+    // 缓冲区卡片
+    var cardHot = step === 2 || step === 4;
+    el("rect", { "class": "al-card" + (cardHot ? " al-hot" : ""), x: BX, y: 70, width: 318, height: 196, rx: 12 });
+    el("text", { "class": "title", x: BX + 14, y: 94 }, null, "replay_buffer");
+    el("text", { "class": "sub", x: BX + 14, y: 114 }, null, "最新的一组历史组 GroupRecord（只存真实 token）");
+    var bw = 32, bs = 35;
+    var hist = [["p1", "p2"], ["b1", "b2", "b3", "b4", "b5", "b6"], ["c1", "c2", "c3"]];
+    el("text", { "class": "sub", x: BX + 14, y: 146 }, null, "题目");
+    for (var a = 0; a < 2; a++) cell(BX + 92 + a * bs, 128, bw, "old", hist[0][a]);
+    el("text", { "class": "sub", x: BX + 14, y: 196 }, null, "回答 1");
+    for (var b = 0; b < 6; b++) cell(BX + 92 + b * bs, 178, bw, "old", hist[1][b]);
+    el("text", { "class": "sub", x: BX + 14, y: 240 }, null, "回答 2");
+    for (var c = 0; c < 3; c++) cell(BX + 92 + c * bs, 222, bw, "old", hist[2][c]);
+
+    // 换进来的箭头
+    if (step === 4) {
+      el("defs", {}).innerHTML = '<marker id="g-ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--warm)"/></marker>';
+      el("path", { "class": "al-arrow", d: "M" + BX + " 193 C 640 193, 640 217, " + (ADVX + 34) + " 217", "marker-end": "url(#g-ah)" });
+      el("path", { "class": "al-arrow", d: "M" + BX + " 237 C 640 237, 640 275, " + (ADVX + 34) + " 275", "marker-end": "url(#g-ah)" });
+    }
+
+    // 下面的面板：ρ 的逐位计算 / 写回的字段
+    if (step >= 6) {
+      var py = 352;
+      el("rect", { "class": "al-card", x: 12, y: py, width: 976, height: 214, rx: 12 });
+      if (step === 6) {
+        el("text", { "class": "title", x: 28, y: py + 26 }, null, "行 3（回答 c1 c2 c3，后 3 位是 pad）的逐 token 计算");
+        var NX = [300, 380, 460, 540, 620, 700];
+        var head = ["c1", "c2", "c3", "pad", "pad", "pad"];
+        var lines = [
+          ["mask", ["1", "1", "1", "0", "0", "0"], ""],
+          ["采样时的 logp（右补 0）", ["−0.40", "−1.10", "−0.20", "0", "0", "0"], ""],
+          ["现在的模型重新打分的 logp", ["−0.30", "−0.40", "−0.25", "…", "…", "…"], ""],
+          ["ρ（压到 rho_clip = 2.0，pad 处记 0）", ["1.11", "2.00", "0.95", "0", "0", "0"], "rho"]
+        ];
+        for (var h = 0; h < 6; h++) cell(NX[h] - 22, py + 40, 44, h < 3 ? "old" : "pad", head[h]);
+        for (var L = 0; L < lines.length; L++) {
+          var ly = py + 98 + L * 30;
+          el("text", { "class": "al-numlab", x: 28, y: ly }, null, lines[L][0]);
+          for (var k = 0; k < 6; k++) {
+            var cls = "al-num";
+            if (k >= 3) cls += " al-zero";
+            if (lines[L][2] === "rho" && k === 1) cls = "al-num al-clip";
+            el("text", { "class": cls, x: NX[k], y: ly }, null, lines[L][1][k]);
+          }
+        }
+        el("text", { "class": "sub", x: 760, y: py + 128 }, null, "c2：exp(−0.40 + 1.10)");
+        el("text", { "class": "sub", x: 760, y: py + 148 }, null, "= exp(0.70) ≈ 2.01");
+        el("text", { "class": "sub", x: 760, y: py + 168 }, null, "超过 2.0，压到 2.00");
+      } else {
+        el("text", { "class": "title", x: 28, y: py + 26 }, null, "out 里行 2、行 3 被改写的字段（每个都是宽度 6）");
+        var F = [
+          ["old_per_token_logps", "← 现在的模型重新打分的 logp"],
+          ["sampling_per_token_logps", "← 采样时的 logp（右补 0）"],
+          ["importance_sampling_ratio", "← ρ（pad 处为 0）"]
+        ];
+        for (var f = 0; f < 3; f++) {
+          el("text", { "class": "al-field al-hot", x: 48, y: py + 70 + f * 36 }, null, F[f][0]);
+          el("text", { "class": "al-field", x: 300, y: py + 70 + f * 36 }, null, F[f][1]);
+        }
+        el("text", { "class": "sub", x: 48, y: py + 190 }, null, "行 0、行 1（活组）这三个字段只右补 0 到宽度 6，数值保持 TRL 原来算的。");
+      }
+    }
+  }
+
+  var dots = document.getElementById("g-dots"), now = 0;
+  STEPS.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { go(i); });
+    dots.appendChild(b);
+  });
+  function go(i) {
+    now = Math.max(0, Math.min(STEPS.length - 1, i));
+    draw(now);
+    var say = document.getElementById("g-say");
+    say.textContent = STEPS[now].say;
+    document.getElementById("g-code").textContent = STEPS[now].code;
+    if (window.renderMathInElement) renderMathInElement(say, { delimiters: [{ left: "$", right: "$", display: false }] });
+    Array.prototype.forEach.call(dots.children, function (d, k) {
+      d.className = k < now ? "done" : (k === now ? "now" : "");
+    });
+    document.getElementById("g-count").textContent = (now + 1) + " / " + STEPS.length;
+    document.getElementById("g-prev").disabled = now === 0;
+    document.getElementById("g-next").disabled = now === STEPS.length - 1;
+    if (window.__setHash) window.__setHash("align", now + 1);
+  }
+  document.getElementById("g-prev").addEventListener("click", function () { go(now - 1); });
+  document.getElementById("g-next").addEventListener("click", function () { go(now + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (document.getElementById("g-view").hidden) return;
+    if (e.key === "ArrowLeft") go(now - 1);
+    if (e.key === "ArrowRight") go(now + 1);
+  });
+  go(0);
+  window.__v = window.__v || {};
+  window.__v.align = { show: go, cur: function () { return now; } };
+})();
+
+(function () {
+  var KEYS = ["popo", "grpo", "trl", "replay", "align", "opd", "io"], active = "popo";
+  var VIEW = { popo: "b-view", grpo: "a-view", trl: "c-view", replay: "d-view", align: "g-view", opd: "e-view", io: "f-view" };
+  var TITLE = { popo: "POPO-OPD-Relay 项目运行逐步讲解", grpo: "GRPOTrainer 运行机制逐步讲解", trl: "POPOTrainer 和 OPDTrainer 怎么接到 TRL 上", replay: "POPO 死组重放逐步讲解", align: "POPO 死组重放的维度对齐逐步讲解", opd: "OPD 运行机制逐步讲解", io: "POPO-OPD-Relay：交给模型的是什么，模型输出的是什么" };
   window.__setHash = function (key, n) {
     if (key !== active) return;
     try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
@@ -2494,7 +2774,7 @@ There we go! That's exactly what we needed.
     document.getElementById("tab-" + k).addEventListener("click", function () { activate(k); window.scrollTo(0, 0); });
   });
   function fromHash() {
-    var m = /^#(popo|grpo|trl|replay|opd|io)(?:-(\d+))?$/.exec(location.hash);
+    var m = /^#(popo|grpo|trl|replay|align|opd|io)(?:-(\d+))?$/.exec(location.hash);
     if (m) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
     else activate(active);
   }
