@@ -308,6 +308,42 @@
 
   #g-view { --warmfill: #f8ecd9; --padfill: #eef0f3; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #g-view { --warmfill: #3a2c14; --padfill: #1c252e; } }
+
+  /* 跨词表 OPD（h-view） */
+  #h-view { --warmfill: #f8ecd9; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #h-view { --warmfill: #3a2c14; } }
+  #h-view .xt-rowlab { fill: var(--muted); font-size: 13px; font-weight: 500; }
+  #h-view .xt-char rect { fill: var(--bg); stroke: var(--line); stroke-width: 1.2; }
+  #h-view .xt-char text { fill: var(--ink); font-family: var(--font-code); font-size: 16px; font-weight: 600; text-anchor: middle; }
+  #h-view .xt-pos { fill: var(--muted); font-family: var(--font-code); font-size: 12px; text-anchor: middle; }
+  #h-view .xt-pos.xt-common { fill: var(--accent); font-weight: 700; }
+  #h-view .xt-tok rect { stroke-width: 1.6; }
+  #h-view .xt-tok.xt-s rect { fill: var(--proc); stroke: var(--accent); }
+  #h-view .xt-tok.xt-t rect { fill: var(--warmfill); stroke: var(--warm); }
+  #h-view .xt-tok .xt-lab { fill: var(--ink); font-family: var(--font-code); font-size: 14px; font-weight: 600; text-anchor: middle; }
+  #h-view .xt-tok .xt-lp { fill: var(--muted); font-family: var(--font-code); font-size: 12px; text-anchor: middle; }
+  #h-view .xt-common-line { stroke: var(--accent); stroke-width: 2.2; stroke-dasharray: 6 4; }
+  #h-view .xt-other-line { stroke: var(--muted); stroke-width: 2; }
+  #h-view .xt-other-lab { fill: var(--muted); font-size: 11.5px; text-anchor: middle; }
+  #h-view .xt-seg rect { fill: none; stroke: var(--ink); stroke-width: 2; }
+  #h-view .xt-seg text { fill: var(--ink); font-size: 13px; font-weight: 600; text-anchor: middle; }
+  #h-view .xt-sum { fill: var(--ink); font-family: var(--font-code); font-size: 13px; text-anchor: middle; }
+  #h-view .xt-adv { font-family: var(--font-code); font-size: 14px; font-weight: 700; text-anchor: middle; }
+  #h-view .xt-adv.xt-pos-adv { fill: var(--good); }
+  #h-view .xt-adv.xt-neg-adv { fill: var(--bad); }
+  #h-view .xt-give rect { fill: var(--panel); stroke-width: 2; }
+  #h-view .xt-give.xt-pos-adv rect { stroke: var(--good); }
+  #h-view .xt-give.xt-neg-adv rect { stroke: var(--bad); }
+  #h-view .xt-give text { font-family: var(--font-code); font-size: 13px; font-weight: 700; text-anchor: middle; }
+  #h-view .xt-give.xt-pos-adv text { fill: var(--good); }
+  #h-view .xt-give.xt-neg-adv text { fill: var(--bad); }
+  #h-view .xt-case { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  #h-view .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  #h-view .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  #h-view .legend i { width: 18px; height: 14px; border-radius: 3px; display: inline-block; border: 1.4px solid; }
+  #h-view .legend .xt-l-s { background: var(--proc); border-color: var(--accent); }
+  #h-view .legend .xt-l-t { background: var(--warmfill); border-color: var(--warm); }
+  #h-view .legend .xt-l-c { width: 0; height: 16px; border: none; border-left: 2.2px dashed var(--accent); border-radius: 0; }
 </style>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -321,6 +357,7 @@
   <button class="tab" role="tab" id="tab-replay" aria-selected="false">POPO 死组重放</button>
   <button class="tab" role="tab" id="tab-align" aria-selected="false">死组重放的维度对齐</button>
   <button class="tab" role="tab" id="tab-opd" aria-selected="false">OPD 运行机制</button>
+  <button class="tab" role="tab" id="tab-xtok" aria-selected="false">跨词表 OPD</button>
   <button class="tab" role="tab" id="tab-io" aria-selected="false">交给模型与模型输出</button>
 </nav>
 <div class="wrap">
@@ -757,6 +794,36 @@ There we go! That's exactly what we needed.
     <div class="dots" id="g-dots"></div>
     <span class="count" id="g-count"></span>
     <button class="arrow-btn next" id="g-next" aria-label="下一步">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg>
+    </button>
+  </div>
+</div>
+<div class="view" id="h-view" hidden>
+  <h1>跨词表 OPD：教师和学生词表不一样时，怎么逐段比较</h1>
+  <p class="gist">本质上是，两个模型把同一段话切成的小块不一样，就只在两边都断开的地方切段；每段里两边各自把对数概率加起来再相减，作为这一段的优势，分给学生这段里的每个 token。这是词表不同时的做法设想，项目代码里还没有这一部分；token 和数字都是示意值。</p>
+
+  <div class="stage">
+    <svg class="diagram" id="h-svg" viewBox="0 0 1000 500" role="img" aria-label="跨词表 OPD 分步图"></svg>
+  </div>
+  <div class="legend">
+    <span><i class="xt-l-s"></i>学生分词器切出的 token</span>
+    <span><i class="xt-l-t"></i>教师分词器切出的 token</span>
+    <span><i class="xt-l-c"></i>两边都断开的位置（共同断点）</span>
+    <span>␣ 表示空格；token 下面的小数字是对数概率</span>
+  </div>
+
+  <div class="caption" aria-live="polite">
+    <p class="say" id="h-say"></p>
+    <p class="code" id="h-code"></p>
+  </div>
+
+  <div class="nav">
+    <button class="arrow-btn prev" id="h-prev" aria-label="上一步">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg>
+    </button>
+    <div class="dots" id="h-dots"></div>
+    <span class="count" id="h-count"></span>
+    <button class="arrow-btn next" id="h-next" aria-label="下一步">
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg>
     </button>
   </div>
@@ -2751,9 +2818,232 @@ There we go! That's exactly what we needed.
 })();
 
 (function () {
-  var KEYS = ["popo", "grpo", "trl", "replay", "align", "opd", "io"], active = "popo";
-  var VIEW = { popo: "b-view", grpo: "a-view", trl: "c-view", replay: "d-view", align: "g-view", opd: "e-view", io: "f-view" };
-  var TITLE = { popo: "POPO-OPD-Relay 项目运行逐步讲解", grpo: "GRPOTrainer 运行机制逐步讲解", trl: "POPOTrainer 和 OPDTrainer 怎么接到 TRL 上", replay: "POPO 死组重放逐步讲解", align: "POPO 死组重放的维度对齐逐步讲解", opd: "OPD 运行机制逐步讲解", io: "POPO-OPD-Relay：交给模型的是什么，模型输出的是什么" };
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("h-svg");
+
+  // 布局：原文 11 个字符，每个字符一格
+  var TEXT = "unhappy day";
+  var X0 = 170, CW = 66;                    // 第 0 个字符的左边、每格宽度
+  var Y_CHAR = 40, Y_POS = 102, Y_S = 120, Y_T = 200, Y_SEG = 282;
+  var Y_SSUM = 346, Y_TSUM = 374, Y_ADV = 410, Y_GIVE = 432;
+  var TH = 50;                              // token 方块高度
+
+  function el(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (text !== undefined) e.textContent = text;
+    (parent || svg).appendChild(e);
+    return e;
+  }
+  function X(i) { return X0 + i * CW; }
+  function num(v) { var s = Math.abs(v).toFixed(1); return v < 0 ? "−" + s : s; }
+  function signed(v) { var s = Math.abs(v).toFixed(1); return v < 0 ? "−" + s : "+" + s; }
+  function paren(v) { return v < 0 ? "(" + num(v) + ")" : num(v); }
+
+  // 四种切法：每个 token 是 [显示的文字, 起始字符, 结束字符, 对数概率]
+  var CASES = {
+    A: { name: "情况一：学生切得细",
+         s: [["un", 0, 2, -1.2], ["happy", 2, 7, -0.3], ["␣day", 7, 11, -0.8]],
+         t: [["unhappy", 0, 7, -0.5], ["␣day", 7, 11, -0.6]] },
+    B: { name: "情况二：教师切得细",
+         s: [["unhappy", 0, 7, -0.6], ["␣day", 7, 11, -0.8]],
+         t: [["un", 0, 2, -0.9], ["happy", 2, 7, -0.4], ["␣day", 7, 11, -0.6]] },
+    C: { name: "情况三：两边边界交错",
+         s: [["unh", 0, 3, -2.0], ["appy", 3, 7, -0.4], ["␣day", 7, 11, -0.8]],
+         t: [["un", 0, 2, -0.9], ["happy", 2, 7, -0.4], ["␣day", 7, 11, -0.6]] },
+    D: { name: "词表一样：就是现在项目里的 OPD",
+         s: [["un", 0, 2, -1.2], ["happy", 2, 7, -0.3], ["␣day", 7, 11, -0.8]],
+         t: [["un", 0, 2, -0.9], ["happy", 2, 7, -0.4], ["␣day", 7, 11, -0.6]] }
+  };
+
+  var STEPS = [
+    { c: "A", lv: 1,
+      say: "学生模型自己采样，写出回答 unhappy day，再把它的 token 解码成文字。学生的分词器把这段文字切成 3 个 token：un、happy、␣day。",
+      code: "text = student_tokenizer.decode(completion_ids)" },
+    { c: "A", lv: 2,
+      say: "教师用自己的分词器把同一段文字重新切一遍，切成 2 个 token：unhappy、␣day。两边切法不一样，没法一个 token 对一个 token 比。",
+      code: "t_ids = teacher_tokenizer(text, return_offsets_mapping=True)" },
+    { c: "A", lv: 3,
+      say: "给每个 token 标出它在原文里占的字符范围。原文一共 11 个字符，从 0 数起：学生的 un 占 0 到 2，happy 占 2 到 7，␣day 占 7 到 11；教师的 unhappy 占 0 到 7，␣day 占 7 到 11。",
+      code: "学生每个 token 的字符范围：un (0,2)  happy (2,7)  ␣day (7,11)\n教师每个 token 的字符范围：unhappy (0,7)  ␣day (7,11)" },
+    { c: "A", lv: 4,
+      say: "找两边都断开的位置。学生在 0、2、7、11 断开，教师在 0、7、11 断开，两边都断开的是 0、7、11（蓝色虚线）。学生在 2 的断点，教师那里没有，不算。",
+      code: "共同断点 = {0, 2, 7, 11} ∩ {0, 7, 11} = {0, 7, 11}" },
+    { c: "A", lv: 5,
+      say: "只在共同断点处切段，得到 2 段。段 1 是字符 0 到 7，学生有 un、happy 两个 token，教师只有 unhappy 一个；段 2 是字符 7 到 11，两边都是 ␣day。",
+      code: "段 1 = 字符 0 到 7；段 2 = 字符 7 到 11" },
+    { c: "A", lv: 6,
+      say: "每一段里，两边各自把自己 token 的对数概率加起来，得到写出这一整段的对数概率。段 1：学生 −1.2 + (−0.3) = −1.5，教师 −0.5。段 2：学生 −0.8，教师 −0.6。",
+      code: "学生这段之和 = 学生这段里每个 token 的对数概率相加\n教师这段之和 = 教师这段里每个 token 的对数概率相加" },
+    { c: "A", lv: 7,
+      say: "每段用教师之和减去学生之和，得到这一段的优势。段 1：−0.5 − (−1.5) = +1.0；段 2：−0.6 − (−0.8) = +0.2。优势为正，说明教师比学生更愿意写出这一段。",
+      code: "这一段的优势 = 教师这段之和 − 学生这段之和" },
+    { c: "A", lv: 8,
+      say: "把每段的优势分给学生在这一段里的每个 token：un 和 happy 都拿 +1.0，␣day 拿 +0.2。之后和现在的 OPD 一样，用 RL 的损失更新学生。",
+      code: "学生这一段里每个 token 的优势 = 这一段的优势" },
+    { c: "B", lv: 8,
+      say: "反过来，学生切得粗、教师切得细：学生切成 unhappy、␣day，教师切成 un、happy、␣day。共同断点还是 0、7、11。段 1 里教师把两块加起来 −0.9 + (−0.4) = −1.3，学生只有 −0.6，优势 −1.3 − (−0.6) = −0.7，给学生的 unhappy 这一个 token。",
+      code: "规则不变：只在共同断点切段，两边各自相加再相减" },
+    { c: "C", lv: 8,
+      say: "两边边界交错：学生切成 unh、appy，教师切成 un、happy。学生在 3 断开、教师在 2 断开，都不是共同断点，所以共同断点只剩 0、7、11。段 1 两边各有两块：学生 −2.0 + (−0.4) = −2.4，教师 −1.3，优势 +1.1，unh 和 appy 都拿 +1.1。",
+      code: "共同断点 = {0, 3, 7, 11} ∩ {0, 2, 7, 11} = {0, 7, 11}" },
+    { c: "D", lv: 8,
+      say: "词表一样时，两边切法完全相同，每个 token 的边界都是共同断点，每段只有一个 token。这时每段的优势就是教师的对数概率减学生的，正是现在项目里 OPD 的做法（项目里还会把它裁剪到 ±3）。",
+      code: "src/OPD.py 的 opd_token_weights：权重 = 学生 logp − 教师 logp，裁剪到 ±3\nOPD 优势 = −1.0 × 权重 = 教师 logp − 学生 logp" }
+  ];
+
+  function breaks(toks) {
+    var b = {};
+    toks.forEach(function (t) { b[t[1]] = true; b[t[2]] = true; });
+    return b;
+  }
+
+  function draw(i) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var st = STEPS[i], cs = CASES[st.c], lv = st.lv;
+    var sb = breaks(cs.s), tb = breaks(cs.t);
+    var common = [];
+    for (var p = 0; p <= TEXT.length; p++) if (sb[p] && tb[p]) common.push(p);
+
+    if (st.c !== "A" || lv === 8) el("text", { "class": "xt-case", x: 20, y: 24 }, null, cs.name);
+
+    // 行名
+    el("text", { "class": "xt-rowlab", x: 20, y: Y_CHAR + 22 }, null, "原文的字符");
+    el("text", { "class": "xt-rowlab", x: 20, y: Y_S + 30 }, null, "学生的 token");
+    if (lv >= 2) el("text", { "class": "xt-rowlab", x: 20, y: Y_T + 30 }, null, "教师的 token");
+    if (lv >= 5) el("text", { "class": "xt-rowlab", x: 20, y: Y_SEG + 23 }, null, "切出的段");
+    if (lv >= 6) {
+      el("text", { "class": "xt-rowlab", x: 20, y: Y_SSUM + 4 }, null, "学生这段之和");
+      el("text", { "class": "xt-rowlab", x: 20, y: Y_TSUM + 4 }, null, "教师这段之和");
+    }
+    if (lv >= 7) el("text", { "class": "xt-rowlab", x: 20, y: Y_ADV + 4 }, null, "这一段的优势");
+    if (lv >= 8) el("text", { "class": "xt-rowlab", x: 20, y: Y_GIVE + 24 }, null, "学生 token 的优势");
+
+    // 原文字符
+    for (var c = 0; c < TEXT.length; c++) {
+      var g = el("g", { "class": "xt-char" });
+      el("rect", { x: X(c) + 1, y: Y_CHAR, width: CW - 2, height: 34, rx: 4 }, g);
+      el("text", { x: X(c) + CW / 2, y: Y_CHAR + 23 }, g, TEXT[c] === " " ? "␣" : TEXT[c]);
+    }
+
+    // 字符位置编号
+    if (lv >= 3) {
+      for (var q = 0; q <= TEXT.length; q++) {
+        var isC = lv >= 4 && common.indexOf(q) >= 0;
+        el("text", { "class": "xt-pos" + (isC ? " xt-common" : ""), x: X(q), y: Y_POS }, null, String(q));
+      }
+    }
+
+    // 共同断点虚线（画在 token 方块下面）
+    if (lv >= 4) {
+      var bottom = lv >= 5 ? Y_SEG + 34 : Y_T + TH + 8;
+      common.forEach(function (b) {
+        el("line", { "class": "xt-common-line", x1: X(b), y1: Y_CHAR - 4, x2: X(b), y2: Y_POS - 16 });
+        el("line", { "class": "xt-common-line", x1: X(b), y1: Y_POS + 6, x2: X(b), y2: bottom });
+      });
+    }
+
+    function tokens(list, y, kind, showLp) {
+      list.forEach(function (t) {
+        var g = el("g", { "class": "xt-tok " + kind });
+        el("rect", { x: X(t[1]) + 3, y: y, width: (t[2] - t[1]) * CW - 6, height: TH, rx: 7 }, g);
+        var mid = (X(t[1]) + X(t[2])) / 2;
+        el("text", { "class": "xt-lab", x: mid, y: y + (showLp ? 22 : 31) }, g, t[0]);
+        if (showLp) el("text", { "class": "xt-lp", x: mid, y: y + 41 }, g, num(t[3]));
+      });
+    }
+    tokens(cs.s, Y_S, "xt-s", lv >= 6);
+    if (lv >= 2) tokens(cs.t, Y_T, "xt-t", lv >= 6);
+
+    // 不是共同断点的位置：在对应那一行标一条灰线
+    if (lv >= 4) {
+      function mark(b, y, who) {
+        for (var p2 in b) {
+          var n = +p2;
+          if (common.indexOf(n) >= 0) continue;
+          el("line", { "class": "xt-other-line", x1: X(n), y1: y - 6, x2: X(n), y2: y + TH + 6 });
+          el("text", { "class": "xt-other-lab", x: X(n), y: y + TH + 18 }, null, "只有" + who + "在 " + n + " 断开");
+        }
+      }
+      mark(sb, Y_S, "学生");
+      mark(tb, Y_T, "教师");
+    }
+
+    // 段、各段之和、优势、分给学生 token
+    if (lv >= 5) {
+      for (var k = 0; k + 1 < common.length; k++) {
+        var a = common[k], z = common[k + 1], mid = (X(a) + X(z)) / 2;
+        var sg = el("g", { "class": "xt-seg" });
+        el("rect", { x: X(a) + 3, y: Y_SEG, width: (z - a) * CW - 6, height: 34, rx: 7 }, sg);
+        el("text", { x: mid, y: Y_SEG + 22 }, sg, "段 " + (k + 1) + "（字符 " + a + " 到 " + z + "）");
+
+        var sIn = cs.s.filter(function (t) { return t[1] >= a && t[2] <= z; });
+        var tIn = cs.t.filter(function (t) { return t[1] >= a && t[2] <= z; });
+        var sSum = sIn.reduce(function (x, t) { return x + t[3]; }, 0);
+        var tSum = tIn.reduce(function (x, t) { return x + t[3]; }, 0);
+        sSum = Math.round(sSum * 10) / 10; tSum = Math.round(tSum * 10) / 10;
+        var adv = Math.round((tSum - sSum) * 10) / 10;
+
+        if (lv >= 6) {
+          function sumText(list, total) {
+            if (list.length === 1) return num(total);
+            return list.map(function (t, j) { return j === 0 ? num(t[3]) : paren(t[3]); }).join(" + ") + " = " + num(total);
+          }
+          el("text", { "class": "xt-sum", x: mid, y: Y_SSUM + 4 }, null, sumText(sIn, sSum));
+          el("text", { "class": "xt-sum", x: mid, y: Y_TSUM + 4 }, null, sumText(tIn, tSum));
+        }
+        if (lv >= 7) {
+          var cls = adv >= 0 ? "xt-pos-adv" : "xt-neg-adv";
+          el("text", { "class": "xt-adv " + cls, x: mid, y: Y_ADV + 4 }, null, num(tSum) + " − " + paren(sSum) + " = " + signed(adv));
+        }
+        if (lv >= 8) {
+          sIn.forEach(function (t) {
+            var cls2 = adv >= 0 ? "xt-pos-adv" : "xt-neg-adv";
+            var gg = el("g", { "class": "xt-give " + cls2 });
+            el("rect", { x: X(t[1]) + 3, y: Y_GIVE, width: (t[2] - t[1]) * CW - 6, height: 38, rx: 7 }, gg);
+            el("text", { x: (X(t[1]) + X(t[2])) / 2, y: Y_GIVE + 24 }, gg, t[0] + "：" + signed(adv));
+          });
+        }
+      }
+    }
+  }
+
+  var dots = document.getElementById("h-dots"), now = 0;
+  STEPS.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { go(i); });
+    dots.appendChild(b);
+  });
+  function go(i) {
+    now = Math.max(0, Math.min(STEPS.length - 1, i));
+    draw(now);
+    document.getElementById("h-say").textContent = STEPS[now].say;
+    document.getElementById("h-code").textContent = STEPS[now].code;
+    Array.prototype.forEach.call(dots.children, function (d, k) {
+      d.className = k < now ? "done" : (k === now ? "now" : "");
+    });
+    document.getElementById("h-count").textContent = (now + 1) + " / " + STEPS.length;
+    document.getElementById("h-prev").disabled = now === 0;
+    document.getElementById("h-next").disabled = now === STEPS.length - 1;
+    if (window.__setHash) window.__setHash("xtok", now + 1);
+  }
+  document.getElementById("h-prev").addEventListener("click", function () { go(now - 1); });
+  document.getElementById("h-next").addEventListener("click", function () { go(now + 1); });
+  document.addEventListener("keydown", function (e) {
+    if (document.getElementById("h-view").hidden) return;
+    if (e.key === "ArrowLeft") go(now - 1);
+    if (e.key === "ArrowRight") go(now + 1);
+  });
+  go(0);
+  window.__v = window.__v || {};
+  window.__v.xtok = { show: go, cur: function () { return now; } };
+})();
+
+(function () {
+  var KEYS = ["popo", "grpo", "trl", "replay", "align", "opd", "xtok", "io"], active = "popo";
+  var VIEW = { popo: "b-view", grpo: "a-view", trl: "c-view", replay: "d-view", align: "g-view", opd: "e-view", xtok: "h-view", io: "f-view" };
+  var TITLE = { popo: "POPO-OPD-Relay 项目运行逐步讲解", grpo: "GRPOTrainer 运行机制逐步讲解", trl: "POPOTrainer 和 OPDTrainer 怎么接到 TRL 上", replay: "POPO 死组重放逐步讲解", align: "POPO 死组重放的维度对齐逐步讲解", opd: "OPD 运行机制逐步讲解", xtok: "跨词表 OPD 逐步讲解", io: "POPO-OPD-Relay：交给模型的是什么，模型输出的是什么" };
   window.__setHash = function (key, n) {
     if (key !== active) return;
     try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
@@ -2774,7 +3064,7 @@ There we go! That's exactly what we needed.
     document.getElementById("tab-" + k).addEventListener("click", function () { activate(k); window.scrollTo(0, 0); });
   });
   function fromHash() {
-    var m = /^#(popo|grpo|trl|replay|align|opd|io)(?:-(\d+))?$/.exec(location.hash);
+    var m = /^#(popo|grpo|trl|replay|align|opd|xtok|io)(?:-(\d+))?$/.exec(location.hash);
     if (m) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
     else activate(active);
   }
