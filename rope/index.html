@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoPE 逐步讲解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "global" }, startup: { typeset: false } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  #draw > * { animation: fadein .45s; }
+
+  .t { fill: var(--ink); font-size: 13px; }
+  .tb { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+  .tm { fill: var(--muted); font-size: 12.5px; }
+  .tc { fill: var(--ink); font-family: var(--font-code); font-size: 12px; }
+  .tcm { fill: var(--muted); font-family: var(--font-code); font-size: 11px; }
+  .tw { fill: var(--warm); font-size: 12.5px; font-weight: 600; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; }
+  .tick { stroke: var(--ink); stroke-width: 1.6; }
+  .tick.acc { stroke: var(--accent); stroke-width: 2; }
+  .tick.hi { stroke: var(--warm); stroke-width: 3; }
+  .bar { fill: color-mix(in srgb, var(--accent) 30%, var(--panel)); stroke: var(--accent); stroke-width: .6; }
+  .bar.u { fill: color-mix(in srgb, var(--muted) 25%, var(--panel)); stroke: var(--muted); }
+  .bar.warm { fill: color-mix(in srgb, var(--warm) 35%, var(--panel)); stroke: var(--warm); }
+  .curve { fill: none; stroke: var(--warm); stroke-width: 2.2; }
+  .area { fill: color-mix(in srgb, var(--warm) 10%, transparent); stroke: none; }
+  .slice0 { fill: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+  .slice1 { fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .pt { fill: var(--warm); stroke: var(--panel); stroke-width: 2; }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.out rect { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); }
+  .cell.zero rect { fill: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+  .cell.ok rect { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); stroke: var(--accent); }
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .box.proc { fill: var(--proc); }
+  .box.hot { stroke: var(--accent); stroke-width: 2.5; }
+  .box.frozen { stroke-dasharray: 6 4; stroke: var(--muted); }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .sep { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.out { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-color: var(--bad); }
+  .sw.zero { background: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 18px; line-height: 1.75; font-weight: 500; max-width: 44em; text-wrap: pretty; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (prefers-reduced-motion: reduce) { #draw > * { animation: none; } }
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  .legend[hidden] { display: none; }
+  .box.off { fill: color-mix(in srgb, var(--muted) 12%, var(--panel)); stroke: var(--muted); stroke-dasharray: 6 4; }
+  .link.off { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .zone { fill: none; stroke: var(--warm); stroke-width: 2; stroke-dasharray: 7 5; }
+  .tex { color: var(--ink); }
+  .sw.hot { border: 2px solid var(--accent); }
+  .sw.off { border: 1.5px dashed var(--muted); background: color-mix(in srgb, var(--muted) 12%, var(--panel)); }
+  .link.ghost { stroke: var(--muted); opacity: .45; }
+  .warmlink { fill: none; stroke: var(--warm); stroke-width: 2.4; }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">整体：二维的 q 和 k 按位置转</button>
+  <button class="tab" role="tab" id="tab-dims" aria-selected="false">多维：每对一个转速</button>
+  <button class="tab" role="tab" id="tab-impl" aria-selected="false">实际怎么算</button>
+  <button class="tab" role="tab" id="tab-decay" aria-selected="false">远距离衰减</button>
+</nav>
+<div class="wrap">
+<div class="view">
+  <h1>RoPE：旋转位置编码</h1>
+  <p class="gist" id="gist"></p>
+  <div class="legend" id="legend"></div>
+  <div class="stage">
+    <svg class="diagram" id="diagram" viewBox="0 0 1000 520" role="img" aria-label="RoPE 逐步讲解">
+      <defs>
+        <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker>
+        <marker id="headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker>
+<marker id="headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker>
+      </defs>
+      <g id="draw"></g>
+    </svg>
+  </div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="say"></p>
+    <p class="code" id="code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="dots"></div>
+    <span class="count" id="count"></span>
+    <button class="arrow-btn next" id="next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+/* ===== 例子的数字 ===== */
+
+/* 二维的例子：每个位置多转 θ = 30°；q 和 k 是乘完 W_q、W_k 之后、转之前的两维向量 */
+var TH = Math.PI / 6;
+var Q0 = [1, 0], K0 = [0.8, 0.6];
+function rot(v, a) { return [v[0] * Math.cos(a) - v[1] * Math.sin(a), v[0] * Math.sin(a) + v[1] * Math.cos(a)]; }
+function dot(a, b) { return a[0] * b[0] + a[1] * b[1]; }
+/* score(m, n)：q 在位置 m、k 在位置 n，各自转完以后的点积 */
+function score(m, n) { return dot(rot(Q0, m * TH), rot(K0, n * TH)); }
+
+/* 多维的例子：d = 8，分成 4 对，第 i 对的转速 θ_i = 10000^(−2(i−1)/d) */
+var D8 = 8, THS = []; for (var i = 1; i <= D8 / 2; i++) THS.push(Math.pow(10000, -2 * (i - 1) / D8));
+
+/* 远距离衰减的例子：d = 128，q 和 k 每一维都是 1；相对距离 Δ 时点积 = Σ 2cos(Δθ_i) */
+var D128 = 128, TH128 = []; for (var j = 1; j <= D128 / 2; j++) TH128.push(Math.pow(10000, -2 * (j - 1) / D128));
+function decay(dl) { var s = 0; TH128.forEach(function (t) { s += 2 * Math.cos(dl * t); }); return s; }
+
+function fmt(v, n) { n = n === undefined ? 3 : n; var t = Math.abs(v).toFixed(n); return (v < 0 && +t !== 0 ? "−" : "") + t; }
+function deg(a) { return Math.round(a * 180 / Math.PI) + "°"; }
+
+/* ===== 画图的小工具 ===== */
+var SVGNS = "http://www.w3.org/2000/svg", root = document.getElementById("draw");
+function mk(tag, attrs, text) { var el = document.createElementNS(SVGNS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); if (text !== undefined) el.textContent = text; root.appendChild(el); return el; }
+function txt(x, y, t, cls, anchor) { return mk("text", { x: x, y: y, "class": cls || "t", "text-anchor": anchor || "start" }, t); }
+function ln(x1, y1, x2, y2, cls) { return mk("line", { x1: x1, y1: y1, x2: x2, y2: y2, "class": cls }); }
+function cell(x, y, w, h, t, cls) {
+  var g = document.createElementNS(SVGNS, "g"); g.setAttribute("class", "cell" + (cls ? " " + cls : ""));
+  var r = document.createElementNS(SVGNS, "rect"); r.setAttribute("x", x); r.setAttribute("y", y); r.setAttribute("width", w); r.setAttribute("height", h); g.appendChild(r);
+  var tx = document.createElementNS(SVGNS, "text"); tx.setAttribute("x", x + w / 2); tx.setAttribute("y", y + h / 2 + 4.5); tx.setAttribute("text-anchor", "middle"); tx.textContent = t; g.appendChild(tx);
+  root.appendChild(g); return g;
+}
+function box(x, y, w, h, t1, t2, cls) {
+  mk("rect", { x: x, y: y, width: w, height: h, rx: 10, "class": "box " + (cls || "") });
+  txt(x + w / 2, y + (t2 ? h / 2 - 3 : h / 2 + 5), t1, "tb", "middle");
+  if (t2) txt(x + w / 2, y + h / 2 + 17, t2, "tm", "middle");
+}
+function arrow(d, off) { mk("path", { d: d, "class": "link" + (off ? " off" : ""), "marker-end": off ? "url(#headm)" : "url(#head)" }); }
+/* tex(x, y, s, size, anchor)：把 LaTeX 公式 s 画在图里；y 是公式垂直方向的中线。MathJax 还没加载完时先画成普通文字 */
+function tex(x, y, s, size, anchor) {
+  size = size || 16; anchor = anchor || "start";
+  if (!(window.MathJax && MathJax.tex2svg)) return txt(x, y + 5, s, "tc", anchor);
+  var out = MathJax.tex2svg(s, { display: false }).querySelector("svg").cloneNode(true);
+  var ex = size * 0.5, w = parseFloat(out.getAttribute("width")) * ex, h = parseFloat(out.getAttribute("height")) * ex;
+  var dx = anchor === "middle" ? -w / 2 : anchor === "end" ? -w : 0;
+  out.setAttribute("x", x + dx); out.setAttribute("y", y - h / 2); out.setAttribute("width", w); out.setAttribute("height", h);
+  out.removeAttribute("style"); out.setAttribute("class", "tex"); out.setAttribute("overflow", "visible");
+  root.appendChild(out); return out;
+}
+
+/* ===== 每一步画什么 ===== */
+
+function arc(cx, cy, r, a0, a1, cls) {
+  var p0 = [cx + r * Math.cos(a0), cy - r * Math.sin(a0)], p1 = [cx + r * Math.cos(a1), cy - r * Math.sin(a1)];
+  mk("path", { d: "M" + p0[0] + " " + p0[1] + " A" + r + " " + r + " 0 " + (a1 - a0 > Math.PI ? 1 : 0) + " 0 " + p1[0] + " " + p1[1], fill: "none", "class": cls || "curve" });
+}
+/* vec(cx, cy, R, v, cls, label)：从圆心画向量 v；cls 是 link（蓝）、warmlink（黄）或 link ghost（灰） */
+function vec(cx, cy, R, v, cls, label) {
+  var e = [cx + v[0] * R, cy - v[1] * R];
+  var mh = cls.indexOf("warm") >= 0 ? "url(#headw)" : cls.indexOf("ghost") >= 0 ? "url(#headm)" : "url(#head)";
+  mk("path", { d: "M" + cx + " " + cy + " L" + e[0] + " " + e[1], "class": cls, "marker-end": mh });
+  if (label) txt(e[0] + (v[0] >= -0.1 ? 8 : -8), e[1] + (v[1] >= 0 ? -6 : 18), label, cls.indexOf("warm") >= 0 ? "tw" : "tb", v[0] >= -0.1 ? "start" : "end");
+}
+
+function drawProblem() {
+  txt(40, 40, "注意力分数只看 q 和 k 的点积：不加位置信息时，两个词换了位置，分数也一样", "tb");
+  var rows = [["猫", "追", "狗"], ["狗", "追", "猫"]];
+  rows.forEach(function (r, j) {
+    var y = 100 + j * 150;
+    txt(40, y + 32, "句子 " + (j + 1), "t");
+    r.forEach(function (w, i) { box(140 + i * 130, y, 110, 50, w, "", w === "猫" || w === "狗" ? "hot" : ""); txt(195 + i * 130, y + 72, "位置 " + i, "tcm", "middle"); });
+  });
+  txt(560, 140, "句子 1：“猫”在位置 0，“狗”在位置 2", "t");
+  txt(560, 290, "句子 2：“狗”在位置 0，“猫”在位置 2", "t");
+  txt(560, 380, "两句里“猫”的 q 和“狗”的 k 都一样", "t");
+  txt(560, 410, "→ 点积一样 → 注意力分数一样", "tw");
+}
+
+/* 二维的例子共用一张图：左边平面，右边表格。st = 1 摆出 q、k；2–7 算例子 A（q 在位置 1、k 在位置 3）；8–9 算例子 B（q 在位置 4、k 在位置 6） */
+var CASES = [[1, 3], [4, 6]];
+function drawFlow2(st) {
+  var cx = 230, cy = 280, R = 160;
+  ln(cx - R - 20, cy, cx + R + 20, cy, "axis"); ln(cx, cy + R + 20, cx, cy - R - 20, "axis");
+  mk("circle", { cx: cx, cy: cy, r: R, fill: "none", stroke: "var(--line)", "stroke-dasharray": "4 4" });
+  txt(cx + R - 44, cy + 22, "第 1 维", "tm"); txt(cx + 8, cy - R - 8, "第 2 维", "tm");
+  /* 平面上画哪个例子 */
+  var c = st >= 8 ? 1 : 0, m = CASES[c][0], n = CASES[c][1];
+  var q = rot(Q0, m * TH), k = rot(K0, n * TH);
+  var showQ = st >= 2, showK = st >= 4;
+  vec(cx, cy, R, Q0, showQ ? "link ghost" : "link", showQ ? "" : "q");
+  vec(cx, cy, R, K0, showK ? "link ghost" : "warmlink", showK ? "" : "k");
+  if (showQ) { vec(cx, cy, R, q, "link", "q（位置 " + m + "）"); arc(cx, cy, 40, 0, m * TH, "curve"); }
+  if (showK) vec(cx, cy, R, k, "warmlink", "k（位置 " + n + "）");
+  if (st >= 6 && st !== 8) {
+    var aq = Math.atan2(q[1], q[0]), ak = Math.atan2(k[1], k[0]); if (ak < aq) ak += 2 * Math.PI;
+    arc(cx, cy, 80, aq, ak, "curve");
+  }
+  /* 右边表格：例子 A 两列，例子 B 两列 */
+  var x0 = 520, cw = 112, rows = ["原来的向量", "位置", "转的角度", "转之后的向量"];
+  rows.forEach(function (r, i) { txt(x0 - 10, 135 + i * 40, r, "t", "end"); });
+  txt(x0 - 10, 315, "两个向量的夹角", "t", "end"); txt(x0 - 10, 355, "点积", "t", "end");
+  [0, 1].forEach(function (ci) {
+    var xs = x0 + ci * (2 * cw + 12), mm = CASES[ci][0], nn = CASES[ci][1];
+    txt(xs + cw, 72, ci === 0 ? "例子 A" : "例子 B", "tb", "middle");
+    txt(xs + cw / 2, 98, "q", "tb", "middle"); txt(xs + cw * 1.5, 98, "k", "tb", "middle");
+    /* when[行][列]：这一格在 st 等于几时填上 */
+    var when = ci === 0 ? [[1, 1], [2, 4], [2, 4], [3, 5]] : [[8, 8], [8, 8], [8, 8], [8, 8]];
+    var qq = rot(Q0, mm * TH), kk = rot(K0, nn * TH);
+    var vals = [["(1.000, 0.000)", "(0.800, 0.600)"], [String(mm), String(nn)], [mm * 30 + "°", nn * 30 + "°"],
+                ["(" + fmt(qq[0]) + ", " + fmt(qq[1]) + ")", "(" + fmt(kk[0]) + ", " + fmt(kk[1]) + ")"]];
+    for (var r = 0; r < 4; r++) for (var j = 0; j < 2; j++) {
+      var on = st >= when[r][j];
+      cell(xs + j * cw, 110 + r * 40, cw, 40, on ? vals[r][j] : "", on && st === when[r][j] ? "hi" : "");
+    }
+    var tA = ci === 0 ? 6 : 9, tD = ci === 0 ? 7 : 9;
+    var ang = Math.round(Math.atan2(K0[1], K0[0]) * 180 / Math.PI) + (nn - mm) * 30;
+    cell(xs, 290, 2 * cw, 40, st >= tA ? ang + "°" : "", st === tA ? "hi" : "");
+    cell(xs, 330, 2 * cw, 40, st >= tD ? fmt(score(mm, nn)) : "", st === tD ? "hi" : "");
+  });
+  txt(40, 470, "例子：每个位置多转 30°；灰色箭头是转之前的 q 和 k", "tm");
+}
+
+function drawSame() {
+  txt(40, 40, "多算几组：相对距离一样，点积就一样", "tb");
+  var x0 = 200, cw = 130, y0 = 80, rh = 40;
+  var cases = [[1, 3], [4, 6], [10, 12], [1, 4], [5, 8]];
+  ["q 的位置", "k 的位置", "相对距离", "点积"].forEach(function (l, j) { txt(x0 - 14, y0 + j * rh + 25, l, "t", "end"); });
+  cases.forEach(function (c, i) {
+    [String(c[0]), String(c[1]), String(c[1] - c[0]), fmt(score(c[0], c[1]))].forEach(function (t, j) { cell(x0 + i * cw, y0 + j * rh, cw, rh, t, j >= 2 && i >= 2 ? "hi" : ""); });
+  });
+  txt(x0, y0 + 4 * rh + 40, "相对距离是 2 的三组，点积都是 " + fmt(score(1, 3)) + "；相对距离是 3 的两组，点积都是 " + fmt(score(1, 4)), "tw");
+  tex(x0, y0 + 4 * rh + 110, "q_m^{\\top} k_n = x_m^{\\top} W_q\\, R_{\\Theta,\\,n-m}\\, W_k\\, x_n", 18);
+}
+
+/* 多维共用一张图：st = 0 分对，1 填转速，2 填位置 10 转的角度 */
+function drawDims(st) {
+  var m = 10, x0 = 110, pw = 210;
+  for (var d = 0; d < D8; d++) {
+    var pi = Math.floor(d / 2), x = x0 + pi * pw + (d % 2) * 80 + 20;
+    cell(x, 60, 80, 40, "", st === 0 ? "hi" : ""); tex(x + 40, 80, "x_" + (d + 1), 15, "middle");
+  }
+  txt(x0 - 14, 86, "q 的 8 维", "t", "end");
+  THS.forEach(function (t, i) {
+    var cx = x0 + i * pw + 100;
+    mk("path", { d: "M" + (cx - 78) + " 108 V116 H" + (cx + 78) + " V108", fill: "none", stroke: "var(--muted)" });
+    txt(cx, 138, "第 " + (i + 1) + " 对", "tb", "middle");
+    cell(cx - 80, 160, 160, 36, "", st === 1 ? "hi" : "");
+    if (st >= 1) tex(cx, 178, "\\theta_" + (i + 1) + " = " + fmt(t, 3), 15, "middle");
+    cell(cx - 80, 196, 160, 36, st >= 2 ? fmt(m * t, 2) + " 弧度" : "", st === 2 ? "hi" : "");
+    var R = 62, cy = 330;
+    mk("circle", { cx: cx, cy: cy, r: R, fill: "none", stroke: "var(--line)" });
+    ln(cx, cy, cx + R, cy, "axis");
+    if (st >= 2) {
+      var a = m * t, e = [cx + R * Math.cos(a), cy - R * Math.sin(a)];
+      mk("path", { d: "M" + cx + " " + cy + " L" + e[0] + " " + e[1], "class": "link", "marker-end": "url(#head)" });
+      if (a % (2 * Math.PI) > 0.02) arc(cx, cy, 24, 0, a % (2 * Math.PI), "curve");
+    }
+  });
+  txt(x0 - 14, 184, "转速", "t", "end"); txt(x0 - 14, 220, "位置 10 转", "t", "end");
+  if (st >= 1) tex(40, 450, "\\theta_i = 10000^{-2(i-1)/d},\\quad i = 1, 2, \\dots, d/2", 17);
+}
+
+/* 实际怎么算共用一张图：st = 0 原来的 x，1 cos 那一行，2 交换再取负，3 sin 那一行，4 结果 */
+function drawImpl(st) {
+  var x0 = 230, cw = 180, rh = 44;
+  var rows = [["原来的 x", ["x_1", "x_2", "x_3", "x_4"]],
+              ["cos 那一行", ["\\cos m\\theta_1", "\\cos m\\theta_1", "\\cos m\\theta_2", "\\cos m\\theta_2"]],
+              ["每对交换、前一个取负", ["-x_2", "x_1", "-x_4", "x_3"]],
+              ["sin 那一行", ["\\sin m\\theta_1", "\\sin m\\theta_1", "\\sin m\\theta_2", "\\sin m\\theta_2"]],
+              ["结果", ["x_1\\cos m\\theta_1 - x_2\\sin m\\theta_1", "x_2\\cos m\\theta_1 + x_1\\sin m\\theta_1", "x_3\\cos m\\theta_2 - x_4\\sin m\\theta_2", "x_4\\cos m\\theta_2 + x_3\\sin m\\theta_2"]]];
+  txt(40, 40, "例子：4 维的向量放在位置 m", "tb");
+  rows.forEach(function (r, j) {
+    var y = 70 + j * (rh + 14);
+    txt(x0 - 14, y + 27, r[0], "t", "end");
+    r[1].forEach(function (t, i) {
+      cell(x0 + i * cw, y, cw, rh, "", st === j ? "hi" : "");
+      if (st >= j) tex(x0 + i * cw + cw / 2, y + rh / 2, t, j === 4 ? 12 : 15, "middle");
+    });
+  });
+  if (st >= 4) {
+    tex(40, 400, "R_{\\Theta,m}\\, x = x \\odot \\cos + (\\text{每对交换、前一个取负的 } x) \\odot \\sin", 17);
+    txt(40, 460, "结果的第 1、2 维，正好是把第 1 对转了", "tw"); tex(292, 456, "m\\theta_1", 16);
+  }
+}
+
+function drawDecay() {
+  txt(40, 40, "例子：128 维，q 和 k 每一维都是 1；横轴是相对距离，纵轴是点积", "tb");
+  var x0 = 100, x1 = 920, MAXD = 250;
+  var X = function (dl) { return x0 + dl / MAXD * (x1 - x0); }, Y = function (v) { return 260 - v / decay(0) * 200; };
+  ln(x0, 260, x1, 260, "axis"); ln(x0, 50, x0, 420, "axis");
+  var d = ""; for (var dl = 0; dl <= MAXD; dl += 0.5) d += (d ? " L" : "M") + X(dl).toFixed(1) + " " + Y(decay(dl)).toFixed(1);
+  mk("path", { d: d, "class": "curve" });
+  for (var t = 0; t <= MAXD; t += 50) { ln(X(t), 260, X(t), 266, "axis"); txt(X(t), 282, String(t), "tcm", "middle"); }
+  txt(x0 - 8, Y(decay(0)) + 4, String(decay(0)), "tcm", "end"); txt(x0 - 8, 264, "0", "tcm", "end");
+  [0, 10, 50, 200].forEach(function (dl) { mk("circle", { cx: X(dl), cy: Y(decay(dl)), r: 5, "class": "pt" }); txt(X(dl) + 10, Y(decay(dl)) + (dl === 0 ? 18 : -10), "距离 " + dl + "：" + fmt(decay(dl), 1), "tc"); });
+  txt(x0, 460, "离得越远，各对转过的角度越对不齐，cos 有正有负、互相抵消，点积整体变小", "tm");
+}
+
+/* ===== 每一步的说明 ===== */
+function ang(v) { return Math.round(Math.atan2(v[1], v[0]) * 180 / Math.PI); }
+var QA = rot(Q0, 1 * TH), KA = rot(K0, 3 * TH);
+var STEPS = [
+  /* 0 */ { draw: drawProblem,
+    say: "注意力分数是 \\(q\\) 和 \\(k\\) 的点积。如果 \\(q\\)、\\(k\\) 里没有位置信息，“猫追狗”和“狗追猫”里，“猫”对“狗”的注意力分数一模一样，模型分不出谁在前谁在后。所以要把每个词的位置放进 \\(q\\) 和 \\(k\\) 里。",
+    code: "score = q @ k   # 只看 q、k 的内容，不看它们在第几个位置" },
+  /* 1 */ { draw: function () { drawFlow2(1); },
+    say: "先看最简单的情况：\\(q\\) 和 \\(k\\) 都只有 2 维，可以画在平面上。例子里 \\(q=(1,\\ 0)\\)，\\(k=(0.8,\\ 0.6)\\)，它们是 token 的向量乘完 \\(W_q\\)、\\(W_k\\) 之后的结果。RoPE 规定：放在位置 \\(m\\) 的向量，逆时针转 \\(m\\theta\\)；例子取 \\(\\theta=30^\\circ\\)。",
+    code: "q = W_q @ x   # (1.0, 0.0)\nk = W_k @ x   # (0.8, 0.6)\ntheta = 30°   # 每个位置多转的角度" },
+  /* 2 */ { draw: function () { drawFlow2(2); },
+    say: "例子 A：\\(q\\) 在位置 1，所以转 \\(1\\times30^\\circ=30^\\circ\\)。只转方向，长度不变。",
+    code: "angle_q = 1 * theta   # 30°" },
+  /* 3 */ { draw: function () { drawFlow2(3); },
+    say: "把 \\((x_1,\\ x_2)\\) 转一个角度 \\(a\\)，结果是 \\((x_1\\cos a-x_2\\sin a,\\ x_1\\sin a+x_2\\cos a)\\)。代入 \\(q=(1,\\ 0)\\)、\\(a=30^\\circ\\)：转之后的 \\(q=(\\cos30^\\circ,\\ \\sin30^\\circ)\\approx(" + fmt(QA[0]) + ",\\ " + fmt(QA[1]) + ")\\)。",
+    code: "q_rot = (q[0]*cos(a) - q[1]*sin(a), q[0]*sin(a) + q[1]*cos(a))   # (0.866, 0.500)" },
+  /* 4 */ { draw: function () { drawFlow2(4); },
+    say: "\\(k\\) 在位置 3，所以转 \\(3\\times30^\\circ=90^\\circ\\)。",
+    code: "angle_k = 3 * theta   # 90°" },
+  /* 5 */ { draw: function () { drawFlow2(5); },
+    say: "代入 \\(k=(0.8,\\ 0.6)\\)、\\(a=90^\\circ\\)：\\(\\cos90^\\circ=0\\)，\\(\\sin90^\\circ=1\\)，转之后的 \\(k=(0.8\\times0-0.6\\times1,\\ 0.8\\times1+0.6\\times0)=(" + fmt(KA[0]) + ",\\ " + fmt(KA[1]) + ")\\)。",
+    code: "k_rot = (0.8*0 - 0.6*1, 0.8*1 + 0.6*0)   # (-0.600, 0.800)" },
+  /* 6 */ { draw: function () { drawFlow2(6); },
+    say: "看两个向量之间的夹角。转之前，\\(k\\) 比 \\(q\\) 多 \\(" + ang(K0) + "^\\circ\\)；转的时候 \\(k\\) 比 \\(q\\) 多转了 \\((3-1)\\times30^\\circ=60^\\circ\\)。所以转之后的夹角是 \\(" + ang(K0) + "^\\circ+60^\\circ=" + (ang(K0) + 60) + "^\\circ\\)。多出来的 \\(60^\\circ\\) 只由位置差 \\(3-1=2\\) 决定。",
+    code: "angle_between = 37° + (3 - 1) * 30°   # 97°" },
+  /* 7 */ { draw: function () { drawFlow2(7); },
+    say: "点积：\\(" + fmt(QA[0]) + "\\times(" + fmt(KA[0]) + ")+" + fmt(QA[1]) + "\\times" + fmt(KA[1]) + "\\approx" + fmt(score(1, 3)) + "\\)。点积等于两个向量的长度相乘、再乘夹角的 \\(\\cos\\)；转动不改长度，所以点积只由夹角决定，也就只由位置差决定。",
+    code: "score = q_rot @ k_rot   # " + fmt(score(1, 3)) },
+  /* 8 */ { draw: function () { drawFlow2(8); },
+    say: "例子 B：两个都往后挪 3 个位置，\\(q\\) 在位置 4，转 \\(120^\\circ\\)；\\(k\\) 在位置 6，转 \\(180^\\circ\\)。两个向量都比例子 A 多转了 \\(90^\\circ\\)。",
+    code: "angle_q = 4 * theta   # 120°\nangle_k = 6 * theta   # 180°" },
+  /* 9 */ { draw: function () { drawFlow2(9); },
+    say: "两个向量一起多转 \\(90^\\circ\\)，它们之间的夹角不变，还是 \\(" + (ang(K0) + 60) + "^\\circ\\)；点积也不变，还是 \\(" + fmt(score(4, 6)) + "\\)。例子 A 和例子 B 的位置差都是 2。",
+    code: "score = q_rot @ k_rot   # " + fmt(score(4, 6)) + "，和例子 A 一样" },
+  /* 10 */ { draw: drawSame,
+    say: "多算几组：位置差都是 2 的，点积都一样；位置差都是 3 的，点积也都一样。原文把它写成 \\(q_m^{\\top}k_n=x_m^{\\top}W_q R_{\\Theta,n-m} W_k x_n\\)：每个位置转的是自己的绝对位置，点积里只剩下相对距离 \\(n-m\\)。",
+    code: "(R(m) q) @ (R(n) k) == q @ (R(n - m) k)" },
+  /* 11 */ { draw: function () { drawDims(0); },
+    say: "真实的 \\(q\\)、\\(k\\) 有 \\(d\\) 维（\\(d\\) 是偶数）。RoPE 把它每 2 维分成一对：第 1、2 维是第 1 对，第 3、4 维是第 2 对……一共 \\(d/2\\) 对。每一对都像二维的例子那样转。例子取 \\(d=8\\)，分成 4 对。",
+    code: "pairs = q.view(d // 2, 2)   # 8 维 → 4 对" },
+  /* 12 */ { draw: function () { drawDims(1); },
+    say: "每一对用自己的转速：\\(\\theta_i=10000^{-2(i-1)/d}\\)。\\(d=8\\) 时，\\(\\theta_1=10000^{0}=1\\)，\\(\\theta_2=10000^{-1/4}=0.1\\)，\\(\\theta_3=10000^{-1/2}=0.01\\)，\\(\\theta_4=10000^{-3/4}=0.001\\)（单位是弧度）。第 1 对转得最快，最后一对最慢。",
+    code: "theta = 10000 ** (-2 * torch.arange(d // 2) / d)   # [1, 0.1, 0.01, 0.001]" },
+  /* 13 */ { draw: function () { drawDims(2); },
+    say: "放在位置 \\(m=10\\) 时，第 \\(i\\) 对转 \\(m\\theta_i\\)：第 1 对转 \\(10\\) 弧度，已经转过一圈多；第 4 对只转 \\(0.01\\) 弧度。转得快的对能分辨近处的位置差，转得慢的对在很远的距离上才转出明显的角度。",
+    code: "angle = 10 * theta   # [10, 1, 0.1, 0.01]" },
+  /* 14 */ { draw: function () { drawImpl(0); },
+    say: "原文用一个大矩阵 \\(R_{\\Theta,m}\\) 写这件事：对角线上是 \\(d/2\\) 个 \\(2\\times2\\) 的旋转小块，其余全是 0。计算时不真的去乘这个矩阵，而是用两次逐元素乘法。例子：4 维的向量 \\(x=(x_1,\\ x_2,\\ x_3,\\ x_4)\\) 放在位置 \\(m\\)。",
+    code: "x = (x1, x2, x3, x4)" },
+  /* 15 */ { draw: function () { drawImpl(1); },
+    say: "第一行：每对的 \\(\\cos m\\theta_i\\) 重复两次，对齐到这一对的两维上：\\((\\cos m\\theta_1,\\ \\cos m\\theta_1,\\ \\cos m\\theta_2,\\ \\cos m\\theta_2)\\)。",
+    code: "cos = torch.cos(m * theta).repeat_interleave(2)" },
+  /* 16 */ { draw: function () { drawImpl(2); },
+    say: "第二行：把 \\(x\\) 每对里的两个数交换位置，交换后前一个取负：\\((x_1,\\ x_2)\\) 变成 \\((-x_2,\\ x_1)\\)，\\((x_3,\\ x_4)\\) 变成 \\((-x_4,\\ x_3)\\)。",
+    code: "x_swap = torch.stack([-x[1::2], x[0::2]], dim=-1).flatten()   # (-x2, x1, -x4, x3)" },
+  /* 17 */ { draw: function () { drawImpl(3); },
+    say: "第三行：每对的 \\(\\sin m\\theta_i\\) 也重复两次：\\((\\sin m\\theta_1,\\ \\sin m\\theta_1,\\ \\sin m\\theta_2,\\ \\sin m\\theta_2)\\)。",
+    code: "sin = torch.sin(m * theta).repeat_interleave(2)" },
+  /* 18 */ { draw: function () { drawImpl(4); },
+    say: "\\(x\\) 乘 cos 那一行，加上交换取负后的 \\(x\\) 乘 sin 那一行。结果的第 1 维是 \\(x_1\\cos m\\theta_1-x_2\\sin m\\theta_1\\)，第 2 维是 \\(x_2\\cos m\\theta_1+x_1\\sin m\\theta_1\\)，和二维例子里转一个角度的式子一样：第 1 对正好转了 \\(m\\theta_1\\)。",
+    code: "out = x * cos + x_swap * sin" },
+  /* 19 */ { draw: drawDecay,
+    say: "原文还证明了一个性质：相对距离越大，点积的上界整体越小，离得远的词互相的注意力会变弱。例子里 \\(d=128\\)，\\(q\\)、\\(k\\) 每一维都是 1，每对的点积是 \\(2\\cos(\\Delta\\theta_i)\\)，\\(\\Delta\\) 是相对距离。距离 0 时 64 对都是 \\(2\\)，加起来 \\(128\\)；距离变大后，各对转速不同，角度对不齐，\\(\\cos\\) 有正有负互相抵消，点积整体往下走（中间有起伏）。",
+    code: "score(Δ) = sum(2 * cos(Δ * theta_i) for i in range(64))   # q = k = 全 1 时" }
+];
+/* ===== 四个标签页：每个标签页管着 STEPS 里的哪几步（数字是 STEPS 里的序号） ===== */
+var TABS = {
+  overview: { steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+              gist: "本质上是，把 \\(q\\) 和 \\(k\\) 按它们所在的位置各转一个角度，位置越靠后转得越多；两个向量一起转，它们之间的夹角只多出“位置差 × 每步的角度”，所以点积只跟位置差有关。" },
+  dims:     { steps: [11, 12, 13],
+              gist: "本质上是，把 \\(d\\) 维的向量每 2 维分成一对，每一对按自己的转速转，前面的对转得快，后面的对转得慢。" },
+  impl:     { steps: [14, 15, 16, 17, 18],
+              gist: "本质上是，转一个角度不用真的乘大矩阵：向量乘一行 \\(\\cos\\)，再加上每对交换、前一个取负的向量乘一行 \\(\\sin\\)。" },
+  decay:    { steps: [19],
+              gist: "本质上是，离得越远，各对转过的角度越对不齐，点积里的项互相抵消，注意力分数整体变小。" }
+};
+var KEYS = ["overview", "dims", "impl", "decay"], tab = "overview", cur = 0;
+function show(i) {
+  var list = TABS[tab].steps;
+  cur = Math.max(0, Math.min(list.length - 1, i));
+  var s = STEPS[list[cur]];
+  root.textContent = "";
+  s.draw();
+  var say = document.getElementById("say");
+  say.textContent = s.say;
+  document.getElementById("code").textContent = s.code;
+  document.getElementById("count").textContent = (cur + 1) + " / " + list.length;
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === list.length - 1;
+  var dots = document.getElementById("dots").children;
+  for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([say]).catch(function () {});
+}
+function activate(key) {
+  tab = key;
+  KEYS.forEach(function (k) { document.getElementById("tab-" + k).setAttribute("aria-selected", k === key ? "true" : "false"); });
+  document.getElementById("legend").hidden = false;
+  var gist = document.getElementById("gist"); gist.textContent = TABS[key].gist;
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([gist]).catch(function () {});
+  var d = document.getElementById("dots"); d.textContent = "";
+  TABS[key].steps.forEach(function (_, i) { var b = document.createElement("button"); b.setAttribute("aria-label", "第 " + (i + 1) + " 步"); b.addEventListener("click", function () { show(i); }); d.appendChild(b); });
+  show(0);
+}
+KEYS.forEach(function (k) { document.getElementById("tab-" + k).addEventListener("click", function () { activate(k); window.scrollTo(0, 0); }); });
+document.getElementById("prev").addEventListener("click", function () { show(cur - 1); });
+document.getElementById("next").addEventListener("click", function () { show(cur + 1); });
+document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1); });
+[["sw hi", "这一步新算出的数、新加的部分"]].forEach(function (it) {
+  var sp = document.createElement("span"), sw = document.createElement("i"); sw.className = it[0]; sp.appendChild(sw); sp.appendChild(document.createTextNode(it[1])); document.getElementById("legend").appendChild(sp);
+});
+activate("overview");
+/* MathJax 异步加载完后，把当前这一步重画一遍（图里的公式和说明里的公式都用 MathJax 排） */
+(function waitMJ(n) { if (window.MathJax && MathJax.tex2svg && MathJax.typesetPromise) { MathJax.typesetPromise([document.getElementById("gist")]).catch(function () {}); show(cur); } else if (n < 50) setTimeout(function () { waitMJ(n + 1); }, 200); })(0);
+window.__show = show; window.__activate = activate;
+</script>
+</body>
+</html>
