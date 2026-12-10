@@ -110,6 +110,8 @@
   .link.off { stroke: var(--muted); stroke-dasharray: 5 4; }
   .zone { fill: none; stroke: var(--warm); stroke-width: 2; stroke-dasharray: 7 5; }
   .tex { color: var(--ink); }
+  .sw.hot { border: 2px solid var(--accent); }
+  .sw.off { border: 1.5px dashed var(--muted); background: color-mix(in srgb, var(--muted) 12%, var(--panel)); }
 </style>
 </head>
 <body>
@@ -122,6 +124,7 @@
 <div class="view">
   <h1>MoE：混合专家层</h1>
   <p class="gist" id="gist"></p>
+  <div class="legend" id="legend"></div>
   <div class="stage">
     <svg class="diagram" id="diagram" viewBox="0 0 1000 520" role="img" aria-label="MoE 逐步演示">
       <defs>
@@ -200,6 +203,8 @@ function tex(x, y, s, size, anchor) {
 }
 
 /* ===== 每一步画什么 ===== */
+
+/* 第 1 步单独一张图：普通层和 MoE 层左右对比 */
 function drawWhere() {
   txt(40, 40, "普通 Transformer 的一层", "tb");
   box(80, 70, 260, 50, "输入：一个 token 的向量", "");
@@ -207,7 +212,6 @@ function drawWhere() {
   box(80, 270, 260, 50, "FFN", "每个 token 都过这一个", "proc");
   box(80, 400, 260, 50, "输出", "");
   arrow("M210 122 V166"); arrow("M210 222 V266"); arrow("M210 322 V396");
-
   txt(460, 40, "MoE 的一层", "tb");
   box(560, 70, 300, 50, "输入：一个 token 的向量", "");
   box(560, 170, 300, 50, "注意力（不变）", "");
@@ -221,101 +225,83 @@ function drawWhere() {
   ex.forEach(function (x) { arrow("M710 292 L" + (x + 55) + " 316"); arrow("M" + (x + 55) + " 366 L710 406"); });
   txt(40, 500, "专家 1–4 结构和原来的 FFN 一样，参数各不相同；打分器是一个可训练的矩阵", "tm");
 }
-function drawScore() {
-  txt(40, 40, "第一步：打分器给 4 个专家各打一个分", "tb");
-  box(60, 190, 200, 70, "token 的向量", " ", "");
-  tex(160, 240, "x\\ (\\text{长度 } d)", 15, "middle");
-  box(330, 190, 200, 70, "打分器", " ", "hot");
-  tex(430, 240, "W_r\\ (N \\times d)", 15, "middle");
-  arrow("M262 225 H326");
-  tex(430, 290, "s = W_r\\,x", 18, "middle");
-  arrow("M532 225 H590");
-  /* 分数的柱状图：0 在中间 */
-  var x0 = 610, bw = 80, y0 = 250, sc = 70;
-  ln(x0 - 10, y0, x0 + 4 * bw + 10, y0, "axis");
-  S.forEach(function (v, i) {
-    var h = v * sc, x = x0 + i * bw + 12;
-    mk("rect", { x: x, y: v >= 0 ? y0 - h : y0, width: bw - 24, height: Math.abs(h), "class": "bar" + (v < 0 ? " u" : "") });
-    txt(x + (bw - 24) / 2, v >= 0 ? y0 - h - 8 : y0 - h + 18, fmt(v, 1), "tc", "middle");
-    txt(x + (bw - 24) / 2, y0 + 110, "专家 " + (i + 1), "t", "middle");
-  });
-  txt(x0, 420, "得到 4 个分数（可正可负）", "tm");
-}
-function drawSoftmax() {
-  txt(40, 40, "第二步：对 4 个分数做 softmax，变成加起来等于 1 的概率", "tb");
-  var x0 = 200, cw = 120, y0 = 70, rh = 40;
-  var rows = [["专家", function (i) { return String(i + 1); }],
-              ["分数", function (i) { return fmt(S[i], 1); }],
-              ["", function (i) { return fmt(EXP[i], 3); }, "e^{s_i}"],
-              ["概率", function (i) { return fmt(P[i], 3); }]];
-  rows.forEach(function (r, j) {
-    if (r[2]) tex(x0 - 14, y0 + j * rh + rh / 2, r[2], 16, "end"); else txt(x0 - 14, y0 + j * rh + 25, r[0], "t", "end");
-    for (var i = 0; i < N; i++) cell(x0 + i * cw, y0 + j * rh, cw, rh, r[1](i), j === 3 ? "ok" : "");
-  });
-  txt(x0 + N * cw + 14, y0 + 2 * rh + 25, "合计 " + fmt(SUMEXP, 3), "tw");
-  txt(x0 + N * cw + 14, y0 + 3 * rh + 25, "合计 1", "tw");
-  tex(x0 + N * cw + 40, 400, "p_i = \\dfrac{e^{s_i}}{\\sum_{j=1}^{N} e^{s_j}}", 18);
-  /* 概率的柱状图 */
-  var yb = 470, H = 150;
-  ln(x0, yb, x0 + N * cw, yb, "axis");
-  P.forEach(function (p, i) {
-    var x = x0 + i * cw + 30;
-    mk("rect", { x: x, y: yb - p * H / P[0], width: cw - 60, height: p * H / P[0], "class": "bar" });
-    txt(x + (cw - 60) / 2, yb - p * H / P[0] - 8, fmt(p, 3), "tc", "middle");
-  });
-}
-function drawTopk() {
-  txt(40, 40, "第三步：只留概率最高的 2 个专家，另外 2 个对这个 token 不计算", "tb");
-  box(380, 80, 240, 50, "token 的向量", "");
-  var xs = [90, 320, 550, 780];
+
+/* 第 2–11 步共用一张图：左边是部件，右边是表格；st 是现在讲到第几步（0 = 摆出例子） */
+var COLS = ["分数", "e 的分数次方", "概率", "留下？", "专家输出", "概率 × 输出"];
+var FILL = [1, 2, 4, 5, 6, 7];          /* 第 c 列在 st 等于几时算出来 */
+var RY = function (i) { return 170 + i * 56; };
+function drawFlow(st) {
+  var drop = function (i) { return st >= 5 && TOP.indexOf(i) < 0; };
+  /* 左边：部件 */
+  box(30, 30, 230, 40, "token 的向量", "", st === 0 ? "hot" : "");
+  box(30, 95, 230, 40, "打分器", "", st === 1 ? "hot" : "");
   for (var i = 0; i < N; i++) {
-    var on = TOP.indexOf(i) >= 0;
-    box(xs[i], 250, 140, 70, "专家 " + (i + 1), "概率 " + fmt(P[i], 3), on ? "hot" : "off");
-    arrow("M500 132 L" + (xs[i] + 70) + " 246", !on);
-    if (!on) txt(xs[i] + 70, 350, "不计算", "tm", "middle");
+    var cls = drop(i) ? "off" : (st === 6 ? "hot" : "proc");
+    box(30, RY(i), 230, 44, "专家 " + (i + 1), "", cls);
+    arrow("M30 115 H14 V" + (RY(i) + 22) + " H26", drop(i));
+    arrow("M262 " + (RY(i) + 22) + " H284 V472 H264", drop(i));
   }
-  txt(40, 430, "被留下的：专家 " + TOP.map(function (i) { return i + 1; }).join("、"), "tw");
-  txt(40, 460, "专家 3、4 的参数还在显存里，只是这个 token 不经过它们", "tm");
+  box(30, 450, 230, 44, "加权求和 → 输出", "", st >= 8 && st <= 9 ? "hot" : "");
+  arrow("M145 72 V91");
+  /* 右边：表格 */
+  var x0 = 330, cw = 110;
+  COLS.forEach(function (c, k) { txt(x0 + k * cw + cw / 2, 155, c, "tb", "middle"); });
+  for (var r = 0; r < N; r++) {
+    for (var k = 0; k < COLS.length; k++) {
+      var x = x0 + k * cw, y = RY(r), on = st >= FILL[k], now = st === FILL[k];
+      var cls = !on ? "" : (k >= 3 && drop(r) ? "zero" : (now ? "hi" : ""));
+      cell(x, y, cw, 44, "", cls);
+      if (!on) continue;
+      if (k === 0) txt(x + cw / 2, y + 27, fmt(S[r], 1), "tc", "middle");
+      if (k === 1) txt(x + cw / 2, y + 27, fmt(EXP[r], 3), "tc", "middle");
+      if (k === 2) txt(x + cw / 2, y + 27, fmt(P[r], 3), "tc", "middle");
+      if (k === 3) txt(x + cw / 2, y + 27, drop(r) ? "不算" : "留下", "t", "middle");
+      if (k === 4) { if (drop(r)) txt(x + cw / 2, y + 27, "—", "t", "middle"); else tex(x + cw / 2, y + 22, "E_" + (r + 1) + "(x)", 15, "middle"); }
+      if (k === 5) { if (drop(r)) txt(x + cw / 2, y + 27, "—", "t", "middle"); else tex(x + cw / 2, y + 22, fmt(P[r], 3) + "\\,E_" + (r + 1) + "(x)", 15, "middle"); }
+    }
+  }
+  /* 合计：e 的分数次方那一列、概率那一列 */
+  txt(x0 - 10, 418, "合计", "t", "end");
+  if (st >= 3) { cell(x0 + cw, 396, cw, 34, fmt(SUMEXP, 3), st === 3 ? "hi" : ""); }
+  if (st >= 4) { cell(x0 + 2 * cw, 396, cw, 34, "1", st === 4 ? "hi" : ""); }
+  /* 输出 y */
+  cell(x0 + 3 * cw, 450, 3 * cw, 44, "", st === 8 ? "hi" : "");
+  txt(x0 + 3 * cw - 10, 477, "输出", "t", "end");
+  if (st >= 8) tex(x0 + 4.5 * cw, 472, "y = " + fmt(P[TOP[0]], 3) + "\\,E_" + (TOP[0] + 1) + "(x) + " + fmt(P[TOP[1]], 3) + "\\,E_" + (TOP[1] + 1) + "(x)", 15, "middle");
+  if (st === 9) tex(x0, 512, "\\text{重新归一化：}\\ \\tfrac{" + fmt(P[0], 3) + "}{" + fmt(PTOP, 3) + "} \\approx " + fmt(P[0] / PTOP, 3) + ",\\ \\ \\tfrac{" + fmt(P[1], 3) + "}{" + fmt(PTOP, 3) + "} \\approx " + fmt(P[1] / PTOP, 3), 15);
 }
-function drawSum() {
-  txt(40, 40, "第四步：被留下的专家各算一遍，按概率加权求和，得到这一层的输出", "tb");
-  var a = TOP[0], b = TOP[1];
-  box(80, 90, 200, 60, "专家 " + (a + 1) + " 的输出", "", "hot");
-  box(80, 200, 200, 60, "专家 " + (b + 1) + " 的输出", "", "hot");
-  txt(300, 110, "× " + fmt(P[a], 3), "tw"); txt(300, 220, "× " + fmt(P[b], 3), "tw");
-  box(560, 145, 200, 60, "相加 → 输出", "", "proc");
-  arrow("M282 120 H420 L556 165"); arrow("M282 230 H420 L556 185");
-  tex(80, 320, "y = \\sum_{i \\in \\text{Top-}k} p_i\\,E_i(x) = " + fmt(P[a], 3) + "\\,E_" + (a + 1) + "(x) + " + fmt(P[b], 3) + "\\,E_" + (b + 1) + "(x)", 18);
-  txt(80, 400, "有的模型先把留下的概率重新归一化，让它们加起来等于 1：", "tm");
-  tex(80, 445, "\\tfrac{" + fmt(P[a], 3) + "}{" + fmt(PTOP, 3) + "} \\approx " + fmt(P[a] / PTOP, 3) + ",\\quad \\tfrac{" + fmt(P[b], 3) + "}{" + fmt(PTOP, 3) + "} \\approx " + fmt(P[b] / PTOP, 3), 18);
-}
+
 function drawTokens() {
   txt(40, 40, "每个 token 各自打分、各自挑 2 个专家（下面的挑法是随便定的例子）", "tb");
   var toks = ["token 1", "token 2", "token 3", "token 4"], pick = [[0, 1], [2, 0], [1, 3], [3, 2]];
-  var tx = [130, 350, 570, 790], exx = [130, 350, 570, 790];
-  toks.forEach(function (t, i) { box(tx[i] - 70, 80, 140, 50, t, ""); });
-  for (var e = 0; e < N; e++) box(exx[e] - 70, 330, 140, 56, "专家 " + (e + 1), "", "proc");
-  pick.forEach(function (pp, i) { pp.forEach(function (e) { arrow("M" + tx[i] + " 132 L" + exx[e] + " 326"); }); });
-  txt(40, 450, "同一句话里不同的 token 走不同的专家；每个专家只处理分给它的那些 token", "tm");
+  var tx = [130, 350, 570, 790];
+  toks.forEach(function (t, i) { box(tx[i] - 70, 80, 140, 50, t, "", i === 0 ? "hot" : ""); });
+  for (var e = 0; e < N; e++) box(tx[e] - 70, 330, 140, 56, "专家 " + (e + 1), "", "proc");
+  pick.forEach(function (pp, i) { pp.forEach(function (e) { arrow("M" + tx[i] + " 132 L" + tx[e] + " 326"); }); });
+  txt(40, 450, "token 1 就是前面算的那个 token：选了专家 1、2", "tm");
 }
-function drawCost() {
+
+/* 参数量和计算量：st = 0 只看参数量，st = 1 再加上计算量 */
+function drawCost(st) {
   txt(40, 40, "8 个专家、每个 token 选 2 个；每个专家和原来的 FFN 一样大（只算 FFN 这一块）", "tb");
-  for (var i = 0; i < 8; i++) box(60 + i * 112, 70, 96, 50, "专家 " + (i + 1), "", i < 2 ? "hot" : "off");
-  txt(60, 150, "一个 token 只经过 2 个专家（蓝框）；8 个专家的参数都要存", "tm");
+  for (var i = 0; i < 8; i++) box(60 + i * 112, 70, 96, 50, "专家 " + (i + 1), "", st === 0 ? "hot" : (i < 2 ? "hot" : "off"));
+  txt(60, 150, st === 0 ? "8 个专家的参数都要存（蓝框）" : "一个 token 只经过 2 个专家（蓝框），另外 6 个不计算", "tm");
   var groups = [["FFN 部分的参数量", 1, 8], ["每个 token 在 FFN 部分的计算量", 1, 2]];
   var yb = 440, H = 220, bw = 90;
   groups.forEach(function (g, j) {
     var x0 = 120 + j * 430;
     txt(x0, 200, g[0], "tb");
-    [["原来的 FFN", g[1], "u"], ["MoE", g[2], ""]].forEach(function (b, k) {
+    ln(x0 - 10, yb, x0 + 260, yb, "axis");
+    if (j > st) return;
+    [["原来的 FFN", g[1], "u"], ["MoE", g[2], j === st ? "warm" : ""]].forEach(function (b, k) {
       var x = x0 + k * 150, h = b[1] / 8 * H;
       mk("rect", { x: x, y: yb - h, width: bw, height: h, "class": "bar " + b[2] });
       txt(x + bw / 2, yb - h - 8, b[1] + " 倍", "tc", "middle");
       txt(x + bw / 2, yb + 22, b[0], "t", "middle");
     });
-    ln(x0 - 10, yb, x0 + 260, yb, "axis");
   });
 }
+
 function drawLoop() {
   txt(40, 40, "不加约束时：打分器容易越来越偏向同几个专家", "tb");
   var B = [[330, 80, "某个专家一开始被选得多"], [600, 220, "它收到的梯度多、学得更好"], [330, 360, "打分器更愿意给它高分"], [60, 220, "它被选得更多"]];
@@ -323,64 +309,108 @@ function drawLoop() {
   arrow("M632 110 H750 V216"); arrow("M750 282 V390 H634"); arrow("M326 390 H210 V284"); arrow("M210 218 V110 H326");
   txt(40, 480, "结果：少数几个专家在干活，其余专家几乎收不到 token，多出来的参数白存了", "tw");
 }
-function drawBalance() {
+
+/* 负载均衡损失：st = 1 收到次数，2 f_i，3 P_i，4 相乘求和乘 N，5 均衡的情况 */
+var BFILL = [1, 2, 3, 4];
+function drawBal(st) {
   txt(40, 34, "一个 batch：8 个 token，每个选 2 个专家，一共 16 次分配", "tb");
-  function table(y0, key, title) {
-    var b = BAL[key], r = balLoss(b), x0 = 260, cw = 120, rh = 32;
-    txt(40, y0 - 10, title, "tb");
-    var rows = [["专家", function (i) { return String(i + 1); }],
-                ["收到的次数", function (i) { return String(b.cnt[i]); }],
-                ["次数 ÷ 16", function (i) { return fmt(r.f[i], 3); }, "f_i"],
-                ["平均概率", function (i) { return fmt(b.P[i], 2); }, "P_i"]];
-    rows.forEach(function (row, j) {
-      txt(x0 - 14, y0 + j * rh + 21, row[0], "t", "end");
-      if (row[2]) tex(90, y0 + j * rh + rh / 2, row[2], 16);
-      for (var i = 0; i < N; i++) cell(x0 + i * cw, y0 + j * rh, cw, rh, row[1](i), j === 1 && key === "bad" && b.cnt[i] > 4 ? "hi" : "");
-    });
-    tex(x0 + N * cw + 20, y0 + 2.5 * rh, "\\mathcal{L}_{\\text{balance}}/\\alpha = " + fmt(r.loss, 3), 16);
+  function table(x0, key, title, show) {
+    var b = BAL[key], r = balLoss(b), cw = 92;
+    txt(x0 - 70, 74, title, "tb");
+    ["收到次数", "f_i", "P_i", "f_i\\,P_i"].forEach(function (h, k) { if (k === 0) txt(x0 + cw / 2, 104, h, "tb", "middle"); else tex(x0 + k * cw + cw / 2, 100, h, 15, "middle"); });
+    var sum = 0;
+    for (var i = 0; i < N; i++) {
+      var y = 118 + i * 40;
+      txt(x0 - 10, y + 25, "专家 " + (i + 1), "t", "end");
+      var vals = [String(b.cnt[i]), fmt(r.f[i], 4), fmt(b.P[i], 2), fmt(r.f[i] * b.P[i], 5)];
+      sum += r.f[i] * b.P[i];
+      vals.forEach(function (v, k) {
+        var on = show === "all" || st >= BFILL[k], now = show === "all" ? st === 5 : st === BFILL[k];
+        cell(x0 + k * cw, y, cw, 40, on ? v : "", on && now ? "hi" : "");
+      });
+    }
+    var done = show === "all" || st >= 4, now4 = show === "all" ? st === 5 : st === 4;
+    txt(x0 + 3 * cw - 10, 305, "合计", "t", "end");
+    cell(x0 + 3 * cw, 284, cw, 34, done ? fmt(sum, 5) : "", done && now4 ? "hi" : "");
+    if (done) tex(x0 - 60, 350, "\\mathcal{L}_{\\text{balance}}/\\alpha = " + N + " \\times " + fmt(sum, 5) + " = " + fmt(r.loss, 3), 16);
   }
-  table(80, "bad", "不均衡：专家 1、2 收到了大部分");
-  table(290, "good", "均衡：每个专家 4 次");
-  tex(40, 470, "\\mathcal{L}_{\\text{balance}} = \\alpha\\,N\\sum_{i=1}^{N} f_i\\,P_i", 18);
+  table(150, "bad", "不均衡", "step");
+  if (st >= 5) table(630, "good", "均衡：每个专家 4 次", "all");
+  else txt(560, 74, "均衡：每个专家 4 次", "tm");
+  tex(40, 440, "\\mathcal{L}_{\\text{balance}} = \\alpha\\,N\\sum_{i=1}^{N} f_i\\,P_i", 18);
+  if (st >= 5) tex(40, 490, "f_i = P_i = \\tfrac{1}{N}\\ \\Rightarrow\\ N \\sum_{i=1}^{N} \\tfrac{1}{N}\\cdot\\tfrac{1}{N} = 1", 16);
 }
 
 /* ===== 每一步的说明 ===== */
 var STEPS = [
-  { draw: drawWhere,
-    say: "MoE 只改 Transformer 每一层里的 FFN，注意力不变。原来每个 token 都过同一个 FFN；MoE 把它换成 \\(N\\) 个结构相同、参数不同的 FFN（叫专家，例子里 \\(N=4\\)），再加一个打分器决定每个 token 交给哪几个专家。",
+  /* 0 */ { draw: drawWhere,
+    say: "MoE 只改 Transformer 每一层里的 FFN，注意力不变。原来每个 token 都过同一个 FFN；MoE 把它换成 \\(N\\) 个结构相同、参数不同的 FFN，叫专家，再加一个打分器，决定每个 token 交给哪几个专家。",
     code: "experts = nn.ModuleList([FFN(d) for _ in range(N)])   # N 个专家\nrouter = nn.Linear(d, N, bias=False)                   # 打分器 W_r" },
-  { draw: drawScore,
-    say: "第一步：打分器是一个 \\(N\\times d\\) 的矩阵 \\(W_r\\)，它乘上 token 的向量 \\(x\\)，得到 \\(N\\) 个分数 \\(s=W_r x\\)。例子里 4 个专家的分数是 \\(s=[2.0,\\ 1.0,\\ 0.1,\\ -1.0]\\)。",
-    code: "s = router(x)   # 形状 (N,)，例子：[2.0, 1.0, 0.1, -1.0]" },
-  { draw: drawSoftmax,
-    say: "第二步：对 4 个分数做 softmax：每个分数取 \\(e\\) 的次方，再除以 4 个结果的总和 \\(" + fmt(SUMEXP, 3) + "\\)，得到 4 个概率 \\(p\\approx[" + P.map(function (p) { return fmt(p, 3); }).join(",\\ ") + "]\\)，加起来等于 \\(1\\)。",
-    code: "p = torch.softmax(s, dim=-1)   # [0.638, 0.235, 0.095, 0.032]" },
-  { draw: drawTopk,
-    say: "第三步：只留概率最高的 \\(k=2\\) 个专家：专家 1（\\(" + fmt(P[0], 3) + "\\)）和专家 2（\\(" + fmt(P[1], 3) + "\\)）。专家 3 和专家 4 对这个 token 完全不计算。",
+  /* 1 */ { draw: function () { drawFlow(0); },
+    say: "下面跟着一个 token 走一遍 MoE 层。例子里有 \\(N=4\\) 个专家，每个 token 只交给其中 \\(k=2\\) 个。这个 token 先过了注意力，得到向量 \\(x\\)。右边的表一行是一个专家，下面每一步填一列。",
+    code: "N, k = 4, 2\nx = attention_output[t]   # 这个 token 的向量，长度 d" },
+  /* 2 */ { draw: function () { drawFlow(1); },
+    say: "打分器是一个 \\(N\\times d\\) 的矩阵 \\(W_r\\)。它乘上 \\(x\\)，给每个专家打一个分：\\(s=W_r x=[2.0,\\ 1.0,\\ 0.1,\\ -1.0]\\)。分数可正可负，分数越高，表示打分器觉得这个专家越适合处理这个 token。",
+    code: "s = router(x)   # [2.0, 1.0, 0.1, -1.0]" },
+  /* 3 */ { draw: function () { drawFlow(2); },
+    say: "接下来要把 4 个分数变成加起来等于 1 的概率，用的是 softmax。softmax 的第一步：每个分数取 \\(e\\) 的次方，让所有数都变成正数，分数大的变得更大：\\(e^{2.0}\\approx" + fmt(EXP[0], 3) + "\\)，\\(e^{1.0}\\approx" + fmt(EXP[1], 3) + "\\)，\\(e^{0.1}\\approx" + fmt(EXP[2], 3) + "\\)，\\(e^{-1.0}\\approx" + fmt(EXP[3], 3) + "\\)。",
+    code: "e = torch.exp(s)   # [7.389, 2.718, 1.105, 0.368]" },
+  /* 4 */ { draw: function () { drawFlow(3); },
+    say: "softmax 的第二步：把这 4 个正数加起来：\\(" + EXP.map(function (v) { return fmt(v, 3); }).join("+") + "=" + fmt(SUMEXP, 3) + "\\)。",
+    code: "total = e.sum()   # 11.580" },
+  /* 5 */ { draw: function () { drawFlow(4); },
+    say: "softmax 的第三步：每个数除以总和，得到概率：\\(p_i=\\frac{e^{s_i}}{\\sum_{j=1}^{N}e^{s_j}}\\)。专家 1：\\(" + fmt(EXP[0], 3) + "\\div" + fmt(SUMEXP, 3) + "\\approx" + fmt(P[0], 3) + "\\)；4 个概率加起来等于 \\(1\\)。",
+    code: "p = e / total   # 等价于 torch.softmax(s, dim=-1) → [0.638, 0.235, 0.095, 0.032]" },
+  /* 6 */ { draw: function () { drawFlow(5); },
+    say: "只留概率最高的 \\(k=2\\) 个专家：专家 1（\\(" + fmt(P[0], 3) + "\\)）和专家 2（\\(" + fmt(P[1], 3) + "\\)）。专家 3、4 对这个 token 不计算（灰色虚线框）；它们的参数还在显存里，只是这个 token 不经过它们。",
     code: "w, idx = torch.topk(p, k=2)   # w = [0.638, 0.235]，idx = [0, 1]" },
-  { draw: drawSum,
-    say: "第四步：专家 1 和专家 2 各自处理这个 token，输出按概率加权求和：\\(y=" + fmt(P[0], 3) + "\\,E_1(x)+" + fmt(P[1], 3) + "\\,E_2(x)\\)。有的模型先把这 2 个概率除以它们的和 \\(" + fmt(PTOP, 3) + "\\)，变成 \\(" + fmt(P[0] / PTOP, 3) + "\\) 和 \\(" + fmt(P[1] / PTOP, 3) + "\\) 再加权；做不做这一步，不同模型的选择不一样。",
-    code: "y = sum(w[j] * experts[idx[j]](x) for j in range(2))\n# 重新归一化的模型：w = w / w.sum()   → [0.731, 0.269]" },
-  { draw: drawTokens,
-    say: "打分、softmax、留下 2 个专家、加权求和，这几步都是对一个 token 做的。一句话里的每个 token 都各自打分、各自挑 2 个专家，所以不同的 token 会走不同的专家；每个专家只处理分到它这里的那些 token。",
+  /* 7 */ { draw: function () { drawFlow(6); },
+    say: "被留下的专家 1 和专家 2 各自把 \\(x\\) 算一遍，得到两个输出 \\(E_1(x)\\) 和 \\(E_2(x)\\)。每个专家就是一个普通的 FFN，输出和 \\(x\\) 一样长。",
+    code: "out1 = experts[0](x)   # E_1(x)\nout2 = experts[1](x)   # E_2(x)" },
+  /* 8 */ { draw: function () { drawFlow(7); },
+    say: "每个专家的输出乘上它自己的概率：专家 1 乘 \\(" + fmt(P[0], 3) + "\\)，专家 2 乘 \\(" + fmt(P[1], 3) + "\\)。概率越高的专家，在最后的输出里占的分量越大。",
+    code: "out1 = 0.638 * out1\nout2 = 0.235 * out2" },
+  /* 9 */ { draw: function () { drawFlow(8); },
+    say: "两项加起来，就是 MoE 层对这个 token 的输出：\\(y=\\sum_{i\\in\\text{Top-}k}p_i\\,E_i(x)=" + fmt(P[0], 3) + "\\,E_1(x)+" + fmt(P[1], 3) + "\\,E_2(x)\\)。",
+    code: "y = out1 + out2" },
+  /* 10 */ { draw: function () { drawFlow(9); },
+    say: "有的模型在乘之前，先把留下的 2 个概率除以它们的和 \\(" + fmt(P[0], 3) + "+" + fmt(P[1], 3) + "=" + fmt(PTOP, 3) + "\\)，让它们加起来等于 1：变成 \\(" + fmt(P[0] / PTOP, 3) + "\\) 和 \\(" + fmt(P[1] / PTOP, 3) + "\\)。做不做这一步，不同模型的选择不一样。",
+    code: "w = w / w.sum()   # [0.731, 0.269]" },
+  /* 11 */ { draw: drawTokens,
+    say: "这一层对句子里的每个 token 都各做一遍：各自打分、各自留下 2 个专家。所以不同的 token 会走不同的专家，每个专家只处理分到它这里的那些 token。",
     code: "for t in tokens:\n    p = torch.softmax(router(t), dim=-1)\n    w, idx = torch.topk(p, k=2)   # 每个 token 自己挑" },
-  { draw: drawCost,
-    say: "假设每个专家和原来的 FFN 一样大，取 \\(N=8\\)、\\(k=2\\)：FFN 部分的参数量是原来的 \\(8\\) 倍，模型能存的东西更多；每个 token 在 FFN 部分的计算量只是原来的约 \\(2\\) 倍，因为只有 2 个专家真的在算。普通的稠密模型里，参数越多、每个 token 的计算量就越大；MoE 让这两件事分开了：参数量跟 \\(N\\) 走，计算量跟 \\(k\\) 走。",
-    code: "params  ≈ N × FFN 的参数量   # 8 倍\ncompute ≈ k × FFN 的计算量   # 2 倍（打分器那一次乘法很小，不计）" },
-  { draw: drawLoop,
+  /* 12 */ { draw: function () { drawCost(0); },
+    say: "假设每个专家和原来的 FFN 一样大，取 \\(N=8\\)。8 个专家的参数都要存，所以 FFN 部分的参数量是原来的 \\(8\\) 倍，模型能存的东西更多。",
+    code: "params ≈ N × FFN 的参数量   # 8 倍" },
+  /* 13 */ { draw: function () { drawCost(1); },
+    say: "取 \\(k=2\\)：每个 token 只经过 2 个专家，所以每个 token 在 FFN 部分的计算量只是原来的约 \\(2\\) 倍（打分器那一次乘法很小，不计）。参数量跟 \\(N\\) 走，计算量跟 \\(k\\) 走：普通的稠密模型里这两件事绑在一起，MoE 把它们分开了。",
+    code: "compute ≈ k × FFN 的计算量   # 2 倍" },
+  /* 14 */ { draw: drawLoop,
     say: "打分器和专家是一起训练的。某个专家一开始被选得多，它收到的梯度更新就多、学得更好，打分器就更愿意给它高分，它又被选得更多。最后可能只有少数几个专家在干活，其余专家几乎收不到 token。",
     code: "# 不加约束时常见的现象：\n# 专家 1、2 收到大部分 token，专家 3、4 几乎收不到" },
-  { draw: drawBalance,
-    say: "常见的解决办法是在总损失里加一项负载均衡损失 \\(\\mathcal{L}_{\\text{balance}}=\\alpha N\\sum_i f_i P_i\\)。\\(f_i\\)：专家 \\(i\\) 收到的次数除以这个 batch 的总分配次数（例子里 8 个 token 各选 2 个，一共 16 次）；\\(P_i\\)：这个 batch 里所有 token 给专家 \\(i\\) 的概率 \\(p_i\\) 的平均值；\\(\\alpha\\) 是一个小系数。某个专家收到的越多、打分器越偏向它，这一项越大；当 \\(f_i\\) 和 \\(P_i\\) 都等于 \\(\\frac{1}{N}\\) 时取最小值 \\(\\alpha\\)。例子里不均衡时 \\(\\mathcal{L}/\\alpha=" + fmt(balLoss(BAL.bad).loss, 3) + "\\)，均衡时 \\(=" + fmt(balLoss(BAL.good).loss, 3) + "\\)。",
-    code: "f = counts / counts.sum()        # 每个专家收到的次数占比\nP = probs.mean(dim=0)            # 每个专家的平均概率\nloss = loss_task + alpha * N * (f * P).sum()" }
+  /* 15 */ { draw: function () { drawBal(1); },
+    say: "常见的解决办法是在总损失里加一项负载均衡损失。先数一个 batch 里每个专家被分到几次。例子：8 个 token，每个留下 2 个专家，一共 16 次分配；专家 1 被分到 8 次，专家 2 6 次，专家 3、4 各 1 次。",
+    code: "counts = bincount(idx.flatten(), minlength=N)   # [8, 6, 1, 1]" },
+  /* 16 */ { draw: function () { drawBal(2); },
+    say: "\\(f_i\\) = 专家 \\(i\\) 被分到的次数 ÷ 总次数 16。专家 1：\\(8\\div16=0.5\\)。4 个 \\(f_i\\) 加起来等于 1。",
+    code: "f = counts / counts.sum()   # [0.5, 0.375, 0.0625, 0.0625]" },
+  /* 17 */ { draw: function () { drawBal(3); },
+    say: "\\(P_i\\) = 这个 batch 里 8 个 token 给专家 \\(i\\) 的概率 \\(p_i\\) 的平均值（softmax 之后、只留 2 个之前的那个概率）。例子里设为 \\([0.45,\\ 0.35,\\ 0.12,\\ 0.08]\\)，打分器也偏向专家 1、2。",
+    code: "P = p_all.mean(dim=0)   # 8 个 token 的概率取平均 → [0.45, 0.35, 0.12, 0.08]" },
+  /* 18 */ { draw: function () { drawBal(4); },
+    say: "每个专家算 \\(f_iP_i\\)，4 个加起来得 \\(" + fmt(balLoss(BAL.bad).loss / N, 5) + "\\)，再乘 \\(N=4\\)：\\(\\mathcal{L}_{\\text{balance}}/\\alpha=" + fmt(balLoss(BAL.bad).loss, 3) + "\\)。\\(\\alpha\\) 是一个小系数，控制这一项在总损失里占多少。",
+    code: "loss_balance = alpha * N * (f * P).sum()   # = alpha * 1.475" },
+  /* 19 */ { draw: function () { drawBal(5); },
+    say: "对比均衡的情况：每个专家都被分到 4 次，\\(f_i\\) 和 \\(P_i\\) 都是 \\(0.25\\)，结果是 \\(1.000\\)，比不均衡时的 \\(" + fmt(balLoss(BAL.bad).loss, 3) + "\\) 小。\\(f_i\\)、\\(P_i\\) 都等于 \\(\\frac{1}{N}\\) 时这一项取最小值 \\(\\alpha\\)，所以最小化总损失时，会把 token 往各个专家上摊平。",
+    code: "loss = loss_task + alpha * N * (f * P).sum()" }
 ];
 /* ===== 三个标签页：每个标签页管着 STEPS 里的哪几步（数字是 STEPS 里的序号） ===== */
 var TABS = {
-  overview: { steps: [0, 1, 2, 3, 4, 5],
+  overview: { steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11],
               gist: "本质上是，把一个大的 FFN 换成几个小 FFN（专家），每个 token 先让打分器给专家打分，只交给分数最高的 2 个专家去算，再按分数把它们的结果加起来。" },
-  cost:     { steps: [6],
+  cost:     { steps: [12, 13],
               gist: "本质上是，专家越多，模型存的参数越多；但每个 token 只经过 \\(k\\) 个专家，所以每个 token 的计算量只跟 \\(k\\) 有关，跟专家总数 \\(N\\) 无关。" },
-  balance:  { steps: [7, 8],
+  balance:  { steps: [14, 15, 16, 17, 18, 19],
               gist: "本质上是，打分器容易一直挑同几个专家，训练时加一项损失：token 越集中在少数专家上，这项越大，于是把 token 往各个专家上摊平。" }
 };
 var KEYS = ["overview", "cost", "balance"], tab = "overview", cur = 0;
@@ -403,6 +433,7 @@ function show(i) {
 function activate(key) {
   tab = key;
   KEYS.forEach(function (k) { document.getElementById("tab-" + k).setAttribute("aria-selected", k === key ? "true" : "false"); });
+  document.getElementById("legend").hidden = key !== "overview";
   var gist = document.getElementById("gist"); gist.textContent = TABS[key].gist;
   if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([gist]).catch(function () {});
   var d = document.getElementById("dots"); d.textContent = "";
@@ -413,6 +444,9 @@ KEYS.forEach(function (k) { document.getElementById("tab-" + k).addEventListener
 document.getElementById("prev").addEventListener("click", function () { show(cur - 1); });
 document.getElementById("next").addEventListener("click", function () { show(cur + 1); });
 document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1); });
+[["sw hot", "这一步讲到的部件"], ["sw hi", "这一步算出的数"], ["sw off", "这个 token 不计算的专家"]].forEach(function (it) {
+  var sp = document.createElement("span"), sw = document.createElement("i"); sw.className = it[0]; sp.appendChild(sw); sp.appendChild(document.createTextNode(it[1])); document.getElementById("legend").appendChild(sp);
+});
 activate("overview");
 /* MathJax 异步加载完后，把当前这一步重画一遍（图里的公式和说明里的公式都用 MathJax 排） */
 (function waitMJ(n) { if (window.MathJax && MathJax.tex2svg && MathJax.typesetPromise) { MathJax.typesetPromise([document.getElementById("gist")]).catch(function () {}); show(cur); } else if (n < 50) setTimeout(function () { waitMJ(n + 1); }, 200); })(0);
