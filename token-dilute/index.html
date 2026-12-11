@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OPD 的 token 稀释与平均方式</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "global" }, startup: { typeset: false } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  #draw > * { animation: fadein .45s; }
+
+  .t { fill: var(--ink); font-size: 13px; }
+  .tb { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+  .tm { fill: var(--muted); font-size: 12.5px; }
+  .tc { fill: var(--ink); font-family: var(--font-code); font-size: 12px; }
+  .tcm { fill: var(--muted); font-family: var(--font-code); font-size: 11px; }
+  .tw { fill: var(--warm); font-size: 12.5px; font-weight: 600; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; }
+  .tick { stroke: var(--ink); stroke-width: 1.6; }
+  .tick.acc { stroke: var(--accent); stroke-width: 2; }
+  .tick.hi { stroke: var(--warm); stroke-width: 3; }
+  .bar { fill: color-mix(in srgb, var(--accent) 30%, var(--panel)); stroke: var(--accent); stroke-width: .6; }
+  .bar.u { fill: color-mix(in srgb, var(--muted) 25%, var(--panel)); stroke: var(--muted); }
+  .bar.warm { fill: color-mix(in srgb, var(--warm) 35%, var(--panel)); stroke: var(--warm); }
+  .curve { fill: none; stroke: var(--warm); stroke-width: 2.2; }
+  .area { fill: color-mix(in srgb, var(--warm) 10%, transparent); stroke: none; }
+  .slice0 { fill: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+  .slice1 { fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .pt { fill: var(--warm); stroke: var(--panel); stroke-width: 2; }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.out rect { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); }
+  .cell.zero rect { fill: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+  .cell.ok rect { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); stroke: var(--accent); }
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .box.proc { fill: var(--proc); }
+  .box.hot { stroke: var(--accent); stroke-width: 2.5; }
+  .box.frozen { stroke-dasharray: 6 4; stroke: var(--muted); }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .sep { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.out { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-color: var(--bad); }
+  .sw.zero { background: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 18px; line-height: 1.75; font-weight: 500; max-width: 44em; text-wrap: pretty; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (prefers-reduced-motion: reduce) { #draw > * { animation: none; } }
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  .legend[hidden] { display: none; }
+  .box.off { fill: color-mix(in srgb, var(--muted) 12%, var(--panel)); stroke: var(--muted); stroke-dasharray: 6 4; }
+  .link.off { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .zone { fill: none; stroke: var(--warm); stroke-width: 2; stroke-dasharray: 7 5; }
+  .tex { color: var(--ink); }
+  .sw.hot { border: 2px solid var(--accent); }
+  .sw.off { border: 1.5px dashed var(--muted); background: color-mix(in srgb, var(--muted) 12%, var(--panel)); }
+  .link.ghost { stroke: var(--muted); opacity: .45; }
+  .warmlink { fill: none; stroke: var(--warm); stroke-width: 2.4; }
+  .cellbox { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cellbox.hi { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .sw.zone { border: 2px dashed var(--warm); background: none; }
+  .cellbox.dim { opacity: .35; }
+  .sw.dim { opacity: .45; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="view">
+  <h1>OPD 的 token 稀释与平均方式</h1>
+  <p class="gist" id="gist"></p>
+  <div class="legend" id="legend"></div>
+  <div class="stage">
+    <svg class="diagram" id="diagram" viewBox="0 0 1000 470" role="img" aria-label="关键 token 的票怎么被平均掉，以及按回答平均和按 token 平均的区别">
+      <defs>
+        <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker>
+        <marker id="headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker>
+      </defs>
+      <g id="draw"></g>
+    </svg>
+  </div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="say"></p>
+    <p class="code" id="code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="dots"></div>
+    <span class="count" id="count"></span>
+    <button class="arrow-btn next" id="next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+/* ===== 例子的数字 =====
+   前半（第 1–6 步）：只看一个参数 w1，一条回答有 4 个 token：token 1 是关键 token，token 2–4 是格式 token。
+     每个 token 投给 w1 的票 = A_t × (ρ_t 对 w1 的导数)，四个 token 的导数都假设是 0.4。
+   后半（第 7–10 步）：两个参数 w1、w2，回答 1 有 2 个 token、每个 token 的票是 (1, 0)；回答 2 有 8 个 token、每个 token 的票是 (0, 1)。 */
+var D = 0.4;
+var CASES = {                                   /* 每一步四个 token 的 A_t；null 表示这一步还没给出 */
+  1: [1, 1, 1, 1],                              /* GRPO：整条回答同一个 A_t */
+  2: [2, null, null, null],                     /* OPD：关键 token 自己的 A_t */
+  3: [2, 0, 0, 0],                              /* 情况一：格式 token 上教师和学生一致 */
+  4: [2, -1, -1, -1],                           /* 情况二：格式 token 上教师和学生也有分歧 */
+  5: [3, -1, -1, -1],                           /* 裁剪：关键 token 的 8 被裁到 3 */
+  6: [2, -1, -1, -1]                            /* 回到情况二，比较求和和平均 */
+};
+function fmt(v) { var t = Math.abs(v).toFixed(1); return (v < 0 ? "-" : "") + t; }
+
+/* ===== 画图的小工具 ===== */
+var SVGNS = "http://www.w3.org/2000/svg", root = document.getElementById("draw");
+function mk(tag, attrs, text) { var el = document.createElementNS(SVGNS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); if (text !== undefined) el.textContent = text; root.appendChild(el); return el; }
+function txt(x, y, t, cls, anchor) { return mk("text", { x: x, y: y, "class": cls || "t", "text-anchor": anchor || "start" }, t); }
+function ln(x1, y1, x2, y2, cls) { return mk("line", { x1: x1, y1: y1, x2: x2, y2: y2, "class": cls }); }
+/* tex(x, y, s, size, anchor)：把 LaTeX 公式 s 画在图里；y 是公式垂直方向的中线。MathJax 还没加载完时先画成普通文字 */
+function tex(x, y, s, size, anchor) {
+  size = size || 16; anchor = anchor || "start";
+  if (!(window.MathJax && MathJax.tex2svg)) return txt(x, y + 5, s, "tc", anchor);
+  var out = MathJax.tex2svg(s, { display: false }).querySelector("svg").cloneNode(true);
+  var ex = size * 0.5, w = parseFloat(out.getAttribute("width")) * ex, h = parseFloat(out.getAttribute("height")) * ex;
+  var dx = anchor === "middle" ? -w / 2 : anchor === "end" ? -w : 0;
+  out.setAttribute("x", x + dx); out.setAttribute("y", y - h / 2); out.setAttribute("width", w); out.setAttribute("height", h);
+  out.removeAttribute("style"); out.setAttribute("class", "tex"); out.setAttribute("overflow", "visible");
+  root.appendChild(out); return out;
+}
+/* cell(x, y, w, s, cls)：一个格子，里面是公式 s；cls 是 hi（这一步新算出的数）、dim（还没给出）或空 */
+var CH = 44;
+function cell(x, y, w, s, cls) {
+  mk("rect", { x: x, y: y, width: w, height: CH, "class": "cellbox" + (cls ? " " + cls : "") });
+  if (s !== null) tex(x + w / 2, y + CH / 2, s, 16, "middle");
+}
+function label(y, texs, word, cls) {
+  mk("rect", { x: 40, y: y - 3, width: 200, height: CH + 6, rx: 10, "class": "box" + (cls ? " " + cls : "") });
+  if (word) { tex(64, y + CH / 2, texs, 16, "start"); txt(226, y + CH / 2 + 5, word, "tm", "end"); }
+  else tex(140, y + CH / 2, texs, 16, "middle");
+}
+/* note(lines, y0)：右边的说明，每行 [文字, 样式, 公式]；有公式时公式画在文字后面 */
+function note(lines, y0, x0) {
+  x0 = x0 || 690;
+  lines.forEach(function (l, i) {
+    var y = y0 + i * 26, w = 0;
+    if (l[0]) { var el = txt(x0, y, l[0], l[1] || "t"); w = el.getComputedTextLength() + 4; }
+    if (l[2]) tex(x0 + w, y - 5, l[2], 15, "start");
+  });
+}
+
+/* ===== 前半：四个 token 对一个参数 w1 投票 ===== */
+var XA = 270, XD = 400, XV = 530, CWA = 110;           /* A_t 列、导数列、票列的左边 x */
+var ROWS = [84, 138, 192, 246], RS = 318, RM = 372;    /* 四个 token、求和、平均各行的上边 y */
+function drawVotes(st) {
+  var A = CASES[st];
+  txt(XA + CWA / 2, 24, "优势", "tm", "middle"); txt(XD + CWA / 2, 24, "概率比的导数", "tm", "middle"); txt(XV + CWA / 2, 24, "投给这个参数的票", "tm", "middle");
+  tex(XA + CWA / 2, 56, "A_t", 18, "middle");
+  tex(XD + CWA / 2, 56, "\\frac{\\partial \\rho_t}{\\partial w_1}", 16, "middle");
+  tex(XV + CWA / 2, 56, "\\frac{\\partial \\ell_t}{\\partial w_1}", 16, "middle");
+  var votes = [];
+  ROWS.forEach(function (y, i) {
+    label(y, "\\text{token}\\ " + (i + 1), i === 0 ? "关键" : "格式", i === 0 ? "hot" : "");
+    var a = A[i], known = a !== null;
+    var newA = (st === 1) || (st === 2 && i === 0) || (st === 3 && i > 0) || (st === 4 && i > 0) || (st === 5 && i === 0);
+    cell(XA, y, CWA, known ? fmt(a) : "?", known ? (newA ? "hi" : "") : "dim");
+    cell(XD, y, CWA, fmt(D), known ? "" : "dim");
+    var v = known ? a * D : null; votes.push(v);
+    cell(XV, y, CWA, known ? fmt(v) : "?", known ? (newA ? "hi" : "") : "dim");
+  });
+  ln(40, RS - 22, 660, RS - 22, "sep");
+  var have = votes.every(function (v) { return v !== null; }) && st >= 3;
+  var sum = have ? votes.reduce(function (s, v) { return s + v; }, 0) : null;
+  label(RS, "\\text{求和}\\ \\sum_t \\frac{\\partial \\ell_t}{\\partial w_1}");
+  label(RM, "\\text{平均}\\ \\frac{1}{4}\\sum_t \\frac{\\partial \\ell_t}{\\partial w_1}");
+  var cs = st === 1 ? "dim" : (have ? (st === 6 ? "hi" : "hi") : "dim");
+  cell(XV, RS, CWA, have ? fmt(Math.abs(sum) < 1e-9 ? 0 : sum) : "?", cs);
+  cell(XV, RM, CWA, have ? fmt(Math.abs(sum) < 1e-9 ? 0 : sum / 4) : "?", cs);
+  if (st === 4 || st === 5 || st === 6) {
+    mk("rect", { x: XV - 8, y: ROWS[0] - 8, width: CWA + 16, height: RM + CH + 8 - ROWS[0] + 8, rx: 10, "class": "zone" });
+  }
+  if (st === 1) note([["GRPO：一条回答里", "tb"], ["四个 token 的优势一样"], ["关键 token 的票"], ["不比格式 token 大", "tw"]], 110);
+  if (st === 2) note([["OPD：每个 token", "tb"], ["有自己的优势"], ["= 教师 logp − 学生 logp"], ["再裁剪到 ", "t", "\\pm 3"], ["关键 token 的票更大", "tw"]], 110);
+  if (st === 3) note([["格式 token 的优势是 0", "tb"], ["票也是 0"], ["方向不变"], ["只是大小除以 ", "tw", "4"]], 110);
+  if (st === 4) note([["格式 token 的票是负的", "tb"], ["关键 token 往正方向推"], ["平均下来往负方向推", "tw"], ["关键 token 被平均掉了", "tw"]], 110);
+  if (st === 5) note([["关键 token 的 ", "tb", "8"], ["被裁剪成 ", "t", "3"], ["票取到最大"], ["也只能打平", "tw"]], 110);
+  if (st === 6) note([["求和和平均", "tb"], ["只差常数 ", "t", "\\tfrac{1}{4}"], ["符号一样，都往负方向推"], ["抵消来自票加在一起", "tw"], ["不是来自除以 ", "tw", "T"]], 110);
+}
+
+/* ===== 后半：两条回答，长度不同 ===== */
+var TOK_W = 78, TOK_G = 6, TX = 270;
+var BR1 = 40, BR2 = 110;                               /* 回答 1、回答 2 两行的上边 y */
+var RR = [282, 340, 398];                              /* 按回答平均、按 token 平均、求和 三行的上边 y */
+var XW1 = 270, XW2 = 440, XR = 610, CWW = 150;          /* 回答 1 每个 token 权重、回答 2 每个 token 权重、结果 三列的左边 x */
+function drawLengths(st) {
+  label(BR1, "\\text{回答}\\ 1:\\ T_1 = 2");
+  label(BR2, "\\text{回答}\\ 2:\\ T_2 = 8");
+  for (var i = 0; i < 2; i++) cell(TX + i * (TOK_W + TOK_G), BR1, TOK_W, "(1,\\,0)", st === 7 ? "hi" : "");
+  for (var j = 0; j < 8; j++) cell(TX + j * (TOK_W + TOK_G), BR2, TOK_W, "(0,\\,1)", st === 7 ? "hi" : "");
+  note([["每个格子是一个 token 的票：括号里第一个数投给 ", "tm", "w_1"], ["第二个数投给 ", "tm", "w_2"]], 184, TX);
+  ln(40, 234, 960, 234, "sep");
+  txt(XW1 + CWW / 2, 262, "回答 1 每个 token 的权重", "tm", "middle");
+  txt(XW2 + CWW / 2, 262, "回答 2 每个 token 的权重", "tm", "middle");
+  txt(XR + CWW / 2, 262, "结果", "tm", "middle");
+  var rows = [
+    ["\\text{按回答平均}", "\\tfrac{1}{4}", "\\tfrac{1}{16}", "(0.5,\\ 0.5)", 8],
+    ["\\text{按 token 平均}", "\\tfrac{1}{10}", "\\tfrac{1}{10}", "(0.2,\\ 0.8)", 9],
+    ["\\text{所有 token 求和}", "1", "1", "(2,\\ 8)", 9]
+  ];
+  rows.forEach(function (r, k) {
+    var shown = st >= r[4], cls = shown ? (st === r[4] ? "hi" : "") : "dim";
+    label(RR[k], r[0]);
+    cell(XW1, RR[k], CWW, shown ? r[1] : "?", cls);
+    cell(XW2, RR[k], CWW, shown ? r[2] : "?", cls);
+    cell(XR, RR[k], CWW, shown ? r[3] : "?", cls);
+  });
+  if (st === 10) {
+    mk("rect", { x: XR - 8, y: RR[0] - 8, width: CWW + 16, height: RR[1] - RR[0] + CH + 16, rx: 10, "class": "zone" });
+    txt(XR + CWW + 24, (RR[0] + RR[1] + CH) / 2 + 5, "这两个方向不同", "tw");
+  }
+  if (st === 8) txt(XR + CWW + 24, RR[0] + 28, "两条回答一样重", "tw");
+  if (st === 9) txt(XR + CWW + 24, RR[1] + 52, "长回答占主导", "tw");
+}
+
+function drawAll(st) { if (st <= 6) drawVotes(st); else drawLengths(st); }
+
+/* ===== 每一步的说明 ===== */
+var STEPS = [
+  { st: 1,
+    say: "例子：只看一个参数 \\(w_1\\)，一条回答有 \\(T = 4\\) 个 token，token \\(1\\) 是关键 token，token \\(2\\) 到 \\(4\\) 是格式 token。每个 token 投给 \\(w_1\\) 的票是 \\(\\frac{\\partial \\ell_t}{\\partial w_1} = A_t \\cdot \\frac{\\partial \\rho_t}{\\partial w_1}\\)，假设四个 token 的 \\(\\frac{\\partial \\rho_t}{\\partial w_1}\\) 都是 \\(0.4\\)。在 GRPO 里，一条回答所有 token 的 \\(A_t\\) 都一样，等于这条回答的奖励在组内标准化之后的值，这里假设是 \\(1.0\\)。所以关键 token 的票 \\(0.4\\) 和格式 token 的票一样大。",
+    code: "votes = [1.0 * 0.4, 1.0 * 0.4, 1.0 * 0.4, 1.0 * 0.4]   # GRPO：A_t 整条回答相同" },
+  { st: 2,
+    say: "OPD 给每个 token 算自己的 \\(A_t\\)：\\(A_t\\) 等于教师的 logp 减学生的 logp，再裁剪到 \\(\\pm 3\\)。关键 token 上教师和学生分歧大，假设 \\(A_1 = 2.0\\)，它的票是 \\(2.0 \\times 0.4 = 0.8\\)，比格式 token 的票大。所以“同一个 \\(A_t\\) 给整条回答”的稀释在 OPD 里没有了。还要看格式 token 的票是多少。",
+    code: "A_1 = clip(teacher_logp_1 - student_logp_1, -3, 3)   # 2.0\nvote_1 = 2.0 * 0.4                                   # 0.8" },
+  { st: 3,
+    say: "情况一：格式 token 上教师和学生一致，\\(A_2 = A_3 = A_4 = 0\\)，它们的票都是 \\(0\\)。求和是 \\(0.8\\)，平均是 \\(\\frac{0.8}{4} = 0.2\\)。方向不变，只是大小除以 \\(T = 4\\)。用 Adam 时，Adam 按每个参数自己的梯度大小缩放，能补回一部分。",
+    code: "votes = [0.8, 0.0, 0.0, 0.0]   # 求和 0.8，平均 0.2" },
+  { st: 4,
+    say: "情况二：格式 token 上教师和学生也有分歧，假设 \\(A_2 = A_3 = A_4 = -1.0\\)，它们的票都是 \\(-1.0 \\times 0.4 = -0.4\\)。平均是 \\(\\frac{0.8 - 0.4 - 0.4 - 0.4}{4} = -0.1\\)。关键 token 想把 \\(w_1\\) 往正方向推，平均下来却往负方向推。参数是所有 token 共用的，关键 token 只有一票，被格式 token 的票平均掉了。这就是 OPD 里的稀释：KL 在下降，因为格式 token 的分歧被消掉了，但评测没涨。",
+    code: "votes = [0.8, -0.4, -0.4, -0.4]   # 求和 -0.4，平均 -0.1" },
+  { st: 5,
+    say: "裁剪让情况二更严重：假设关键 token 上教师的 logp 减学生的 logp 是 \\(8\\)，裁剪后 \\(A_1 = 3\\)，它的票是 \\(3 \\times 0.4 = 1.2\\)。平均是 \\(\\frac{1.2 - 0.4 - 0.4 - 0.4}{4} = 0\\)。关键 token 的票已经取到最大，也只能和三个格式 token 的票打平。",
+    code: "A_1 = clip(8, -3, 3)              # 3\nvotes = [1.2, -0.4, -0.4, -0.4]   # 求和 0，平均 0" },
+  { st: 6,
+    say: "回答内部求和和平均的方向一样：用情况二的票，求和是 \\(0.8 - 0.4 - 0.4 - 0.4 = -0.4\\)，平均是 \\(\\frac{-0.4}{4} = -0.1\\)，两者只差常数 \\(\\frac{1}{T} = \\frac{1}{4}\\)，都往负方向推。所以关键 token 被抵消，原因是票加在了一起，不是除以 \\(T\\)。",
+    code: "sum(votes)       # -0.4\nsum(votes) / 4   # -0.1" },
+  { st: 7,
+    say: "换一个例子看多条回答：模型有 \\(2\\) 个参数 \\(w_1, w_2\\)。回答 \\(1\\) 有 \\(T_1 = 2\\) 个 token，每个 token 的票都是 \\((1,\\ 0)\\)；回答 \\(2\\) 有 \\(T_2 = 8\\) 个 token，每个 token 的票都是 \\((0,\\ 1)\\)。两条回答的 \\(T\\) 不一样，所以“除以 \\(T\\)”对两条回答是不同的常数。",
+    code: "votes_1 = [(1, 0)] * 2\nvotes_2 = [(0, 1)] * 8" },
+  { st: 8,
+    say: "先在回答内平均，再在两条回答之间平均：\\(\\frac{1}{2}\\left[\\frac{1}{2}\\cdot 2\\,(1,\\ 0) + \\frac{1}{8}\\cdot 8\\,(0,\\ 1)\\right] = (0.5,\\ 0.5)\\)。回答 \\(1\\) 的每个 token 权重是 \\(\\frac{1}{2}\\cdot\\frac{1}{2} = \\frac{1}{4}\\)，回答 \\(2\\) 的每个 token 权重是 \\(\\frac{1}{2}\\cdot\\frac{1}{8} = \\frac{1}{16}\\)。两条回答一样重，长回答里的每个 token 权重小。",
+    code: "mean_1 = (1, 0); mean_2 = (0, 1)\n(mean_1 + mean_2) / 2   # (0.5, 0.5)" },
+  { st: 9,
+    say: "把 \\(10\\) 个 token 放在一起：求和是 \\(2\\,(1,\\ 0) + 8\\,(0,\\ 1) = (2,\\ 8)\\)；除以 token 总数 \\(10\\) 得到 \\((0.2,\\ 0.8)\\)。每个 token 的权重都是 \\(\\frac{1}{10}\\)，长回答的票多，占主导。这两种做法只差常数 \\(\\frac{1}{10}\\)，方向一样。",
+    code: "sum(all_votes)        # (2, 8)\nsum(all_votes) / 10   # (0.2, 0.8)" },
+  { st: 10,
+    say: "\\((0.5,\\ 0.5)\\) 和 \\((0.2,\\ 0.8)\\) 不成比例，方向不同。所以“平不平均都一样”只在所有 token 共用同一个除数时成立，例如一条回答内部，或者除以 batch 里的 token 总数；这时平均的作用只是让梯度大小不随回答长度和 batch 大小变化，学习率调一次就能一直用。真正要选的是按回答平均还是按 token 平均：按回答平均时，长回答里每个 token 的权重小，关键 token 在长回答里更容易被压小。",
+    code: "" }
+];
+var GIST = "本质上，每个 token 对同一个参数投一票再取平均：关键 token 只有一票，会被大量格式 token 的反向票平均掉；而“平均”本身只是除以一个常数，真正改变方向的是按回答平均还是按 token 平均。";
+
+var cur = 0;
+function show(i) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  var s = STEPS[cur];
+  root.textContent = "";
+  drawAll(s.st);
+  var say = document.getElementById("say");
+  say.textContent = s.say;
+  document.getElementById("code").textContent = s.code;
+  document.getElementById("count").textContent = (cur + 1) + " / " + STEPS.length;
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === STEPS.length - 1;
+  var dots = document.getElementById("dots").children;
+  for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([say]).catch(function () {});
+}
+document.getElementById("gist").textContent = GIST;
+STEPS.forEach(function (_, i) { var b = document.createElement("button"); b.setAttribute("aria-label", "第 " + (i + 1) + " 步"); b.addEventListener("click", function () { show(i); }); document.getElementById("dots").appendChild(b); });
+document.getElementById("prev").addEventListener("click", function () { show(cur - 1); });
+document.getElementById("next").addEventListener("click", function () { show(cur + 1); });
+document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1); });
+[["sw hi", "这一步新算出的数"], ["sw dim", "还没给出的数"], ["sw zone", "这一步要比较的数"]].forEach(function (it) {
+  var sp = document.createElement("span"), sw = document.createElement("i"); sw.className = it[0]; sp.appendChild(sw); sp.appendChild(document.createTextNode(it[1])); document.getElementById("legend").appendChild(sp);
+});
+show(0);
+/* MathJax 异步加载完后，把当前这一步重画一遍（图里的公式和说明里的公式都用 MathJax 排） */
+(function waitMJ(n) { if (window.MathJax && MathJax.tex2svg && MathJax.typesetPromise) show(cur); else if (n < 50) setTimeout(function () { waitMJ(n + 1); }, 200); })(0);
+window.__show = show;
+</script>
+</body>
+</html>
