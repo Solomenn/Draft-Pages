@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>逐 token 梯度与逐参数更新</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "global" }, startup: { typeset: false } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  #draw > * { animation: fadein .45s; }
+
+  .t { fill: var(--ink); font-size: 13px; }
+  .tb { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+  .tm { fill: var(--muted); font-size: 12.5px; }
+  .tc { fill: var(--ink); font-family: var(--font-code); font-size: 12px; }
+  .tcm { fill: var(--muted); font-family: var(--font-code); font-size: 11px; }
+  .tw { fill: var(--warm); font-size: 12.5px; font-weight: 600; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; }
+  .tick { stroke: var(--ink); stroke-width: 1.6; }
+  .tick.acc { stroke: var(--accent); stroke-width: 2; }
+  .tick.hi { stroke: var(--warm); stroke-width: 3; }
+  .bar { fill: color-mix(in srgb, var(--accent) 30%, var(--panel)); stroke: var(--accent); stroke-width: .6; }
+  .bar.u { fill: color-mix(in srgb, var(--muted) 25%, var(--panel)); stroke: var(--muted); }
+  .bar.warm { fill: color-mix(in srgb, var(--warm) 35%, var(--panel)); stroke: var(--warm); }
+  .curve { fill: none; stroke: var(--warm); stroke-width: 2.2; }
+  .area { fill: color-mix(in srgb, var(--warm) 10%, transparent); stroke: none; }
+  .slice0 { fill: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+  .slice1 { fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .pt { fill: var(--warm); stroke: var(--panel); stroke-width: 2; }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.out rect { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); }
+  .cell.zero rect { fill: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+  .cell.ok rect { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); stroke: var(--accent); }
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .box.proc { fill: var(--proc); }
+  .box.hot { stroke: var(--accent); stroke-width: 2.5; }
+  .box.frozen { stroke-dasharray: 6 4; stroke: var(--muted); }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .sep { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.out { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-color: var(--bad); }
+  .sw.zero { background: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 18px; line-height: 1.75; font-weight: 500; max-width: 44em; text-wrap: pretty; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (prefers-reduced-motion: reduce) { #draw > * { animation: none; } }
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  .legend[hidden] { display: none; }
+  .box.off { fill: color-mix(in srgb, var(--muted) 12%, var(--panel)); stroke: var(--muted); stroke-dasharray: 6 4; }
+  .link.off { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .zone { fill: none; stroke: var(--warm); stroke-width: 2; stroke-dasharray: 7 5; }
+  .tex { color: var(--ink); }
+  .sw.hot { border: 2px solid var(--accent); }
+  .sw.off { border: 1.5px dashed var(--muted); background: color-mix(in srgb, var(--muted) 12%, var(--panel)); }
+  .link.ghost { stroke: var(--muted); opacity: .45; }
+  .warmlink { fill: none; stroke: var(--warm); stroke-width: 2.4; }
+  .cellbox { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cellbox.hi { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .sw.zone { border: 2px dashed var(--warm); background: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="view">
+  <h1>逐 token 梯度与逐参数更新</h1>
+  <p class="gist" id="gist"></p>
+  <div class="legend" id="legend"></div>
+  <div class="stage">
+    <svg class="diagram" id="diagram" viewBox="0 0 1000 470" role="img" aria-label="逐 token 梯度怎么变成逐参数更新">
+      <defs>
+        <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker>
+        <marker id="headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker>
+      </defs>
+      <g id="draw"></g>
+    </svg>
+  </div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="say"></p>
+    <p class="code" id="code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="dots"></div>
+    <span class="count" id="count"></span>
+    <button class="arrow-btn next" id="next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+/* ===== 例子的数字：模型只有 2 个参数 w1、w2，一个回答，这个回答只有 2 个 token ===== */
+var G1 = [0.4, -0.2], G2 = [0.2, 0.6];                       /* 假设算出来的 ∇ℓ1、∇ℓ2 */
+var AVG = [(G1[0] + G2[0]) / 2, (G1[1] + G2[1]) / 2];         /* 回答内部按参数平均：(0.3, 0.2) */
+var GL = [-AVG[0], -AVG[1]];                                  /* 加负号后 loss 的梯度：(−0.3, −0.2) */
+function fmt(v) { var t = Math.abs(v).toFixed(1); return (v < 0 ? "−" : "") + t; }
+
+/* ===== 画图的小工具 ===== */
+var SVGNS = "http://www.w3.org/2000/svg", root = document.getElementById("draw");
+function mk(tag, attrs, text) { var el = document.createElementNS(SVGNS, tag); for (var k in attrs) el.setAttribute(k, attrs[k]); if (text !== undefined) el.textContent = text; root.appendChild(el); return el; }
+function txt(x, y, t, cls, anchor) { return mk("text", { x: x, y: y, "class": cls || "t", "text-anchor": anchor || "start" }, t); }
+function ln(x1, y1, x2, y2, cls) { return mk("line", { x1: x1, y1: y1, x2: x2, y2: y2, "class": cls }); }
+/* tex(x, y, s, size, anchor)：把 LaTeX 公式 s 画在图里；y 是公式垂直方向的中线。MathJax 还没加载完时先画成普通文字 */
+function tex(x, y, s, size, anchor) {
+  size = size || 16; anchor = anchor || "start";
+  if (!(window.MathJax && MathJax.tex2svg)) return txt(x, y + 5, s, "tc", anchor);
+  var out = MathJax.tex2svg(s, { display: false }).querySelector("svg").cloneNode(true);
+  var ex = size * 0.5, w = parseFloat(out.getAttribute("width")) * ex, h = parseFloat(out.getAttribute("height")) * ex;
+  var dx = anchor === "middle" ? -w / 2 : anchor === "end" ? -w : 0;
+  out.setAttribute("x", x + dx); out.setAttribute("y", y - h / 2); out.setAttribute("width", w); out.setAttribute("height", h);
+  out.removeAttribute("style"); out.setAttribute("class", "tex"); out.setAttribute("overflow", "visible");
+  root.appendChild(out); return out;
+}
+/* cellTex(x, y, s, cls)：一个格子，里面是公式 s；cls 是 hi（这一步新算出的数）或空 */
+var CW = 110, CH = 44;
+function cellTex(x, y, s, cls) {
+  mk("rect", { x: x, y: y, width: CW, height: CH, "class": "cellbox" + (cls ? " " + cls : "") });
+  tex(x + CW / 2, y + CH / 2, s, 16, "middle");
+}
+
+/* ===== 整张图：左边一列是每一行算的是什么，右边两列是 w1、w2 各一格 ===== */
+var C1 = 400, C2 = 540;                  /* w1 列、w2 列格子的左边 x */
+var R1 = 100, R2 = 170, RA = 262, RL = 334, RU = 404;   /* 各行格子的上边 y：token 1、token 2、平均、∇L、更新 */
+function rowLabel(y, s, cls) {
+  mk("rect", { x: 40, y: y - 3, width: 240, height: CH + 6, rx: 10, "class": "box" + (cls ? " " + cls : "") });
+  tex(160, y + CH / 2, s, 16, "middle");
+}
+function drawAll(st) {
+  txt(160, 52, "每一行算的是什么", "tm", "middle");
+  txt(C1 + CW / 2, 40, "参数", "tm", "middle"); txt(C2 + CW / 2, 40, "参数", "tm", "middle");
+  tex(C1 + CW / 2, 64, "w_1", 18, "middle"); tex(C2 + CW / 2, 64, "w_2", 18, "middle");
+
+  /* 第一步：两个 token 的那一项 */
+  rowLabel(R1, "\\ell_1 = A_1 \\cdot \\rho_1", st === 1 ? "hot" : "");
+  rowLabel(R2, "\\ell_2 = A_2 \\cdot \\rho_2", st === 1 ? "hot" : "");
+  if (st === 1) {
+    [R1, R2].forEach(function (y) {
+      [C1, C2].forEach(function (cx) { mk("path", { d: "M282 " + (y + CH / 2) + " L" + (cx + CW / 2) + " 80", "class": "link ghost", "marker-end": "url(#headm)" }); });
+    });
+    txt(700, 125, "概率比", "t"); tex(744, 120, "\\rho_t", 16); txt(766, 125, "由整个模型算出，", "t");
+    txt(700, 155, "所以跟", "t"); tex(744, 150, "w_1,\\ w_2", 16); txt(800, 155, "都有关", "t");
+    tex(700, 190, "A_t", 16); txt(726, 195, "当作固定数字，不求导", "tw");
+  }
+
+  /* 第二步：每个 token 对每个参数各得到一个数 */
+  if (st >= 2) {
+    [[R1, G1, "\\nabla \\ell_1"], [R2, G2, "\\nabla \\ell_2"]].forEach(function (r) {
+      cellTex(C1, r[0], fmt(r[1][0]), st === 2 ? "hi" : "");
+      cellTex(C2, r[0], fmt(r[1][1]), st === 2 ? "hi" : "");
+      tex(C2 + CW + 24, r[0] + CH / 2, "\\leftarrow " + r[2], 16, "start");
+    });
+  }
+
+  /* 第三步：回答内部按参数分别平均 */
+  if (st >= 3) {
+    ln(40, RA - 22, 940, RA - 22, "sep");
+    rowLabel(RA, "\\tfrac{1}{2}\\left(\\nabla \\ell_1 + \\nabla \\ell_2\\right)");
+    cellTex(C1, RA, fmt(AVG[0]), st === 3 ? "hi" : "");
+    cellTex(C2, RA, fmt(AVG[1]), st === 3 ? "hi" : "");
+    if (st === 3 || st === 5) {
+      mk("rect", { x: C1 - 8, y: R1 - 8, width: CW + 16, height: RA + CH + 8 - R1 + 8, rx: 10, "class": "zone" });
+      mk("rect", { x: C2 - 8, y: R1 - 8, width: CW + 16, height: RA + CH + 8 - R1 + 8, rx: 10, "class": "zone" });
+    }
+    if (st === 3) {
+      tex(700, RA + 4, "w_1:\\ \\tfrac{0.4 + 0.2}{2} = 0.3", 16, "start");
+      tex(700, RA + 40, "w_2:\\ \\tfrac{-0.2 + 0.6}{2} = 0.2", 16, "start");
+    }
+  }
+
+  /* 第四步：加负号得到 loss 的梯度，再更新每个参数 */
+  if (st >= 4) {
+    rowLabel(RL, "\\nabla L");
+    cellTex(C1, RL, fmt(GL[0]), st === 4 ? "hi" : "");
+    cellTex(C2, RL, fmt(GL[1]), st === 4 ? "hi" : "");
+    rowLabel(RU, "w \\leftarrow w - \\eta \\cdot \\nabla L");
+    cellTex(C1, RU, "w_1 + 0.3\\,\\eta", st === 4 ? "hi" : "");
+    cellTex(C2, RU, "w_2 + 0.2\\,\\eta", st === 4 ? "hi" : "");
+    if (st === 4) {
+      tex(700, RL + CH / 2, "L = -\\tfrac{1}{2}(\\ell_1 + \\ell_2)", 16, "start");
+      txt(700, RU + CH / 2 + 5, "η 是学习率", "t");
+    }
+  }
+
+  /* 第五步：每一列就是一个参数收到的票 */
+  if (st === 5) {
+    txt(700, RA - 6, "每一列：两个 token", "t");
+    txt(700, RA + 16, "各投给这个参数一票", "t");
+    txt(700, RA + 46, "这一列的票取平均，", "tw");
+    txt(700, RA + 68, "就是这个参数的改变量", "tw");
+  }
+}
+
+/* ===== 每一步的说明 ===== */
+var STEPS = [
+  { st: 1,
+    say: "例子：模型只有 \\(2\\) 个参数 \\(w_1, w_2\\)，只有一个回答，这个回答只有 \\(2\\) 个 token。每个 token 的那一项是一个数字：\\(\\ell_t = A_t \\cdot \\rho_t\\)，其中 \\(\\rho_t = \\frac{\\pi_\\theta(y_t)}{\\pi_{\\text{old}}(y_t)}\\)。\\(A_t\\) 是这个 token 的优势，等于教师的 logp 减学生的 logp，再裁剪到 \\(\\pm 3\\)；求梯度时 \\(A_t\\) 当作固定数字，不对它求导。\\(\\rho_t\\) 是这个 token 的概率比。概率 \\(\\pi_\\theta(y_t)\\) 是整个模型算出来的，所以 \\(\\rho_t\\) 跟所有参数 \\(w_1, w_2\\) 都有关。",
+    code: "ell_t = A_t * ratio_t   # A_t 不求导" },
+  { st: 2,
+    say: "“求梯度”就是分别问每个参数：你变大一点，\\(\\ell_t\\) 会变多少。有几个参数，就得到几个数：\\(\\nabla \\ell_t = \\left( \\frac{\\partial \\ell_t}{\\partial w_1},\\ \\frac{\\partial \\ell_t}{\\partial w_2} \\right)\\)。这就是“对应自己的方向”的意思：每个 token 得到的方向是一整串数，每个参数一个。假设算出来：\\(\\nabla \\ell_1 = (0.4,\\ -0.2)\\)，\\(\\nabla \\ell_2 = (0.2,\\ 0.6)\\)。",
+    code: "grad_1 = (0.4, -0.2)   # token 1 对 w1、w2 各一个数\ngrad_2 = (0.2, 0.6)    # token 2 对 w1、w2 各一个数" },
+  { st: 3,
+    say: "回答内部求平均，按参数分别平均：\\(w_1\\) 的那一格平均 \\(w_1\\) 的，\\(w_2\\) 的那一格平均 \\(w_2\\) 的：\\(\\frac{1}{2}\\left(\\nabla \\ell_1 + \\nabla \\ell_2\\right) = \\left( \\frac{0.4 + 0.2}{2},\\ \\frac{-0.2 + 0.6}{2} \\right) = (0.3,\\ 0.2)\\)。这里用到一条规则：先对每一项求梯度再平均，等于先平均再求梯度。所以实际代码先把 loss 算出来，再调一次 backward，得到的结果和这里一样。",
+    code: "mean_grad = ((0.4 + 0.2) / 2, (-0.2 + 0.6) / 2)   # (0.3, 0.2)" },
+  { st: 4,
+    say: "加负号得到 loss 的梯度，再更新每个参数：\\(L = -\\frac{1}{2}(\\ell_1 + \\ell_2)\\)，\\(\\nabla L = (-0.3,\\ -0.2)\\)。\\(w_1 \\leftarrow w_1 - \\eta \\cdot (-0.3) = w_1 + 0.3\\,\\eta\\)，\\(w_2 \\leftarrow w_2 - \\eta \\cdot (-0.2) = w_2 + 0.2\\,\\eta\\)，其中 \\(\\eta\\) 是学习率。如果有多个回答，每个回答内部平均出的那串数，还要再按参数平均一次，算法和回答内部求平均一样。",
+    code: "loss = -(ell_1 + ell_2) / 2\nloss.backward()           # w1.grad = -0.3, w2.grad = -0.2\nw = w - lr * w.grad       # w1 + 0.3*lr, w2 + 0.2*lr" },
+  { st: 5,
+    say: "整条链路是：token 是被加起来的东西，参数是被改的东西。每个 token 对每个参数都投一票，一个参数的改变量就是所有 token 投给它的票的平均。",
+    code: "" }
+];
+var GIST = "本质上，每个 token 的那一项会给模型的每一个参数都指一个推动方向；把所有 token 对同一个参数的推动平均起来，就是这个参数最后的改变量。";
+
+var cur = 0;
+function show(i) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  var s = STEPS[cur];
+  root.textContent = "";
+  drawAll(s.st);
+  var say = document.getElementById("say");
+  say.textContent = s.say;
+  document.getElementById("code").textContent = s.code;
+  document.getElementById("count").textContent = (cur + 1) + " / " + STEPS.length;
+  document.getElementById("prev").disabled = cur === 0;
+  document.getElementById("next").disabled = cur === STEPS.length - 1;
+  var dots = document.getElementById("dots").children;
+  for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([say]).catch(function () {});
+}
+document.getElementById("gist").textContent = GIST;
+STEPS.forEach(function (_, i) { var b = document.createElement("button"); b.setAttribute("aria-label", "第 " + (i + 1) + " 步"); b.addEventListener("click", function () { show(i); }); document.getElementById("dots").appendChild(b); });
+document.getElementById("prev").addEventListener("click", function () { show(cur - 1); });
+document.getElementById("next").addEventListener("click", function () { show(cur + 1); });
+document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1); });
+[["sw hi", "这一步新算出的数"], ["sw zone", "同一个参数的一列"]].forEach(function (it) {
+  var sp = document.createElement("span"), sw = document.createElement("i"); sw.className = it[0]; sp.appendChild(sw); sp.appendChild(document.createTextNode(it[1])); document.getElementById("legend").appendChild(sp);
+});
+show(0);
+/* MathJax 异步加载完后，把当前这一步重画一遍（图里的公式和说明里的公式都用 MathJax 排） */
+(function waitMJ(n) { if (window.MathJax && MathJax.tex2svg && MathJax.typesetPromise) show(cur); else if (n < 50) setTimeout(function () { waitMJ(n + 1); }, 200); })(0);
+window.__show = show;
+</script>
+</body>
+</html>
