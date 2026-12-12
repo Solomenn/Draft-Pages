@@ -150,6 +150,11 @@
   .caption .pov b { color: var(--accent); }
   .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; }
   .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .caption .say.list { font-size: 17px; font-weight: 400; max-width: 46em; }
+  .caption .say ol.steps { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 6px; }
+  .caption .say ol.steps li { padding-left: 4px; line-height: 1.7; }
+  .caption .say ol.steps li::marker { color: var(--accent); font-weight: 600; }
+  .caption .code .ci { display: block; }
 
   .nav { display: flex; align-items: center; gap: 14px; }
   .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
@@ -2270,8 +2275,16 @@ function makeView(cfg) {
     cfg.draw(api, root, s);
     var pv = $("pov");
     if (pv) { pv.textContent = ""; pv.hidden = !s.pov; if (s.pov) { var pb = document.createElement("b"); pb.textContent = "作者的观点："; pv.appendChild(pb); pv.appendChild(document.createTextNode(s.pov)); } }
-    $("say").textContent = s.say;
-    $("code").textContent = s.code;
+    /* say 是数组时：每一项一步，排成编号列表；是字符串时照旧一段 */
+    var sayEl = $("say"); sayEl.textContent = "";
+    if (Array.isArray(s.say)) {
+      var ol = document.createElement("ol"); ol.className = "steps";
+      s.say.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ol.appendChild(li); });
+      sayEl.appendChild(ol); sayEl.classList.add("list");
+    } else { sayEl.textContent = s.say; sayEl.classList.remove("list"); }
+    /* code 里用三个以上空格隔开的几项：每项单独一行 */
+    var codeEl = $("code"); codeEl.textContent = "";
+    String(s.code || "").split(/\s{3,}/).forEach(function (t) { if (!t) return; var d = document.createElement("span"); d.className = "ci"; d.textContent = t; codeEl.appendChild(d); });
     $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
     $("prev").disabled = cur === 0;
     $("next").disabled = cur === cfg.steps.length - 1;
@@ -3506,27 +3519,27 @@ function MAT(A, root, x, y, M, title, o) {
   var STEPS = [
     { v: "def",
       pov: "这一章的目的是定义向量空间和基，作者说它们是直观的概念。向量空间就是系数取在域里的模；向量和向量之间不必能相乘。",
-      say: "§9.1 复习环和域，§9.2 定义模和向量空间：R-模是一个阿贝尔群，加上用 R 里的元素做的数乘；R 是域时，模就叫向量空间。表里是书里的例子：二次多项式是 3 维实向量空间，ℂ 是 2 维实向量空间，ℚ[√2] 是 2 维 ℚ-向量空间，每个阿贝尔群都是 ℤ-模。",
+      say: ["§9.1 复习：环是能加、能减、能乘（乘法可交换）的结构，例如 ℤ；如果每个非零元素都能取倒数，环就叫域，例如 ℝ、ℂ。", "§9.2 定义 R-模：先有一个阿贝尔群 M（能加、能减、有 0），再规定 R 里的元素 r 乘 M 里的元素 m 得到 r·m ∈ M。", "这个数乘要满足四条：r₁·(r₂·m) = (r₁r₂)·m；(r₁ + r₂)·m = r₁·m + r₂·m；r·(m₁ + m₂) = r·m₁ + r·m₂；1·m = m。", "R 是域时，R-模就叫 R-向量空间：M 里的元素叫向量，R 里的元素叫标量。", "第一行的例子：两个二次多项式 ax² + bx + c 相加还是二次多项式，乘一个实数也还是，所以它们组成 ℝ-向量空间；两个二次多项式相乘会变成四次，但向量空间不要求向量之间能相乘。", "ℂ 这一行：(a + bi) + (c + di) 和 r·(a + bi) 都还在 ℂ 里，所以 ℂ 是 ℝ-向量空间。", "ℚ[√2] 这一行：a + b√2（a, b ∈ ℚ）乘有理数还在 ℚ[√2] 里，乘 √3 就出去了，所以它是 ℚ-向量空间，不是 ℝ-向量空间。", "最后一行：任何阿贝尔群都是 ℤ-模，n ≥ 0 时 n·g 规定成 g 加 n 次，(−n)·g 规定成 n·(−g)；例如 ℤ/100ℤ 里 3·7 = 7 + 7 + 7 = 21。", "表里的维数这一列，等 §9.4 定义了基才能算：维数就是一组基里有几个向量。"],
       code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
     { v: "basis",
       pov: "如果你看不出这里的定理为什么“应该”成立，你就做错了，要回去重新找直觉。x²、x、1 三项“互不说话”，所以二次多项式空间最好看成三份 ℝ 的直和。有了基，就能用系数指定任何向量，把向量当成一组数。",
-      say: "§9.3 定义直和：M 里每个元素唯一地写成 M₁ 里一个加 M₂ 里一个，就写 M = M₁ ⊕ M₂，例如 ℝ² = X ⊕ Y。§9.4 定义线性无关、张成和基：既线性无关又张成的向量组叫基。维数定理说同一个有限维空间的所有基一样大。",
+      say: ["§9.3 先看二次多项式 ax² + bx + c：x² 项、x 项、常数项各管各的，改 a 不影响 b 和 c。", "所以把它拆成三份：ℝx² = {ax²}，ℝx = {bx}，ℝ = {c}，每一份都像一条 ℝ。", "每个二次多项式都能唯一地写成这三份里各取一个相加，这件事记作 V = ℝx² ⊕ ℝx ⊕ ℝ。", "Definition 9.3.1：M₁、M₂ 是 M 里的子模，如果 M 的每个元素都能唯一地写成 m₁ + m₂（m₁ ∈ M₁，m₂ ∈ M₂），就写 M = M₁ ⊕ M₂；例如 ℝ² = X ⊕ Y，X 是 x 轴，Y 是 y 轴。", "§9.4 线性组合是 r₁v₁ + ⋯ + rₙvₙ 这样的和；系数全是 0 的叫平凡组合。", "线性无关：等于 0 的线性组合只有平凡组合。例如 3 + x²、x + 1、5 + 2x + x² 不线性无关，因为 (3 + x²) + 2(x + 1) − (5 + 2x + x²) = 0。", "张成：每个 v 都能写成它们的线性组合。同样这三个也不张成 V，因为 x² 写不出来。", "基：每个 v 都能唯一地写成它们的线性组合，等价于既线性无关又张成；例如 1、x、x² 是 V 的一组基。", "维数定理（Theorem 9.4.7）的证明思路：设 v₁, …, vₙ 张成，w₁, …, wₘ 线性无关；每放进一个 w，就能换掉一个 v，换完仍然张成，所以 n ≥ m。", "两组基都既张成又线性无关，用两次 n ≥ m 就得到两组基一样大；这个个数叫维数，所以二次多项式的空间 V 是 3 维。"],
       code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
     { v: "matrix",
       pov: "矩阵乘法是由映射的复合推出来的定理，不是随便给的配方——作者把高中那张配方图调侃成“信我就行”。“矩阵是指定 V 到 W 的线性映射最懒的方式”：映射由它在基上的值决定，矩阵只是把这些值记下来。单位矩阵叫这个名字，因为它编码恒等映射，它的各列就是基向量本身。",
-      say: "§9.5 定义线性映射：保持加法和数乘的映射；双射的线性映射叫同构，每个 n 维空间都同构于 kⁿ。§9.6 解释矩阵：在 ℝ² 里，T 由 T(e₁)、T(e₂) 完全决定，把它们当作两列写下来就是 T 的矩阵。图里 T 把单位正方形送到蓝色平行四边形。矩阵乘法就是映射复合：S ∘ T 的矩阵是 [[23, 34], [31, 46]]。",
+      say: ["§9.5 线性映射 T: V → W 满足两条：T(v₁ + v₂) = T(v₁) + T(v₂)，T(a·v) = a·T(v)；例如 (a, b, c) ↦ 4a + 2b + c 是 ℝ³ → ℝ 的线性映射。", "线性映射是双射时叫同构，记作 V ≅ W。", "取 V 的一组基 e₁, …, eₙ，把 a₁e₁ + ⋯ + aₙeₙ 送到 (a₁, …, aₙ)，这个映射是同构，所以每个 n 维空间都同构于 kⁿ。", "§9.6 在 ℝ² 里，每个向量都写成 (x, y) = x·e₁ + y·e₂，其中 e₁ = (1, 0)，e₂ = (0, 1)。", "对这个式子用线性映射的两条性质，得到 T(x, y) = x·T(e₁) + y·T(e₂)；所以知道 T(e₁) 和 T(e₂)，就能算出 T 在任何点的值。", "书里的例子：T(e₁) = (1, 3)，T(e₂) = (2, 4)，于是 T(50, 70) = 50·(1, 3) + 70·(2, 4) = (190, 430)。", "Definition 9.6.1：把 T(e₁) 当第一列、T(e₂) 当第二列，拼成的 2 × 2 数表就是 T 的矩阵，这里是 ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧；图里蓝色箭头是 T(e₁)，橙色箭头是 T(e₂)。", "再给一个线性映射 S：S(e₁) = (5, 7)，S(e₂) = (6, 8)。复合 S ∘ T 的第一列是 S(T(e₁)) = S(1, 3) = 1·(5, 7) + 3·(6, 8) = (23, 31)。", "第二列是 S(T(e₂)) = S(2, 4) = 2·(5, 7) + 4·(6, 8) = (34, 46)，所以 S ∘ T 的矩阵是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧。", "按高中的乘法规则算 ⟦\\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}⟧ ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧，第一列做的是 5·1 + 6·3 = 23、7·1 + 8·3 = 31，和上面的乘加一样，结果也是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧：矩阵乘法就是映射复合。"],
       code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
     { v: "rank",
       pov: "作者希望读者心里有线性映射“正确”的形状：核被压扁成 0，其余部分单射地送出去。秩–零化度定理是“第一同构定理的类比”。",
-      say: "§9.7 定义子空间（自己也是向量空间的子集），核和张成的集合都是子空间。Theorem 9.7.6 说，总能选好两边的基，让线性映射变成最简单的样子：前 k 个基向量一一送到 W 的基向量，其余全送到 0。图里 T(a, b, c) = 4a + 2b + c 把 2 维的核压成 0，剩下 1 维送满 ℝ。由此得到秩–零化度定理。",
+      say: ["§9.7 子空间：V 的一个子集，用 V 的加法和数乘，自己也是向量空间。", "两个例子：核 ker T = {v ∈ V | T(v) = 0}，以及 v₁, …, vₘ 张成的集合 {a₁v₁ + ⋯ + aₘvₘ}；两者都对加法和数乘封闭，所以都是子空间。", "基扩充定理：子空间的一组基，总能在 V 里再补几个向量，变成 V 的一组基。", "给 T: V → W 选基的第一步：取 ker T 的一组基 eₖ₊₁, …, eₙ，再用基扩充补上 e₁, …, eₖ，得到 V 的一组基。", "第二步：e₁, …, eₖ 张成的子空间里，只有 0 被 T 送到 0，所以 T(e₁), …, T(eₖ) 线性无关；令 fᵢ = T(eᵢ)，再用基扩充补成 W 的一组基 f₁, …, fₘ。", "Theorem 9.7.6：在这两组基下，T 的样子最简单：i ≤ k 时 T(eᵢ) = fᵢ，i > k 时 T(eᵢ) = 0。", "数一数基向量：ker T 有 n − k 个，im T 有 k 个，加起来是 n = dim V，这就是秩–零化度定理。", "图里 T(a, b, c) = 4a + 2b + c：ker T 的基取 (1, 0, −4)、(0, 1, −2)，再补上 (0, 0, 1) 得到 ℝ³ 的基；T(0, 0, 1) = 1 就是 ℝ 的基 f₁。所以 dim ker T = 2，dim im T = 1，2 + 1 = 3。"],
       code: "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T" },
     { v: "lagr",
       pov: "证明 Lagrange 插值只需要注意一件事：维数相同的空间之间的单射线性映射，一定是双射。",
-      say: "§9.8 用线性代数证明 Lagrange 插值：过 n + 1 个横坐标不同的点，恰好有一个次数 ≤ n 的多项式。把多项式送到它在这些点的取值，是两个 n + 1 维空间之间的单射线性映射，所以也是满射。图里的三个点和多项式 x² + x + 1 是我加的演示。",
+      say: ["§9.8 要证：给 n + 1 个横坐标互不相同的点 (xᵢ, yᵢ)，恰好有一个次数 ≤ n 的多项式 P 经过它们；n = 1 时就是两点确定一条直线。", "取 V = 次数 ≤ n 的实多项式，它有基 1, x, …, xⁿ，所以 dim V = n + 1。", "取 W = ℝⁿ⁺¹，dim W = n + 1。", "定义 T: V → W，P ↦ (P(x₁), …, P(xₙ₊₁))。T 是线性的，因为 (P + Q)(xᵢ) = P(xᵢ) + Q(xᵢ)，(cP)(xᵢ) = c·P(xᵢ)。", "T 是单射：如果 T(P) = 0，P 在 n + 1 个不同的点上取 0；次数 ≤ n 的非零多项式最多有 n 个根，所以 P 只能是零多项式，ker T = {0}。", "T 是满射：由秩–零化度定理 dim V = dim ker T + dim im T，得到 dim im T = n + 1 − 0 = n + 1 = dim W，所以 im T = W。", "满射说明每组 (y₁, …, yₙ₊₁) 都有一个 P 满足 T(P) = (y₁, …, yₙ₊₁)，也就是存在；单射说明这样的 P 只有一个，也就是唯一。", "图里的三个点和多项式 x² + x + 1 是我加的演示。"],
       code: "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）" },
     { v: "evil",
       pov: "“数组是邪恶的”：矩阵掩盖了它编码的是映射，那些数字本身没有意义。作者认为不依赖基的讲法“在道理上是正确的”，换成他自己选，会毫不犹豫地选它。在一般的环上，维数理论会失效（例如 ℤ 里的 {2}），可用的替代品是有限生成模和自由模。",
-      say: "§9.9 是作者的教学观点：把矩阵当成一堆数来教，会掩盖线性映射；更好的做法是不依赖基。§9.10 讲一般的模：在 ℤ 里，{2} 线性无关却补不成基，{2, 3} 张成却删不成基，所以维数不好定义；可用的替代是有限生成模和自由模。",
+      say: ["§9.9 是作者的教学观点：高中先把矩阵当成一堆数来教，把乘法规则当成定义背下来。", "这样讲看不见矩阵背后的线性映射，而且矩阵里的每个数都取决于选了哪组基。", "作者更喜欢的讲法：先讲向量空间和线性映射，不依赖基；要计算时再选基，写成矩阵。", "§9.10 一般的模：在向量空间里，线性无关的向量组总能补成基，张成的向量组总能删成基；系数取自一般的环时，这两条会失败。", "把 ℤ 看成 ℤ-模：{2} 线性无关（r·2 = 0 只有 r = 0），但补不成基，因为 ℤ 的基只能是 {1} 或 {−1}。", "{2, 3} 张成 ℤ（因为 1 = 3 − 2），但删掉哪一个都不再张成。所以一般的模不好定义维数。", "可用的替代品：有限生成模是有有限生成集的模；自由模是有基的模，基的大小叫秩。例如 ℤ[√2] 有基 {1, √2}，是秩 2 的自由 ℤ-模。"],
       code: "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P" }
   ];
   makeView({ P: "p4a-", key: "p4-vec", steps: STEPS, notes: {}, draw: draw, legend: [] });
@@ -10045,7 +10058,7 @@ function LOOP(A, root, a, ang, lab, cls) {
    规则：中文字符和中文标点把句子切成几段；每一段里，长英文单词（Definition、Riemann 等）和跟在它后面的编号保持原样，
    其余带字母、希腊字母或数学符号的部分转成一段 LaTeX。 */
 var TEX = (function () {
-  var OPS = "det mod log deg dim gcd lcm ord mult div Tr tr Re Im sin cos tan exp lim max min id Hom rank img pre Gal ker sup inf Var Cov Pr sgn arg Res Cl Log sinh cosh Spec Frac Aut End coker supp Supp diag vol erf Li Sym Ext Tor Ann rad Stab Fix Orb Frob".split(" ");
+  var OPS = "det mod log deg dim im gcd lcm ord mult div Tr tr Re Im sin cos tan exp lim max min id Hom rank img pre Gal ker sup inf Var Cov Pr sgn arg Res Cl Log sinh cosh Spec Frac Aut End coker supp Supp diag vol erf Li Sym Ext Tor Ann rad Stab Fix Orb Frob".split(" ");
   var OPSET = {}; OPS.forEach(function (w) { OPSET[w] = 1; });
   /* 第 XVII 部分（范畴论）专用：范畴的名字排成无衬线体，obj、op 排成正体 */
   var CATW = {}; "Set Grp Top CRing Ring Vect FDVect Ab DivAbGrp Mod Field Cat Haus Fld Grpd Poset".split(" ").forEach(function (w) { CATW[w] = 1; });
@@ -10187,7 +10200,18 @@ var TEX = (function () {
     });
     flushMath();
   }
+  /* ⟦…⟧ 里面是现成的 LaTeX（例如矩阵），原样当公式排 */
   function toSegs(s) {
+    if (s.indexOf("⟦") < 0) return toSegs0(s);
+    var out = [];
+    s.split(/(⟦[^⟧]*⟧)/).forEach(function (part) {
+      if (!part) return;
+      if (part[0] === "⟦") out.push({ m: true, s: part.slice(1, -1) });
+      else toSegs0(part).forEach(function (g) { var L = out[out.length - 1]; if (L && !L.m && !g.m) L.s += g.s; else out.push(g); });
+    });
+    return out;
+  }
+  function toSegs0(s) {
     var segs = [], cur = "", inBreak = null, A = Array.from(s);
     for (var i = 0; i < A.length; i++) {
       var c = A[i], b = isBreak(c, A[i + 1]);
@@ -10298,7 +10322,12 @@ if (typeof module !== "undefined") module.exports = TEX;
     if (!window.__mjReady || !window.MathJax || !MathJax.typesetPromise) return;
     var view = document.getElementById(P + "-view"), els = [];
     if (!view.__head) { view.__head = true; Array.prototype.forEach.call(view.querySelectorAll(".tex"), function (el) { el.textContent = conv(el.textContent); els.push(el); }); }
-    ["say", "code"].forEach(function (id) { var el = document.getElementById(P + "-" + id); el.textContent = conv(el.textContent); els.push(el); });
+    ["say", "code"].forEach(function (id) {
+      var el = document.getElementById(P + "-" + id), parts = el.querySelectorAll("li, .ci");
+      if (parts.length) Array.prototype.forEach.call(parts, function (q) { q.textContent = conv(q.textContent); });
+      else el.textContent = conv(el.textContent);
+      els.push(el);
+    });
     var pv = document.getElementById(P + "-pov");
     if (!pv.hidden && pv.lastChild && pv.lastChild.nodeType === 3) { pv.lastChild.textContent = conv(pv.lastChild.textContent); els.push(pv); }
     var root = document.getElementById(P + "-draw"); svgLabels(root); els.push(root);
