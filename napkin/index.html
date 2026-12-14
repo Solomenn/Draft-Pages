@@ -12,7 +12,7 @@
     --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
     --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
     --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
-    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark) {
@@ -4136,8 +4136,8 @@ var S3H = ["id", "(1 2)", "(2 3)", "(3 1)", "(1 2 3)", "(3 2 1)"];
   function draw(A, root, s) {
     if (s.v === "alg") {
       A.grid(root, 200, 40, [["k", "交换"], ["k[x₁, …, xₙ]", "交换"], ["Mat_n(k)", "不交换"], ["Mat(V)", "不交换"], ["k[G]", "G 阿贝尔时交换"]], { title: "Example 19.1.1 和 19.1.5：k-代数", cols: ["代数", "乘法"], cws: [180, 160], hiRow: 4 });
-      A.grid(root, 640, 40, [["ac + bd", "bc + ad"]], { title: "k[ℤ/2ℤ] 里 (a·1 + b·x)(c·1 + d·x)", cols: ["1 的系数", "x 的系数"], cws: [120, 120] });
-      TEXTS(A, root, 600, 130, ["x · x = 1，所以 bd 进入 1 的系数。"], MU);
+      A.grid(root, 640, 40, [["ac + bd", "bc + ad"]], { title: "k[ℤ/2ℤ] 里 (a·1 + b·x)(c·1 + d·x)", cols: ["1 的系数", "x 的系数"], cws: [130, 130] });
+      TEXTS(A, root, 640, 130, ["x · x = 1，所以 bd 进入 1 的系数。"], MU);
       TEXTS(A, root, 200, 260, ["Definition 19.1.2：k-代数是一个（可能不交换的）环，里面有一份 k；", "等价地，它是 k-向量空间，带一个满足结合律、双线性、有单位元 1_A 的乘法。", "Example 19.1.5：群代数 k[G] 以 G 的元素为基，乘法由群乘法给出。", "Definition 19.1.7：代数同态是线性的、保持乘法、把 1_A 送到 1_B 的映射。", "Definition 19.1.8：A ⊕ B 里 A 的元素和 B 的元素相乘为 0；单位元是 1_A + 1_B。"], INK);
     }
     if (s.v === "rep") {
