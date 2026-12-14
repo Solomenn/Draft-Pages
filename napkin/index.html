@@ -3792,8 +3792,8 @@ function MAT(A, root, x, y, M, title, o) {
     }
     if (s.v === "grp") {
       A.grid(root, 160, 50, [["1", "1", "1"], ["1", "ω", "ω²"], ["1", "ω²", "ω"]], { title: "ℤ/3ℤ 的特征函数（ω = exp(2πi/3)）", rows: ["e₀", "e₁", "e₂"], cols: ["x = 0", "x = 1", "x = 2"], cws: [70, 70, 70] });
-      TEXTS(A, root, 160, 200, ["Example 14.3.7：f(0) = a，f(1) = b，f(2) = c 时", "f̂(0) = (a + b + c)/3，f̂(1) = (a + ω²b + ωc)/3，f̂(2) = (a + ωb + ω²c)/3。"], INK);
-      TEXTS(A, root, 160, 270, ["单位根滤波：要算 n ≡ 0 (mod 3) 的 C(1000, n) 之和，", "取 w(0) = 1，w(1) = w(2) = 0，它的系数全是 1/3，", "所以和 = Σ_{k = 0, 1, 2} (1/3)(1 + ωᵏ)¹⁰⁰⁰。", "小例子验证（我加的）：把 1000 换成 6，C(6, 0) + C(6, 3) + C(6, 6) = 22 = (2⁶ + 1 + 1)/3。"], INK);
+      TEXTS(A, root, 160, 200, ["Example 14.3.7：f(0) = a，f(1) = b，f(2) = c 时", "f̂(0) = (a + b + c)/3，f̂(1) = (a + ω²b + ωc)/3，", "f̂(2) = (a + ωb + ω²c)/3。"], INK);
+      TEXTS(A, root, 160, 294, ["单位根滤波：要算 n ≡ 0 (mod 3) 的 C(1000, n) 之和，", "取 w(0) = 1，w(1) = w(2) = 0，它的系数全是 1/3，", "所以和 = Σ_{k = 0, 1, 2} (1/3)(1 + ωᵏ)¹⁰⁰⁰。", "小例子验证（我加的）：把 1000 换成 6，C(6, 0) + C(6, 3) + C(6, 6) = 22 = (2⁶ + 1 + 1)/3。"], INK);
       TEXTS(A, root, 560, 70, ["Definition 14.3.4：选一个对称、非退化、", "双线性的配对 · : Z × Z → 𝕋，", "例如 ℤ/nℤ 上 ξ · x = ξx/n。", "", "Proposition 14.3.6：e_ξ(x) = e(ξ · x)", "构成正交归一基。", "", "Example 14.3.9：二元 Fourier 分析", "是 Z = {±1}ⁿ 的特例。"], INK);
     }
     if (s.v === "ser") {
@@ -3823,15 +3823,15 @@ function MAT(A, root, x, y, M, title, o) {
       code: "f = Σ f̂(ξ) e_ξ        f̂(ξ) = ⟨f, e_ξ⟩" },
     { v: "bin", ess: "本质上是，输入是一串 ±1 的函数都能拆成若干个输入相乘的单项式的加权和，常数项就是函数的平均值。",
       pov: "频率 ∅ 扮演特殊角色：它的系数就是函数的平均值。",
-      say: ["§14.3.i 取 Z = {±1}ⁿ，函数 f(x₁, …, xₙ) 的输入是 n 个 ±1，所有这样的函数组成 2ⁿ 维空间。", "内积取平均：⟨f, g⟩ = (1/2ⁿ) Σ_{x ∈ Z} f(x) g(x)̄；⟨f, f⟩ 是 |f|² 的平均值，所以正定。", "特征函数是多重线性单项式：对 {1, …, n} 的每个子集 S，χ_S(x) = Π_{s ∈ S} x_s，共 2ⁿ 个。", "它们两两正交、长度为 1，个数又等于维数 2ⁿ，所以是正交归一基；频率就是子集 S。", "Example 14.3.2：n = 2 时基是 1、x₁、x₂、x₁x₂。", "f 在 (1, 1) 取 1、其余取 0。(x₁ + 1)/2 在 x₁ = 1 时是 1、x₁ = −1 时是 0，x₂ 同理，所以 f = ((x₁ + 1)/2)·((x₂ + 1)/2)。", "展开得 f = (1 + x₁ + x₂ + x₁x₂)/4，四个系数都是 1/4；表里代入四个输入验证。", "频率 ∅ 的特征函数是常数 1，所以 f̂(∅) = ⟨f, 1⟩ = f 的平均值；这个例子里是 1/4。"],
+      say: ["§14.3.i 取 Z = {±1}ⁿ，函数 f(x₁, …, xₙ) 的输入是 n 个 ±1，所有这样的函数组成 2ⁿ 维空间。", "内积取平均：⟨f, g⟩ = (1/2ⁿ) Σ_{x ∈ Z} f(x) ⟦\\overline{g(x)}⟧；⟨f, f⟩ 是 |f|² 的平均值，所以正定。", "特征函数是多重线性单项式：对 {1, …, n} 的每个子集 S，χ_S(x) = Π_{s ∈ S} x_s，共 2ⁿ 个。", "它们两两正交、长度为 1，个数又等于维数 2ⁿ，所以是正交归一基；频率就是子集 S。", "Example 14.3.2：n = 2 时基是 1、x₁、x₂、x₁x₂。", "f 在 (1, 1) 取 1、其余取 0。(x₁ + 1)/2 在 x₁ = 1 时是 1、x₁ = −1 时是 0，x₂ 同理，所以 f = ((x₁ + 1)/2)·((x₂ + 1)/2)。", "展开得 f = (1 + x₁ + x₂ + x₁x₂)/4，四个系数都是 1/4；表里代入四个输入验证。", "频率 ∅ 的特征函数是常数 1，所以 f̂(∅) = ⟨f, 1⟩ = f 的平均值；这个例子里是 1/4。"],
       code: "χ_S(x) = Π_{s ∈ S} x_s        Example 14.3.2：1_{(1,1)} = (1 + x₁ + x₂ + x₁x₂)/4" },
     { v: "grp", ess: "本质上是，有限阿贝尔群上的函数都能拆成单位根形状的基函数，用这组基可以只挑出某一类同余的项，这就是单位根滤波。",
       pov: "频率 ξ 和“物理”变量 x 虽然都在 Z 里，作用却很不同。单位根滤波正是 Fourier 分析的用处：它把同余类分离出来。有限群上的 Fourier 分析包含了二元 Fourier 分析。",
-      say: ["§14.3.ii 取有限阿贝尔群 Z，函数 Z → ℂ 组成 |Z| 维空间，内积仍是平均：⟨f, g⟩ = (1/|Z|) Σ f(x) g(x)̄。", "再选一个对称、双线性、非退化的配对 ξ · x ∈ 𝕋 = ℝ/ℤ；Z = ℤ/nℤ 时取 ξ · x = ξx/n。", "记 e(θ) = exp(2πiθ)。Proposition 14.3.6：e_ξ(x) = e(ξ · x)（ξ ∈ Z）是正交归一基，所以频率的集合也是 Z。", "例：Z = ℤ/3ℤ，ω = exp(2πi/3)。e₀(x) = 1，e₁(x) = ωˣ，e₂(x) = ω²ˣ。", "f(0) = a、f(1) = b、f(2) = c 时，系数是和基函数的内积：f̂(0) = (a + b + c)/3，f̂(1) = (a + ω²b + ωc)/3，f̂(2) = (a + ωb + ω²c)/3。", "单位根滤波：要算 C(1000, 0) + C(1000, 3) + ⋯ + C(1000, 999)，取 w(0) = 1、w(1) = w(2) = 0，所求的和是 Σ_n C(1000, n) w(n mod 3)。", "w 的三个 Fourier 系数都是 1/3，所以 w(n) = (1/3)(1 + ωⁿ + ω²ⁿ)。", "代进去并交换求和次序：Σ_n C(1000, n) ωᵏⁿ = (1 + ωᵏ)¹⁰⁰⁰，所以和等于 (1/3) Σ_{k=0,1,2} (1 + ωᵏ)¹⁰⁰⁰。", "把 {±1}ⁿ 看成群，选合适的配对，χ_S 就是这里的 e_ξ；所以有限群上的 Fourier 分析包含二元 Fourier 分析。"],
+      say: ["§14.3.ii 取有限阿贝尔群 Z，函数 Z → ℂ 组成 |Z| 维空间，内积仍是平均：⟨f, g⟩ = (1/|Z|) Σ f(x) ⟦\\overline{g(x)}⟧。", "再选一个对称、双线性、非退化的配对 ξ · x ∈ 𝕋 = ℝ/ℤ；Z = ℤ/nℤ 时取 ξ · x = ξx/n。", "记 e(θ) = exp(2πiθ)。Proposition 14.3.6：e_ξ(x) = e(ξ · x)（ξ ∈ Z）是正交归一基，所以频率的集合也是 Z。", "例：Z = ℤ/3ℤ，ω = exp(2πi/3)。e₀(x) = 1，e₁(x) = ωˣ，e₂(x) = ω²ˣ。", "f(0) = a、f(1) = b、f(2) = c 时，系数是和基函数的内积：f̂(0) = (a + b + c)/3，f̂(1) = (a + ω²b + ωc)/3，f̂(2) = (a + ωb + ω²c)/3。", "单位根滤波：要算 C(1000, 0) + C(1000, 3) + ⋯ + C(1000, 999)，取 w(0) = 1、w(1) = w(2) = 0，所求的和是 Σ_n C(1000, n) w(n mod 3)。", "w 的三个 Fourier 系数都是 1/3，所以 w(n) = (1/3)(1 + ωⁿ + ω²ⁿ)。", "代进去并交换求和次序：Σ_n C(1000, n) ωᵏⁿ = (1 + ωᵏ)¹⁰⁰⁰，所以和等于 (1/3) Σ_{k=0,1,2} (1 + ωᵏ)¹⁰⁰⁰。", "把 {±1}ⁿ 看成群，选合适的配对，χ_S 就是这里的 e_ξ；所以有限群上的 Fourier 分析包含二元 Fourier 分析。"],
       code: "Proposition 14.3.6：e_ξ(x) = e(ξ · x) 正交归一        Σ_{3 | n} C(1000, n) = (1/3) Σ_k (1 + ωᵏ)¹⁰⁰⁰" },
     { v: "ser", ess: "本质上是，[−π, π] 上平方可积的函数都能拆成 exp(inx) 的加权和；正交基的三个基本事实换个名字，就是 Parseval、反演公式和 Plancherel。",
       pov: "最有名的是 Fourier 级数。Fourier 分析的美在于：这个空间有一组极好的基 exp(inx)。Parseval 只是在坐标里算 ⟨f, f⟩；反演公式只是说系数等于和基向量的内积。",
-      say: ["§14.3.iii L²([−π, π]) 是 |f|² 在 [−π, π] 上可积的函数 f: [−π, π] → ℂ，内积 ⟨f, g⟩ = (1/2π)∫ f(x) g(x)̄ dx；它是无穷维 Hilbert 空间。", "Theorem 14.3.11：eₙ(x) = exp(inx)（n ∈ ℤ）是它的正交归一基。", "所以 f = Σ_n f̂(n) exp(inx)（几乎处处），并且 Σ |f̂(n)|² < ∞；频率集是 ℤ，这叫 Fourier 级数。", "§14.5 把正交归一基的三个事实逐条换上 Fourier 的名字。", "长度的平方等于系数的平方和 → Parseval：Σ_n |f̂(n)|² = (1/2π)∫ |f(x)|² dx。", "系数等于和基向量的内积 → Fourier 反演：f̂(n) = ⟨f, exp(inx)⟩ = (1/2π)∫ f(x) exp(−inx) dx。", "内积等于系数逐个相乘再求和 → Plancherel：⟨f, g⟩ = Σ_n f̂(n) ĝ(n)̄。", "有限群 Z 上三条同样成立，只是把积分换成 (1/|Z|) Σ_{x ∈ Z}。"],
+      say: ["§14.3.iii L²([−π, π]) 是 |f|² 在 [−π, π] 上可积的函数 f: [−π, π] → ℂ，内积 ⟨f, g⟩ = (1/2π)∫ f(x) ⟦\\overline{g(x)}⟧ dx；它是无穷维 Hilbert 空间。", "Theorem 14.3.11：eₙ(x) = exp(inx)（n ∈ ℤ）是它的正交归一基。", "所以 f = Σ_n f̂(n) exp(inx)（几乎处处），并且 Σ |f̂(n)|² < ∞；频率集是 ℤ，这叫 Fourier 级数。", "§14.5 把正交归一基的三个事实逐条换上 Fourier 的名字。", "长度的平方等于系数的平方和 → Parseval：Σ_n |f̂(n)|² = (1/2π)∫ |f(x)|² dx。", "系数等于和基向量的内积 → Fourier 反演：f̂(n) = ⟨f, exp(inx)⟩ = (1/2π)∫ f(x) exp(−inx) dx。", "内积等于系数逐个相乘再求和 → Plancherel：⟨f, g⟩ = Σ_n f̂(n) ⟦\\overline{\\hat{g}(n)}⟧。", "有限群 Z 上三条同样成立，只是把积分换成 (1/|Z|) Σ_{x ∈ Z}。"],
       code: "Theorem 14.3.11：{exp(inx)} 是 L² 的正交归一基        Corollary 14.5.1（Parseval）：Σ |f̂(n)|² = (1/2π) ∫ |f|²" },
     { v: "basel", ess: "本质上是，对 f(x) = x 用 Parseval：一边的积分算出 π²/3，另一边是 2 Σ 1/n²，两边相等就得到 Σ 1/n² = π²/6。",
       pov: "只要肯用一点微积分，Fourier 分析就能给出难算的和。",
@@ -4305,7 +4305,7 @@ var S3H = ["id", "(1 2)", "(2 3)", "(3 1)", "(1 2 3)", "(3 2 1)"];
       code: "χ_V(ab) = χ_V(ba)        Theorem 21.2.5：irrep 个数 = dim A^ab = 共轭类个数" },
     { v: "orth", ess: "本质上是，把特征标按群元素平均地做内积，不可约特征标两两垂直、长度为 1，所以算一个内积就能判断表示是否不可约。",
       pov: "这里的内积，就是 S₃ 特征标表里那种“点积”。证明的关键点是：两个特征标的乘积，是张量积表示的特征标。正交关系给出一个快速、机械的办法，检验一个表示是否不可约，以及一组不可约表示是否已经找全。",
-      say: ["§21.3 把只依赖共轭类的函数组成空间 ⟦\\mathrm{Funclass}(G)⟧，配上内积 ⟨f₁, f₂⟩ = (1/|G|) Σ_{g ∈ G} f₁(g) f₂(g)̄。", "Theorem 21.3.4：⟨χ_V, χ_W⟩ = dim Hom_rep(W, V)。V、W 都不可约时，由 Schur 引理，同构时是 1，不同构时是 0。", "证明第一步：χ_V(g) χ_W(g)̄ = χ_{V ⊗ W^∨}(g)，所以 ⟨χ_V, χ_W⟩ = χ_{V ⊗ W^∨} 在 (1/|G|) Σ g 上的值，也就是 P = (1/|G|) Σ ρ(g) 的迹。", "第二步：P 满足 P² = P，是投影，所以迹等于像的维数；像就是被所有 g 固定的元素。", "第三步：V ⊗ W^∨ ≅ Hom(W, V)，被所有 g 固定的元素正好是缠绕算子，所以迹是 dim Hom_rep(W, V)。", "Corollary 21.3.5：不可约特征标两两正交、长度为 1，个数又等于共轭类个数，所以是 ⟦\\mathrm{Funclass}(G)⟧ 的正交归一基。", "左表按共轭类算 S₃ 的 ⟦\\mathrm{refl}_0⟧：⟨χ, χ⟩ = (1/6)(1·2² + 3·0² + 2·(−1)²) = (4 + 2)/6 = 1，所以 ⟦\\mathrm{refl}_0⟧ 不可约。", "它和平凡特征标：⟨⟦\\chi_{\\mathrm{refl}_0}⟧, χ_triv⟩ = (1/6)(1·2·1 + 3·0·1 + 2·(−1)·1) = 0。"],
+      say: ["§21.3 把只依赖共轭类的函数组成空间 ⟦\\mathrm{Funclass}(G)⟧，配上内积 ⟨f₁, f₂⟩ = (1/|G|) Σ_{g ∈ G} f₁(g) ⟦\\overline{f_2(g)}⟧。", "Theorem 21.3.4：⟨χ_V, χ_W⟩ = dim Hom_rep(W, V)。V、W 都不可约时，由 Schur 引理，同构时是 1，不同构时是 0。", "证明第一步：χ_V(g) ⟦\\overline{\\chi_W(g)}⟧ = χ_{V ⊗ W^∨}(g)，所以 ⟨χ_V, χ_W⟩ = χ_{V ⊗ W^∨} 在 (1/|G|) Σ g 上的值，也就是 P = (1/|G|) Σ ρ(g) 的迹。", "第二步：P 满足 P² = P，是投影，所以迹等于像的维数；像就是被所有 g 固定的元素。", "第三步：V ⊗ W^∨ ≅ Hom(W, V)，被所有 g 固定的元素正好是缠绕算子，所以迹是 dim Hom_rep(W, V)。", "Corollary 21.3.5：不可约特征标两两正交、长度为 1，个数又等于共轭类个数，所以是 ⟦\\mathrm{Funclass}(G)⟧ 的正交归一基。", "左表按共轭类算 S₃ 的 ⟦\\mathrm{refl}_0⟧：⟨χ, χ⟩ = (1/6)(1·2² + 3·0² + 2·(−1)²) = (4 + 2)/6 = 1，所以 ⟦\\mathrm{refl}_0⟧ 不可约。", "它和平凡特征标：⟨⟦\\chi_{\\mathrm{refl}_0}⟧, χ_triv⟩ = (1/6)(1·2·1 + 3·0·1 + 2·(−1)·1) = 0。"],
       code: "Theorem 21.3.4：⟨χ_V, χ_W⟩ = dim Hom_rep(W, V)        Corollary 21.3.5：不可约特征标是 Funclass(G) 的正交归一基" },
     { v: "tables", ess: "本质上是，先写出容易的一维表示，用维数平方和定出剩下表示的维数，再用正交关系把特征标表最后几行反解出来。",
       pov: "在 S₄ 的例子里，把一个不可约表示和符号表示做张量积，得到另一个不可约表示，因为范数没有变。",
@@ -4343,7 +4343,7 @@ var S3H = ["id", "(1 2)", "(2 3)", "(3 1)", "(1 2 3)", "(3 2 1)"];
   var STEPS = [
     { v: "frob", ess: "本质上是，|G| / dim V 能写成一堆代数整数的和，它又是有理数，所以只能是整数：不可约表示的维数整除群的阶。",
       pov: "这一章的结果都是本身就有意思的漂亮应用。",
-      say: ["§22.1 Theorem 22.1.1（Frobenius 整除性）：有限群 G 的复不可约表示 V，dim V 整除 |G|。", "想法：证明有理数 |G| / dim V 是代数整数（某个首一整系数多项式的根）；代数整数又是有理数，就只能是整数。", "Lemma 22.1.2：ℤ[G] 的每个元素 α 都是代数整数：1, α, α², … 张成的子模不能无限变大，所以某个 α^{k+1} 能用更低次幂的整系数组合写出。", "第一步：由 ⟨χ_V, χ_V⟩ = 1，|G| / dim V = Σ_{g} χ_V(g) χ_V(g)̄ / dim V；按共轭类 C₁, …, C_m 分组，得到 Σᵢ χ_V(Cᵢ)̄ · |Cᵢ| χ_V(Cᵢ) / dim V。", "第二步：令 Tᵢ = ρ(Σ_{h ∈ Cᵢ} h)。共轭类之和和每个 g 交换，所以 Tᵢ 是缠绕算子；由 Schur 引理 Tᵢ = λᵢ · id，迹 |Cᵢ| χ_V(Cᵢ) = λᵢ dim V。", "第三步：所以 |Cᵢ| χ_V(Cᵢ) / dim V = λᵢ，由引理是代数整数；χ_V(Cᵢ)̄ 是单位根之和，也是代数整数。", "代数整数的积与和仍是代数整数，所以 |G| / dim V 是代数整数，又是有理数，所以是整数。", "左表用前面三张特征标表检验：S₃ 的 1、1、2 整除 6；D₁₀ 的 1、1、2、2 整除 10；S₄ 的 1、1、2、3、3 整除 24。"],
+      say: ["§22.1 Theorem 22.1.1（Frobenius 整除性）：有限群 G 的复不可约表示 V，dim V 整除 |G|。", "想法：证明有理数 |G| / dim V 是代数整数（某个首一整系数多项式的根）；代数整数又是有理数，就只能是整数。", "Lemma 22.1.2：ℤ[G] 的每个元素 α 都是代数整数：1, α, α², … 张成的子模不能无限变大，所以某个 α^{k+1} 能用更低次幂的整系数组合写出。", "第一步：由 ⟨χ_V, χ_V⟩ = 1，|G| / dim V = Σ_{g} χ_V(g) ⟦\\overline{\\chi_V(g)}⟧ / dim V；按共轭类 C₁, …, C_m 分组，得到 Σᵢ ⟦\\overline{\\chi_V(C_i)}⟧ · |Cᵢ| χ_V(Cᵢ) / dim V。", "第二步：令 Tᵢ = ρ(Σ_{h ∈ Cᵢ} h)。共轭类之和和每个 g 交换，所以 Tᵢ 是缠绕算子；由 Schur 引理 Tᵢ = λᵢ · id，迹 |Cᵢ| χ_V(Cᵢ) = λᵢ dim V。", "第三步：所以 |Cᵢ| χ_V(Cᵢ) / dim V = λᵢ，由引理是代数整数；⟦\\overline{\\chi_V(C_i)}⟧ 是单位根之和，也是代数整数。", "代数整数的积与和仍是代数整数，所以 |G| / dim V 是代数整数，又是有理数，所以是整数。", "左表用前面三张特征标表检验：S₃ 的 1、1、2 整除 6；D₁₀ 的 1、1、2、2 整除 10；S₄ 的 1、1、2、3、3 整除 24。"],
       code: "Theorem 22.1.1：dim V | |G|        Lemma 22.1.2：ℤ[G] 的元素是代数整数" },
     { v: "burn", ess: "本质上是，用特征标证明单群里不可能有大小是素数幂的共轭类，再按共轭类数元素，就看出 pᵃqᵇ 阶的非阿贝尔群一定有非平凡的正规子群。",
       pov: "Burnside 定理是表示论“有名的招牌”，就像 RSA 之于数论：它是纯粹关于群的结论，却由表示论证明。",
@@ -4773,7 +4773,7 @@ function PLOT(A, root, fn, x0, x1, X, Y, o) {
 (function () {
   var WISH = {
     w1: [30, 40, 470, 64, "1. 一次取遍所有模 pᵉ", "不用事先挑一个模数，一个 p 进等式就带着所有模 pᵉ 的信息"],
-    w2: [30, 130, 470, 64, "2. ℚ_p 是域：1/p 有意义", "对比：ℤ/p² 连整环都不是"],
+    w2: [30, 130, 470, 64, "2. 是域：ℚ_p 里 1/p 有意义", "对比：ℤ/p² 连整环都不是"],
     w3: [30, 220, 470, 64, "3. 丢的信息比模 p 少", "ℤ → ℤ_p 是单射；ℤ → ℤ/p 是满射，丢掉很多信息"],
     w4: [30, 310, 470, 64, "4. 仍然忽略不相关的信息", "和取模 p 一样，只放大某一类代数信息"]
   };
@@ -5380,7 +5380,7 @@ function CAXES(A, root, cx, cy, u, w, h) {
       A.mk("path", { d: "M" + (cx - u) + " " + (cy + 4) + " L" + (cx + u - 6) + " " + (cy + 4), stroke: GD, "stroke-width": 3, "marker-end": "url(#p9a-head)" }, root);
       DOT(A, root, cx - u, cy, INK); DOT(A, root, cx + u, cy, INK);
       T(A, root, cx - u, cy + 26, "−1", { code: true, anchor: "middle" }); T(A, root, cx + u, cy + 26, "1", { code: true, anchor: "middle" });
-      T(A, root, cx - 110, cy - 130, "α：上半圆", { color: WM, bold: true }); T(A, root, cx, cy + 46, "β：实轴上的线段", { color: GD, bold: true, anchor: "middle" });
+      T(A, root, cx - 185, cy - 120, "α：上半圆", { color: WM, bold: true }); T(A, root, cx, cy + 46, "β：实轴上的线段", { color: GD, bold: true, anchor: "middle" });
       A.grid(root, 690, 50, [["0", "πi/2"], ["2/3", "2/3"]],
         { title: "从 −1 走到 1 的积分", rows: ["Ψ(z) = z − Re z", "z²"], cols: ["沿 β", "沿 α"], cws: [80, 80], cut: [[0, 1]], hiRows: [1] });
       T(A, root, 560, 170, "Ψ 不全纯：两条路结果不同。", { color: BD, bold: true });
@@ -5639,27 +5639,37 @@ function CAXES(A, root, cx, cy, u, w, h) {
 (function () {
   /* 主值平方根：辐角 θ ∈ (−π, π]，返回辐角 θ/2 ∈ (−π/2, π/2] 的那个根 */
   function psqrt(x, y) { var r = Math.sqrt(Math.hypot(x, y)), t = Math.atan2(y, x); if (t === -Math.PI) t = Math.PI; return [r * Math.cos(t / 2), r * Math.sin(t / 2)]; }
-  function panel(A, root, ox, oy, u, ccx, ccy, rr, title, bad) {
-    CAXES(A, root, ox, oy, u, 210, 175);
-    LINE(A, root, "M" + (ox - 210) + " " + oy + " H" + ox, BD, 4);
+  /* aw、ah：坐标轴向左右、上下伸出的长度 */
+  function panel(A, root, ox, oy, u, ccx, ccy, rr, title, bad, aw, ah) {
+    aw = aw || 210; ah = ah || 175;
+    CAXES(A, root, ox, oy, u, aw, ah);
+    LINE(A, root, "M" + (ox - aw) + " " + oy + " H" + ox, BD, 4);
     T(A, root, ox - 205, oy + 95, "主值的“死亡射线”", { color: BD, bold: true });
     A.mk("circle", { cx: ox + ccx * u, cy: oy - ccy * u, r: rr * u, fill: "none", stroke: BD, "stroke-width": 1.2, "stroke-dasharray": "3 3" }, root);
+    /* 先算出 8 个 zₖ 和 wₖ；wₖ 的标签放在 wₖ 背离 8 个蓝点中心的那一侧，蓝点挤在一起时标签不互相压住 */
+    var Z = [], W = [], mx = 0, my = 0;
     for (var k = 0; k < 8; k++) {
       var t = k * Math.PI / 4 + Math.PI / 8, zx = ccx + rr * Math.cos(t), zy = ccy + rr * Math.sin(t);
       if (Math.abs(zy) < 1e-9) zy = 0;
-      var w = psqrt(zx, zy);
-      DOT(A, root, ox + zx * u, oy - zy * u, BD, false, 4);
-      T(A, root, ox + zx * u + 6, oy - zy * u - 6, "z" + "₀₁₂₃₄₅₆₇"[k], { code: true, color: BD });
-      DOT(A, root, ox + w[0] * u, oy - w[1] * u, AC, false, 5);
-      T(A, root, ox + w[0] * u + 7, oy - w[1] * u + 4, "w" + "₀₁₂₃₄₅₆₇"[k], { code: true, color: AC });
+      Z.push([zx, zy]); W.push(psqrt(zx, zy)); mx += W[k][0] / 8; my += W[k][1] / 8;
     }
-    T(A, root, ox - 200, oy - 200, title, { bold: true, color: bad ? BD : GD });
+    for (var k2 = 0; k2 < 8; k2++) {
+      var zx2 = Z[k2][0], zy2 = Z[k2][1], w = W[k2];
+      DOT(A, root, ox + zx2 * u, oy - zy2 * u, BD, false, 4);
+      T(A, root, ox + zx2 * u + 6, oy - zy2 * u - 6, "z" + "₀₁₂₃₄₅₆₇"[k2], { code: true, color: BD });
+      DOT(A, root, ox + w[0] * u, oy - w[1] * u, AC, false, 5);
+      /* 左图（bad）：标签照常放在点的右边；右图蓝点挤成一圈：标签放在背离这圈中心的一侧，会越过纵轴的改放到点的右上或右下 */
+      if (bad) { T(A, root, ox + w[0] * u + 7, oy - w[1] * u + 4, "w" + "₀₁₂₃₄₅₆₇"[k2], { code: true, color: AC }); continue; }
+      var dx = w[0] - mx, dy = w[1] - my, L = Math.hypot(dx, dy) || 1;
+      T(A, root, ox + w[0] * u + 14 * dx / L, oy - w[1] * u - 14 * dy / L + 5 - 4 * dy / L, "w" + "₀₁₂₃₄₅₆₇"[k2], { code: true, color: AC, anchor: dx < -0.3 * L ? "end" : dx > 0.3 * L ? "start" : "middle" });
+    }
+    T(A, root, ox - aw + 10, oy - ah - 25, title, { bold: true, color: bad ? BD : GD });
   }
   function draw(A, root, s) {
     if (s.v === "motiv") {
-      panel(A, root, 250, 230, 110, -1.2, 0, 0.6, "红圈穿过负实轴：w₃→w₄、w₇→w₀ 上下跳开", true);
-      panel(A, root, 740, 230, 110, -1.2, 0.8, 0.6, "红圈往上挪，避开负实轴：蓝点连成一段", false);
-      T(A, root, 40, 450, "红点 zₖ，蓝点 wₖ = 主值平方根（辐角取 (−π/2, π/2]，所以蓝点都在右半平面）；wₖ² = zₖ。", { color: MU });
+      panel(A, root, 240, 270, 110, -1.2, 0, 0.6, "红圈穿过负实轴：w₃→w₄、w₇→w₀ 上下跳开", true, 210, 235);
+      panel(A, root, 760, 270, 150, -1.2, 0.8, 0.6, "红圈往上挪，避开负实轴：蓝点连成一段", false, 280, 235);
+      T(A, root, 40, 540, "红点 zₖ，蓝点 wₖ = 主值平方根（辐角取 (−π/2, π/2]，所以蓝点都在右半平面）；wₖ² = zₖ。", { color: MU });
     }
     if (s.v === "loop") {
       var cx = 250, cy = 240, u = 150;
@@ -5779,7 +5789,7 @@ function CAXES(A, root, cx, cy, u, w, h) {
       A.grid(root, 720, 50, [["1", "4", "2"], ["e^(iπ/4)", "4i", "2e^(iπ/4)"], ["i", "−4", "2i"], ["e^(i3π/4)", "−4i", "2e^(i3π/4)"], ["−1", "4", "−2"]],
         { title: "P(z) = z² − e^(2it)", rows: ["t = 0", "t = π/4", "t = π/2", "t = 3π/4", "t = π"], cols: ["根 e^(it)", "b² − 4ac", "√ 连续跟随"], cws: [80, 70, 100], hiRows: [4] });
       T(A, root, 640, 262, "t = π 时系数回到 z² − 1，但 √ 从 2 变成 −2：", { color: MU });
-      T(A, root, 640, 286, "(−b ± √)/2a 的两支互换，正好跟着根互换，", { color: MU });
+      T(A, root, 640, 286, "(−b ± √(b² − 4ac))/2a 的两支互换，正好跟着根互换，", { color: MU });
       T(A, root, 640, 310, "所以二次公式不会被骗。", { color: GD, bold: true });
     }
     if (s.v === "comm") {
@@ -10404,7 +10414,7 @@ var TEX = (function () {
     var k = c.charCodeAt(0);
     return (k >= 0x4e00 && k <= 0x9fff) || (k >= 0x3000 && k <= 0x303f) || (k >= 0xff00 && k <= 0xffef) || c === "“" || c === "”" || ((c === "‘" || c === "’") && !/[A-Za-z]/.test(nx || "")) || c === "—" || c === "✓" || c === "✗" || c === "\n" || (k >= 0x2460 && k <= 0x24ff);
   }
-  function isMathy(s) { return /[=<>^_\u00C0-\u024F]|[A-Za-zͰ-Ͽ℀-⅏←-⋿⁰-₟ᴀ-ᶿ²³¹·×±°√∛∜‖⟨⟩𝔽𝔼𝟙]/.test(s); }
+  function isMathy(s) { return (/\d/.test(s) && /[()\[\]+*\/|]|\d\s*,\s*\d/.test(s)) || /[=<>^_\u00C0-\u024F]|[A-Za-zͰ-Ͽ℀-⅏←-⋿⁰-₟ᴀ-ᶿ²³¹·×±°√∛∜‖⟨⟩𝔽𝔼𝟙]/.test(s); }
   function isWord(t) {
     if (/^§/.test(t)) return true;
     var w = t.replace(/^[(\[{,.;:!?'"]+|[)\]},.;:!?'"]+$/g, "");
@@ -10451,6 +10461,7 @@ var TEX = (function () {
       if (c === "^" || c === "_") {
         i++;
         if (s[i] === "{" || s[i] === "(") { out += c + "{" + atom() + "}"; continue; }
+        if (s[i] === "[") { var e4 = s.indexOf("]", i); if (e4 > i) { var in4 = s.slice(i + 1, e4).join(""); i = e4 + 1; out += c + "{[" + conv(in4) + "]}"; continue; } }
         if (/[A-Za-z]/.test(s[i] || "") && /[A-Za-z]/.test(s[i + 1] || "") && /[A-Za-z]/.test(s[i + 2] || "")) {
           var j3 = i; while (j3 < n && /[A-Za-z]/.test(s[j3])) j3++;
           var wd = s.slice(i, j3).join(""); i = j3;
@@ -10495,6 +10506,9 @@ var TEX = (function () {
     return real > 0 || /^(TO DO|OR)$/.test(p.trim());
   }
   function piece(p, segs) {
+    /* 行首的列表圆点 “• ” “· ” 按文字排，后面的空格才不会被公式吞掉 */
+    var bm = /^\s*[•·]\s+/.exec(p);
+    if (bm) { segs.push({ m: false, s: bm[0] }); p = p.slice(bm[0].length); if (!p) return; }
     if (!isMathy(p) || (TEX.loose && plainEnglish(p))) { segs.push({ m: false, s: p }); return; }
     var toks = p.split(/( +)/), buf = [], prevWord = false;
     function flushMath() {
@@ -10661,7 +10675,7 @@ if (typeof module !== "undefined") module.exports = TEX;
       .catch(function (e) { console.error(e); })
       .then(function () { fitDiagram(P); window.__texBusy--; });
   }
-  /* 图按内容裁边：量出画了东西的范围，四周留 28 的白边，把 viewBox 缩到这个范围，图就放大到占满卡片；最多放大到宽 640 */
+  /* 图按内容裁边：量出画了东西的范围，四周留 28 的白边，把 viewBox 缩到这个范围，图就放大到占满卡片；内容窄于 820 时按 820 算，免得字放得比正文还大 */
   function fitDiagram(P) {
     var svg = document.getElementById(P + "-diagram"), root = document.getElementById(P + "-draw");
     if (!svg || !root || !svg.getScreenCTM()) return;
@@ -10677,7 +10691,7 @@ if (typeof module !== "undefined") module.exports = TEX;
     });
     if (!isFinite(x0)) return;
     var pad = 28, w = x1 - x0 + 2 * pad, h = y1 - y0 + 2 * pad, cx = (x0 + x1) / 2;
-    if (w < 640) w = 640;
+    if (w < 820) w = 820;
     svg.setAttribute("viewBox", (cx - w / 2).toFixed(1) + " " + (y0 - pad).toFixed(1) + " " + w.toFixed(1) + " " + Math.max(h, 160).toFixed(1));
   }
   window.__fitDiagram = fitDiagram;
