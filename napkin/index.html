@@ -10659,9 +10659,29 @@ if (typeof module !== "undefined") module.exports = TEX;
     window.__texBusy++;
     chain = chain.then(function () { MathJax.typesetClear(); return MathJax.typesetPromise(els); })
       .catch(function (e) { console.error(e); })
-      .then(function () { window.__texBusy--; });
+      .then(function () { fitDiagram(P); window.__texBusy--; });
   }
-  window.__afterShow = function (P) { P = P.replace(/-$/, ""); var v = document.getElementById(P + "-view"); if (v && !v.hidden) texify(P); };
+  /* 图按内容裁边：量出画了东西的范围，四周留 28 的白边，把 viewBox 缩到这个范围，图就放大到占满卡片；最多放大到宽 640 */
+  function fitDiagram(P) {
+    var svg = document.getElementById(P + "-diagram"), root = document.getElementById(P + "-draw");
+    if (!svg || !root || !svg.getScreenCTM()) return;
+    var inv = svg.getScreenCTM().inverse(), pt = svg.createSVGPoint();
+    var x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    root.querySelectorAll("rect, path, line, polyline, polygon, circle, ellipse, text, .fo-tex span.lbl").forEach(function (el) {
+      if (el.closest(".fo-tex") && el.tagName.toLowerCase() !== "span") return;
+      var r = el.getBoundingClientRect(); if (!r.width && !r.height) return;
+      [[r.left, r.top], [r.right, r.bottom]].forEach(function (c) {
+        pt.x = c[0]; pt.y = c[1]; var q = pt.matrixTransform(inv);
+        x0 = Math.min(x0, q.x); y0 = Math.min(y0, q.y); x1 = Math.max(x1, q.x); y1 = Math.max(y1, q.y);
+      });
+    });
+    if (!isFinite(x0)) return;
+    var pad = 28, w = x1 - x0 + 2 * pad, h = y1 - y0 + 2 * pad, cx = (x0 + x1) / 2;
+    if (w < 640) w = 640;
+    svg.setAttribute("viewBox", (cx - w / 2).toFixed(1) + " " + (y0 - pad).toFixed(1) + " " + w.toFixed(1) + " " + Math.max(h, 160).toFixed(1));
+  }
+  window.__fitDiagram = fitDiagram;
+  window.__afterShow = function (P) { P = P.replace(/-$/, ""); var v = document.getElementById(P + "-view"); if (v && !v.hidden) { fitDiagram(P); texify(P); } };
   window.__onMJ = function () { if (active) { var v = window.__v[active]; v.show(v.cur()); } };
   fromHash();
   if (window.__mjReady) window.__onMJ();
