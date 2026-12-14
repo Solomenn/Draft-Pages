@@ -163,117 +163,174 @@ function num(v) { return v.toLocaleString("en-US"); }
 
 /* ===== 每一步画什么 ===== */
 
-/* strip(x, y, n, label, cls, sc)：画一条长度按个数比例的条，左边写名字，右边写个数 */
+/* strip(x, y, n, label, cls, sc)：画一条长度按个数比例的条，左边写名字（LaTeX），右边写个数 */
 function strip(x, y, n, label, cls, sc, h) {
   h = h || 28; var w = Math.max(3, n * sc);
   mk("rect", { x: x, y: y, width: w, height: h, rx: 3, "class": "bar " + (cls || "") });
-  txt(x - 12, y + h / 2 + 5, label, "t", "end");
+  tex(x - 12, y + h / 2, label, 14, "end");
   txt(x + w + 8, y + h / 2 + 5, num(n) + " 个数", "tc");
 }
 var SC1 = 700 / KV1;   /* 16,384 个数画成 700 像素 */
 
-/* MHA 要缓存什么：st = 0 k，1 再加 v，2 乘 60 层 */
+/* MHA：st = 0 隐藏向量 h，1 算 k，2 算 v，3 一个 token 一层的缓存，4 乘 60 层 */
 function drawMHA(st) {
-  txt(40, 40, "普通多头注意力：每个已经生成的 token，每一层要存下它的 k 和 v", "tb");
   var x0 = 200;
-  strip(x0, 90, KV1, "k（128 个头）", st === 0 ? "warm" : "", SC1);
-  for (var i = 1; i < 8; i++) ln(x0 + i * 16 * DH * SC1, 90, x0 + i * 16 * DH * SC1, 118, "axis");
-  txt(x0, 140, "每 16 个头画一格；每个头 128 维", "tm");
-  if (st >= 1) strip(x0, 170, KV1, "v（128 个头）", st === 1 ? "warm" : "", SC1);
-  if (st >= 1) { txt(40, 260, "一个 token 一层：", "t"); tex(200, 255, "2 \\times n_h \\times d_h = 2 \\times 128 \\times 128 = " + MHA, 17); }
-  if (st >= 2) { txt(40, 320, "一个 token 60 层：", "t"); tex(200, 315, MHA + " \\times 60 = " + MHA * LAYERS, 17); }
+  strip(x0, 60, DMODEL, "\\text{隐藏向量 } h_t", st === 0 ? "warm" : "u", SC1);
+  if (st >= 1) {
+    arrow("M" + (x0 + 6) + " 92 V132"); tex(x0 + 20, 112, "\\times W^{K}", 15);
+    strip(x0, 136, KV1, "k\\text{（128 个头）}", st === 1 ? "warm" : "", SC1);
+    for (var i = 1; i < 8; i++) ln(x0 + i * 16 * DH * SC1, 136, x0 + i * 16 * DH * SC1, 164, "axis");
+    txt(x0, 184, "每 16 个头画一格；每个头 128 维", "tm");
+  }
+  if (st >= 2) {
+    mk("path", { d: "M" + (x0 + 2) + " 89 V100 H" + (x0 - 160) + " V216 H" + (x0 + 20) + " V232", fill: "none", "class": "link", "marker-end": "url(#head)" });
+    tex(x0 + 34, 220, "\\times W^{V}", 15);
+    strip(x0, 236, KV1, "v\\text{（128 个头）}", st === 2 ? "warm" : "", SC1);
+  }
+  if (st >= 3) { txt(40, 330, "一个 token 一层：", "t"); tex(200, 325, "2 \\times n_h \\times d_h = 2 \\times 128 \\times 128 = " + MHA, 17); }
+  if (st >= 4) { txt(40, 390, "一个 token 60 层：", "t"); tex(200, 385, MHA + " \\times 60 = " + MHA * LAYERS, 17); }
 }
 
-/* MLA 的主图：st = 0 隐藏向量，1 压缩，2 缓存，3 展开 k，4 展开 v */
-function drawMLA(st) {
+/* MHA 一步 vs MLA 两步：st = 0 拆成两步，1 中间结果叫 c，2 v 也从 c 展开，3 只缓存 c */
+function drawSplit(st) {
   var x0 = 200;
-  strip(x0, 60, DMODEL, "隐藏向量 h", st === 0 ? "warm" : "u", SC1);
-  if (st >= 1) {
-    arrow("M" + (x0 + 6) + " 92 V132"); tex(x0 + 20, 112, "\\times W^{DKV}", 15);
-    strip(x0, 136, DC, "压缩向量 c", st === 1 ? "warm" : "", SC1);
-  }
-  /* 右上：KV cache 盒子 */
-  mk("rect", { x: 560, y: 40, width: 400, height: 120, rx: 10, "class": "box" + (st === 2 ? " hot" : "") });
-  txt(576, 66, "KV cache（每个 token 每层）", "tb");
+  txt(40, 34, "MHA：一个矩阵，一步", "tb");
+  strip(x0, 46, DMODEL, "\\text{隐藏向量 } h_t", "u", SC1);
+  arrow("M" + (x0 + 6) + " 76 V112"); tex(x0 + 20, 94, "\\times W^{K}", 15);
+  strip(x0, 116, KV1, "k\\text{（128 个头）}", "u", SC1);
+  txt(40, 190, "MLA：两个矩阵，两步", "tb");
+  strip(x0, 202, DMODEL, "\\text{隐藏向量 } h_t", "u", SC1);
+  arrow("M" + (x0 + 6) + " 232 V268"); tex(x0 + 20, 250, "\\times W^{DKV}", 15);
+  strip(x0, 272, DC, st === 0 ? "\\text{中间结果}" : "\\text{压缩向量 } c^{KV}_t", st <= 1 ? "warm" : "", SC1);
+  arrow("M" + (x0 + 6) + " 302 V338"); tex(x0 + 20, 320, "\\times W^{UK}", 15);
+  strip(x0, 342, KV1, "k\\text{（128 个头）}", "", SC1);
   if (st >= 2) {
-    txt(576, 100, "MLA：只存压缩向量 c，512 个数", "tw");
-    txt(576, 130, "MHA：k 和 v，32,768 个数", "tm");
-    mk("path", { d: "M" + (x0 + DC * SC1 + 90) + " 150 H540 V100 H556", "class": "link", "marker-end": "url(#head)" });
+    mk("path", { d: "M" + (x0 + 2) + " 300 V310 H" + (x0 - 160) + " V404 H" + (x0 + 20) + " V420", fill: "none", "class": "link", "marker-end": "url(#head)" });
+    tex(x0 + 34, 408, "\\times W^{UV}", 15);
+    strip(x0, 424, KV1, "v\\text{（128 个头）}", st === 2 ? "warm" : "", SC1);
   }
   if (st >= 3) {
-    mk("path", { d: "M" + (x0 + 6) + " 168 V230", "class": "link", "marker-end": "url(#head)" }); tex(x0 + 20, 200, "\\times W^{UK}", 15);
-    strip(x0, 236, KV1, "k（128 个头）", st === 3 ? "warm" : "", SC1);
+    mk("rect", { x: 560, y: 196, width: 400, height: 96, rx: 10, "class": "box hot" });
+    txt(576, 222, "KV cache（每个 token 每层）", "tb");
+    tex(576, 247, "\\text{MLA：只存 } c^{KV}_t \\text{，512 个数}", 15);
+    tex(576, 275, "\\text{MHA：} k \\text{ 和 } v \\text{，32768 个数}", 15);
+    mk("path", { d: "M300 286 H540 V244 H556", fill: "none", "class": "link", "marker-end": "url(#head)" });
   }
-  if (st >= 4) {
-    mk("path", { d: "M" + (x0 + 2) + " 165 V176 H" + (x0 - 160) + " V296 H" + (x0 + 20) + " V312", fill: "none", "class": "link", "marker-end": "url(#head)" });
-    tex(x0 + 34, 298, "\\times W^{UV}", 15);
-    strip(x0, 316, KV1, "v（128 个头）", "warm", SC1);
-    txt(40, 420, "k 和 v 在算注意力时从 c 现算，用完不存；两个展开矩阵所有 token 共用", "tm");
-  }
-}
-
-/* 推理时把展开矩阵提前乘好：st = 0 写出分数，1 换个顺序结合，2 输出那边 */
-function drawAbsorb(st) {
-  txt(40, 40, "第 i 个头的注意力分数（先不看 RoPE）；下标 i 表示矩阵里属于第 i 个头的那一块", "tb");
-  tex(60, 110, "q_{t,i}^{\\top} k^C_{j,i} = \\big(W^{UQ}_i c^Q_t\\big)^{\\top} \\big(W^{UK}_i c^{KV}_j\\big)", 18);
-  if (st >= 1) tex(60, 190, "= c^{Q\\top}_t \\underbrace{\\big(W^{UQ\\top}_i W^{UK}_i\\big)}_{\\text{两个固定矩阵，提前乘好}} c^{KV}_j", 18);
-  if (st >= 2) {
-    txt(40, 300, "输出那边同理：", "t");
-    tex(60, 350, "W^O_i\\, v^C_{j,i} = W^O_i \\big(W^{UV}_i c^{KV}_j\\big) = \\underbrace{\\big(W^O_i W^{UV}_i\\big)}_{\\text{提前乘好}} c^{KV}_j", 18);
-  }
-  var hi = [[95, 130], [150, 240], [320, 390]][st];
-  mk("rect", { x: 28, y: hi[0], width: 944, height: hi[1] - hi[0], rx: 8, "class": "zone" });
 }
 
 /* q 也压缩：st = 0 压缩，1 展开 */
 function drawQuery(st) {
-  txt(40, 40, "q 也先压缩再展开；q 只在当前 token 用一次，不进缓存", "tb");
+  tex(40, 36, "q \\text{ 也先压缩再展开；} q \\text{ 只在当前 token 用一次，不进缓存}", 15);
   var x0 = 200;
-  strip(x0, 90, DMODEL, "隐藏向量 h", "u", SC1);
+  strip(x0, 90, DMODEL, "\\text{隐藏向量 } h_t", "u", SC1);
   arrow("M" + (x0 + 6) + " 122 V162"); tex(x0 + 20, 142, "\\times W^{DQ}", 15);
-  strip(x0, 166, DCQ, "压缩的 q", st === 0 ? "warm" : "", SC1);
-  if (st >= 1) { arrow("M" + (x0 + 6) + " 198 V238"); tex(x0 + 20, 218, "\\times W^{UQ}", 15); strip(x0, 242, KV1, "q（128 个头）", "warm", SC1); }
+  strip(x0, 166, DCQ, "\\text{压缩的 } q\\text{：} c^Q_t", st === 0 ? "warm" : "", SC1);
+  if (st >= 1) { arrow("M" + (x0 + 6) + " 198 V238"); tex(x0 + 20, 218, "\\times W^{UQ}", 15); strip(x0, 242, KV1, "q\\text{（128 个头）}", "warm", SC1); }
 }
 
-/* RoPE 和压缩的冲突：st = 0 两边各乘旋转矩阵，1 展开分数，2 结论 */
-function drawConflict(st) {
-  txt(40, 40, "如果直接给 k 加 RoPE：位置 t 的 q 乘旋转矩阵，位置 j 的 k 也乘旋转矩阵", "tb");
-  tex(60, 110, "q_{t,i} = R_t\\, W^{UQ}_i c^Q_t,\\qquad k_{j,i} = R_j\\, W^{UK}_i c^{KV}_j", 18);
-  if (st >= 1) tex(60, 200, "q_{t,i}^{\\top} k_{j,i} = c^{Q\\top}_t\\, W^{UQ\\top}_i\\, \\underbrace{R_t^{\\top} R_j}_{=\\,R_{j-t}}\\, W^{UK}_i\\, c^{KV}_j", 18);
-  if (st >= 2) {
-    txt(40, 310, "两个展开矩阵中间夹着一个旋转矩阵，它随两个 token 的距离变化", "t");
-    txt(40, 350, "→ 两个展开矩阵没法提前乘成一个固定矩阵", "tw");
-    txt(40, 390, "→ 推理时只能把前面每个 token 的 k 都重新展开一遍", "tw");
+/* 按头切开：q 的 16384 个数切成 128 段，第 i 段只用到 W^UQ 的 128 行 */
+function drawHeads() {
+  var x0 = 200, w = DH * SC1, hi = 2;
+  strip(x0, 60, DCQ, "\\text{压缩的 } q\\text{：} c^Q_t", "u", SC1);
+  arrow("M" + (x0 + 6) + " 92 V132"); tex(x0 + 20, 112, "\\times W^{UQ}", 15);
+  for (var i = 0; i < NH; i++) mk("rect", { x: x0 + i * w, y: 136, width: w, height: 28, "class": "bar " + (i === hi ? "warm" : "") });
+  tex(x0 - 12, 150, "q_t\\text{（128 个头）}", 14, "end");
+  txt(x0 + 700, 186, "16,384 个数，每个头 128 个数", "tc", "end");
+  var xi = x0 + hi * w + w / 2;
+  mk("path", { d: "M" + xi + " 166 V214", "class": "warmlink", "marker-end": "url(#headw)" });
+  tex(xi - 6, 236, "\\text{第 } i \\text{ 段：第 } i \\text{ 个头的 } q\\text{，记作 } q_{t,i}", 15);
+  tex(60, 310, "q_{t,i} = W^{UQ}_i\\, c^Q_t", 18);
+  tex(330, 310, "W^{UQ}_i\\text{：} W^{UQ} \\text{ 里算出这 128 个数的那 128 行}", 14);
+  tex(60, 390, "k_{j,i} = W^{UK}_i\\, c^{KV}_j", 18);
+  tex(330, 390, "k \\text{ 一样按头切；} j \\text{ 是前面某个 token 的位置}", 14);
+}
+
+/* 分数里的矩阵提前乘好：st = 0 写出分数，1 问题，2 转置，3 换括号，4 好处 */
+function drawAbsorb(st) {
+  tex(40, 32, "\\text{第 } i \\text{ 个头的注意力分数（先不看 RoPE）}", 15);
+  tex(60, 80, "q_{t,i}^{\\top} k_{j,i} = \\big(W^{UQ}_i c^Q_t\\big)^{\\top} \\big(W^{UK}_i c^{KV}_j\\big)", 18);
+  if (st >= 1) {
+    tex(60, 148, "\\text{缓存里没有 } k\\text{，只有每个 token 的压缩向量 } c^{KV}_j", 15);
+    tex(60, 184, "\\text{→ 每生成一个新 token，前面每个 token 都要乘一次 } W^{UK}_i \\text{ 展开成 } k", 15);
   }
-  var hi = [[85, 135], [160, 250], [286, 405]][st];
+  if (st >= 2) tex(60, 250, "\\big(W^{UQ}_i c^Q_t\\big)^{\\top} = c^{Q\\top}_t\\, W^{UQ\\top}_i \\qquad\\qquad (AB)^{\\top} = B^{\\top} A^{\\top}", 18);
+  if (st >= 3) tex(60, 330, "q_{t,i}^{\\top} k_{j,i} = c^{Q\\top}_t \\underbrace{\\big(W^{UQ\\top}_i W^{UK}_i\\big)}_{1536 \\times 512} c^{KV}_j", 18);
+  if (st >= 4) {
+    tex(60, 425, "\\text{推理前乘好一次；新 token 用 } c^{Q}_t \\text{ 乘它，得到 512 个数}", 15);
+    tex(60, 462, "\\text{再和缓存里每个 } c^{KV}_j \\text{ 点积，前面的 token 一个都不用展开}", 15);
+  }
+  var hi = [[58, 104], [128, 204], [228, 274], [302, 378], [402, 484]][st];
   mk("rect", { x: 28, y: hi[0], width: 944, height: hi[1] - hi[0], rx: 8, "class": "zone" });
 }
 
-/* 解耦 RoPE：st = 0 q 加一段，1 k 加一段，2 分数拆两项，3 缓存 */
+/* 输出那边：st = 0 加权求和，1 提出 W^UV，2 乘 W^O 按头拆开，3 W^O_i 和 W^UV_i 乘好 */
+function drawOut(st) {
+  tex(40, 32, "\\text{第 } i \\text{ 个头的输出，和整层注意力的输出}", 15);
+  tex(60, 82, "o_{t,i} = \\sum_j a_{t,j,i}\\, v_{j,i}", 18);
+  tex(420, 82, "a_{t,j,i} = \\mathrm{Softmax}_j\\!\\Big(\\tfrac{q_{t,i}^{\\top} k_{j,i}}{\\sqrt{d_h}}\\Big)", 16);
+  if (st >= 1) tex(60, 178, "o_{t,i} = \\sum_j a_{t,j,i}\\, W^{UV}_i c^{KV}_j = W^{UV}_i \\sum_j a_{t,j,i}\\, c^{KV}_j", 18);
+  if (st >= 2) tex(60, 274, "u_t = W^O \\big[o_{t,1}; \\dots; o_{t,128}\\big] = \\sum_{i=1}^{128} W^O_i\\, o_{t,i}", 18);
+  if (st >= 3) tex(60, 380, "W^O_i\\, o_{t,i} = \\underbrace{\\big(W^O_i W^{UV}_i\\big)}_{\\text{推理前乘好}} \\sum_j a_{t,j,i}\\, c^{KV}_j", 18);
+  var hi = [[54, 112], [150, 206], [240, 310], [350, 430]][st];
+  mk("rect", { x: 28, y: hi[0], width: 944, height: hi[1] - hi[0], rx: 8, "class": "zone" });
+}
+
+/* RoPE 和压缩的冲突：st = 0 两边各乘旋转矩阵，1 写出分数，2 R_t^T R_j，3 结论 */
+function drawConflict(st) {
+  tex(40, 32, "\\text{如果直接给 } q\\text{、}k \\text{ 加 RoPE：位置 } t \\text{ 的 } q \\text{ 乘 } R_t\\text{，位置 } j \\text{ 的 } k \\text{ 乘 } R_j", 15);
+  tex(60, 86, "q_{t,i} = R_t\\, W^{UQ}_i c^Q_t,\\qquad k_{j,i} = R_j\\, W^{UK}_i c^{KV}_j", 18);
+  if (st >= 1) {
+    tex(60, 166, "q_{t,i}^{\\top} k_{j,i} = \\big(R_t W^{UQ}_i c^Q_t\\big)^{\\top} \\big(R_j W^{UK}_i c^{KV}_j\\big)", 18);
+    tex(150, 216, "= c^{Q\\top}_t\\, W^{UQ\\top}_i\\, R_t^{\\top} R_j\\, W^{UK}_i\\, c^{KV}_j \\qquad (ABC)^{\\top} = C^{\\top} B^{\\top} A^{\\top}", 18);
+  }
+  if (st >= 2) { tex(60, 296, "R_t^{\\top} R_j = R_{j-t}", 18); tex(300, 296, "\\text{倒着转 } t \\text{ 份，再正着转 } j \\text{ 份} = \\text{转 } j-t \\text{ 份}", 14); }
+  if (st >= 3) {
+    tex(60, 380, "q_{t,i}^{\\top} k_{j,i} = c^{Q\\top}_t\\, W^{UQ\\top}_i\\, R_{j-t}\\, W^{UK}_i\\, c^{KV}_j", 18);
+    tex(60, 432, "\\text{→ } R_{j-t} \\text{ 夹在两个矩阵中间，随距离变，两个矩阵没法推理前乘成一个}", 15);
+    tex(60, 466, "\\text{→ 推理时只能把前面每个 token 的 } k \\text{ 都重新算一遍}", 15);
+  }
+  var hi = [[62, 110], [140, 242], [272, 320], [354, 486]][st];
+  mk("rect", { x: 28, y: hi[0], width: 944, height: hi[1] - hi[0], rx: 8, "class": "zone" });
+}
+
+/* 解耦 RoPE：st = 0 q 加一段，1 k 加一段，2 为什么 k 那段共用，3 点积拆两项，4 两项各怎么算，5 缓存 */
 function drawDecouple(st) {
   var x0 = 200, sc = 2.2;
-  function seg(x, y, n, t, cls) { var w = n * sc; mk("rect", { x: x, y: y, width: w, height: 40, rx: 4, "class": "box " + cls }); txt(x + w / 2, y + 25, t, "t", "middle"); return w; }
-  txt(x0 - 14, 75, "第 i 个头的 q", "t", "end");
-  var w1 = seg(x0, 50, DH, "内容部分 128 维（不转）", "proc");
-  if (st >= 0) { seg(x0 + w1, 50, DR, "位置部分 64 维", st === 0 ? "hot" : "proc"); txt(x0 + w1 + DR * sc + 14, 75, "从压缩的 q 算出来，再加 RoPE；每个头各一段", "tm"); }
-  txt(x0 - 14, 145, "第 i 个头的 k", "t", "end");
-  seg(x0, 120, DH, "从 c 展开，128 维（不转）", "proc");
-  if (st >= 1) { seg(x0 + w1, 120, DR, "共享 k，64 维", st === 1 ? "hot" : "proc"); txt(x0 + w1 + DR * sc + 14, 145, "从 h 算出来，再加 RoPE；所有头共用这一段", "tm"); }
-  tex(40, 210, "q^R_t = \\mathrm{RoPE}(W^{QR} c^Q_t)", 16);
-  if (st >= 1) tex(360, 210, "k^R_t = \\mathrm{RoPE}(W^{KR} h_t)", 16);
-  if (st >= 2) {
-    tex(40, 280, "q_{t,i}^{\\top} k_{j,i} = \\underbrace{q^{C\\top}_{t,i} k^C_{j,i}}_{\\text{内容：可以提前乘好}} + \\underbrace{q^{R\\top}_{t,i} k^R_j}_{\\text{位置：带 RoPE，只有 64 维}}", 17);
-    tex(40, 360, "o_{t,i} = \\sum_j \\mathrm{Softmax}_j\\!\\Big(\\tfrac{q_{t,i}^{\\top} k_{j,i}}{\\sqrt{d_h + d_h^R}}\\Big)\\, v^C_{j,i}", 17);
+  function seg(x, y, n, t, cls) { var w = n * sc; mk("rect", { x: x, y: y, width: w, height: 40, rx: 4, "class": "box " + cls }); tex(x + w / 2, y + 20, t, 14, "middle"); return w; }
+  tex(x0 - 14, 70, "\\text{第 } i \\text{ 个头的 } q", 14, "end");
+  var w1 = seg(x0, 50, DH, "q^C_{t,i}\\text{：128 维（不转）}", "proc");
+  seg(x0 + w1, 50, DR, "q^R_{t,i}\\text{：64 维}", st === 0 ? "hot" : "proc");
+  txt(x0 + w1 + DR * sc + 14, 75, "每个头各一段，加 RoPE", "tm");
+  if (st >= 1) {
+    tex(x0 - 14, 140, "\\text{第 } i \\text{ 个头的 } k", 14, "end");
+    seg(x0, 120, DH, "k^C_{j,i}\\text{：从 } c^{KV}_j \\text{ 展开，128 维}", "proc");
+    seg(x0 + w1, 120, DR, "k^R_j\\text{：64 维}", st === 1 ? "hot" : "proc");
+    txt(x0 + w1 + DR * sc + 14, 145, "所有头共用一段，加 RoPE", "tm");
   }
-  if (st >= 3) {
-    mk("rect", { x: 560, y: 400, width: 400, height: 90, rx: 10, "class": "box hot" });
-    txt(576, 428, "KV cache（每个 token 每层）", "tb");
-    txt(576, 462, "压缩向量 c 512 个 + 共享 k 64 个 = 576 个数", "tw");
+  if (st === 0) tex(60, 220, "q^R_t = \\mathrm{RoPE}\\big(W^{QR} c^Q_t\\big)", 17);
+  if (st === 1) tex(60, 220, "k^R_j = \\mathrm{RoPE}\\big(W^{KR} h_j\\big)", 17);
+  if (st === 2) {
+    tex(60, 220, "k^R_j \\text{ 从隐藏向量 } h_j \\text{ 算出来，不能从缓存里的 } c^{KV}_j \\text{ 展开，只能单独缓存：}", 15);
+    tex(60, 266, "\\text{每个头一段：} 128 \\times 64 = 8192 \\text{ 个数}", 15);
+    tex(60, 302, "\\text{所有头共用一段：} 64 \\text{ 个数}", 15);
+  }
+  if (st === 3) {
+    tex(60, 226, "\\big[a; b\\big]^{\\top} \\big[c; d\\big] = a^{\\top} c + b^{\\top} d", 18);
+    tex(60, 316, "q_{t,i}^{\\top} k_{j,i} = q^{C\\top}_{t,i} k^C_{j,i} + q^{R\\top}_{t,i} k^R_j", 18);
+  }
+  if (st === 4) {
+    tex(60, 236, "q_{t,i}^{\\top} k_{j,i} = \\underbrace{q^{C\\top}_{t,i} k^C_{j,i}}_{\\text{不带 } R\\text{：可以推理前乘好}} + \\underbrace{q^{R\\top}_{t,i} k^R_j}_{\\text{64 维，直接点积}}", 17);
+    tex(60, 346, "o_{t,i} = \\sum_j \\mathrm{Softmax}_j\\!\\Big(\\tfrac{q_{t,i}^{\\top} k_{j,i}}{\\sqrt{d_h + d_h^R}}\\Big)\\, v^C_{j,i}", 17);
+  }
+  if (st === 5) {
+    mk("rect", { x: 200, y: 220, width: 560, height: 96, rx: 10, "class": "box hot" });
+    txt(216, 248, "KV cache（每个 token 每层）", "tb");
+    tex(216, 280, "c^{KV}_t \\text{ 的 512 个数} + \\text{共用的 } k^R_t \\text{ 的 64 个数} = 576 \\text{ 个数}", 15);
   }
 }
 
 /* 缓存对比：st = 0..3 依次加一行，4 换算成 GQA 的组数 */
-var ROWS = [["MHA", MHA, "2 n_h d_h"], ["GQA（例子：8 组）", GQA8, "2 n_g d_h"], ["MQA", MQA, "2 d_h"], ["MLA", MLA, "d_c + d_h^R"]];
+var ROWS = [["\\text{MHA}", MHA, "2 n_h d_h"], ["\\text{GQA（例子：8 组）}", GQA8, "2 n_g d_h"], ["\\text{MQA}", MQA, "2 d_h"], ["\\text{MLA}", MLA, "d_c + d_h^R"]];
 function drawCache(st) {
   txt(40, 40, "每个 token、每层要缓存多少个数（DeepSeek-V2：128 个头，每个头 128 维）", "tb");
   var x0 = 260, sc = 640 / MHA;
@@ -283,7 +340,7 @@ function drawCache(st) {
     strip(x0, y, r[1], r[0], i === st ? "warm" : (i === 3 ? "" : "u"), sc, 32);
     tex(x0 - 12, y + 50, r[2], 14, "end");
   });
-  if (st >= 3) txt(40, 400, "MLA：576 / 32,768，约是 MHA 的 1.76%", "tw");
+  if (st >= 3) txt(40, 400, "MLA：576/32768（1.76%）", "tw");
   if (st >= 4) {
     tex(40, 445, "d_c + d_h^R = 4 d_h + \\tfrac{1}{2} d_h = \\tfrac{9}{2} d_h = 2 \\times 2.25 \\times d_h", 17);
     txt(40, 495, "和只有 2.25 组的 GQA 一样多", "tw");
@@ -321,93 +378,137 @@ function tex(x, y, s, size, anchor) {
 
 /* ===== 每一步的说明 ===== */
 var STEPS = [
+  /* ===== 整体：只缓存压缩向量 ===== */
   /* 0 */ { draw: function () { drawMHA(0); },
-    say: "先看要解决的问题。生成文字时，每生成一个新 token，都要和前面所有 token 的 \\(k\\)、\\(v\\) 算注意力。为了不重复算，前面 token 每一层的 \\(k\\) 和 \\(v\\) 都存在显存里，这份缓存叫 KV cache。普通多头注意力里，一个 token 一层的 \\(k\\) 有 \\(n_h\\) 个头、每个头 \\(d_h\\) 维；DeepSeek-V2 的 \\(n_h=128\\)、\\(d_h=128\\)，\\(k\\) 就是 \\(128\\times128=" + KV1 + "\\) 个数。",
-    code: "k = W_K @ h   # 128 个头 × 128 维 = 16384 个数" },
+    say: "先从这一层注意力的输入讲起。句子里每个 token 进到这一层时，都带着一个向量 \\(h_t\\)（\\(t\\) 是这个 token 的位置）：它是上一层算完交给这一层的结果，DeepSeek-V2 里有 \\(5120\\) 个数。这一页把它叫隐藏向量，原文叫第 \\(t\\) 个 token 的注意力输入。",
+    code: "h = hidden_states[t]   # 5120 个数，上一层交给这一层的" },
   /* 1 */ { draw: function () { drawMHA(1); },
-    say: "\\(v\\) 也一样是 \\(" + KV1 + "\\) 个数。所以一个 token 一层要存 \\(2n_hd_h=" + MHA + "\\) 个数。",
-    code: "v = W_V @ h   # 16384 个数\ncache.append(k, v)   # 一个 token 一层 32768 个数" },
+    say: "普通多头注意力（MHA）用一个训练好的固定矩阵 \\(W^K\\) 乘 \\(h_t\\)，得到这个 token 的 \\(k_t=W^Kh_t\\)。\\(k_t\\) 分成 \\(n_h=128\\) 个头，每个头 \\(d_h=128\\) 个数，一共 \\(128\\times128=" + KV1 + "\\) 个数。后面的 token 拿自己的 \\(q\\) 和这个 \\(k_t\\) 做点积，算注意力分数。",
+    code: "k = W_K @ h   # 5120 → 16384 个数" },
   /* 2 */ { draw: function () { drawMHA(2); },
-    say: "DeepSeek-V2 有 60 层，一个 token 要存 \\(" + MHA + "\\times60=" + MHA * LAYERS + "\\) 个数。上下文越长、同时服务的请求越多，KV cache 越大，显存先被它占满。MLA 要做的就是把这份缓存变小。",
+    say: "再用另一个固定矩阵 \\(W^V\\) 乘同一个 \\(h_t\\)，得到 \\(v_t=W^Vh_t\\)，也是 \\(" + KV1 + "\\) 个数。注意力分数算出来以后，按分数把各个 token 的 \\(v\\) 加权加起来，就是注意力的输出。",
+    code: "v = W_V @ h   # 5120 → 16384 个数" },
+  /* 3 */ { draw: function () { drawMHA(3); },
+    say: "生成文字时，每生成一个新 token，都要用到前面所有 token 的 \\(k\\) 和 \\(v\\)。为了不每次重算，前面每个 token 每一层的 \\(k\\)、\\(v\\) 都存在显存里，这份缓存叫 KV cache。一个 token 一层要存 \\(2n_hd_h=2\\times128\\times128=" + MHA + "\\) 个数。",
+    code: "cache.append(k, v)   # 一个 token 一层 32768 个数" },
+  /* 4 */ { draw: function () { drawMHA(4); },
+    say: "DeepSeek-V2 有 \\(60\\) 层，一个 token 要存 \\(" + MHA + "\\times60=" + MHA * LAYERS + "\\) 个数。上下文越长、同时服务的请求越多，KV cache 越大，显存先被它占满。MLA 要做的就是把这份缓存变小。",
     code: "per_token = 32768 * 60   # 1966080 个数" },
-  /* 3 */ { draw: function () { drawMLA(0); },
-    say: "MLA 从每个 token 的隐藏向量 \\(h_t\\) 出发，它是这一层注意力的输入，DeepSeek-V2 里是 5120 维。",
-    code: "h = hidden_states[t]   # 5120 维" },
-  /* 4 */ { draw: function () { drawMLA(1); },
-    say: "第一步：用一个矩阵 \\(W^{DKV}\\) 把 \\(h_t\\) 压成一个短向量 \\(c^{KV}_t=W^{DKV}h_t\\)，DeepSeek-V2 里 \\(d_c=512\\) 维。",
-    code: "c_kv = W_DKV @ h   # 5120 → 512" },
-  /* 5 */ { draw: function () { drawMLA(2); },
-    say: "第二步：KV cache 里只存 \\(c^{KV}_t\\)：一个 token 一层 \\(512\\) 个数，MHA 是 \\(32768\\) 个数。（后面加 RoPE 时还要多存 64 个数。）",
+  /* 5 */ { draw: function () { drawSplit(0); },
+    say: "MLA 从算 \\(k\\) 的那一步下手。MHA 里，\\(W^K\\) 一步把 \\(h_t\\) 的 \\(5120\\) 个数变成 \\(" + KV1 + "\\) 个数。MLA 换成两个矩阵、分两步乘：先用 \\(W^{DKV}\\) 把 \\(h_t\\) 变成 \\(512\\) 个数，再用 \\(W^{UK}\\) 把这 \\(512\\) 个数变成 \\(" + KV1 + "\\) 个数。",
+    code: "k = W_UK @ (W_DKV @ h)   # 5120 → 512 → 16384" },
+  /* 6 */ { draw: function () { drawSplit(1); },
+    say: "中间这 \\(512\\) 个数，原文叫压缩向量，记作 \\(c^{KV}_t=W^{DKV}h_t\\)，长度 \\(d_c=512\\)。于是 \\(k_t=W^{UK}c^{KV}_t\\)：\\(k_t\\) 不再直接从 \\(h_t\\) 算，而是从 \\(c^{KV}_t\\) 展开。",
+    code: "c_kv = W_DKV @ h   # 5120 → 512\nk = W_UK @ c_kv     # 512 → 16384" },
+  /* 7 */ { draw: function () { drawSplit(2); },
+    say: "\\(v\\) 也从同一个 \\(c^{KV}_t\\) 展开，只是换一个矩阵 \\(W^{UV}\\)：\\(v_t=W^{UV}c^{KV}_t\\)。\\(k_t\\) 和 \\(v_t\\) 共用这一个 \\(512\\) 维的压缩向量。",
+    code: "v = W_UV @ c_kv   # 512 → 16384" },
+  /* 8 */ { draw: function () { drawSplit(3); },
+    say: "\\(W^{UK}\\)、\\(W^{UV}\\) 是训练好的固定矩阵，所有 token 共用。所以每个 token 只要存下自己的 \\(c^{KV}_t\\)，要用 \\(k\\)、\\(v\\) 时随时能乘回来。KV cache 只存 \\(c^{KV}_t\\)：一个 token 一层 \\(512\\) 个数，MHA 是 \\(" + MHA + "\\) 个数。（加 RoPE 以后还要多存 \\(64\\) 个数，在“解耦 RoPE”这一页讲。）",
     code: "cache.append(c_kv)   # 只存这 512 个数" },
-  /* 6 */ { draw: function () { drawMLA(3); },
-    say: "第三步：算注意力时，用矩阵 \\(W^{UK}\\) 从 \\(c^{KV}_t\\) 展开出 128 个头的 \\(k\\)：\\(k^C_t=W^{UK}c^{KV}_t\\)。所有头的 \\(k\\) 都从同一个 512 维的 \\(c^{KV}_t\\) 展开。",
-    code: "k = W_UK @ c_kv   # 512 → 128 个头 × 128 维" },
-  /* 7 */ { draw: function () { drawMLA(4); },
-    say: "第四步：同样用矩阵 \\(W^{UV}\\) 展开出 \\(v\\)：\\(v^C_t=W^{UV}c^{KV}_t\\)。\\(k\\) 和 \\(v\\) 用完不存，下次要用时再从缓存里的 \\(c^{KV}_t\\) 展开。",
-    code: "v = W_UV @ c_kv   # 512 → 128 个头 × 128 维" },
-  /* 8 */ { draw: function () { drawAbsorb(0); },
-    say: "推理时，\\(k\\) 和 \\(v\\) 连展开都可以省掉。先写出第 \\(i\\) 个头的分数：\\(q\\) 是 \\(W^{UQ}_i\\) 乘压缩的 \\(q\\)，\\(k\\) 是 \\(W^{UK}_i\\) 乘 \\(c^{KV}_j\\)。",
-    code: "score = (W_UQ_i @ c_q) @ (W_UK_i @ c_kv_j)" },
-  /* 9 */ { draw: function () { drawAbsorb(1); },
-    say: "矩阵乘法可以换结合的顺序：把中间的 \\(W^{UQ\\top}_i\\) 和 \\(W^{UK}_i\\) 先乘起来。这两个都是训练好的固定矩阵，可以在推理前一次乘好。之后算分数时，直接用缓存里的 \\(c^{KV}_j\\)，不用把 \\(k\\) 展开出来。",
-    code: "W_qk_i = W_UQ_i.T @ W_UK_i   # 推理前乘好\nscore = c_q @ W_qk_i @ c_kv_j" },
-  /* 10 */ { draw: function () { drawAbsorb(2); },
-    say: "输出那边一样：\\(v\\) 展开以后要乘输出矩阵 \\(W^O_i\\)，可以先把 \\(W^O_i\\) 和 \\(W^{UV}_i\\) 乘好。原文的说法是：推理时 \\(W^{UK}\\) 被吸收进 \\(W^Q\\)，\\(W^{UV}\\) 被吸收进 \\(W^O\\)，所以不需要把 \\(k\\) 和 \\(v\\) 算出来。",
-    code: "W_ov_i = W_O_i @ W_UV_i   # 推理前乘好" },
-  /* 11 */ { draw: function () { drawQuery(0); },
-    say: "\\(q\\) 也做同样的压缩：\\(c^Q_t=W^{DQ}h_t\\)，DeepSeek-V2 里 \\(d_c'=1536\\) 维。",
+  /* 9 */ { draw: function () { drawSplit(3); },
+    say: "\\(W^{DKV}\\)、\\(W^{UK}\\)、\\(W^{UV}\\) 不是从训练好的 \\(W^K\\)、\\(W^V\\) 拆出来的：DeepSeek-V2 从预训练开始就用这三个矩阵。原文表 1 把 MLA 的效果标成 Stronger，MHA 标成 Strong。",
+    code: "# 三个矩阵从头开始一起训练" },
+
+  /* ===== q 的压缩和推理时合并矩阵 ===== */
+  /* 10 */ { draw: function () { drawQuery(0); },
+    say: "当前 token 拿去和前面每个 token 的 \\(k\\) 比的向量是 \\(q\\)。MHA 里 \\(q_t=W^Qh_t\\)。MLA 对 \\(q\\) 也拆成两步，第一步用 \\(W^{DQ}\\) 压成 \\(1536\\) 个数：\\(c^Q_t=W^{DQ}h_t\\)，长度 \\(d_c'=1536\\)。",
     code: "c_q = W_DQ @ h   # 5120 → 1536" },
-  /* 12 */ { draw: function () { drawQuery(1); },
-    say: "再展开成 128 个头的 \\(q\\)：\\(q^C_t=W^{UQ}c^Q_t\\)。\\(q\\) 只在当前 token 用一次、不进缓存，所以这一步不减少 KV cache；原文说它是为了减少训练时的激活值显存。",
-    code: "q = W_UQ @ c_q   # 1536 → 128 个头 × 128 维" },
-  /* 13 */ { draw: function () { drawConflict(0); },
-    say: "模型还要用 RoPE 加位置信息：位置 \\(t\\) 的 \\(q\\) 乘旋转矩阵 \\(R_t\\)，位置 \\(j\\) 的 \\(k\\) 乘旋转矩阵 \\(R_j\\)。如果直接这样加在 \\(q\\) 和 \\(k\\) 上会怎样？",
+  /* 11 */ { draw: function () { drawQuery(1); },
+    say: "第二步用 \\(W^{UQ}\\) 展开成 \\(128\\) 个头的 \\(q\\)：\\(q_t=W^{UQ}c^Q_t\\)。\\(q\\) 只在当前 token 用一次、不进缓存，所以这一步不减少 KV cache；原文说压缩 \\(q\\) 是为了减少训练时的激活值显存。",
+    code: "q = W_UQ @ c_q   # 1536 → 16384" },
+  /* 12 */ { draw: function () { drawHeads(); },
+    say: "注意力是按头算的。\\(q_t\\) 的 \\(16384\\) 个数按顺序切成 \\(128\\) 段，每段 \\(128\\) 个数，第 \\(i\\) 段是第 \\(i\\) 个头的 \\(q\\)，记作 \\(q_{t,i}\\)。这 \\(128\\) 个数只由 \\(W^{UQ}\\) 里的 \\(128\\) 行算出来，把这 \\(128\\) 行记作 \\(W^{UQ}_i\\)，于是 \\(q_{t,i}=W^{UQ}_ic^Q_t\\)。\\(k\\) 一样：\\(k_{j,i}=W^{UK}_ic^{KV}_j\\)，\\(j\\) 是前面某个 token 的位置。",
+    code: "q_i = W_UQ[i*128:(i+1)*128] @ c_q    # 第 i 个头的 q\nk_ji = W_UK[i*128:(i+1)*128] @ c_kv_j # 第 i 个头的 k" },
+  /* 13 */ { draw: function () { drawAbsorb(0); },
+    say: "第 \\(i\\) 个头里，当前 token \\(t\\) 对前面 token \\(j\\) 的注意力分数，是两个向量的点积 \\(q_{t,i}^{\\top}k_{j,i}\\)。把 \\(q_{t,i}=W^{UQ}_ic^Q_t\\) 和 \\(k_{j,i}=W^{UK}_ic^{KV}_j\\) 代进去。",
+    code: "score = (W_UQ_i @ c_q) @ (W_UK_i @ c_kv_j)" },
+  /* 14 */ { draw: function () { drawAbsorb(1); },
+    say: "问题在这里：缓存里没有 \\(k\\)，只有每个 token 的 \\(c^{KV}_j\\)。照这个式子算，每生成一个新 token，都要把前面每个 token 的 \\(c^{KV}_j\\) 乘 \\(W^{UK}_i\\) 展开一遍，前面有多少个 token 就展开多少次。",
+    code: "for j in range(t):   # 每个新 token 都要做一遍\n    k_ji = W_UK_i @ c_kv[j]" },
+  /* 15 */ { draw: function () { drawAbsorb(2); },
+    say: "先用转置的规则 \\((AB)^{\\top}=B^{\\top}A^{\\top}\\)，把左边括号拆开：\\((W^{UQ}_ic^Q_t)^{\\top}=c^{Q\\top}_tW^{UQ\\top}_i\\)。现在分数是四样东西连乘：\\(c^{Q\\top}_t\\,W^{UQ\\top}_i\\,W^{UK}_i\\,c^{KV}_j\\)。",
+    code: "score = c_q @ W_UQ_i.T @ W_UK_i @ c_kv_j" },
+  /* 16 */ { draw: function () { drawAbsorb(3); },
+    say: "矩阵连乘可以随便加括号（结合律），把中间两个矩阵括起来先乘：\\(W^{UQ\\top}_i\\) 是 \\(1536\\times128\\)，\\(W^{UK}_i\\) 是 \\(128\\times512\\)，乘出来是一个 \\(1536\\times512\\) 的矩阵。",
+    code: "score = c_q @ (W_UQ_i.T @ W_UK_i) @ c_kv_j" },
+  /* 17 */ { draw: function () { drawAbsorb(4); },
+    say: "\\(W^{UQ}_i\\) 和 \\(W^{UK}_i\\) 都是训练好的固定矩阵，它们的乘积推理前乘好一次就行。之后每生成一个新 token，先用 \\(c^Q_t\\) 乘这个乘好的矩阵，得到 \\(512\\) 个数，再和缓存里每个 \\(c^{KV}_j\\) 做点积，前面的 token 一个都不用展开成 \\(k\\)。",
+    code: "W_qk_i = W_UQ_i.T @ W_UK_i   # 推理前乘好\nscore = (c_q @ W_qk_i) @ c_kv_j" },
+  /* 18 */ { draw: function () { drawOut(0); },
+    say: "输出那边也一样。先写出第 \\(i\\) 个头的输出：把分数除以 \\(\\sqrt{d_h}\\) 再做 softmax，得到权重 \\(a_{t,j,i}\\)，再按权重把前面每个 token 的 \\(v_{j,i}\\) 加起来：\\(o_{t,i}=\\sum_ja_{t,j,i}\\,v_{j,i}\\)。",
+    code: "a = softmax(scores / sqrt(128))   # 对 j 做 softmax\no_i = sum(a[j] * v_ji for j)" },
+  /* 19 */ { draw: function () { drawOut(1); },
+    say: "代入 \\(v_{j,i}=W^{UV}_ic^{KV}_j\\)。\\(W^{UV}_i\\) 对每个 \\(j\\) 都一样，可以提到求和外面：先按权重把 \\(512\\) 维的 \\(c^{KV}_j\\) 加起来，最后只乘一次 \\(W^{UV}_i\\)。",
+    code: "o_i = W_UV_i @ sum(a[j] * c_kv[j] for j)" },
+  /* 20 */ { draw: function () { drawOut(2); },
+    say: "\\(128\\) 个头的输出拼起来，再乘输出矩阵 \\(W^O\\)，得到这一层注意力的输出 \\(u_t\\)。把 \\(W^O\\) 按列切成 \\(128\\) 块，第 \\(i\\) 块 \\(W^O_i\\) 只和第 \\(i\\) 个头的输出相乘，所以 \\(u_t=\\sum_iW^O_io_{t,i}\\)。",
+    code: "u = W_O @ concat(o_1, ..., o_128)\n  = sum(W_O_i @ o_i for i)" },
+  /* 21 */ { draw: function () { drawOut(3); },
+    say: "把 \\(o_{t,i}\\) 代进 \\(W^O_io_{t,i}\\)：\\(W^O_i\\) 和 \\(W^{UV}_i\\) 挨在一起，又都是固定矩阵，推理前乘好。原文的说法是：推理时 \\(W^{UK}\\) 被吸收进 \\(W^Q\\)，\\(W^{UV}\\) 被吸收进 \\(W^O\\)，所以不需要把 \\(k\\) 和 \\(v\\) 算出来。",
+    code: "W_ov_i = W_O_i @ W_UV_i   # 推理前乘好" },
+
+  /* ===== 解耦 RoPE ===== */
+  /* 22 */ { draw: function () { drawConflict(0); },
+    say: "模型还要用 RoPE 加位置信息：放在位置 \\(t\\) 的向量，按位置转一个角度，位置越靠后转得越多。这个“转”可以写成乘一个旋转矩阵 \\(R_t\\)。如果直接把 RoPE 加在 MLA 的 \\(q\\) 和 \\(k\\) 上，就是 \\(q_{t,i}\\) 乘 \\(R_t\\)、\\(k_{j,i}\\) 乘 \\(R_j\\)。",
     code: "q = rope(W_UQ_i @ c_q, t)\nk = rope(W_UK_i @ c_kv_j, j)" },
-  /* 14 */ { draw: function () { drawConflict(1); },
-    say: "写出分数：\\(R_t^{\\top}R_j=R_{j-t}\\)，它正好夹在 \\(W^{UQ\\top}_i\\) 和 \\(W^{UK}_i\\) 中间。",
-    code: "score = c_q @ W_UQ_i.T @ R(j - t) @ W_UK_i @ c_kv_j" },
-  /* 15 */ { draw: function () { drawConflict(2); },
-    say: "\\(R_{j-t}\\) 随两个 token 的距离变，矩阵乘法又不能交换顺序，所以 \\(W^{UQ}_i\\) 和 \\(W^{UK}_i\\) 没法提前乘成一个固定矩阵。原文的说法是：这样推理时就得把前面所有 token 的 \\(k\\) 重新算一遍。",
+  /* 23 */ { draw: function () { drawConflict(1); },
+    say: "写出分数。左边括号里是三样东西连乘，转置的规则扩展到三个：\\((ABC)^{\\top}=C^{\\top}B^{\\top}A^{\\top}\\)。拆开以后，\\(R_t^{\\top}\\) 和 \\(R_j\\) 挨在一起，夹在 \\(W^{UQ\\top}_i\\) 和 \\(W^{UK}_i\\) 中间。",
+    code: "score = c_q @ W_UQ_i.T @ R(t).T @ R(j) @ W_UK_i @ c_kv_j" },
+  /* 24 */ { draw: function () { drawConflict(2); },
+    say: "看中间的 \\(R_t^{\\top}R_j\\)：\\(R_t^{\\top}\\) 是倒着转 \\(t\\) 份角度，\\(R_j\\) 是正着转 \\(j\\) 份，合起来就是转 \\(j-t\\) 份，记作 \\(R_{j-t}\\)。分数里只剩两个 token 的距离，这正是 RoPE 想要的。",
+    code: "R(t).T @ R(j) == R(j - t)" },
+  /* 25 */ { draw: function () { drawConflict(3); },
+    say: "但 \\(R_{j-t}\\) 夹在 \\(W^{UQ\\top}_i\\) 和 \\(W^{UK}_i\\) 中间，而且随距离 \\(j-t\\) 变。矩阵乘法不能交换顺序，所以这两个矩阵没法推理前乘成一个固定矩阵。原文的说法是：这样推理时就得把前面所有 token 的 \\(k\\) 重新算一遍。",
     code: "# W_UQ_i.T @ R(j - t) @ W_UK_i 对每个距离都不一样，不能推理前乘好" },
-  /* 16 */ { draw: function () { drawDecouple(0); },
-    say: "解决办法是让位置信息单独走。第一步：每个头的 \\(q\\) 后面多拼一段 \\(d_h^R=64\\) 维的 \\(q^R_{t,i}\\)，它从压缩的 \\(q\\) 算出来，再加 RoPE。原来的 128 维内容部分不转。",
-    code: "q_r = rope(W_QR @ c_q, t)   # 每个头 64 维\nq_i = concat(q_c_i, q_r_i)   # 128 + 64 维" },
-  /* 17 */ { draw: function () { drawDecouple(1); },
-    say: "第二步：\\(k\\) 后面也拼一段 64 维的 \\(k^R_t\\)，它从 \\(h_t\\) 算出来，再加 RoPE。这一段所有头共用一份。从 \\(c^{KV}\\) 展开的 128 维内容部分不转。",
-    code: "k_r = rope(W_KR @ h, t)   # 64 维，所有头共用\nk_i = concat(k_c_i, k_r)   # 128 + 64 维" },
-  /* 18 */ { draw: function () { drawDecouple(2); },
-    say: "分数拆成两项相加：内容那一项不带 RoPE，照样可以把矩阵提前乘好；位置那一项带 RoPE，但只有 64 维，直接算。分数除以 \\(\\sqrt{d_h+d_h^R}=\\sqrt{128+64}\\)。",
-    code: "score = (q_c @ k_c + q_r @ k_r) / sqrt(128 + 64)" },
-  /* 19 */ { draw: function () { drawDecouple(3); },
-    say: "\\(k^R_t\\) 每个 token 都不一样，要缓存；因为所有头共用，一个 token 一层只多存 64 个数。KV cache 一共是 \\(512+64=576\\) 个数。",
+  /* 26 */ { draw: function () { drawDecouple(0); },
+    say: "解决办法是让位置信息单独走。每个头的 \\(q\\) 分成两部分：原来那 \\(128\\) 维不转，原文记作 \\(q^C_{t,i}\\)；后面多拼一段 \\(d_h^R=64\\) 维的 \\(q^R_{t,i}\\)，它由压缩的 \\(q\\) 乘矩阵 \\(W^{QR}\\) 算出来，再加 RoPE。",
+    code: "q_r = rope(W_QR @ c_q, t)    # 每个头 64 维\nq_i = concat(q_c_i, q_r_i)   # 128 + 64 维" },
+  /* 27 */ { draw: function () { drawDecouple(1); },
+    say: "\\(k\\) 也分成两部分：从 \\(c^{KV}_j\\) 展开的 \\(128\\) 维不转，记作 \\(k^C_{j,i}\\)；后面拼一段 \\(64\\) 维的 \\(k^R_j\\)，它由隐藏向量 \\(h_j\\) 乘矩阵 \\(W^{KR}\\) 算出来，再加 RoPE。这一段所有头共用一份。",
+    code: "k_r = rope(W_KR @ h_j, j)    # 64 维，所有头共用\nk_ji = concat(k_c_ji, k_r)   # 128 + 64 维" },
+  /* 28 */ { draw: function () { drawDecouple(2); },
+    say: "\\(k^R_j\\) 是由 \\(h_j\\) 算出来的，没法从缓存里的 \\(c^{KV}_j\\) 展开，只能单独缓存。每个头一段的话要存 \\(128\\times64=8192\\) 个数；所有头共用一段只存 \\(64\\) 个数。（这个对比是按缓存大小算出来的，原文只写了它是所有头共用的 key。）",
+    code: "cache.append(k_r)   # 64 个数，不是 128 × 64" },
+  /* 29 */ { draw: function () { drawDecouple(3); },
+    say: "两个拼起来的向量做点积，等于前一段和前一段点积、后一段和后一段点积，再相加：\\([a;b]^{\\top}[c;d]=a^{\\top}c+b^{\\top}d\\)。所以第 \\(i\\) 个头的分数拆成两项相加。",
+    code: "score = q_c_i @ k_c_ji + q_r_i @ k_r" },
+  /* 30 */ { draw: function () { drawDecouple(4); },
+    say: "第一项不带 \\(R\\)，照样可以把 \\(W^{UQ\\top}_iW^{UK}_i\\) 推理前乘好，直接用缓存里的 \\(c^{KV}_j\\) 算。第二项带 RoPE，但 \\(k^R_j\\) 就存在缓存里，只有 \\(64\\) 维，直接点积。两项相加后除以 \\(\\sqrt{d_h+d_h^R}=\\sqrt{128+64}\\)，再做 softmax。",
+    code: "score = (c_q @ W_qk_i @ c_kv_j + q_r_i @ k_r) / sqrt(128 + 64)" },
+  /* 31 */ { draw: function () { drawDecouple(5); },
+    say: "所以 KV cache 里每个 token 每层存两样：\\(c^{KV}_t\\) 的 \\(512\\) 个数，加上所有头共用的 \\(k^R_t\\) 的 \\(64\\) 个数，一共 \\(512+64=576\\) 个数。",
     code: "cache.append(c_kv, k_r)   # 512 + 64 = 576 个数" },
-  /* 20 */ { draw: function () { drawCache(0); },
+
+  /* ===== KV cache 对比 ===== */
+  /* 32 */ { draw: function () { drawCache(0); },
     say: "最后对比一个 token 一层要缓存多少个数（原文表 1）。MHA：每个头都有自己的 \\(k\\)、\\(v\\)，\\(2n_hd_h=" + MHA + "\\)。",
     code: "MHA: 2 * 128 * 128 = 32768" },
-  /* 21 */ { draw: function () { drawCache(1); },
-    say: "GQA：把头分成 \\(n_g\\) 组，每组共用一份 \\(k\\)、\\(v\\)，\\(2n_gd_h\\)。例子取 8 组：\\(2\\times8\\times128=" + GQA8 + "\\)。",
+  /* 33 */ { draw: function () { drawCache(1); },
+    say: "GQA：把头分成 \\(n_g\\) 组，每组共用一份 \\(k\\)、\\(v\\)，\\(2n_gd_h\\)。例子取 \\(8\\) 组：\\(2\\times8\\times128=" + GQA8 + "\\)。",
     code: "GQA: 2 * n_g * 128   # n_g = 8 时 2048" },
-  /* 22 */ { draw: function () { drawCache(2); },
+  /* 34 */ { draw: function () { drawCache(2); },
     say: "MQA：所有头共用一份 \\(k\\)、\\(v\\)，\\(2d_h=" + MQA + "\\)。",
     code: "MQA: 2 * 128 = 256" },
-  /* 23 */ { draw: function () { drawCache(3); },
+  /* 35 */ { draw: function () { drawCache(3); },
     say: "MLA：\\(d_c+d_h^R=512+64=" + MLA + "\\)，是 MHA 的 \\(576/32768\\approx1.76\\%\\)。",
     code: "MLA: 512 + 64 = 576" },
-  /* 24 */ { draw: function () { drawCache(4); },
+  /* 36 */ { draw: function () { drawCache(4); },
     say: "DeepSeek-V2 里 \\(d_c=4d_h\\)、\\(d_h^R=\\frac{1}{2}d_h\\)，所以 MLA 的缓存是 \\(\\frac{9}{2}d_h=2\\times2.25\\times d_h\\)，和只有 \\(2.25\\) 组的 GQA 一样多。原文摘要还说，DeepSeek-V2 的 KV cache 比 DeepSeek 67B 少 \\(93.3\\%\\)。",
     code: "576 == 2 * 2.25 * 128" }
 ];
 /* ===== 四个标签页：每个标签页管着 STEPS 里的哪几步（数字是 STEPS 里的序号） ===== */
 var TABS = {
-  overview: { steps: [0, 1, 2, 3, 4, 5, 6, 7],
-              gist: "本质上是，生成新 token 时，要拿前面每个 token 的 \\(k\\)（拿来和新 token 比、算分数的向量）和 \\(v\\)（按分数加权加起来的向量）来算注意力，所以这些 \\(k\\)、\\(v\\) 要存在显存里；普通多头注意力每个 token 每层存 128 个头的 \\(k\\) 和 \\(v\\)，一共 32768 个数，MLA 只存一个从这个 token 的输入向量 \\(h_t\\) 压出来的 512 维向量 \\(c^{KV}_t\\)，要用时再分别乘矩阵 \\(W^{UK}\\)、\\(W^{UV}\\)，算出 128 个头的 \\(k\\) 和 \\(v\\)。" },
-  absorb:   { steps: [11, 12, 8, 9, 10],
-              gist: "本质上是，\\(q\\) 也先压缩再展开；展开 \\(k\\)、\\(v\\) 的两个矩阵是固定的，推理前分别和 \\(q\\) 那边、输出那边的矩阵乘好，推理时直接拿缓存里的压缩向量算，\\(k\\)、\\(v\\) 连展开都不用。" },
-  rope:     { steps: [13, 14, 15, 16, 17, 18, 19],
-              gist: "本质上是，RoPE 的旋转矩阵会卡在两个矩阵中间、让它们没法提前乘好，所以把位置信息单独拿出来：每个头多一小段带 RoPE 的 \\(q\\)，所有头共用一小段带 RoPE 的 \\(k\\)。" },
-  cache:    { steps: [20, 21, 22, 23, 24],
-              gist: "本质上是，每个 token 每层只存 512 维的压缩向量加 64 维的共享 \\(k\\)，一共 576 个数，约是 MHA 的 1.76%。" }
+  overview: { steps: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+              gist: "本质上是，普通多头注意力每个 token 每层要存 128 个头的 \\(k\\) 和 \\(v\\)，一共 32768 个数；MLA 把“这个 token 进这一层时带着的向量乘一个大矩阵，得到 \\(k\\)、\\(v\\)”拆成两步，先压成 512 个数，只存这 512 个数，要用时再乘两个固定矩阵，展开回 \\(k\\) 和 \\(v\\)。" },
+  absorb:   { steps: [10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21],
+              gist: "本质上是，展开 \\(k\\)、\\(v\\) 用的矩阵是固定的，推理前把它们分别和 \\(q\\) 那边、输出那边的矩阵乘好，推理时直接拿缓存里的 512 个数算，\\(k\\)、\\(v\\) 连展开都不用。" },
+  rope:     { steps: [22, 23, 24, 25, 26, 27, 28, 29, 30, 31],
+              gist: "本质上是，RoPE 的旋转矩阵会夹在两个矩阵中间，让它们没法推理前乘好，所以把位置信息单独拿出来：每个头多一小段带 RoPE 的 \\(q\\)，所有头共用一小段带 RoPE 的 \\(k\\)。" },
+  cache:    { steps: [32, 33, 34, 35, 36],
+              gist: "本质上是，每个 token 每层只存 512 维的压缩向量加 64 维的共享 \\(k\\)，一共 576 个数，约是 MHA 的 576/32768（1.76%）。" }
 };
+
 var KEYS = ["overview", "absorb", "rope", "cache"], tab = "overview", cur = 0;
 function show(i) {
   var list = TABS[tab].steps;
