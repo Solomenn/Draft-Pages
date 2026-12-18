@@ -2358,7 +2358,8 @@ var ZONES = {
 "qft": "量子 Fourier 变换",
 "reduce": "化成求阶",
 "ex": "分解 77"
-}
+},
+"p8-limits": {"sup":"上确界","knife":"完备性的证明","mono":"单调数列","series":"级数","rearr":"重排","limpt":"函数的极限","liminf":"趋于无穷"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -7696,6 +7697,12 @@ function GATE(A, root, x, y, w, h, t) {
 })();
 /* ===== 第 VIII 部分 Calculus 101 ===== */
 (function () {
+function RECT(A, root, x, y, w, h, color, fill) {
+  return A.mk("rect", { x: x, y: y, width: w, height: h, rx: 10, fill: fill || "none", stroke: color, "stroke-width": 2 }, root);
+}
+function TEXTS(A, root, x, y, lines, color) {
+  lines.forEach(function (t, i) { T(A, root, x, y + i * 24, t, { color: color || "var(--muted)" }); });
+}
 /* 画函数曲线：fn 是函数，从 x0 画到 x1，X、Y 把数学坐标换成图上坐标；yMin、yMax 以外的部分不画 */
 function PLOT(A, root, fn, x0, x1, X, Y, o) {
   o = o || {};
@@ -7713,179 +7720,229 @@ function PLOT(A, root, fn, x0, x1, X, Y, o) {
 /* ===== 第 26 章 极限与级数 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "sup") {
       var X = function (x) { return 90 + x * 340; };
-      [["S = (0, 1)", 90, false, false], ["S = [0, 1]", 210, true, true]].forEach(function (r) {
+      if (st === 1) { A.grid(root, 200, 50, [["1"], ["1.4"], ["1.41"], ["1.414"], ["…"]], { title: "Cauchy 列：在 ℚ 里没有极限，在 ℝ 里收敛到 √2", rows: ["a₁", "a₂", "a₃", "a₄", ""], cws: [100] }); return; }
+      var rows = st === 2 ? [["S = (0, 1)", 90, false, false]] : [["S = (0, 1)", 90, false, false], ["S = [0, 1]", 210, true, true]];
+      if (st <= 3) rows.forEach(function (r) {
         var y = r[1];
         T(A, root, 30, y - 30, r[0], { code: true, bold: true });
         LINE(A, root, "M" + X(0) + " " + y + " H" + X(1), AC, 4);
         DOT(A, root, X(0), y, AC, !r[2]); DOT(A, root, X(1), y, AC, !r[3]);
         T(A, root, X(0), y + 26, "0", { code: true, anchor: "middle" }); T(A, root, X(1), y + 26, "1", { code: true, anchor: "middle" });
       });
-      [0.9, 0.99, 0.999].forEach(function (v) { DOT(A, root, X(v), 90, WM, false, 4); });
-      T(A, root, X(1) + 16, 84, "sup S = 1，", { color: AC, bold: true });
-      T(A, root, X(1) + 16, 104, "但 1 不在 S 里", { color: BD, bold: true });
-      T(A, root, X(1) + 16, 204, "sup S = max S = 1", { color: AC, bold: true });
-      T(A, root, X(0.97), 70, "0.9, 0.99, 0.999 …", { code: true, color: WM, anchor: "end" });
-      T(A, root, 30, 300, "上界 M：S 里每个 x 都满足 x ≤ M。", { color: MU });
-      T(A, root, 30, 324, "sup S（上确界）：所有上界里最小的那个。", { color: MU });
-      T(A, root, 30, 348, "(0, 1) 没有最大元素：0.9、0.99、0.999 …… 永远还有更大的。", { color: MU });
-      T(A, root, 30, 372, "但 1 是最小的上界，所以 sup (0, 1) = 1。", { color: MU });
-      A.grid(root, 760, 40, [["+∞", "—"], ["−1", "在"], ["1", "在"], ["1", "不在"], ["1", "不在"], ["max S", "在"]],
-        { title: "Example 26.1.6：几个集合的上确界", rows: ["{1, 2, 3, …}", "{…, −2, −1}", "[0, 1]", "(0, 1)", "ℚ ∩ (0, 1)", "有限非空集 S"], cols: ["sup S", "在 S 里吗"], cws: [80, 110], hiRows: [3, 4] });
+      if (st === 2) { A.mk("rect", { x: X(1), y: 75, width: 300, height: 30, fill: "var(--good)", "fill-opacity": 0.18 }, root); T(A, root, X(1) + 10, 140, "上界：所有 ≥ 1 的数；最小的是 1 = sup S", { color: GD, bold: true }); return; }
+      if (st === 3) { [0.9, 0.99, 0.999].forEach(function (v) { DOT(A, root, X(v), 90, WM, false, 4); }); T(A, root, X(1) + 16, 84, "sup S = 1，", { color: AC, bold: true }); T(A, root, X(1) + 16, 104, "但 1 不在 S 里", { color: BD, bold: true }); T(A, root, X(1) + 16, 204, "sup S = max S = 1", { color: AC, bold: true }); return; }
+      if (st === 4) { A.grid(root, 200, 40, [["+∞", "—"], ["−1", "在"], ["1", "在"], ["1", "不在"], ["1", "不在"], ["max S", "在"]], { title: "Example 26.1.6：几个集合的上确界", rows: ["{1, 2, 3, …}", "{…, −2, −1}", "[0, 1]", "(0, 1)", "ℚ ∩ (0, 1)", "有限非空集 S"], cols: ["sup S", "在 S 里吗"], cws: [80, 110], hiRows: [3, 4] }); return; }
+      A.grid(root, 200, 50, [["1.5", "是"], ["1.42", "是"], ["1.415", "是"], ["√2", "不是有理数"]], { title: "{q ∈ ℚ : q² < 2} 的有理数上界", cols: ["上界", "有理数？"], cws: [100, 120], hiRow: 3 }); T(A, root, 560, 110, "每个有理上界都还能再小一点：没有最小的", { color: BD, bold: true });
+      return;
     }
     if (s.v === "knife") {
-      var X2 = function (x) { return 500 + x * 700; };
-      var M = 0;
-      LINE(A, root, "M60 140 H940", MU, 1.5);
-      A.mk("rect", { x: 60, y: 92, width: X2(M - 0.06) - 60, height: 96, fill: "var(--good)", "fill-opacity": 0.12 }, root);
-      for (var n = 1; n <= 8; n++) {
-        var v = M + Math.pow(-0.55, n) * 0.95;
-        DOT(A, root, X2(v), 140, WM, false, 5);
-        if (n <= 4) T(A, root, X2(v), n % 2 ? 122 : 166, "a" + ["₁", "₂", "₃", "₄", "₅", "₆", "₇", "₈"][n - 1], { code: true, anchor: "middle", color: WM });
+      var X2 = function (x) { return 500 + x * 700; }, M = 0;
+      if (st <= 4) {
+        LINE(A, root, "M60 140 H940", MU, 1.5);
+        A.mk("rect", { x: 60, y: 92, width: X2(M) - 60, height: 96, fill: "var(--good)", "fill-opacity": 0.12 }, root);
+        for (var n = 1; n <= 8; n++) { var v = M + Math.pow(-0.55, n) * 0.95; DOT(A, root, X2(v), 140, WM, false, 5); if (n <= 4) T(A, root, X2(v), n % 2 ? 122 : 166, "a" + ["₁", "₂", "₃", "₄"][n - 1], { code: true, anchor: "middle", color: WM }); }
+        LINE(A, root, "M" + X2(M) + " 80 V200", AC, 2.5); T(A, root, X2(M), 222, "M = sup S", { code: true, anchor: "middle", color: AC, bold: true });
+        T(A, root, 70, 182, "可以下刀的位置（属于 S）", { color: GD, bold: true });
+        if (st === 2) T(A, root, 60, 280, "n、m 足够大时 |aₙ − aₘ| < ε/2：后面的项挤在一起", { color: INK });
+        if (st >= 3) { LINE(A, root, "M" + X2(-0.06) + " 92 V188", GD, 2, "5 4"); T(A, root, X2(-0.06) - 6, 84, "M − ε/2：能下刀", { code: true, anchor: "end", color: GD }); LINE(A, root, "M" + X2(0.06) + " 92 V188", BD, 2, "5 4"); T(A, root, X2(0.06) + 6, 84, "M + ε/2：不能下刀", { code: true, color: BD }); }
+        if (st === 4) T(A, root, 60, 280, "|aₙ − M| ≤ |aₙ − aₘ| + |aₘ − M| < ε/2 + ε/2 = ε", { code: true, color: WM, bold: true });
+        return;
       }
-      LINE(A, root, "M" + X2(M) + " 80 V200", AC, 2.5);
-      T(A, root, X2(M), 222, "M = sup S", { code: true, anchor: "middle", color: AC, bold: true });
-      LINE(A, root, "M" + X2(M - 0.06) + " 92 V188", GD, 2, "5 4");
-      T(A, root, X2(M - 0.06) - 6, 84, "M − ε/2", { code: true, anchor: "end", color: GD });
-      T(A, root, 70, 182, "可以放刀的位置（属于 S）", { color: GD, bold: true });
-      T(A, root, 60, 268, "S = {x ∈ ℝ：有无穷多个 aₙ ≥ x}。拿一把刀切数轴：S 是可以下刀的位置，M 是能放到的最右边。", { color: MU });
-      T(A, root, 60, 292, "M 本身不一定能下刀，但 M 左边的每个位置都能，例如 M − ε/2。", { color: MU });
-      T(A, root, 60, 350, "Dedekind 分割：一个实数 = 把 ℚ 切成左右两半 A | B。", { bold: true });
-      var X3 = function (x) { return 120 + (x - 0) * 260; };
-      LINE(A, root, "M" + X3(0) + " 405 H" + X3(1.414), GD, 5);
-      LINE(A, root, "M" + X3(1.414) + " 405 H" + X3(3), WM, 5);
-      T(A, root, X3(0.6), 395, "A = {q：q < 0 或 q² < 2}", { code: true, anchor: "middle", color: GD });
-      T(A, root, X3(2.25), 395, "B = 其余的有理数", { code: true, anchor: "middle", color: WM });
-      T(A, root, X3(1.414), 432, "切口在 √2", { code: true, anchor: "middle", bold: true });
-      T(A, root, 560, 460, "取一组实数的 sup：把它们的左半边 A 全部并起来。", { color: MU });
+      var X3 = function (x) { return 120 + x * 260; };
+      if (st === 5) { LINE(A, root, "M" + X3(0) + " 205 H" + X3(1.5), GD, 5); LINE(A, root, "M" + X3(1.5) + " 205 H" + X3(3), WM, 5); T(A, root, X3(0.7), 190, "A：左半边，没有最大元", { anchor: "middle", color: GD }); T(A, root, X3(2.25), 190, "B：右半边", { anchor: "middle", color: WM }); T(A, root, 120, 280, "一个实数 = 把 ℚ 切成 A | B", { bold: true }); return; }
+      if (st === 6) { LINE(A, root, "M" + X3(0) + " 205 H" + X3(1.414), GD, 5); LINE(A, root, "M" + X3(1.414) + " 205 H" + X3(3), WM, 5); T(A, root, X3(0.6), 190, "A = {q：q < 0 或 q² < 2}", { code: true, anchor: "middle", color: GD }); T(A, root, X3(2.25), 190, "B = 其余的有理数", { code: true, anchor: "middle", color: WM }); T(A, root, X3(1.414), 232, "切口在 √2", { code: true, anchor: "middle", bold: true }); return; }
+      [[1, 120], [1.3, 170], [1.414, 220]].forEach(function (c) { LINE(A, root, "M" + X3(0) + " " + c[1] + " H" + X3(c[0]), GD, 5); T(A, root, X3(c[0]) + 8, c[1] + 5, "A 的切口 " + c[0], { code: true }); });
+      LINE(A, root, "M" + X3(0) + " 290 H" + X3(1.414), AC, 6); T(A, root, X3(1.414) + 8, 295, "并起来：sup 的左半边", { color: AC, bold: true });
+      return;
     }
     if (s.v === "mono") {
-      var X = function (n) { return 90 + (n - 1) * 70; }, Y = function (y) { return 400 - (y - 0.8) * 1500; };
-      LINE(A, root, "M80 400 H520", MU, 1.2); LINE(A, root, "M80 410 V60", MU, 1.2);
-      LINE(A, root, "M80 " + Y(1) + " H520", AC, 2, "6 4");
-      T(A, root, 72, Y(1) + 4, "1", { code: true, anchor: "end", color: AC, bold: true });
-      T(A, root, 72, Y(0.9) + 4, "0.9", { code: true, anchor: "end" });
-      var vals = [0.9, 0.99, 0.999, 0.9999, 0.99999, 0.999999];
-      vals.forEach(function (v, i) {
-        DOT(A, root, X(i + 1), Y(v), WM, false, 5);
-        T(A, root, X(i + 1), 420, String(i + 1), { code: true, anchor: "middle" });
-      });
-      T(A, root, X(1) + 10, Y(0.9) + 20, "a₁ = 0.9", { code: true, color: WM });
-      T(A, root, X(2) + 10, Y(0.99) + 26, "a₂ = 0.99", { code: true, color: WM });
-      T(A, root, 300, 440, "n", { code: true, anchor: "middle", color: MU });
-      T(A, root, 90, 70, "0.999… 定义成 0.9, 0.99, 0.999, … 的极限", { bold: true });
-      A.grid(root, 690, 40, [["1, −1, 1, …", "1", "−1"], ["−1, 1, −1, …", "1", "−1"], ["1, −1, 1, …", "1", "−1"]],
-        { title: "aₙ = (−1)ⁿ 扔掉前 N − 1 项", rows: ["N = 2", "N = 3", "N = 4"], cols: ["剩下的项", "sup", "inf"], cws: [130, 50, 50] });
-      T(A, root, 600, 210, "每个 N 剩下的项 sup 都是 1，inf 都是 −1：", { color: MU });
-      T(A, root, 600, 234, "lim sup aₙ = 1，lim inf aₙ = −1，", { color: MU });
-      T(A, root, 600, 258, "这个数列本身不收敛。", { color: MU });
+      if (st === 1) { A.grid(root, 200, 50, [["1, 2, 2, 5, …", "递增"], ["1, 1/2, 1/3, …", "递减"], ["1, −1, 1, …", "都不是"]], { cols: ["数列", "单调"], cws: [180, 80] }); return; }
+      if (st === 2) {
+        var X = function (n) { return 90 + (n - 1) * 70; }, Y = function (y) { return 400 - (y - 0.8) * 1500; };
+        LINE(A, root, "M80 400 H520", MU, 1.2); LINE(A, root, "M80 410 V60", MU, 1.2); LINE(A, root, "M80 " + Y(1) + " H520", AC, 2, "6 4");
+        T(A, root, 72, Y(1) + 4, "1", { code: true, anchor: "end", color: AC, bold: true }); T(A, root, 72, Y(0.9) + 4, "0.9", { code: true, anchor: "end" });
+        [0.9, 0.99, 0.999, 0.9999, 0.99999, 0.999999].forEach(function (v, i) { DOT(A, root, X(i + 1), Y(v), WM, false, 5); T(A, root, X(i + 1), 420, String(i + 1), { code: true, anchor: "middle" }); });
+        T(A, root, 90, 70, "0.999… 是 0.9, 0.99, 0.999, … 的极限 = sup = 1", { bold: true }); return;
+      }
+      if (st === 3) { A.grid(root, 200, 50, [["1.2"], ["1.24"], ["1.248"], ["1.24816"], ["1.2481632"]], { title: "每次接上下一个 2 的幂", rows: ["a₁", "a₂", "a₃", "a₄", "a₅"], cws: [140] }); T(A, root, 480, 120, "单调递增、都 < 2 ⇒ 收敛", { color: WM, bold: true }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["sup{a₁, a₂, a₃, …}"], ["sup{a₂, a₃, …}"], ["sup{a₃, …}"]], { title: "b_N：扔掉前 N − 1 项再取 sup", rows: ["b₁", "b₂", "b₃"], cws: [200] }); T(A, root, 520, 110, "集合越来越小 ⇒ b₁ ≥ b₂ ≥ b₃ ≥ ⋯", { color: INK }); return; }
+      A.grid(root, 200, 40, [["1, −1, 1, …", "1", "−1"], ["−1, 1, −1, …", "1", "−1"], ["1, −1, 1, …", "1", "−1"]], { title: "aₙ = (−1)ⁿ 扔掉前 N − 1 项", rows: ["N = 2", "N = 3", "N = 4"], cols: ["剩下的项", "sup", "inf"], cws: [130, 50, 50], hiCols: [1] });
+      T(A, root, 200, 200, "lim sup aₙ = 1，lim inf aₙ = −1", { color: WM, bold: true });
+      return;
     }
     if (s.v === "series") {
-      A.grid(root, 110, 40, [["1/2", "1/2"], ["1/6", "2/3"], ["1/12", "3/4"], ["1/20", "4/5"], ["1/30", "5/6"], ["1/42", "6/7"]],
-        { title: "Example 26.4.3：aₖ = 1/(k(k + 1))", rows: ["k = 1", "k = 2", "k = 3", "k = 4", "k = 5", "k = 6"], cols: ["aₖ", "sₖ = 1 − 1/(k + 1)"], cws: [80, 160], hiCols: [1] });
-      A.grid(root, 600, 40, [["2", "1.5", "1"], ["4", "2.083", "1.5"], ["8", "2.718", "2"], ["16", "3.381", "2.5"], ["32", "4.059", "3"]],
-        { title: "Example 26.4.4：调和级数 ∑ 1/k", rows: ["n = 1", "n = 2", "n = 3", "n = 4", "n = 5"], cols: ["2ⁿ", "s_(2ⁿ)", "1 + (n − 1)/2"], cws: [60, 90, 120], hiCols: [1] });
-      T(A, root, 110, 310, "左表：部分和 sₖ 一步步逼近 1，所以 ∑ 1/(k(k + 1)) = 1。", { color: MU });
-      T(A, root, 560, 270, "右表：s_(2ⁿ) ≥ 1 + (n − 1)/2，下界随 n 无限长大，", { color: MU });
-      T(A, root, 560, 294, "所以部分和不收敛：∑ 1/k = ∞。", { color: MU });
-      T(A, root, 110, 380, "Definition 26.4.1：∑ aₖ 收敛到 L，是指部分和 sₙ = a₁ + ⋯ + aₙ 这串数收敛到 L。", { bold: true });
-      T(A, root, 110, 408, "Proposition 26.4.5：aₖ 都 ≥ 0 时，∑ aₖ 收敛 ⇔ 存在常数 M，所有部分和都 < M。", { color: MU });
+      if (st === 1) { A.grid(root, 200, 50, [["1/2", "1/2"], ["1/4", "3/4"], ["1/8", "7/8"]], { title: "例：∑ 1/2ᵏ", rows: ["k = 1", "k = 2", "k = 3"], cols: ["aₖ", "部分和 sₖ"], cws: [80, 120], hiCols: [1] }); T(A, root, 520, 110, "sₖ → 1 ⇒ ∑ 1/2ᵏ = 1", { color: WM, bold: true }); return; }
+      var L = [["1/2", "1 − 1/2", "1/2"], ["1/6", "1/2 − 1/3", "2/3"], ["1/12", "1/3 − 1/4", "3/4"], ["1/20", "1/4 − 1/5", "4/5"]];
+      if (st === 2 || st === 3) { A.grid(root, 160, 40, L.map(function (r) { return st === 2 ? r.slice(0, 2) : r; }), { title: "aₖ = 1/(k(k + 1))", rows: ["k = 1", "k = 2", "k = 3", "k = 4"], cols: st === 2 ? ["aₖ", "拆开"] : ["aₖ", "拆开", "sₖ"], cws: st === 2 ? [80, 140] : [80, 140, 80], hiCols: [st === 2 ? 1 : 2] }); if (st === 3) T(A, root, 160, 230, "sₙ = 1 − 1/(n + 1) → 1", { color: WM, bold: true }); return; }
+      if (st === 4) { [["1", 1], ["1/2", 1], ["1/3 + 1/4", 2], ["1/5 + … + 1/8", 4]].forEach(function (g, i) { RECT(A, root, 80 + i * 210, 100, 190, 60, i < 2 ? MU : WM, "var(--panel)"); T(A, root, 175 + i * 210, 128, g[0], { anchor: "middle", code: true }); if (i >= 2) T(A, root, 175 + i * 210, 150, "≥ " + g[1] + " × 1/" + (2 * g[1]) + " = 1/2", { anchor: "middle", color: WM, code: true }); }); return; }
+      if (st === 5) { A.grid(root, 200, 40, [["2", "1.5", "1"], ["4", "2.083", "1.5"], ["8", "2.718", "2"], ["16", "3.381", "2.5"], ["32", "4.059", "3"]], { title: "调和级数 ∑ 1/k", rows: ["n = 1", "n = 2", "n = 3", "n = 4", "n = 5"], cols: ["2ⁿ", "s_(2ⁿ)", "1 + (n − 1)/2"], cws: [60, 90, 120], hiCols: [2] }); return; }
+      T(A, root, 120, 90, "aₖ ≥ 0 ⇒ s₁ ≤ s₂ ≤ s₃ ≤ ⋯", { code: true, bold: true, size: 16 }); T(A, root, 120, 140, "单调 ⇒ 收敛 ⇔ 有界（Theorem 26.3.3）", { color: INK });
+      return;
     }
     if (s.v === "rearr") {
+      if (st === 1) { A.grid(root, 160, 50, [["收敛", "收敛", "绝对收敛"], ["收敛", "= ∞", "条件收敛"]], { title: "", rows: ["∑ (−1)ᵏ/2ᵏ", "∑ (−1)ᵏ⁺¹/k"], cols: ["∑ aₖ", "∑ |aₖ|", "叫"], cws: [80, 80, 100] }); return; }
+      if (st === 2) { A.box(root, { on: ["abs"], hot: ["abs"] }, "abs", 120, 70, 520, 64, "绝对收敛：怎么重排都一样", "∑ |aₖ| < ∞ ⇒ 收敛，任何重排都收敛到同一个 L", { cn: true }); return; }
+      if (st === 3) { A.box(root, { on: ["cond"], hot: ["cond"] }, "cond", 120, 70, 520, 64, "条件收敛：重排可以得到任何数", "Theorem 26.5.5：例如收敛到 1337，或者发散", { cn: true }); return; }
       var orig = [], re = [], so = 0, sr = 0, p = 1, q = 2;
       for (var k = 1; k <= 40; k++) { so += (k % 2 ? 1 : -1) / k; orig.push(so); }
       for (var j = 0; j < 40; j++) { if (sr <= 1.5) { sr += 1 / p; p += 2; } else { sr -= 1 / q; q += 2; } re.push(sr); }
       var X = function (n) { return 80 + (n - 1) * 12; }, Y = function (y) { return 420 - y * 210; };
       LINE(A, root, "M70 420 H560", MU, 1.2); LINE(A, root, "M80 430 V60", MU, 1.2);
       LINE(A, root, "M80 " + Y(Math.log(2)) + " H560", AC, 1.2, "5 4");
-      LINE(A, root, "M80 " + Y(1.5) + " H560", WM, 1.2, "5 4");
       function poly(arr, c) { var d = ""; arr.forEach(function (v, i) { d += (i ? " L" : "M") + X(i + 1) + " " + Y(v); }); A.mk("path", { d: d, fill: "none", stroke: c, "stroke-width": 2.5 }, root); }
-      poly(orig, AC); poly(re, WM);
-      T(A, root, 72, Y(Math.log(2)) + 4, "0.693", { code: true, anchor: "end", color: AC });
-      T(A, root, 72, Y(1.5) + 4, "1.5", { code: true, anchor: "end", color: WM });
-      T(A, root, 72, Y(0) + 4, "0", { code: true, anchor: "end" });
+      poly(orig, AC); T(A, root, 72, Y(Math.log(2)) + 4, "0.693", { code: true, anchor: "end", color: AC }); T(A, root, 72, Y(0) + 4, "0", { code: true, anchor: "end" });
       T(A, root, 320, 445, "前 n 项的部分和，n = 1 … 40", { color: MU, anchor: "middle" });
-      T(A, root, 90, 40, "同一批数 ±1/k，换个顺序加：", { bold: true });
-      T(A, root, 330, 40, "原顺序 → 0.693", { bold: true, color: AC });
-      T(A, root, 460, 40, "重排 → 1.5", { bold: true, color: WM });
-      A.box(root, { on: ["abs"], hot: [] }, "abs", 600, 70, 370, 64, "绝对收敛：怎么重排都一样", "∑ |aₖ| < ∞ ⇒ 任何重排都收敛到同一个 L", { cn: true });
-      A.box(root, { on: ["cond"], hot: ["cond"] }, "cond", 600, 170, 370, 64, "条件收敛：重排可以得到任何数", "Theorem 26.5.5：可以重排成收敛到 1337", { cn: true });
-      T(A, root, 600, 280, "橙线的重排规则：部分和 ≤ 1.5 时加下一个正项", { color: MU });
-      T(A, root, 600, 304, "1, 1/3, 1/5, …；部分和 > 1.5 时减下一个负项", { color: MU });
-      T(A, root, 600, 328, "1/2, 1/4, …。正项和负项各自的和都是 ∞，", { color: MU });
-      T(A, root, 600, 352, "所以总能越过 1.5；每一项又趋于 0，", { color: MU });
-      T(A, root, 600, 376, "所以越过的幅度越来越小。", { color: MU });
+      if (st === 5) { LINE(A, root, "M80 " + Y(1.5) + " H560", WM, 1.2, "5 4"); poly(re, WM); T(A, root, 72, Y(1.5) + 4, "1.5", { code: true, anchor: "end", color: WM }); TEXTS(A, root, 600, 120, ["橙线：部分和 ≤ 1.5 时加下一个正项", "1, 1/3, 1/5, …；> 1.5 时减下一个负项", "1/2, 1/4, …"], INK); }
+      return;
     }
     if (s.v === "limpt") {
       var X = function (x) { return 250 + x * 170; }, Y = function (y) { return 260 - y * 55; };
-      LINE(A, root, "M60 260 H440", MU, 1.2); LINE(A, root, "M250 440 V40", MU, 1.2);
-      PLOT(A, root, function (x) { return 3 * x; }, -1.1, 1.1, X, Y);
-      DOT(A, root, X(0), Y(0), AC, true);
-      DOT(A, root, X(0), 56, WM);
-      T(A, root, X(0) + 12, 60, "f(0) = 2019（太高，画在这里）", { code: true, color: WM });
-      T(A, root, X(1), Y(3) + 34, "f(x) = 3x", { code: true, color: AC, bold: true });
-      T(A, root, X(0) + 12, Y(0) + 24, "空心：极限 0", { code: true, color: AC });
-      T(A, root, 60, 470, "Example 26.6.2：lim_(x→0) f(x) = 0，和 f(0) = 2019 无关", { bold: true });
-      var X4 = function (x) { return 560 + x * 400; }, Y4 = function (y) { return 420 - y * 300; };
-      LINE(A, root, "M550 420 H970", MU, 1.2); LINE(A, root, "M560 430 V100", MU, 1.2);
+      if (st <= 3) {
+        LINE(A, root, "M60 260 H440", MU, 1.2); LINE(A, root, "M250 440 V40", MU, 1.2);
+        PLOT(A, root, function (x) { return 3 * x; }, -1.1, 1.1, X, Y);
+        if (st === 1) { A.mk("rect", { x: X(-0.2), y: 40, width: X(0.2) - X(-0.2), height: 400, fill: "var(--warm)", "fill-opacity": 0.12 }, root); A.mk("rect", { x: 60, y: Y(0.6), width: 380, height: Y(-0.6) - Y(0.6), fill: "var(--accent)", "fill-opacity": 0.12 }, root); TEXTS(A, root, 500, 100, ["ε = 0.6：横带 |f(x) − 0| < 0.6", "δ = 0.2：竖带 0 < |x| < 0.2", "竖带里的曲线全在横带里"], INK); return; }
+        DOT(A, root, X(0), Y(0), AC, true);
+        if (st === 2) TEXTS(A, root, 500, 100, ["0 < |x − p|：x = p 不算", "极限只看 p 附近的点"], INK);
+        if (st === 3) { DOT(A, root, X(0), 56, WM); T(A, root, X(0) + 12, 60, "f(0) = 2019", { code: true, color: WM }); TEXTS(A, root, 500, 160, ["lim_(x→0) f(x) = 0 ≠ 2019 = f(0)", "⇒ 在 0 不连续"], INK); }
+        return;
+      }
+      var X4 = function (x) { return 260 + x * 500; }, Y4 = function (y) { return 420 - y * 300; };
+      LINE(A, root, "M250 420 H770", MU, 1.2); LINE(A, root, "M260 430 V100", MU, 1.2);
       function gcd(a, b) { return b ? gcd(b, a % b) : a; }
       for (var qq = 1; qq <= 16; qq++) for (var pp = 1; pp < qq; pp++) if (gcd(pp, qq) === 1) DOT(A, root, X4(pp / qq), Y4(1 / qq), AC, false, 3);
-      DOT(A, root, X4(0), Y4(1), WM, false, 5); DOT(A, root, X4(1), Y4(1), AC, false, 3);
-      LINE(A, root, "M" + X4(0) + " 420 H" + X4(1), AC, 2, "2 3");
-      T(A, root, X4(0) + 10, Y4(1) - 4, "f(0) = 1", { code: true, color: WM });
-      T(A, root, X4(0.5) + 8, Y4(0.5) - 2, "f(1/2) = 1/2", { code: true });
-      T(A, root, X4(2 / 3) + 6, Y4(1 / 3) - 4, "f(2/3) = 1/3", { code: true });
-      T(A, root, 560, 446, "0", { code: true, anchor: "middle" }); T(A, root, 960, 446, "1", { code: true, anchor: "middle" });
-      T(A, root, 600, 470, "Example 26.6.4：f(p/q) = 1/q，f(无理数) = 0", { bold: true });
-      T(A, root, 560, 80, "越靠近 0，点越矮：lim_(x→0) f(x) = 0 ≠ f(0) = 1", { color: MU });
+      DOT(A, root, X4(0), Y4(1), WM, false, 5); LINE(A, root, "M" + X4(0) + " 420 H" + X4(1), AC, 2, "2 3");
+      T(A, root, X4(0) + 10, Y4(1) - 4, "f(0) = 1", { code: true, color: WM }); T(A, root, X4(0.5) + 8, Y4(0.5) - 2, "f(1/2) = 1/2", { code: true }); T(A, root, X4(2 / 3) + 6, Y4(1 / 3) - 4, "f(2/3) = 1/3", { code: true });
+      if (st === 5) { A.mk("rect", { x: X4(0), y: 100, width: X4(0.1) - X4(0), height: 320, fill: "var(--warm)", "fill-opacity": 0.15 }, root); T(A, root, X4(0.1) + 8, 140, "0 < x < 1/10：有理点的 q > 10，高度 ≤ 1/11", { color: WM, bold: true }); }
+      return;
     }
     if (s.v === "liminf") {
       var X = function (x) { return 80 + x * 20; }, Y = function (y) { return 380 - y * 250; };
-      A.mk("rect", { x: 80, y: Y(0.1), width: 460, height: Y(-0.1) - Y(0.1), fill: "var(--accent)", "fill-opacity": 0.12 }, root);
-      A.mk("rect", { x: X(10), y: 60, width: X(23) - X(10), height: 360, fill: "var(--warm)", "fill-opacity": 0.12 }, root);
+      if (st >= 3) { A.mk("rect", { x: 80, y: Y(0.1), width: 460, height: Y(-0.1) - Y(0.1), fill: "var(--accent)", "fill-opacity": 0.12 }, root); A.mk("rect", { x: X(10), y: 60, width: X(23) - X(10), height: 360, fill: "var(--warm)", "fill-opacity": 0.12 }, root); LINE(A, root, "M" + X(10) + " 60 V420", WM, 2, "5 4"); T(A, root, X(10), 440, "M = 10", { code: true, anchor: "middle", color: WM, bold: true }); T(A, root, 72, Y(0.1) + 4, "0.1", { code: true, anchor: "end", color: AC }); T(A, root, 72, Y(-0.1) + 4, "−0.1", { code: true, anchor: "end", color: AC }); }
       LINE(A, root, "M70 380 H560", MU, 1.2); LINE(A, root, "M80 420 V50", MU, 1.2);
       PLOT(A, root, function (x) { return 1 / x; }, 0.85, 23, X, Y, { n: 300 });
-      LINE(A, root, "M" + X(10) + " 60 V420", WM, 2, "5 4");
-      T(A, root, X(10), 440, "M = 1/ε = 10", { code: true, anchor: "middle", color: WM, bold: true });
-      T(A, root, 72, Y(0.1) + 4, "0.1", { code: true, anchor: "end", color: AC });
-      T(A, root, 72, Y(-0.1) + 4, "−0.1", { code: true, anchor: "end", color: AC });
       T(A, root, X(1.5), Y(0.8), "f(x) = 1/x", { code: true, color: AC, bold: true });
-      A.box(root, { on: ["e"], hot: [] }, "e", 610, 60, 360, 64, "先给 ε = 0.1", "要求 f(x) 落在 (−0.1, 0.1)", { cn: true });
-      A.box(root, { on: ["m"], hot: [] }, "m", 610, 150, 360, 64, "再找 M = 10", "只要 x > 10", { cn: true });
-      A.box(root, { on: ["c"], hot: ["c"] }, "c", 610, 240, 360, 64, "检查", "x > 10 ⇒ 0 < 1/x < 0.1", { cn: true });
-      T(A, root, 610, 350, "图中竖条（x > M）里的曲线全部落在横条（ε）里；", { color: MU });
-      T(A, root, 610, 374, "每个 ε 都能找到这样的 M，所以 lim_(x→∞) 1/x = 0。", { color: MU });
+      if (st === 2) { A.box(root, { on: ["e"], hot: [] }, "e", 610, 60, 360, 64, "先给 ε", "要求 |1/x| < ε", { cn: true }); A.box(root, { on: ["m"], hot: ["m"] }, "m", 610, 150, 360, 64, "取 M = 1/ε", "x > M ⇒ 0 < 1/x < 1/M = ε", { cn: true }); }
+      if (st === 3) T(A, root, 600, 200, "x > 10 的部分全落在 (−0.1, 0.1) 里", { color: WM, bold: true });
     }
   }
   var STEPS = [
-    { v: "sup", ess: "本质上是，ℝ 和 ℚ 的区别就在于不留空隙：有上界的实数集合总有一个最小的上界，Cauchy 列总能在 ℝ 里找到极限。",
+    { v: "sup", st: 1, ess: "本质上是，实数没有“洞”：越挤越紧的数列在实数里一定有极限。",
       pov: "度量空间和拓扑空间的理论已经建好，所以单变量微积分的很多工作其实早就做完了：例如 xₙ → x、yₙ → y 推出 xₙ + yₙ → x + y，就是 Proposition 2.5.5 说的“加法连续”。真正新的、起关键作用的是完备性。sup 的直觉是：为无穷集合稍微调整过的 max（inf 是调整过的 min）。(0, 1) 的元素可以任意接近 1，却没有最大元素，所以要改用上界来说话。",
-      say: ["§26.1 Theorem 26.1.1：ℝ 完备，一个实数数列收敛当且仅当它是 Cauchy 列。", "上界：S ⊆ ℝ 里每个数都 ≤ M 时，M 叫 S 的上界；下界同理。", "Theorem 26.1.4：ℝ 的非空子集 S 有上界时，一定有最小的上界，记作 sup S（上确界）；有下界时，一定有最大的下界 inf S（下确界）。", "左图：(0, 1) 的上界是所有 ≥ 1 的数，最小的是 1，所以 sup (0, 1) = 1；[0, 1] 的 sup 也是 1。", "两者的区别只在于 1 在不在集合里：sup 不一定是集合里的元素。", "右表是书里的六个例子；S 没有上界时记 sup S = +∞。", "ℚ 没有这个性质：{q ∈ ℚ : q² < 2} 在 ℚ 里有上界，但没有最小的有理数上界，因为 √2 不在 ℚ 里。"],
+      say: ["§26.1 Theorem 26.1.1：ℝ 完备，一个实数数列收敛当且仅当它是 Cauchy 列。"],
       code: "Theorem 26.1.1：ℝ 完备        Theorem 26.1.4：S ≠ ∅ 有上界 ⇒ sup S 存在        sup [0, 1] = sup (0, 1) = 1" },
-    { v: "knife", ess: "本质上是，拿一把刀从左往右切数轴，刀左边还剩无穷多项的位置都能下刀，能下刀的最右边就是 Cauchy 列的极限；而实数本身就是把有理数切成左右两半的一刀。",
+    { v: "sup", st: 2, ess: "本质上是，上确界是所有上界里最小的那个，实数的有界集合一定有。",
+      say: ["上界：S ⊆ ℝ 里每个数都 ≤ M 时，M 叫 S 的上界；下界同理。", "Theorem 26.1.4：ℝ 的非空子集 S 有上界时，一定有最小的上界，记作 sup S（上确界）；有下界时，一定有最大的下界 inf S（下确界）。"],
+      code: "Theorem 26.1.1：ℝ 完备        Theorem 26.1.4：S ≠ ∅ 有上界 ⇒ sup S 存在        sup [0, 1] = sup (0, 1) = 1" },
+    { v: "sup", st: 3, ess: "本质上是，上确界不一定在集合里：(0, 1) 和 [0, 1] 的上确界都是 1。",
+      say: ["左图：(0, 1) 的上界是所有 ≥ 1 的数，最小的是 1，所以 sup (0, 1) = 1；[0, 1] 的 sup 也是 1。", "两者的区别只在于 1 在不在集合里：sup 不一定是集合里的元素。"],
+      code: "Theorem 26.1.1：ℝ 完备        Theorem 26.1.4：S ≠ ∅ 有上界 ⇒ sup S 存在        sup [0, 1] = sup (0, 1) = 1" },
+    { v: "sup", st: 4, ess: "本质上是，书里的六个例子；没有上界就记作 +∞。",
+      say: ["右表是书里的六个例子；S 没有上界时记 sup S = +∞。"],
+      code: "Theorem 26.1.1：ℝ 完备        Theorem 26.1.4：S ≠ ∅ 有上界 ⇒ sup S 存在        sup [0, 1] = sup (0, 1) = 1" },
+    { v: "sup", st: 5, ess: "本质上是，有理数里 q² < 2 的集合找不到最小的有理上界，因为 √2 不是有理数。",
+      say: ["ℚ 没有这个性质：{q ∈ ℚ : q² < 2} 在 ℚ 里有上界，但没有最小的有理数上界，因为 √2 不在 ℚ 里。"],
+      code: "Theorem 26.1.1：ℝ 完备        Theorem 26.1.4：S ≠ ∅ 有上界 ⇒ sup S 存在        sup [0, 1] = sup (0, 1) = 1" },
+    { v: "knife", st: 1, ess: "本质上是，从上确界存在推出完备：拿一把刀切数轴，刀能放到的最右位置就是极限。",
       pov: "要证明 Cauchy 列收敛，先得说出极限是什么，而这一步必须用到“我们住在 ℝ 里”：在 ℚ 里，1, 1.4, 1.41, 1.414, … 没有极限。作者把证明画成拿一把刀切数轴：S 是能下刀的位置，极限就是刀能放到的最右边 sup S。反过来要证明 sup 存在，就必须先严格定义 ℝ；用 Dedekind 分割，取 sup 只是“把左半边并起来”，难的是在这种别扭的构造上定义加减乘除。",
-      say: ["§26.2 证明上一节的两条性质。第一步：由“sup 存在”推出“ℝ 完备”。", "取 Cauchy 列 aₙ，令 S = {x ∈ ℝ：有无穷多个 aₙ ≥ x}。拿一把刀切数轴，S 是可以下刀的位置：刀左边还留着无穷多项。", "Cauchy 列有界，所以 S 非空、有上界，取 M = sup S，要证 aₙ → M。", "给定 ε > 0。由 Cauchy 条件，n、m 足够大时 |aₙ − aₘ| < ε/2。", "M 本身不一定能下刀，但 M − ε/2 < M，所以 M − ε/2 能下刀：有无穷多个 aₘ ≥ M − ε/2，其中能挑到下标足够大的 aₘ。", "M + ε/2 > M，不能下刀：只有有限多个 aₘ ≥ M + ε/2，所以下标足够大时 aₘ < M + ε/2；于是挑到的 aₘ 满足 |aₘ − M| ≤ ε/2。", "由三角不等式，|aₙ − M| ≤ |aₙ − aₘ| + |aₘ − M| < ε/2 + ε/2 = ε，所以 aₙ → M。", "第二步：证明 sup 存在。这一步不能只靠前面的性质，得先说清“实数到底是什么”，所以要从 ℚ 把 ℝ 造出来。", "Dedekind 分割：一个实数就是把 ℚ 切成左右两半 A | B，A 里的数都比 B 里的小，A 没有最大元素。", "下图的切口在 √2：A = {q：q < 0 或 q² < 2}，B 是其余的有理数。", "一组实数的 sup：把它们的左半边 A 全部并起来，就是 sup 的左半边。"],
+      say: ["§26.2 证明上一节的两条性质。第一步：由“sup 存在”推出“ℝ 完备”。", "取 Cauchy 列 aₙ，令 S = {x ∈ ℝ：有无穷多个 aₙ ≥ x}。拿一把刀切数轴，S 是可以下刀的位置：刀左边还留着无穷多项。", "Cauchy 列有界，所以 S 非空、有上界，取 M = sup S，要证 aₙ → M。"],
       code: "S = {x ∈ ℝ：aₙ ≥ x 对无穷多个 n 成立}，aₙ → M = sup S        实数 = Dedekind 分割 A | B" },
-    { v: "mono", ess: "本质上是，一直往上走又碰不到天花板的数列，最后一定贴着一个最小的天花板停下；lim sup 就是把前面的项一点点扔掉，看剩下的项能有多高。",
+    { v: "knife", st: 2, ess: "本质上是，Cauchy 列后面的项互相挤得很近。",
+      say: ["给定 ε > 0。由 Cauchy 条件，n、m 足够大时 |aₙ − aₘ| < ε/2。"],
+      code: "S = {x ∈ ℝ：aₙ ≥ x 对无穷多个 n 成立}，aₙ → M = sup S        实数 = Dedekind 分割 A | B" },
+    { v: "knife", st: 3, ess: "本质上是，刀在 M 左边一点能下、右边一点不能下，所以后面的项离 M 很近。",
+      say: ["M 本身不一定能下刀，但 M − ε/2 < M，所以 M − ε/2 能下刀：有无穷多个 aₘ ≥ M − ε/2，其中能挑到下标足够大的 aₘ。", "M + ε/2 > M，不能下刀：只有有限多个 aₘ ≥ M + ε/2，所以下标足够大时 aₘ < M + ε/2；于是挑到的 aₘ 满足 |aₘ − M| ≤ ε/2。"],
+      code: "S = {x ∈ ℝ：aₙ ≥ x 对无穷多个 n 成立}，aₙ → M = sup S        实数 = Dedekind 分割 A | B" },
+    { v: "knife", st: 4, ess: "本质上是，用三角不等式把两段距离加起来，得到 aₙ → M。",
+      say: ["由三角不等式，|aₙ − M| ≤ |aₙ − aₘ| + |aₘ − M| < ε/2 + ε/2 = ε，所以 aₙ → M。"],
+      code: "S = {x ∈ ℝ：aₙ ≥ x 对无穷多个 n 成立}，aₙ → M = sup S        实数 = Dedekind 分割 A | B" },
+    { v: "knife", st: 5, ess: "本质上是，要证上确界存在，先得说清实数是什么：一个实数就是把有理数切成左右两半。",
+      say: ["第二步：证明 sup 存在。这一步不能只靠前面的性质，得先说清“实数到底是什么”，所以要从 ℚ 把 ℝ 造出来。", "Dedekind 分割：一个实数就是把 ℚ 切成左右两半 A | B，A 里的数都比 B 里的小，A 没有最大元素。"],
+      code: "S = {x ∈ ℝ：aₙ ≥ x 对无穷多个 n 成立}，aₙ → M = sup S        实数 = Dedekind 分割 A | B" },
+    { v: "knife", st: 6, ess: "本质上是，√2 就是“平方小于 2 的有理数”和其余有理数之间的那一刀。",
+      say: ["下图的切口在 √2：A = {q：q < 0 或 q² < 2}，B 是其余的有理数。"],
+      code: "S = {x ∈ ℝ：aₙ ≥ x 对无穷多个 n 成立}，aₙ → M = sup S        实数 = Dedekind 分割 A | B" },
+    { v: "knife", st: 7, ess: "本质上是，把一组实数的左半边并起来，就是它们上确界的左半边。",
+      say: ["一组实数的 sup：把它们的左半边 A 全部并起来，就是 sup 的左半边。"],
+      code: "S = {x ∈ ℝ：aₙ ≥ x 对无穷多个 n 成立}，aₙ → M = sup S        实数 = Dedekind 分割 A | B" },
+    { v: "mono", st: 1, ess: "本质上是，单调数列是一路只升或一路只降的数列。",
       pov: "单调有界数列收敛这一条，让“无限小数”第一次有了定义：无限小数就是截断成有限小数后那一串数的极限。于是小学时争论的 0.999… = 1 终于可以说准确：0.999… 定义成 0.9, 0.99, 0.999, … 的极限，这个极限显然是 1。lim sup 可以理解成“允许扔掉有限多项之后的 sup”。",
-      say: ["§26.3 Definition 26.3.2：每项都不小于前一项的数列叫单调递增，每项都不大于前一项的叫单调递减。", "Theorem 26.3.3：单调并且有界的数列一定收敛。递增时，极限就是所有项组成的集合的 sup。", "左图：0.9, 0.99, 0.999, … 单调上升、不超过 1，sup 是 1，所以极限是 1；这就是 0.999⋯ = 1 的意思。", "Example 26.3.4：1.2, 1.24, 1.248, 1.24816, …（每次接上下一个 2 的幂）单调递增、有界，所以收敛到某个实数，只是这个数大概没有好的描述。", "Definition 26.3.6：lim sup aₙ 的做法：先扔掉前 N − 1 项，对剩下的项取 sup，记作 b_N；再令 N → ∞。", "N 越大，取 sup 的项越少，b_N 不增；b_N 有下界时就收敛，所以 lim sup 总存在（允许是 ±∞）。", "右表用 aₙ = (−1)ⁿ 算一次：不管扔掉多少项，剩下的项里都有 1，所以每个 b_N = 1，lim sup aₙ = 1；数列本身不收敛。"],
+      say: ["§26.3 Definition 26.3.2：每项都不小于前一项的数列叫单调递增，每项都不大于前一项的叫单调递减。"],
       code: "Theorem 26.3.3：单调有界 ⇒ 收敛        0.999… := lim (0.9, 0.99, 0.999, …) = 1        lim sup aₙ := lim_(N→∞) sup_(n≥N) aₙ" },
-    { v: "series", ess: "本质上是，无穷级数的和就是前 n 项部分和的极限；伸缩级数中间全部相消所以收敛，调和级数每一组都至少加 1/2 所以发散。",
+    { v: "mono", st: 2, ess: "本质上是，一路升又有天花板的数列，一定收敛到天花板里最低的那个。",
+      say: ["Theorem 26.3.3：单调并且有界的数列一定收敛。递增时，极限就是所有项组成的集合的 sup。", "左图：0.9, 0.99, 0.999, … 单调上升、不超过 1，sup 是 1，所以极限是 1；这就是 0.999⋯ = 1 的意思。"],
+      code: "Theorem 26.3.3：单调有界 ⇒ 收敛        0.999… := lim (0.9, 0.99, 0.999, …) = 1        lim sup aₙ := lim_(N→∞) sup_(n≥N) aₙ" },
+    { v: "mono", st: 3, ess: "本质上是，就算说不出极限是什么数，单调有界也保证它存在。",
+      say: ["Example 26.3.4：1.2, 1.24, 1.248, 1.24816, …（每次接上下一个 2 的幂）单调递增、有界，所以收敛到某个实数，只是这个数大概没有好的描述。"],
+      code: "Theorem 26.3.3：单调有界 ⇒ 收敛        0.999… := lim (0.9, 0.99, 0.999, …) = 1        lim sup aₙ := lim_(N→∞) sup_(n≥N) aₙ" },
+    { v: "mono", st: 4, ess: "本质上是，上极限是“扔掉越来越多开头再取上确界”的极限，它总存在。",
+      say: ["Definition 26.3.6：lim sup aₙ 的做法：先扔掉前 N − 1 项，对剩下的项取 sup，记作 b_N；再令 N → ∞。", "N 越大，取 sup 的项越少，b_N 不增；b_N 有下界时就收敛，所以 lim sup 总存在（允许是 ±∞）。"],
+      code: "Theorem 26.3.3：单调有界 ⇒ 收敛        0.999… := lim (0.9, 0.99, 0.999, …) = 1        lim sup aₙ := lim_(N→∞) sup_(n≥N) aₙ" },
+    { v: "mono", st: 5, ess: "本质上是，(−1)ⁿ 不收敛，但上极限是 1、下极限是 −1。",
+      say: ["右表用 aₙ = (−1)ⁿ 算一次：不管扔掉多少项，剩下的项里都有 1，所以每个 b_N = 1，lim sup aₙ = 1；数列本身不收敛。"],
+      code: "Theorem 26.3.3：单调有界 ⇒ 收敛        0.999… := lim (0.9, 0.99, 0.999, …) = 1        lim sup aₙ := lim_(N→∞) sup_(n≥N) aₙ" },
+    { v: "series", st: 1, ess: "本质上是，无穷级数的和就是部分和这个数列的极限。",
       pov: "“无穷和”其实是部分和的极限，里面根本没有无穷多次加法。所以有理数加起来可以得到无理数 π²/6：有理数列本来就能收敛到无理数。中学生发帖说 1 + 2 + 3 + ⋯ = −1/12，也可以直接无视：部分和冲向 +∞，事情到此为止，想给它一个值，那得另外下定义。作者还认为离散的东西比连续的东西更容易做严格，所以级数其实比导数“容易”；学校把级数放到最后讲，大概是因为大多数微积分课不讲证明。",
-      say: ["§26.4 Definition 26.4.1：无穷级数 ∑ aₖ 收敛到 L，是指部分和 sₙ = a₁ + ⋯ + aₙ 组成的数列收敛到 L。", "左表是伸缩级数：1/(k(k + 1)) = 1/k − 1/(k + 1)。", "相加时中间项两两相消：sₙ = (1 − 1/2) + (1/2 − 1/3) + ⋯ + (1/n − 1/(n + 1)) = 1 − 1/(n + 1)。", "n → ∞ 时 1/(n + 1) → 0，所以 ∑ 1/(k(k + 1)) = 1。", "右表是调和级数 ∑ 1/k：把 1/3 + 1/4 放小成 1/4 + 1/4 = 1/2，把 1/5 到 1/8 放小成四个 1/8，合计 1/2，依此类推。", "每组都至少是 1/2，所以 s_(2ⁿ) ≥ 1 + (n − 1)/2，部分和无界，∑ 1/k 发散。", "各项都非负时，部分和单调递增，所以“收敛”等价于“部分和有界”（Proposition 26.4.5）；这时写 ∑ aₖ < ∞ 表示收敛。"],
+      say: ["§26.4 Definition 26.4.1：无穷级数 ∑ aₖ 收敛到 L，是指部分和 sₙ = a₁ + ⋯ + aₙ 组成的数列收敛到 L。", "例：⟦\\sum_{k \\ge 1} 1/2^k⟧ 的部分和是 ⟦1/2, 3/4, 7/8, \\dots \\to 1⟧。"],
       code: "∑ aₖ = L  ⇔  sₙ = a₁ + ⋯ + aₙ → L        ∑ 1/(k(k + 1)) = lim (1 − 1/(n + 1)) = 1        ∑ 1/k = ∞" },
-    { v: "rearr", ess: "本质上是，正负项各自加起来都是无穷的级数，可以通过调换相加的顺序凑出任何想要的数，只有绝对收敛的级数怎么重排都不变。",
+    { v: "series", st: 2, ess: "本质上是，把每一项拆成两项之差。",
+      say: ["左表是伸缩级数：1/(k(k + 1)) = 1/k − 1/(k + 1)。"],
+      code: "∑ aₖ = L  ⇔  sₙ = a₁ + ⋯ + aₙ → L        ∑ 1/(k(k + 1)) = lim (1 − 1/(n + 1)) = 1        ∑ 1/k = ∞" },
+    { v: "series", st: 3, ess: "本质上是，中间项两两抵消，部分和只剩首尾，极限是 1。",
+      say: ["相加时中间项两两相消：sₙ = (1 − 1/2) + (1/2 − 1/3) + ⋯ + (1/n − 1/(n + 1)) = 1 − 1/(n + 1)。", "n → ∞ 时 1/(n + 1) → 0，所以 ∑ 1/(k(k + 1)) = 1。"],
+      code: "∑ aₖ = L  ⇔  sₙ = a₁ + ⋯ + aₙ → L        ∑ 1/(k(k + 1)) = lim (1 − 1/(n + 1)) = 1        ∑ 1/k = ∞" },
+    { v: "series", st: 4, ess: "本质上是，调和级数按 1、2、4、8 项分组，每组都至少是 1/2。",
+      say: ["右表是调和级数 ∑ 1/k：把 1/3 + 1/4 放小成 1/4 + 1/4 = 1/2，把 1/5 到 1/8 放小成四个 1/8，合计 1/2，依此类推。"],
+      code: "∑ aₖ = L  ⇔  sₙ = a₁ + ⋯ + aₙ → L        ∑ 1/(k(k + 1)) = lim (1 − 1/(n + 1)) = 1        ∑ 1/k = ∞" },
+    { v: "series", st: 5, ess: "本质上是，加了无穷多个 1/2，部分和无界，所以调和级数发散。",
+      say: ["每组都至少是 1/2，所以 s_(2ⁿ) ≥ 1 + (n − 1)/2，部分和无界，∑ 1/k 发散。"],
+      code: "∑ aₖ = L  ⇔  sₙ = a₁ + ⋯ + aₙ → L        ∑ 1/(k(k + 1)) = lim (1 − 1/(n + 1)) = 1        ∑ 1/k = ∞" },
+    { v: "series", st: 6, ess: "本质上是，各项非负时部分和只升不降，收敛就等于有界。",
+      say: ["各项都非负时，部分和单调递增，所以“收敛”等价于“部分和有界”（Proposition 26.4.5）；这时写 ∑ aₖ < ∞ 表示收敛。"],
+      code: "∑ aₖ = L  ⇔  sₙ = a₁ + ⋯ + aₙ → L        ∑ 1/(k(k + 1)) = lim (1 − 1/(n + 1)) = 1        ∑ 1/k = ∞" },
+    { v: "rearr", st: 1, ess: "本质上是，各项取绝对值后还收敛叫绝对收敛，否则叫条件收敛。",
       pov: "上面的定义有一个不幸的性质：结果依赖于项的顺序，加法在这里不满足交换律。好在可以说清楚什么时候能重排：非负的级数可以随意重排，而实际中你碰到的和大多是非负的。条件收敛的级数恰好相反，情况坏到不能再坏：重排之后可以收敛到 1337，也可以收敛到任何数，甚至发散，所以干脆别去试。",
-      say: ["§26.5 Definition 26.5.1：∑ |aₖ| < ∞ 叫绝对收敛；∑ aₖ 收敛但 ∑ |aₖ| = ∞ 叫条件收敛。", "Proposition 26.5.2：绝对收敛推出收敛。", "Theorem 26.5.4：绝对收敛的级数任意重排，仍然收敛到同一个极限。", "Theorem 26.5.5（Riemann 重排定理）：条件收敛的级数可以重排成收敛到任意给定的数，也可以重排成发散。", "左图用 1 − 1/2 + 1/3 − 1/4 + ⋯ 演示，它条件收敛：∑ |aₖ| 就是调和级数。按原顺序，部分和收敛到 log 2 ≈ 0.693（蓝线）。", "橙线换了顺序：部分和 ≤ 1.5 时加下一个正项 1, 1/3, 1/5, …；部分和 > 1.5 时减下一个负项 1/2, 1/4, …。", "正项之和与负项之和都是 ∞，所以部分和总能越过 1.5 再回来；每一项又趋于 0，越过的幅度越来越小，所以部分和收敛到 1.5。"],
+      say: ["§26.5 Definition 26.5.1：∑ |aₖ| < ∞ 叫绝对收敛；∑ aₖ 收敛但 ∑ |aₖ| = ∞ 叫条件收敛。"],
       code: "绝对收敛：∑ |aₖ| < ∞ ⇒ 任意重排极限相同        条件收敛：可以重排成收敛到任意数（Riemann 重排定理）" },
-    { v: "limpt", ess: "本质上是，x 趋于 p 时的极限只看 p 附近的值，不看 f(p) 本身；连续就是极限恰好等于 f(p)。",
+    { v: "rearr", st: 2, ess: "本质上是，绝对收敛的级数怎么换顺序加，和都不变。",
+      say: ["Proposition 26.5.2：绝对收敛推出收敛。", "Theorem 26.5.4：绝对收敛的级数任意重排，仍然收敛到同一个极限。"],
+      code: "绝对收敛：∑ |aₖ| < ∞ ⇒ 任意重排极限相同        条件收敛：可以重排成收敛到任意数（Riemann 重排定理）" },
+    { v: "rearr", st: 3, ess: "本质上是，条件收敛的级数换顺序能加出任何数。",
+      say: ["Theorem 26.5.5（Riemann 重排定理）：条件收敛的级数可以重排成收敛到任意给定的数，也可以重排成发散。"],
+      code: "绝对收敛：∑ |aₖ| < ∞ ⇒ 任意重排极限相同        条件收敛：可以重排成收敛到任意数（Riemann 重排定理）" },
+    { v: "rearr", st: 4, ess: "本质上是，1 − 1/2 + 1/3 − ⋯ 按原顺序加，部分和趋于 log 2。",
+      say: ["左图用 1 − 1/2 + 1/3 − 1/4 + ⋯ 演示，它条件收敛：∑ |aₖ| 就是调和级数。按原顺序，部分和收敛到 log 2 ≈ 0.693（蓝线）。"],
+      code: "绝对收敛：∑ |aₖ| < ∞ ⇒ 任意重排极限相同        条件收敛：可以重排成收敛到任意数（Riemann 重排定理）" },
+    { v: "rearr", st: 5, ess: "本质上是，低于目标就加正项、高于目标就减负项，部分和来回越过 1.5 并越晃越小。",
+      say: ["橙线换了顺序：部分和 ≤ 1.5 时加下一个正项 1, 1/3, 1/5, …；部分和 > 1.5 时减下一个负项 1/2, 1/4, …。", "正项之和与负项之和都是 ∞，所以部分和总能越过 1.5 再回来；每一项又趋于 0，越过的幅度越来越小，所以部分和收敛到 1.5。"],
+      code: "绝对收敛：∑ |aₖ| < ∞ ⇒ 任意重排极限相同        条件收敛：可以重排成收敛到任意数（Riemann 重排定理）" },
+    { v: "limpt", st: 1, ess: "本质上是，极限是 L 指：要 f(x) 离 L 多近，只要 x 离 p 足够近就行。",
       pov: "定义里故意要求 x ≠ p：lim_(x→p) f(x) 不依赖于 f(p)，所以常常干脆不去定义 f(p)。sin x / x 在 x = 0 没有定义，写 lim_(x→0) sin x / x = 1 的意思是“f(0) 随便取什么，都不影响”。这样一来，连续就是一句话：极限存在并且等于 f(p)。在一般度量空间里定义极限要多一个条件：p 附近任意近处都要有别的点，也就是 p 不能是孤立点。",
-      say: ["§26.6 Definition 26.6.1：f 在 p 附近有定义，如果对每个 ε > 0 都存在 δ > 0，使 0 < |x − p| < δ 推出 |f(x) − L| < ε，就记 lim_(x→p) f(x) = L。", "条件 0 < |x − p| 排除了 x = p：极限只看 p 附近，不看 f(p) 本身。", "所以 f 在 p 连续，当且仅当 lim_(x→p) f(x) = f(p)。", "左图是 Example 26.6.2：f(x) = 3x，只把 f(0) 改成 2019；x ≠ 0 时 f(x) = 3x → 0，所以极限是 0，而 f(0) = 2019，f 在 0 不连续。", "右图是 Example 26.6.4：x = p/q（既约，q > 0）时 f(x) = 1/q，x 无理时 f(x) = 0，f(0) = 1。", "|x| < 1/100 且 x ≠ 0 时：x 无理则 f(x) = 0；x = p/q 有理则 |p/q| < 1/100 推出 q > 100，所以 f(x) = 1/q ≤ 1/101。", "同理 δ 越小，q 越大，所以极限是 0；把 f(0) 改成 0，f 就在 0 连续。"],
+      say: ["§26.6 Definition 26.6.1：f 在 p 附近有定义，如果对每个 ε > 0 都存在 δ > 0，使 0 < |x − p| < δ 推出 |f(x) − L| < ε，就记 lim_(x→p) f(x) = L。"],
       code: "Definition 26.6.1：∀ε > 0 ∃δ > 0：0 < |x − p| < δ ⇒ |f(x) − L| < ε        f 在 p 连续 ⇔ lim_(x→p) f(x) = f(p)" },
-    { v: "liminf", ess: "本质上是，x 趋于无穷时的极限，就是 x 足够大以后函数值全部挤进目标值附近任意窄的横带里。",
+    { v: "limpt", st: 2, ess: "本质上是，极限不看 p 这一点本身的值，所以连续就是极限等于函数值。",
+      say: ["条件 0 < |x − p| 排除了 x = p：极限只看 p 附近，不看 f(p) 本身。", "所以 f 在 p 连续，当且仅当 lim_(x→p) f(x) = f(p)。"],
+      code: "Definition 26.6.1：∀ε > 0 ∃δ > 0：0 < |x − p| < δ ⇒ |f(x) − L| < ε        f 在 p 连续 ⇔ lim_(x→p) f(x) = f(p)" },
+    { v: "limpt", st: 3, ess: "本质上是，把 3x 在 0 点的值改成 2019，极限还是 0，但不连续了。",
+      say: ["左图是 Example 26.6.2：f(x) = 3x，只把 f(0) 改成 2019；x ≠ 0 时 f(x) = 3x → 0，所以极限是 0，而 f(0) = 2019，f 在 0 不连续。"],
+      code: "Definition 26.6.1：∀ε > 0 ∃δ > 0：0 < |x − p| < δ ⇒ |f(x) − L| < ε        f 在 p 连续 ⇔ lim_(x→p) f(x) = f(p)" },
+    { v: "limpt", st: 4, ess: "本质上是，在有理数 p/q 上取 1/q、无理数上取 0 的函数。",
+      say: ["右图是 Example 26.6.4：x = p/q（既约，q > 0）时 f(x) = 1/q，x 无理时 f(x) = 0，f(0) = 1。"],
+      code: "Definition 26.6.1：∀ε > 0 ∃δ > 0：0 < |x − p| < δ ⇒ |f(x) − L| < ε        f 在 p 连续 ⇔ lim_(x→p) f(x) = f(p)" },
+    { v: "limpt", st: 5, ess: "本质上是，越靠近 0，有理数的分母越大、函数值越小，所以极限是 0。",
+      say: ["|x| < 1/100 且 x ≠ 0 时：x 无理则 f(x) = 0；x = p/q 有理则 |p/q| < 1/100 推出 q > 100，所以 f(x) = 1/q ≤ 1/101。", "同理 δ 越小，q 越大，所以极限是 0；把 f(0) 改成 0，f 就在 0 连续。"],
+      code: "Definition 26.6.1：∀ε > 0 ∃δ > 0：0 < |x − p| < δ ⇒ |f(x) − L| < ε        f 在 p 连续 ⇔ lim_(x→p) f(x) = f(p)" },
+    { v: "liminf", st: 1, ess: "本质上是，x 趋于无穷时的极限：只要 x 足够大，f(x) 就离 L 足够近。",
       pov: "趋于无穷的极限得单独再定义一次，虽然感觉上和前面没有区别。好处是 ∞ 不是 ℝ 里的元素，不用再操心“f(∞) 随便取”这种事。极限和加减乘除可以交换，作者说这已经是第四次提到，不再多说。",
-      say: ["§26.7 Definition 26.7.1：如果对每个 ε > 0 都存在常数 M，使 x > M 推出 |f(x) − L| < ε，就记 lim_(x→∞) f(x) = L。", "x → −∞ 时把 x > M 换成 x < M。", "Example 26.7.2 证明 lim_(x→∞) 1/x = 0：给定 ε，取 M = 1/ε；x > M 时 0 < 1/x < 1/M = ε。", "图里取 ε = 0.1，M = 10：x > 10 的部分，曲线全部落在 (−0.1, 0.1) 这条横带里。"],
+      say: ["§26.7 Definition 26.7.1：如果对每个 ε > 0 都存在常数 M，使 x > M 推出 |f(x) − L| < ε，就记 lim_(x→∞) f(x) = L。", "x → −∞ 时把 x > M 换成 x < M。"],
+      code: "Definition 26.7.1：∀ε > 0 ∃M：x > M ⇒ |f(x) − L| < ε        §26.8 习题：26C 比较判别法，26D 几何级数，26E 交错级数判别法，26G Putnam 2016 B1" },
+    { v: "liminf", st: 2, ess: "本质上是，给定 ε，取 M = 1/ε，x 超过 M 后 1/x 就小于 ε。",
+      say: ["Example 26.7.2 证明 lim_(x→∞) 1/x = 0：给定 ε，取 M = 1/ε；x > M 时 0 < 1/x < 1/M = ε。"],
+      code: "Definition 26.7.1：∀ε > 0 ∃M：x > M ⇒ |f(x) − L| < ε        §26.8 习题：26C 比较判别法，26D 几何级数，26E 交错级数判别法，26G Putnam 2016 B1" },
+    { v: "liminf", st: 3, ess: "本质上是，ε = 0.1 时，x > 10 的那段曲线全落在横带里。",
+      say: ["图里取 ε = 0.1，M = 10：x > 10 的部分，曲线全部落在 (−0.1, 0.1) 这条横带里。"],
       code: "Definition 26.7.1：∀ε > 0 ∃M：x > M ⇒ |f(x) − L| < ε        §26.8 习题：26C 比较判别法，26D 几何级数，26E 交错级数判别法，26G Putnam 2016 B1" }
   ];
   makeView({ P: "p8a-", key: "p8-limits", steps: STEPS, notes: {
