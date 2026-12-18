@@ -6461,54 +6461,164 @@ var S3H = ["id", "(1 2)", "(2 3)", "(3 1)", "(1 2 3)", "(3 2 1)"];
 /* ===== 第 20 章 半单代数 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
+    function ARW(x1, y, x2, lab, warm) { A.arrow(root, "M" + x1 + " " + y + " L" + x2 + " " + y, warm ? "warm" : ""); if (lab) T(A, root, (x1 + x2) / 2, y - 10, lab, { anchor: "middle", color: warm ? WM : AC, bold: true }); }
     if (s.v === "hom") {
-      A.grid(root, 160, 40, [["k", "V ≅ W"], ["0", "V ≇ W"], ["k^{⊕2}", "Hom(V, V^{⊕2})"], ["m × n 常数矩阵", "Hom(V^{⊕n}, V^{⊕m})"]], { title: "§20.1：不可约表示之间的缠绕算子", cols: ["Hom_rep", "情形"], cws: [180, 200], hiRow: 3 });
-      BOXES(A, root, [["t", 160, 200, 800, 64, "Theorem 20.1.2", "V = ⊕ Vᵢ^{⊕nᵢ}，W = ⊕ Vᵢ^{⊕mᵢ} ⇒ Hom_rep(V, W) ≅ ⊕ᵢ Mat_{mᵢ×nᵢ}(k)", 1]]);
-      TEXTS(A, root, 160, 300, ["本章假定 k 代数闭。", "Definition 20.1.1：Hom_rep(V, W) 是所有缠绕算子组成的集合，它本身是 k-代数。", "Corollary 20.1.3：⊕ Vᵢ^{⊕nᵢ} 的子表示是 ⊕ Vᵢ^{⊕mᵢ}，mᵢ ≤ nᵢ。", "Remark 20.1.4：把 V^{⊕n} 写成一行一行叠起来的向量，就看出缠绕算子对应右乘一个常数矩阵。"], INK);
+      if (st === 1) { A.grid(root, 200, 50, [["k（只有数乘 λ · id）"], ["0"]], { title: "不可约表示 V、W 之间的缠绕算子（Schur 引理）", rows: ["V ≅ W", "V ≇ W"], cols: ["Hom_rep(V, W)"], cws: [240] }); return; }
+      if (st === 2) { A.chip(root, 120, 100, "v", "new"); ARW(160, 112, 300, "T"); A.chip(root, 320, 100, "(c₁v, c₂v)", "found"); T(A, root, 120, 190, "两个常数 c₁、c₂ ⇒ Hom_rep(V, V^{⊕2}) ≅ k²", { color: INK }); return; }
+      if (st === 3) { MAT(A, root, 200, 60, [["c₁₁", "c₁₂", "c₁₃"], ["c₂₁", "c₂₂", "c₂₃"]], "n = 3 份进、m = 2 份出：2 × 3 常数矩阵", { cw: 60, hiCells: [[1, 2]] }); T(A, root, 200, 200, "c₂₃：第 3 份进、第 2 份出的那个数乘", { color: WM }); T(A, root, 200, 230, "输出 = (c₁₁v₁ + c₁₂v₂ + c₁₃v₃, c₂₁v₁ + c₂₂v₂ + c₂₃v₃)", { color: INK }); return; }
+      if (st === 4) { MAT(A, root, 200, 50, [["■ m₁×n₁", "0"], ["0", "■ m₂×n₂"]], "V₁、V₂ 两种 irrep：各一块，交叉处是 0", { cw: 120, hiCells: [[0, 0], [1, 1]] }); return; }
+      T(A, root, 160, 80, "V = V₁^{⊕3} ⊕ V₂ 的子表示：", { bold: true });
+      ["V₁", "V₁^{⊕2}", "V₁^{⊕3}", "V₂", "V₁^{⊕2} ⊕ V₂"].forEach(function (t, i) { A.chip(root, 160 + i * 140, 110, t, "found"); });
+      T(A, root, 160, 190, "每种 irrep 的份数 mᵢ 不超过 nᵢ。", { color: INK });
+      return;
     }
     if (s.v === "dense") {
-      BOXES(A, root, [["d", 40, 40, 900, 64, "Theorem 20.2.1（Jacobson 稠密定理）", "V₁, …, V_r 两两不同构的有限维 irrep ⇒ ⊕ρᵢ: A ↠ ⊕ Mat(Vᵢ) 是满射", 1]]);
-      ["ρ₁(a)", "ρ₂(a)", "…", "ρ_r(a)"].forEach(function (t, i) { A.chip(root, 300 + i * 120, 150, t, t === "…" ? "" : "found"); });
-      A.chip(root, 140, 150, "a ∈ A", "new"); A.arrow(root, "M200 163 L294 163", "warm");
-      T(A, root, 300, 210, "任意给定的一组矩阵，都能由同一个 a 同时实现", { color: MU });
-      TEXTS(A, root, 40, 260, ["Corollary 20.2.2：有限维代数 A 最多有 dim A 个 irrep，因为 Σ (dim Vᵢ)² ≤ dim A。", "证明思路（r = 1）：如果 Reg(A) → V^{⊕n} 不是满射，像是 V^{⊕m}（m < n），", "一个常数矩阵就给出 e₁, …, eₙ 的线性相关，矛盾。", "Example 20.2.3：Mat₂(k) 作用在 k² 上，取 e₁ = (1, 0)、e₂ = (2, 0)，它们相关，像就不满——说明必须线性无关。"], INK);
+      if (st === 1) {
+        A.chip(root, 120, 120, "a ∈ A", "new"); A.arrow(root, "M190 132 L294 132", "warm");
+        ["ρ₁(a) = M₁", "ρ₂(a) = M₂", "…", "ρ_r(a) = M_r"].forEach(function (t, i) { A.chip(root, 300 + i * 150, 120, t, t === "…" ? "" : "found"); });
+        T(A, root, 120, 210, "M₁, …, M_r 任意指定，都有一个 a 同时做到。", { color: INK });
+        return;
+      }
+      if (st === 2) { MAT(A, root, 160, 60, [["a", "b"], ["c", "d"]], "A = Mat₂(k)，V = k²", { cw: 50 }); ARW(300, 100, 420, "a ↦ (ae₁, ae₂)"); A.chip(root, 440, 88, "((a, c), (b, d))", "found"); T(A, root, 160, 210, "两列可以任意取 ⇒ 满射到 V^{⊕2}。", { color: INK }); return; }
+      if (st === 3) { RECT(A, root, 120, 60, 500, 180, AC, "var(--panel)"); T(A, root, 140, 90, "V^{⊕n}", { bold: true, color: AC }); RECT(A, root, 180, 110, 240, 100, WM, "none"); T(A, root, 200, 140, "像 ≅ V^{⊕m}，m < n", { bold: true, color: WM }); T(A, root, 200, 170, "(e₁, …, eₙ) 在里面", { color: WM }); return; }
+      if (st === 4) { TEXTS(A, root, 140, 80, ["(c₁, …, cₙ) X = 0，c 不全为 0", "⇓", "Σ cᵢeᵢ = (c₁, …, cₙ) X (v₁, …, v_m) = 0", "⇓", "e₁, …, eₙ 线性相关：矛盾"], INK); return; }
+      if (st === 5) { A.grid(root, 200, 60, [["V₁^{⊕d₁}"], ["V₂^{⊕d₂}"], ["…"]], { title: "r ≥ 2：每种 irrep 单独看都是满的", cws: [160], hiAll: true }); return; }
+      A.grid(root, 200, 60, [["2² = 4", "4"], ["1² + 1² + 2² = 6", "6"]], { title: "Σ (dim Vᵢ)² ≤ dim A", rows: ["Mat₂(k)", "ℂ[S₃]"], cols: ["Σ (dim Vᵢ)²", "dim A"], cws: [180, 80] });
+      return;
     }
     if (s.v === "ss") {
-      BOXES(A, root, [["i", 40, 40, 280, 64, "(i) A ≅ ⊕ᵢ Mat_{dᵢ}(k)", "", 1], ["ii", 360, 40, 280, 64, "(ii) A 半单", "所有有限维表示完全可约", 1], ["iii", 680, 40, 280, 64, "(iii) Reg(A) 完全可约", "", 1]]);
-      T(A, root, 330, 78, "⇔", { size: 20, anchor: "middle", color: AC, bold: true }); T(A, root, 660, 78, "⇔", { size: 20, anchor: "middle", color: AC, bold: true });
-      A.grid(root, 160, 150, [["ℂ", "1"], ["ℂ", "1"], ["Mat₂(ℂ)", "4"], ["合计", "6 = |S₃|"]], { title: "例子：ℂ[S₃] ≅ ℂ ⊕ ℂ ⊕ Mat₂(ℂ)（维数 1、1、2）", cols: ["块", "维数"], cws: [140, 120], hiRow: 3 });
-      TEXTS(A, root, 520, 170, ["Theorem 20.3.2：三条等价。", "", "Theorem 20.3.5（平方和公式）：", "Σ (dim Vᵢ)² ≤ dim A，", "等号成立 ⇔ A 半单；", "这时 Reg(A) ≅ ⊕ Mat(Vᵢ)。", "", "Remark 20.3.6：Jacobson 根 Rad(A) 是", "在每个 irrep 上都作用为 0 的元素；", "半单常被定义为 Rad(A) = 0。"], INK);
+      if (st === 1) { RECT(A, root, 120, 60, 600, 140, AC, "var(--panel)"); T(A, root, 140, 90, "任意有限维表示 V", { bold: true, color: AC }); ["V₁", "V₂", "V₁", "V₃"].forEach(function (t, i) { A.chip(root, 150 + i * 130, 130, t, "found"); if (i < 3) T(A, root, 150 + i * 130 + 100, 148, "⊕", { size: 18, color: AC }); }); return; }
+      BOXES(A, root, [["i", 40, 40, 280, 64, "(i) A ≅ ⊕ᵢ Mat_{dᵢ}(k)", "", st === 2 || st >= 5], ["ii", 360, 40, 280, 64, "(ii) A 半单", "", st === 2 || st === 3], ["iii", 680, 40, 280, 64, "(iii) Reg(A) 完全可约", "", st === 2 || st === 4]]);
+      if (st === 3) { A.arrow(root, "M180 108 C 240 150, 440 150, 500 108"); T(A, root, 340, 160, "⇒", { anchor: "middle", color: AC, bold: true }); A.arrow(root, "M500 108 C 560 150, 760 150, 820 108"); T(A, root, 660, 160, "⇒", { anchor: "middle", color: AC, bold: true }); return; }
+      if (st === 4) { TEXTS(A, root, 120, 160, ["T: Reg(A) → Reg(A) 是缠绕算子：", "T(x) = T(x · 1_A) = x · T(1_A) = x · a", "⇒ T 就是右乘 a = T(1_A)。"], INK); return; }
+      if (st === 5) { TEXTS(A, root, 120, 160, ["先右乘 a，再右乘 b：x ↦ xa ↦ xab，就是右乘 ab。", "复合顺序“b 在后”，乘积却是 ab：乘法顺序反过来了 ⇒ A^op。"], INK); return; }
+      if (st === 6) { TEXTS(A, root, 120, 160, ["Reg(A) = ⊕ Vᵢ^{⊕nᵢ} ⇒ A^op ≅ ⊕ Mat_{nᵢ}(k)", "转置：(XY)ᵀ = YᵀXᵀ ⇒ Mat_n(k)^op ≅ Mat_n(k)", "⇒ A ≅ ⊕ Mat_{nᵢ}(k)"], INK); return; }
+      if (st === 7) { T(A, root, 120, 180, "Σ (dim Vᵢ)² ≤ dim A，等号 ⇔ A 半单", { size: 16, bold: true, color: WM }); return; }
+      A.grid(root, 160, 150, [["ℂ", "1"], ["ℂ", "1"], ["Mat₂(ℂ)", "4"], ["合计", "6 = |S₃|"]], { title: "ℂ[S₃] ≅ ℂ ⊕ ℂ ⊕ Mat₂(ℂ)", cols: ["块", "维数"], cws: [140, 120], hiRow: 3 });
+      return;
     }
     if (s.v === "maschke") {
-      BOXES(A, root, [["m", 40, 40, 900, 64, "Theorem 20.4.1（Maschke）：G 有限，char k 不整除 |G| ⇒ k[G] 半单", "所以研究有限群的复表示时，所有表示都完全可约", 1]]);
-      T(A, root, 40, 160, "P = (1/|G|) Σ_{g ∈ G} ρ(g⁻¹) ∘ π ∘ ρ(g)", { code: true, bold: true, size: 15 });
-      TEXTS(A, root, 40, 200, ["证明：W 是子表示，π: V → W 是任意一个投影。", "把 π 用整个群平均一遍得到 P：Exercise 20.4.2 说 P 固定 W、映到 W 里、并且是缠绕算子。", "于是 P² = P，V = ker P ⊕ im P，两块都是子表示，W 有补。", "", "Remark 20.4.3：在 ℂ 上更短的证明——把任意一个双线性形式按群平均，", "得到 G 不变的形式；子表示的正交补就是补。", "", "习题 20B：ℝ 用 t ↦ [[1, t], [0, 1]] 作用在 ℂ² 上，不可分解却可约——无限群上 Maschke 不成立。"], INK);
+      if (st === 1) { A.grid(root, 200, 60, [["0", "1 + 1 + ⋯ 永远不是 0"], ["0", "同上"], ["2", "1 + 1 = 0"], ["p", "p 个 1 相加 = 0"]], { title: "域的特征", rows: ["ℚ", "ℂ", "𝔽₂", "𝔽ₚ"], cols: ["特征", ""], cws: [80, 220], hiRow: 2 }); return; }
+      if (st === 2) { RECT(A, root, 120, 60, 600, 160, AC, "var(--panel)"); T(A, root, 140, 90, "V", { bold: true, color: AC }); RECT(A, root, 150, 110, 250, 90, WM, "none"); T(A, root, 170, 160, "W", { bold: true, color: WM }); RECT(A, root, 430, 110, 260, 90, GD, "none"); T(A, root, 450, 160, "W′ = ?（G 不变的补）", { bold: true, color: GD }); return; }
+      var O = [300, 220], S = 70;
+      function P(x, y) { return [O[0] + x * S, O[1] - y * S]; }
+      LINE(A, root, "M" + P(-2.5, 0) + " L" + P(2.5, 0), MU, 1); LINE(A, root, "M" + P(0, -2.2) + " L" + P(0, 2.2), MU, 1);
+      LINE(A, root, "M" + P(-2, -2) + " L" + P(2, 2), WM, 3); T(A, root, P(2, 2)[0] + 8, P(2, 2)[1], "W = {(t, t)}", { color: WM, bold: true });
+      if (st === 3) { DOT(A, root, P(1, -1)[0], P(1, -1)[1], AC); A.arrow(root, "M" + P(1, -1) + " L" + P(1, 0.9)); DOT(A, root, P(1, 1)[0], P(1, 1)[1], AC, true); TEXTS(A, root, 560, 80, ["G = {1, s}，s 交换两个坐标。", "π(x, y) = (x, x)：沿竖直方向投到 W。", "π(1, −1) = (1, 1)。"], INK); }
+      if (st === 4) TEXTS(A, root, 560, 80, ["P = ½ (π + ρ(s) ∘ π ∘ ρ(s))", "ρ(s) ∘ π ∘ ρ(s)(x, y) = (y, y)", "P(x, y) = ((x + y)/2, (x + y)/2)"], INK);
+      if (st === 5) { DOT(A, root, P(1, 1)[0], P(1, 1)[1], WM); TEXTS(A, root, 560, 80, ["P(1, 1) = (1, 1)：W 上不动；", "P 的像都形如 (t, t)，在 W 里。"], INK); }
+      if (st === 6) TEXTS(A, root, 560, 80, ["P(ρ(s)(x, y)) = P(y, x) = ((x + y)/2, (x + y)/2)", "ρ(s)(P(x, y)) = 同一个向量", "⇒ P ∘ ρ(s) = ρ(s) ∘ P"], INK);
+      if (st === 7) { LINE(A, root, "M" + P(-2, 2) + " L" + P(2, -2), GD, 3); T(A, root, P(2, -2)[0] + 8, P(2, -2)[1], "ker P = {(t, −t)}", { color: GD, bold: true }); TEXTS(A, root, 560, 80, ["s 把 (t, −t) 送到 (−t, t)，还在里面：子表示。", "ℂ² = W ⊕ ker P。"], INK); }
+      if (st === 8) { LINE(A, root, "M" + P(-2, 2) + " L" + P(2, -2), GD, 3, "6 4"); TEXTS(A, root, 560, 80, ["标准内积已经被 s 保持：", "W 的正交补 {(t, −t)} 就是补。"], INK); }
+      return;
     }
     if (s.v === "s3") {
-      A.grid(root, 160, 40, [["1", "σ 作用为 1"], ["1", "σ 作用为 sign(σ) = ±1"], ["2", "{x + y + z = 0}，置换坐标"]], { title: "§20.5：ℂ[S₃] 的不可约表示", rows: ["ℂ_triv", "ℂ_sign", "refl₀"], cols: ["维数", "作用"], cws: [60, 280], hiRow: 2 });
-      TEXTS(A, root, 160, 180, ["假定有 3 个 irrep（下一章证明 irrep 个数 = 共轭类个数），", "维数满足 d₁² + d₂² + d₃² = 6，只能是 1、1、2。", "Exercise 20.5.3：refl₀ 不可约；ℝ³ = refl₀ ⊕ ℂ_triv，所以这就是全部。", "", "Remark 20.5.2：一般的代数没有良定义的“平凡表示”：", "k[ℤ/2ℤ] 有自同构 g ↦ −g，平凡表示取决于把它看成哪个群的群代数。", "§20.6 习题：20A ℂ[ℤ/nℤ] 的 irrep，20D D₁₀ 的 irrep，20E AIME 2018 的虫子走路题。"], INK);
+      var rows = [["1", "每个置换 ↦ 1"], ["1", "偶 ↦ 1，奇 ↦ −1"], ["2", "{x + y + z = 0}，置换坐标"]];
+      if (st === 1) { A.grid(root, 200, 60, [["1", "1", "4"], ["d₁ = 1", "d₂ = 1", "d₃ = 2"]], { title: "d₁² + d₂² + d₃² = 6", cols: ["", "", ""], cws: [90, 90, 90], hiRow: 1 }); return; }
+      A.grid(root, 160, 40, rows.slice(0, st - 1), { title: "ℂ[S₃] 的不可约表示", rows: ["ℂ_triv", "ℂ_sign", "refl₀"].slice(0, st - 1), cols: ["维数", "作用"], cws: [60, 280], hiRow: st - 2 });
+      if (st === 3) T(A, root, 160, 200, "(1 2) 在 ℂ_triv 上是 1，在 ℂ_sign 上是 −1：不同构", { color: INK });
+      if (st === 4) T(A, root, 160, 220, "1² + 1² + 2² = 6 = dim ℂ[S₃]：齐了", { color: WM, bold: true });
     }
   }
   var STEPS = [
-    { v: "hom", ess: "本质上是，Schur 引理说不可约表示之间的映射只有数乘或 0，所以几份不可约表示之间的映射就是一张常数矩阵，每种不可约表示各一张。",
+    { v: "hom", st: 1, ess: "本质上是，两个不可约表示之间的缠绕算子，同构时只有数乘，不同构时只有 0。",
       pov: "就像素数是整数的积木，不可约表示是所有表示的积木。不能拆、却又不是不可约的表示很麻烦，这引出“完全可约”。不可约表示之间的缠绕算子可以用常数矩阵描述；不同构的不可约表示“互不说话”，各自的矩阵彼此独立。",
-      say: ["§20.1 这一章假设域 k 代数闭。记 Hom_rep(V, W) 为 V 到 W 的全部缠绕算子。", "由 Schur 引理，有限维不可约表示 V、W 之间：V ≅ W 时 Hom_rep 是一份 k（只有数乘），V ≇ W 时只有 0。", "例：V 不可约，V → V^{⊕2} 的缠绕算子是 v ↦ (c₁v, c₂v)，所以 Hom_rep(V, V^{⊕2}) ≅ k²。", "一般地，V^{⊕n} → V^{⊕m} 的缠绕算子 T，由“第 i 份进、T、第 j 份出”这 mn 个组合决定；每个组合是 V → V 的缠绕算子，只能是常数 c_{ji}。", "所以 T 就是一个 m × n 的常数矩阵 (c_{ji})，输出的每一份是输入各份的线性组合。", "Theorem 20.1.2：V = ⊕ Vᵢ^{⊕nᵢ}，W = ⊕ Vᵢ^{⊕mᵢ}（Vᵢ 两两不同构的不可约表示）时，Hom_rep(V, W) ≅ ⊕ Mat_{mᵢ×nᵢ}(k)：每种不可约表示各一块常数矩阵，不同种之间互不相干。", "Corollary 20.1.3：完全可约表示的子表示是 ⊕ Vᵢ^{⊕mᵢ}，mᵢ ≤ nᵢ。"],
+      say: ["§20.1 这一章假设域 k 代数闭。记 Hom_rep(V, W) 为 V 到 W 的全部缠绕算子。", "由 Schur 引理，有限维不可约表示 V、W 之间：V ≅ W 时 Hom_rep 是一份 k（只有数乘），V ≇ W 时只有 0。"],
       code: "Theorem 20.1.2：Hom_rep(⊕ Vᵢ^{⊕nᵢ}, ⊕ Vᵢ^{⊕mᵢ}) ≅ ⊕ Mat_{mᵢ×nᵢ}(k)" },
-    { v: "dense", ess: "本质上是，代数里总能找到一个元素，让它在几个互不同构的不可约表示上同时作用成任意指定的矩阵，所以不可约表示的维数平方和不超过代数的维数。",
+    { v: "hom", st: 2, ess: "本质上是，从 V 到两份 V 的缠绕算子，就是给两份各乘一个常数。",
+      say: ["例：V 不可约，V → V^{⊕2} 的缠绕算子是 v ↦ (c₁v, c₂v)，所以 Hom_rep(V, V^{⊕2}) ≅ k²。"],
+      code: "Theorem 20.1.2：Hom_rep(⊕ Vᵢ^{⊕nᵢ}, ⊕ Vᵢ^{⊕mᵢ}) ≅ ⊕ Mat_{mᵢ×nᵢ}(k)" },
+    { v: "hom", st: 3, ess: "本质上是，n 份进、m 份出的缠绕算子就是一个 m × n 的常数矩阵。",
+      say: ["一般地，V^{⊕n} → V^{⊕m} 的缠绕算子 T，由“第 i 份进、T、第 j 份出”这 mn 个组合决定；每个组合是 V → V 的缠绕算子，只能是常数 c_{ji}。", "所以 T 就是一个 m × n 的常数矩阵 (c_{ji})，输出的每一份是输入各份的线性组合。"],
+      code: "Theorem 20.1.2：Hom_rep(⊕ Vᵢ^{⊕nᵢ}, ⊕ Vᵢ^{⊕mᵢ}) ≅ ⊕ Mat_{mᵢ×nᵢ}(k)" },
+    { v: "hom", st: 4, ess: "本质上是，每种不可约表示各管一块常数矩阵，不同种之间全是 0。",
+      say: ["Theorem 20.1.2：V = ⊕ Vᵢ^{⊕nᵢ}，W = ⊕ Vᵢ^{⊕mᵢ}（Vᵢ 两两不同构的不可约表示）时，Hom_rep(V, W) ≅ ⊕ Mat_{mᵢ×nᵢ}(k)：每种不可约表示各一块常数矩阵，不同种之间互不相干。"],
+      code: "Theorem 20.1.2：Hom_rep(⊕ Vᵢ^{⊕nᵢ}, ⊕ Vᵢ^{⊕mᵢ}) ≅ ⊕ Mat_{mᵢ×nᵢ}(k)" },
+    { v: "hom", st: 5, ess: "本质上是，子表示只能是每种不可约表示取不超过原来份数的若干份。",
+      say: ["Corollary 20.1.3：完全可约表示的子表示是 ⊕ Vᵢ^{⊕mᵢ}，mᵢ ≤ nᵢ。"],
+      code: "Theorem 20.1.2：Hom_rep(⊕ Vᵢ^{⊕nᵢ}, ⊕ Vᵢ^{⊕mᵢ}) ≅ ⊕ Mat_{mᵢ×nᵢ}(k)" },
+    { v: "dense", st: 1, ess: "本质上是，在几个互不同构的不可约表示上，可以同时指定任意矩阵，总有一个代数元素做到。",
       pov: "稠密定理是有限维不可约表示的“中国剩余定理”：几个两两不同的不可约表示，可以用同一个元素 a 同时实现任意给定的一组作用。只有一个表示（r = 1）的情形就已经出人意料，一点也不显然。",
-      say: ["§20.2 Theorem 20.2.1（Jacobson 稠密定理）：V₁, …, V_r 是两两不同构的有限维不可约表示，则 a ↦ (ρ₁(a), …, ρ_r(a)) 是满射 A ↠ ⊕ Mat(Vᵢ)。", "它是不可约表示的“中国剩余定理”：想让 A 的一个元素在每个 Vᵢ 上作用成任意指定的矩阵 Mᵢ，总能找到这样的 a。", "r = 1 的证明：取 V 的基 e₁, …, eₙ，看 Reg(A) → V^{⊕n}，a ↦ (a · e₁, …, a · eₙ)。要证它是满射。", "假设不是满射，像是真子表示，同构于 V^{⊕m}（m < n），由上一节它通过一个 n × m 的常数矩阵 X 嵌进 V^{⊕n}。", "1_A 的像 (e₁, …, eₙ) 在像里，所以 (e₁, …, eₙ) = X (v₁, …, v_m)。m < n，有不全为 0 的 c₁, …, cₙ 使 (c₁, …, cₙ)X = 0。", "于是 Σ cᵢeᵢ = (c₁, …, cₙ) X (v₁, …, v_m) = 0，和 eᵢ 线性无关矛盾。", "r ≥ 2：像是 ⊕ Vᵢ^{⊕dᵢ} 的形式，由 r = 1 的情形每个 dᵢ = dim Vᵢ，所以是满射。", "Corollary 20.2.2：A 有限维时，满射 A ↠ ⊕ Mat(Vᵢ) 推出 Σ (dim Vᵢ)² ≤ dim A，所以不可约表示最多 dim A 个。"],
+      say: ["§20.2 Theorem 20.2.1（Jacobson 稠密定理）：V₁, …, V_r 是两两不同构的有限维不可约表示，则 a ↦ (ρ₁(a), …, ρ_r(a)) 是满射 A ↠ ⊕ Mat(Vᵢ)。", "它是不可约表示的“中国剩余定理”：想让 A 的一个元素在每个 Vᵢ 上作用成任意指定的矩阵 Mᵢ，总能找到这样的 a。"],
       code: "Theorem 20.2.1：A ↠ ⊕ Mat(Vᵢ)        Corollary 20.2.2：irrep 个数 ≤ dim A" },
-    { v: "ss", ess: "本质上是，半单代数就是所有表示都能拆到不可约的代数，它正好是几块矩阵代数并在一起，维数平方和恰好等于代数的维数。",
+    { v: "dense", st: 2, ess: "本质上是，把 a 作用在一组基上得到 n 个向量，要证这 n 个向量能取遍所有组合。",
+      say: ["r = 1 的证明：取 V 的基 e₁, …, eₙ，看 Reg(A) → V^{⊕n}，a ↦ (a · e₁, …, a · eₙ)。要证它是满射。", "例：⟦A = \\mathrm{Mat}_2(k)⟧，⟦V = k^2⟧，⟦a \\mapsto (a e_1, a e_2)⟧ 正好是 ⟦a⟧ 的两列，两列可以任意取，所以是满射。"],
+      code: "Theorem 20.2.1：A ↠ ⊕ Mat(Vᵢ)        Corollary 20.2.2：irrep 个数 ≤ dim A" },
+    { v: "dense", st: 3, ess: "本质上是，如果不满，像只是更少的几份 V，基向量就被一个常数矩阵从更少的向量里算出来。",
+      say: ["假设不是满射，像是真子表示，同构于 V^{⊕m}（m < n），由上一节它通过一个 n × m 的常数矩阵 X 嵌进 V^{⊕n}。", "1_A 的像 (e₁, …, eₙ) 在像里，所以 (e₁, …, eₙ) = X (v₁, …, v_m)。m < n，有不全为 0 的 c₁, …, cₙ 使 (c₁, …, cₙ)X = 0。"],
+      code: "Theorem 20.2.1：A ↠ ⊕ Mat(Vᵢ)        Corollary 20.2.2：irrep 个数 ≤ dim A" },
+    { v: "dense", st: 4, ess: "本质上是，n 个向量由不到 n 个向量线性组合出来，就一定线性相关，和基矛盾。",
+      say: ["于是 Σ cᵢeᵢ = (c₁, …, cₙ) X (v₁, …, v_m) = 0，和 eᵢ 线性无关矛盾。"],
+      code: "Theorem 20.2.1：A ↠ ⊕ Mat(Vᵢ)        Corollary 20.2.2：irrep 个数 ≤ dim A" },
+    { v: "dense", st: 5, ess: "本质上是，几种不可约表示一起时，每种单独都满，合起来也满。",
+      say: ["r ≥ 2：像是 ⊕ Vᵢ^{⊕dᵢ} 的形式，由 r = 1 的情形每个 dᵢ = dim Vᵢ，所以是满射。"],
+      code: "Theorem 20.2.1：A ↠ ⊕ Mat(Vᵢ)        Corollary 20.2.2：irrep 个数 ≤ dim A" },
+    { v: "dense", st: 6, ess: "本质上是，满射说明目标的维数不超过 A 的维数，所以不可约表示的维数平方和不超过 dim A。",
+      say: ["Corollary 20.2.2：A 有限维时，满射 A ↠ ⊕ Mat(Vᵢ) 推出 Σ (dim Vᵢ)² ≤ dim A，所以不可约表示最多 dim A 个。"],
+      code: "Theorem 20.2.1：A ↠ ⊕ Mat(Vᵢ)        Corollary 20.2.2：irrep 个数 ≤ dim A" },
+    { v: "ss", st: 1, ess: "本质上是，半单代数的每个表示都能拆成不可约表示的直和。",
       pov: "这一章最终的结论把半单代数分类成矩阵代数的直和。证明 (iii) ⇒ (i) 的技巧像 Cayley 定理：让代数作用在自己身上。不可约表示维数的平方和不超过 dim A，等号恰好在半单时成立。",
-      say: ["§20.3 Definition 20.3.1：有限维代数 A 的每个有限维表示都完全可约（能拆成不可约表示的直和）时，A 叫半单的。", "Theorem 20.3.2：三条等价：(i) A ≅ ⊕ Mat_{dᵢ}(k)；(ii) A 半单；(iii) 正则表示 Reg(A) 完全可约。", "(i) ⇒ (ii)：直和的表示拆成每块矩阵代数的表示，而 Mat_d(k) 的表示都是 k^d 的直和，完全可约。(ii) ⇒ (iii) 直接成立。", "(iii) ⇒ (i)：Reg(A) 到自己的缠绕算子 T 满足 T(x) = T(x · 1_A) = x · T(1_A)，所以 T 就是“右乘 a = T(1_A)”；反过来每个右乘都和左乘交换，是缠绕算子。", "先右乘 a 再右乘 b 等于右乘 ab，顺序和 A 里的乘法相反，所以 Hom_rep(Reg(A), Reg(A)) 就是 A 把乘法反过来，记作 A^op。", "另一方面 Reg(A) = ⊕ Vᵢ^{⊕nᵢ}，由 Theorem 20.1.2 它等于 ⊕ Mat_{nᵢ}(k)。所以 A^op ≅ ⊕ Mat_{nᵢ}(k)。", "转置满足 (XY)ᵀ = YᵀXᵀ，正好把乘法顺序反过来，所以 Mat_n(k)^op ≅ Mat_n(k)；两边再取 op，得到 A ≅ ⊕ Mat_{nᵢ}(k)。", "Theorem 20.3.5（平方和公式）：总有 Σ (dim Vᵢ)² ≤ dim A，等号成立当且仅当 A 半单；这时 Reg(A) ≅ ⊕ Vᵢ^{⊕dim Vᵢ}。", "例：ℂ[S₃] ≅ ℂ ⊕ ℂ ⊕ Mat₂(ℂ)，维数 1 + 1 + 4 = 6 = |S₃|。"],
+      say: ["§20.3 Definition 20.3.1：有限维代数 A 的每个有限维表示都完全可约（能拆成不可约表示的直和）时，A 叫半单的。"],
       code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
-    { v: "maschke", ess: "本质上是，有限群的任何子表示，都能把一个随手取的投影对整个群取平均，得到和群作用交换的投影，从而找到补；所以群表示都能拆到不可约。",
+    { v: "ss", st: 2, ess: "本质上是，半单、正则表示能拆、代数是矩阵代数的直和，这三件事等价。",
+      say: ["Theorem 20.3.2：三条等价：(i) A ≅ ⊕ Mat_{dᵢ}(k)；(ii) A 半单；(iii) 正则表示 Reg(A) 完全可约。"],
+      code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
+    { v: "ss", st: 3, ess: "本质上是，矩阵代数的表示能拆，所以它们的直和也半单；半单当然包括正则表示能拆。",
+      say: ["(i) ⇒ (ii)：直和的表示拆成每块矩阵代数的表示，而 Mat_d(k) 的表示都是 k^d 的直和，完全可约。(ii) ⇒ (iii) 直接成立。"],
+      code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
+    { v: "ss", st: 4, ess: "本质上是，正则表示到自己的缠绕算子就是右乘某个元素。",
+      say: ["(iii) ⇒ (i)：Reg(A) 到自己的缠绕算子 T 满足 T(x) = T(x · 1_A) = x · T(1_A)，所以 T 就是“右乘 a = T(1_A)”；反过来每个右乘都和左乘交换，是缠绕算子。"],
+      code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
+    { v: "ss", st: 5, ess: "本质上是，右乘的复合顺序和乘法顺序相反，所以这些缠绕算子组成反过来乘的代数 A^op。",
+      say: ["先右乘 a 再右乘 b 等于右乘 ab，顺序和 A 里的乘法相反，所以 Hom_rep(Reg(A), Reg(A)) 就是 A 把乘法反过来，记作 A^op。"],
+      code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
+    { v: "ss", st: 6, ess: "本质上是，A^op 是矩阵代数的直和，再用转置把顺序翻回来，A 也是。",
+      say: ["另一方面 Reg(A) = ⊕ Vᵢ^{⊕nᵢ}，由 Theorem 20.1.2 它等于 ⊕ Mat_{nᵢ}(k)。所以 A^op ≅ ⊕ Mat_{nᵢ}(k)。", "转置满足 (XY)ᵀ = YᵀXᵀ，正好把乘法顺序反过来，所以 Mat_n(k)^op ≅ Mat_n(k)；两边再取 op，得到 A ≅ ⊕ Mat_{nᵢ}(k)。"],
+      code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
+    { v: "ss", st: 7, ess: "本质上是，不可约表示维数的平方和不超过 dim A，恰好相等就说明 A 半单。",
+      say: ["Theorem 20.3.5（平方和公式）：总有 Σ (dim Vᵢ)² ≤ dim A，等号成立当且仅当 A 半单；这时 Reg(A) ≅ ⊕ Vᵢ^{⊕dim Vᵢ}。"],
+      code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
+    { v: "ss", st: 8, ess: "本质上是，ℂ[S₃] 拆成两个一维块和一个 2 × 2 矩阵块，1 + 1 + 4 = 6。",
+      say: ["例：ℂ[S₃] ≅ ℂ ⊕ ℂ ⊕ Mat₂(ℂ)，维数 1 + 1 + 4 = 6 = |S₃|。"],
+      code: "Theorem 20.3.2：A 半单 ⇔ A ≅ ⊕ Mat_{dᵢ}(k)        Theorem 20.3.5：Σ (dim Vᵢ)² = dim A ⇔ 半单" },
+    { v: "maschke", st: 1, ess: "本质上是，域的特征是把 1 加多少次会变成 0；ℚ、ℂ 永远加不到 0，特征是 0。",
       pov: "结论是：研究群表示时，所有表示都完全可约。证明的策略是说明“不可分解”和“不可约”在这里重合。在 ℂ 上有更短的证明：把双线性形式按群平均，子表示的正交补自动也是子表示。",
-      say: ["§20.4 域 k 的特征是使 1 + 1 + ⋯ + 1（p 个）= 0 的最小正整数 p；没有这样的 p 时特征是 0，例如 ℚ、ℂ。𝔽ₚ 的特征是 p。", "Theorem 20.4.1（Maschke）：G 有限，k 代数闭且特征不整除 |G|，则 k[G] 半单。特征是 0 时这个条件自动成立。", "要证：任何表示 V 的子表示 W 都有一个 G 不变的补 W′，使 V = W ⊕ W′；这样不可分解就等于不可约，每个表示都能一直拆到不可约。", "第一步：任取一个线性投影 π: V → W（W 上是恒等，像在 W 里），它不一定和 G 的作用交换。", "第二步：用整个群平均：P = (1/|G|) Σ_{g ∈ G} ρ(g⁻¹) ∘ π ∘ ρ(g)。除以 |G| 要求特征不整除 |G|。", "第三步：检查 P 仍是到 W 的投影：w ∈ W 时 ρ(g)w ∈ W，π 不动它，ρ(g⁻¹) 再送回 w，所以 P(w) = w；P 的像也在 W 里。", "第四步：P 是缠绕算子：P ∘ ρ(h) = ρ(h) ∘ P，因为把求和变量 g 换成 gh 只是重新排列这 |G| 项。", "第五步：P 是投影，所以 V = ker P ⊕ im P = ker P ⊕ W；P 是缠绕算子，ker P 是子表示，它就是要找的 W′。", "ℂ 上还有更短的证明：把任意内积对 G 平均，得到 G 不变的内积，W 的正交补就是子表示。"],
+      say: ["§20.4 域 k 的特征是使 1 + 1 + ⋯ + 1（p 个）= 0 的最小正整数 p；没有这样的 p 时特征是 0，例如 ℚ、ℂ。𝔽ₚ 的特征是 p。"],
       code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
-    { v: "s3", ess: "本质上是，S₃ 有 3 个共轭类，就有 3 个不可约表示，维数平方和是 6，只能是 1、1、2：平凡表示、符号表示和坐标和为 0 的平面。",
+    { v: "maschke", st: 2, ess: "本质上是，有限群的群代数在特征不整除群阶时半单：任何子表示都能找到一个不变的补。",
+      say: ["Theorem 20.4.1（Maschke）：G 有限，k 代数闭且特征不整除 |G|，则 k[G] 半单。特征是 0 时这个条件自动成立。", "要证：任何表示 V 的子表示 W 都有一个 G 不变的补 W′，使 V = W ⊕ W′；这样不可分解就等于不可约，每个表示都能一直拆到不可约。"],
+      code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
+    { v: "maschke", st: 3, ess: "本质上是，先随便取一个投影到子表示上，它通常不和群作用交换。",
+      say: ["第一步：任取一个线性投影 π: V → W（W 上是恒等，像在 W 里），它不一定和 G 的作用交换。", "例：⟦G = \\{1, s\\}⟧，⟦s⟧ 交换 ⟦\\mathbb{C}^2⟧ 的两个坐标，⟦W = \\{(t, t)\\}⟧；取 ⟦\\pi(x, y) = (x, x)⟧。"],
+      code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
+    { v: "maschke", st: 4, ess: "本质上是，把这个投影用整个群“转一圈再平均”，就得到 P。",
+      say: ["第二步：用整个群平均：P = (1/|G|) Σ_{g ∈ G} ρ(g⁻¹) ∘ π ∘ ρ(g)。除以 |G| 要求特征不整除 |G|。", "例子里 ⟦P(x, y) = \\tfrac{1}{2}\\big(\\pi(x, y) + s\\,\\pi(s(x, y))\\big) = \\big(\\tfrac{x + y}{2}, \\tfrac{x + y}{2}\\big)⟧。"],
+      code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
+    { v: "maschke", st: 5, ess: "本质上是，平均之后 P 仍然把 W 上的向量保持不动，像也在 W 里，所以还是投影。",
+      say: ["第三步：检查 P 仍是到 W 的投影：w ∈ W 时 ρ(g)w ∈ W，π 不动它，ρ(g⁻¹) 再送回 w，所以 P(w) = w；P 的像也在 W 里。"],
+      code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
+    { v: "maschke", st: 6, ess: "本质上是，平均过的 P 和群作用交换，因为换求和变量只是重新排列各项。",
+      say: ["第四步：P 是缠绕算子：P ∘ ρ(h) = ρ(h) ∘ P，因为把求和变量 g 换成 gh 只是重新排列这 |G| 项。"],
+      code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
+    { v: "maschke", st: 7, ess: "本质上是，P 的核就是要找的不变的补。",
+      say: ["第五步：P 是投影，所以 V = ker P ⊕ im P = ker P ⊕ W；P 是缠绕算子，ker P 是子表示，它就是要找的 W′。", "例子里 ⟦\\ker P = \\{(t, -t)\\}⟧，⟦s⟧ 把它送到自己，⟦\\mathbb{C}^2 = W \\oplus \\ker P⟧。"],
+      code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
+    { v: "maschke", st: 8, ess: "本质上是，在 ℂ 上把内积对群平均，取正交补也一样能找到补。",
+      say: ["ℂ 上还有更短的证明：把任意内积对 G 平均，得到 G 不变的内积，W 的正交补就是子表示。"],
+      code: "Theorem 20.4.1（Maschke）：char k ∤ |G| ⇒ k[G] 半单" },
+    { v: "s3", st: 1, ess: "本质上是，S₃ 有三个不可约表示，维数平方和是 6，只能是 1、1、2。",
       pov: "作者先假定 ℂ[S₃] 有三个不可约表示，并说不可约表示的个数会等于共轭类个数。平凡表示对一般的代数没有良好定义：它取决于把代数看成哪个群的群代数。",
-      say: ["§20.5 找出 ℂ[S₃] 的全部不可约表示。下一章会证明不可约表示的个数等于共轭类个数；S₃ 有 3 个共轭类，所以有 3 个。", "由平方和公式，维数满足 d₁² + d₂² + d₃² = 6，唯一的解是 1、1、2。", "第一个：平凡表示 ℂ_triv，每个置换都作用为 1。", "第二个：符号表示 ℂ_sign，偶置换作用为 1，奇置换作用为 −1。两个一维表示不同构，因为奇置换上的作用不同。", "第三个：二维的 ⟦\\mathrm{refl}_0⟧，就是坐标和为 0 的平面 {(x, y, z) : x + y + z = 0}，上一章已证明它不可约。", "1² + 1² + 2² = 6，这三个就是全部。"],
+      say: ["§20.5 找出 ℂ[S₃] 的全部不可约表示。下一章会证明不可约表示的个数等于共轭类个数；S₃ 有 3 个共轭类，所以有 3 个。", "由平方和公式，维数满足 d₁² + d₂² + d₃² = 6，唯一的解是 1、1、2。"],
+      code: "ℂ[S₃] 的 irrep：ℂ_triv、ℂ_sign、refl₀，1² + 1² + 2² = 6" },
+    { v: "s3", st: 2, ess: "本质上是，第一个是平凡表示：每个置换都什么也不做。",
+      say: ["第一个：平凡表示 ℂ_triv，每个置换都作用为 1。"],
+      code: "ℂ[S₃] 的 irrep：ℂ_triv、ℂ_sign、refl₀，1² + 1² + 2² = 6" },
+    { v: "s3", st: 3, ess: "本质上是，第二个是符号表示：奇置换乘 −1。",
+      say: ["第二个：符号表示 ℂ_sign，偶置换作用为 1，奇置换作用为 −1。两个一维表示不同构，因为奇置换上的作用不同。"],
+      code: "ℂ[S₃] 的 irrep：ℂ_triv、ℂ_sign、refl₀，1² + 1² + 2² = 6" },
+    { v: "s3", st: 4, ess: "本质上是，第三个是坐标和为 0 的平面，三个凑齐了维数 6。",
+      say: ["第三个：二维的 ⟦\\mathrm{refl}_0⟧，就是坐标和为 0 的平面 {(x, y, z) : x + y + z = 0}，上一章已证明它不可约。", "1² + 1² + 2² = 6，这三个就是全部。"],
       code: "ℂ[S₃] 的 irrep：ℂ_triv、ℂ_sign、refl₀，1² + 1² + 2² = 6" }
   ];
   makeView({ P: "p6b-", key: "p6-semi", steps: STEPS, notes: {}, draw: draw, legend: [] });
