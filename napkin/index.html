@@ -2361,7 +2361,8 @@ var ZONES = {
 },
 "p8-limits": {"sup":"上确界","knife":"完备性的证明","mono":"单调数列","series":"级数","rearr":"重排","limpt":"函数的极限","liminf":"趋于无穷"},
 "p8-padic": {"wish":"想要什么","zp":"p 进整数","qp":"p 进数","abs":"p 进绝对值","mahler":"Mahler 级数"},
-"p8-diff": {"def":"导数的定义","rules":"求导法则","ext":"极值","mvt":"中值定理","smooth":"光滑函数"}
+"p8-diff": {"def":"导数的定义","rules":"求导法则","ext":"极值","mvt":"中值定理","smooth":"光滑函数"},
+"p8-power": {"motiv":"猜出系数","radius":"收敛半径","termwise":"逐项求导","analytic":"解析","exp":"指数函数","complex":"推广到复数"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -8362,141 +8363,202 @@ function PLOT(A, root, fn, x0, x1, X, Y, o) {
 /* ===== 第 29 章 幂级数与 Taylor 级数 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "motiv") {
       var X = function (x) { return 260 + x * 190; }, Y = function (y) { return 420 - y * 70; };
-      LINE(A, root, "M60 420 H470", MU, 1.2); LINE(A, root, "M260 430 V60", MU, 1.2);
-      LINE(A, root, "M" + X(1) + " 60 V430", MU, 1.2, "5 5");
-      var cols = [MU, GD, WM, "var(--purple)"];
-      [0, 1, 2, 3].forEach(function (N) {
-        PLOT(A, root, function (x) { var t = 0; for (var k = 0; k <= N; k++) t += Math.pow(x, k); return t; }, -1, 0.95, X, Y, { color: cols[N], w: 2, yMax: 5, yMin: 0 });
-      });
-      PLOT(A, root, function (x) { return 1 / (1 - x); }, -1, 0.8, X, Y, { yMax: 5 });
-      T(A, root, X(0.62), Y(4.6), "1/(1 − x)", { code: true, color: AC, bold: true, anchor: "end" });
-      T(A, root, X(-1), 446, "−1", { code: true, anchor: "middle" }); T(A, root, X(1), 446, "1", { code: true, anchor: "middle" });
-      T(A, root, 70, 76, "部分和：", { bold: true });
-      T(A, root, 70, 100, "1", { code: true, color: MU, bold: true }); T(A, root, 110, 100, "1 + x", { code: true, color: GD, bold: true });
-      T(A, root, 70, 124, "1 + x + x²", { code: true, color: WM, bold: true }); T(A, root, 70, 148, "1 + x + x² + x³", { code: true, color: "var(--purple)", bold: true });
-      A.grid(root, 640, 40, [["(1 − x)⁻¹", "1", "a₀"], ["(1 − x)⁻²", "1", "a₁"], ["2(1 − x)⁻³", "2", "2a₂"], ["6(1 − x)⁻⁴", "6", "6a₃"], ["24(1 − x)⁻⁵", "24", "24a₄"]],
-        { title: "求 n 次导再代 x = 0", rows: ["n = 0", "n = 1", "n = 2", "n = 3", "n = 4"], cols: ["左边的 n 阶导数", "x = 0 时", "右边常数项"], cws: [130, 80, 90], hiCols: [1, 2] });
-      T(A, root, 560, 250, "每一行左右相等：a₀ = a₁ = a₂ = ⋯ = 1，", { color: MU });
-      T(A, root, 560, 274, "猜出 1/(1 − x) = 1 + x + x² + ⋯。", { color: MU });
+      if (st === 1 || st === 5 || st === 6) {
+        LINE(A, root, "M60 420 H470", MU, 1.2); LINE(A, root, "M260 430 V60", MU, 1.2); LINE(A, root, "M" + X(1) + " 60 V430", MU, 1.2, "5 5");
+        if (st >= 5) { var cols = [MU, GD, WM, "var(--purple)"]; [0, 1, 2, 3].forEach(function (N) { PLOT(A, root, function (x) { var t = 0; for (var k = 0; k <= N; k++) t += Math.pow(x, k); return t; }, -1, 0.95, X, Y, { color: cols[N], w: 2, yMax: 5, yMin: 0 }); }); T(A, root, 70, 100, "1", { code: true, color: MU, bold: true }); T(A, root, 110, 100, "1 + x", { code: true, color: GD, bold: true }); T(A, root, 70, 124, "1 + x + x²", { code: true, color: WM, bold: true }); T(A, root, 70, 148, "1 + x + x² + x³", { code: true, color: "var(--purple)", bold: true }); }
+        PLOT(A, root, function (x) { return 1 / (1 - x); }, -1, 0.8, X, Y, { yMax: 5 });
+        T(A, root, X(0.62), Y(4.6), "1/(1 − x)", { code: true, color: AC, bold: true, anchor: "end" });
+        T(A, root, X(-1), 446, "−1", { code: true, anchor: "middle" }); T(A, root, X(1), 446, "1", { code: true, anchor: "middle" });
+        if (st === 1) T(A, root, 560, 150, "1/(1 − x) = a₀ + a₁x + a₂x² + ⋯ ？", { code: true, color: INK, bold: true });
+        if (st === 6) TEXTS(A, root, 560, 120, ["还没说清：", "无限和是什么意思？", "能不能逐项求导？"], BD);
+        return;
+      }
+      var R = [["(1 − x)⁻¹", "1", "a₀"], ["(1 − x)⁻²", "1", "a₁"], ["2(1 − x)⁻³", "2", "2a₂"], ["6(1 − x)⁻⁴", "6", "6a₃"], ["24(1 − x)⁻⁵", "24", "24a₄"]];
+      var n = st === 2 ? 1 : (st === 3 ? 2 : 5);
+      A.grid(root, 200, 40, R.slice(0, n), { title: "求 n 次导再代 x = 0", rows: ["n = 0", "n = 1", "n = 2", "n = 3", "n = 4"].slice(0, n), cols: ["左边的 n 阶导数", "x = 0 时", "右边常数项"], cws: [130, 80, 90], hiRow: n - 1 });
+      if (st === 4) T(A, root, 200, 250, "每一行 n! = n! aₙ ⇒ aₙ = 1", { color: WM, bold: true });
+      return;
     }
     if (s.v === "radius") {
       var X = function (x) { return 360 + x * 100; };
+      if (st === 1) { A.grid(root, 200, 50, [["1.5", "1.75", "1.875", "→ 2"], ["3", "7", "15", "→ ∞"]], { title: "∑ hⁿ 的部分和", rows: ["h = 1/2", "h = 2"], cols: ["n ≤ 1", "n ≤ 2", "n ≤ 3", ""], cws: [70, 70, 70, 70] }); return; }
+      if (st === 2) { TEXTS(A, root, 120, 70, ["|aₙ| ≈ (1/R)ⁿ ⇒ aₙhⁿ ≈ (h/R)ⁿ", "公比 h/R：|h| < R 收敛，|h| > R 发散"], INK); return; }
+      if (st === 3) { A.grid(root, 200, 50, [["1", "1", "1"], ["2ⁿ", "2", "1/2"], ["1/n!", "0", "∞"]], { title: "1/R = lim sup |aₙ|^(1/n)", rows: ["∑ zⁿ", "∑ 2ⁿ zⁿ", "∑ zⁿ/n!"], cols: ["aₙ", "lim sup", "R"], cws: [70, 80, 60], hiCols: [2] }); return; }
+      if (st === 7) { var Xf = function (x) { return 300 + x * 150; }; LINE(A, root, "M" + Xf(-1) + " 160 H" + Xf(1), GD, 6); DOT(A, root, Xf(-1), 160, WM, true); DOT(A, root, Xf(1), 160, WM, true); T(A, root, Xf(-1), 190, "−R", { anchor: "middle", code: true }); T(A, root, Xf(1), 190, "R", { anchor: "middle", code: true }); T(A, root, 300, 110, "x ↦ ∑ aₙxⁿ：(−R, R) 上的函数", { anchor: "middle", color: INK, bold: true }); return; }
       var rowsR = [[1, "∑ zⁿ", "R = 1"], [0.5, "∑ 2ⁿ zⁿ", "R = 1/2"], [null, "∑ zⁿ/n!", "R = ∞"]];
-      rowsR.forEach(function (r, i) {
-        var y = 80 + i * 110;
-        T(A, root, 40, y + 5, r[1], { code: true, bold: true, size: 15 });
-        T(A, root, 40, y + 29, r[2], { code: true, color: AC, bold: true });
+      var show = st === 4 ? [0, 1] : (st === 5 ? [0] : [2]);
+      show.forEach(function (i, j) {
+        var r = rowsR[i], y = 90 + j * 110;
+        T(A, root, 40, y + 5, r[1], { code: true, bold: true, size: 15 }); T(A, root, 40, y + 29, r[2], { code: true, color: AC, bold: true });
         LINE(A, root, "M" + X(-2.2) + " " + y + " H" + X(2.2), BD, 3, "3 4");
-        if (r[0] === null) { LINE(A, root, "M" + X(-2.2) + " " + y + " H" + X(2.2), GD, 6); }
-        else {
-          LINE(A, root, "M" + X(-r[0]) + " " + y + " H" + X(r[0]), GD, 6);
-          DOT(A, root, X(-r[0]), y, WM, true, 6); DOT(A, root, X(r[0]), y, WM, true, 6);
-          T(A, root, X(r[0]), y + 26, r[0] === 1 ? "1" : "1/2", { code: true, anchor: "middle" });
-          T(A, root, X(-r[0]), y + 26, r[0] === 1 ? "−1" : "−1/2", { code: true, anchor: "middle" });
-        }
+        if (r[0] === null) LINE(A, root, "M" + X(-2.2) + " " + y + " H" + X(2.2), GD, 6);
+        else { LINE(A, root, "M" + X(-r[0]) + " " + y + " H" + X(r[0]), GD, 6); DOT(A, root, X(-r[0]), y, WM, true, 6); DOT(A, root, X(r[0]), y, WM, true, 6); }
         T(A, root, X(0), y + 26, "0", { code: true, anchor: "middle" });
       });
-      T(A, root, 40, 400, "绿色 |h| < R：绝对收敛", { color: GD, bold: true });
-      T(A, root, 240, 400, "红色 |h| > R：发散", { color: BD, bold: true });
-      T(A, root, 400, 400, "空心端点 |h| = R：都有可能", { color: WM, bold: true });
-      A.grid(root, 690, 40, [["1", "1", "1"], ["2ⁿ", "2", "1/2"], ["1/n!", "0", "∞"]],
-        { title: "1/R = lim sup |aₙ|^(1/n)", rows: ["∑ zⁿ", "∑ 2ⁿ zⁿ", "∑ zⁿ/n!"], cols: ["aₙ", "lim sup", "R"], cws: [70, 80, 60], hiCols: [2] });
-      T(A, root, 650, 200, "例：h = 1/2 代入 ∑ zⁿ 得", { color: MU });
-      T(A, root, 650, 224, "1 + 1/2 + 1/4 + ⋯，部分和", { color: MU });
-      T(A, root, 650, 248, "1, 1.5, 1.75, 1.875, 1.9375 → 2。", { code: true });
+      if (st === 4) { T(A, root, 40, 330, "绿：绝对收敛", { color: GD, bold: true }); T(A, root, 200, 330, "红：发散", { color: BD, bold: true }); T(A, root, 340, 330, "空心端点：都有可能", { color: WM, bold: true }); }
+      if (st === 5) { DOT(A, root, X(0.5), 90, AC, false, 7); T(A, root, X(0.5), 70, "h = 1/2", { anchor: "middle", color: AC, bold: true }); T(A, root, 620, 95, "1, 1.5, 1.75, 1.875, 1.9375 → 2", { code: true }); }
+      return;
     }
     if (s.v === "termwise") {
-      A.box(root, { on: ["f0", "f1", "f2"], hot: [] }, "f0", 30, 50, 440, 64, "f(x) = ∑ aₙ xⁿ", "= a₀ + a₁x + a₂x² + a₃x³ + ⋯", { cn: true });
-      A.box(root, { on: ["f0", "f1", "f2"], hot: [] }, "f1", 30, 150, 440, 64, "f′(x) = ∑ n aₙ xⁿ⁻¹", "= a₁ + 2a₂x + 3a₃x² + ⋯", { cn: true });
-      A.box(root, { on: ["f0", "f1", "f2"], hot: [] }, "f2", 30, 250, 440, 64, "f″(x) = ∑ n(n − 1) aₙ xⁿ⁻²", "= 2a₂ + 6a₃x + ⋯", { cn: true });
-      A.arrow(root, "M250 116 V146"); A.arrow(root, "M250 216 V246");
-      T(A, root, 262, 136, "逐项求导", { color: AC }); T(A, root, 262, 236, "逐项求导", { color: AC });
-      T(A, root, 30, 360, "代 x = 0：f(0) = a₀，f′(0) = a₁，f″(0) = 2a₂，……", { color: MU });
-      T(A, root, 30, 390, "Corollary 29.3.2：aₙ = f⁽ⁿ⁾(0)/n!", { code: true, bold: true, color: AC, size: 15 });
-      A.grid(root, 690, 40, [["1"], ["2"], ["2.75"], ["3.5625"], ["3.9766"], ["3.99996"]],
-        { title: "1 + 2x + 3x² + ⋯ 在 x = 1/2", rows: ["N = 1", "N = 2", "N = 3", "N = 5", "N = 10", "N = 20"], cols: ["前 N 项的和"], cws: [140], hiRows: [5] });
-      T(A, root, 600, 270, "1 + x + x² + ⋯ 逐项求导得 1 + 2x + 3x² + ⋯，", { color: MU });
-      T(A, root, 600, 294, "它应该等于 (1/(1 − x))′ = 1/(1 − x)²；", { color: MU });
-      T(A, root, 600, 318, "x = 1/2 时是 4，右表的和确实趋于 4。", { color: MU });
+      if (st <= 3) {
+        var B = [["f0", 50, "f(x) = ∑ aₙ xⁿ", "= a₀ + a₁x + a₂x² + a₃x³ + ⋯"], ["f1", 150, "f′(x) = ∑ n aₙ xⁿ⁻¹", "= a₁ + 2a₂x + 3a₃x² + ⋯"], ["f2", 250, "f″(x) = ∑ n(n − 1) aₙ xⁿ⁻²", "= 2a₂ + 6a₃x + ⋯"]].slice(0, st === 1 ? 2 : 3);
+        B.forEach(function (b, i) { A.box(root, { on: [b[0]], hot: i === B.length - 1 ? [b[0]] : [] }, b[0], 30, b[1], 440, 64, b[2], b[3], { cn: true }); if (i) { A.arrow(root, "M250 " + (b[1] - 34) + " V" + (b[1] - 4)); T(A, root, 262, b[1] - 14, "逐项求导", { color: AC }); } });
+        if (st === 3) { T(A, root, 520, 120, "代 x = 0：f(0) = a₀，f′(0) = a₁，f″(0) = 2a₂", { color: INK }); T(A, root, 520, 160, "aₙ = f⁽ⁿ⁾(0)/n!", { code: true, bold: true, color: WM, size: 15 }); }
+        return;
+      }
+      A.grid(root, 200, 40, [["1"], ["2"], ["2.75"], ["3.5625"], ["3.9766"], ["3.99996"]], { title: "1 + 2x + 3x² + ⋯ 在 x = 1/2", rows: ["N = 1", "N = 2", "N = 3", "N = 5", "N = 10", "N = 20"], cols: ["前 N 项的和"], cws: [140], hiRows: [5] });
+      T(A, root, 480, 120, "(1/(1 − x))′ = 1/(1 − x)² = 4（x = 1/2）", { code: true, color: WM, bold: true });
+      return;
     }
     if (s.v === "analytic") {
-      var X = function (x) { return 170 + x * 120; }, Y = function (y) { return 400 - y * 400; };
-      LINE(A, root, "M40 400 H540", MU, 1.2); LINE(A, root, "M170 420 V60", MU, 1.2);
-      LINE(A, root, "M" + X(-1.1) + " 400 H" + X(0), AC, 3);
-      PLOT(A, root, function (x) { return Math.exp(-1 / x); }, 0.02, 3, X, Y);
-      LINE(A, root, "M" + X(-1.1) + " 400 H" + X(3), BD, 2.5, "8 5");
-      LINE(A, root, "M" + X(1) + " 400 V" + Y(Math.exp(-1)), WM, 2, "3 3");
-      DOT(A, root, X(1), Y(Math.exp(-1)), WM); DOT(A, root, X(1), 400, BD);
-      T(A, root, X(1) - 12, Y(Math.exp(-1)) + 4, "f(1) = 0.368", { code: true, color: WM, bold: true, anchor: "end" });
-      T(A, root, X(1) + 10, 388, "Taylor 级数给出 0", { code: true, color: BD, bold: true });
-      T(A, root, X(2.2), Y(0.75), "f(x) = e^(−1/x)", { code: true, color: AC, bold: true });
-      T(A, root, 60, 450, "红色虚线：f 在 0 处的 Taylor 级数 0 + 0x + 0x² + ⋯ = 0", { color: BD });
-      A.box(root, { on: ["an", "sm"], hot: [] }, "an", 600, 60, 370, 64, "解析 ⇒ 光滑", "Question 29.4.2", { cn: true });
-      A.box(root, { on: ["an", "sm"], hot: ["sm"] }, "sm", 600, 160, 370, 64, "光滑 ⇏ 解析", "反例：左图的 e^(−1/x)", { cn: true });
-      T(A, root, 600, 270, "解析：f 在 p 附近等于一个幂级数", { color: MU });
-      T(A, root, 600, 294, "f(x) = ∑ aₙ (x − p)ⁿ。", { code: true });
-      T(A, root, 600, 330, "Taylor 级数：∑ f⁽ⁿ⁾(p)/n! · zⁿ，", { color: MU });
-      T(A, root, 600, 354, "光滑就能写下来，但不一定收敛到 f。", { color: MU });
+      if (st === 1) { var Xp = function (x) { return 300 + x * 150; }; LINE(A, root, "M" + Xp(-1) + " 160 H" + Xp(1), AC, 6); DOT(A, root, Xp(0), 160, WM); T(A, root, Xp(0), 140, "p", { anchor: "middle", bold: true }); T(A, root, Xp(0), 200, "V 里：f(x) = ∑ aₙ (x − p)ⁿ", { anchor: "middle", code: true }); return; }
+      if (st === 2) { A.grid(root, 200, 50, [["1", "1"], ["1", "1"], ["2", "1"], ["6", "1"]], { title: "f = 1/(1 − x) 在 p = 0 的 Taylor 系数", rows: ["n = 0", "n = 1", "n = 2", "n = 3"], cols: ["f⁽ⁿ⁾(0)", "f⁽ⁿ⁾(0)/n!"], cws: [90, 110], hiCols: [1] }); return; }
+      if (st <= 4) {
+        var X = function (x) { return 170 + x * 120; }, Y = function (y) { return 400 - y * 400; };
+        LINE(A, root, "M40 400 H540", MU, 1.2); LINE(A, root, "M170 420 V60", MU, 1.2);
+        LINE(A, root, "M" + X(-1.1) + " 400 H" + X(0), AC, 3); PLOT(A, root, function (x) { return Math.exp(-1 / x); }, 0.02, 3, X, Y);
+        LINE(A, root, "M" + X(-1.1) + " 400 H" + X(3), BD, 2.5, "8 5");
+        T(A, root, X(2.2), Y(0.75), "f(x) = e^(−1/x)", { code: true, color: AC, bold: true });
+        T(A, root, 600, 120, "红线：Taylor 级数 0 + 0x + 0x² + ⋯ = 0", { color: BD, bold: true });
+        if (st === 4) { LINE(A, root, "M" + X(1) + " 400 V" + Y(Math.exp(-1)), WM, 2, "3 3"); DOT(A, root, X(1), Y(Math.exp(-1)), WM); DOT(A, root, X(1), 400, BD); T(A, root, X(1) - 12, Y(Math.exp(-1)) + 4, "f(1) = 0.368", { code: true, color: WM, bold: true, anchor: "end" }); T(A, root, 600, 160, "f(1) ≠ 0：光滑但不解析", { color: WM, bold: true }); }
+        return;
+      }
+      A.box(root, { on: ["an", "sm"], hot: [] }, "an", 120, 60, 370, 64, "解析 ⇒ 光滑", "Question 29.4.2", { cn: true });
+      A.box(root, { on: ["an", "sm"], hot: ["sm"] }, "sm", 120, 160, 370, 64, "和、积、复合、非零商", "解析的仍然解析", { cn: true });
+      return;
     }
     if (s.v === "exp") {
-      A.grid(root, 110, 40, [["1"], ["2"], ["2.5"], ["2.66667"], ["2.70833"], ["2.71667"], ["2.71806"], ["2.71825"], ["2.71828"]],
-        { title: "e = exp(1) = ∑ 1/n!", rows: ["n ≤ 0", "n ≤ 1", "n ≤ 2", "n ≤ 3", "n ≤ 4", "n ≤ 5", "n ≤ 6", "n ≤ 7", "n ≤ 8"], cols: ["部分和"], cws: [120], hiRows: [8] });
-      var B = [["d1", 400, 50, "exp(x) := ∑ xⁿ/n!", "Definition 29.5.1：R = ∞"], ["d2", 400, 145, "e := exp(1)", "Euler 常数"], ["d3", 400, 240, "log := exp 的反函数", "Definition 29.5.5"], ["d4", 400, 335, "aʳ := exp(r log a)", "a > 0：任意实数次幂第一次有定义"]];
-      B.forEach(function (b) { A.box(root, { on: [b[0]], hot: b[0] === "d1" ? ["d1"] : [] }, b[0], b[1], b[2], 300, 64, b[3], b[4], { cn: true }); });
-      A.arrow(root, "M550 116 V141"); A.arrow(root, "M550 211 V236"); A.arrow(root, "M550 306 V331");
-      T(A, root, 740, 80, "Proposition 29.5.3：", { bold: true });
-      T(A, root, 740, 104, "exp(x + y) = exp(x) exp(y)", { code: true });
-      T(A, root, 740, 150, "Corollary 29.5.4：", { bold: true });
-      T(A, root, 740, 174, "exp(x) = exp(x/2)² ≥ 0，", { code: true });
-      T(A, root, 740, 198, "exp(x) exp(−x) = 1 ≠ 0，", { code: true });
-      T(A, root, 740, 222, "所以 exp(x) > 0；", { color: MU });
-      T(A, root, 740, 246, "exp′ = exp > 0，所以严格递增。", { color: MU });
+      if (st === 1) { A.grid(root, 200, 40, [["1", "1"], ["1/2", "0.71"], ["1/6", "0.55"], ["1/24", "0.45"], ["1/3628800", "0.22"]], { title: "aₙ = 1/n!", rows: ["n = 1", "n = 2", "n = 3", "n = 4", "n = 10"], cols: ["aₙ", "aₙ^(1/n)"], cws: [110, 90], hiCols: [1] }); T(A, root, 520, 120, "→ 0 ⇒ R = ∞", { color: WM, bold: true }); return; }
+      if (st === 2) { A.grid(root, 200, 30, [["1"], ["2"], ["2.5"], ["2.66667"], ["2.70833"], ["2.71667"], ["2.71806"], ["2.71825"], ["2.71828"]], { title: "e = ∑ 1/n!", rows: ["n ≤ 0", "n ≤ 1", "n ≤ 2", "n ≤ 3", "n ≤ 4", "n ≤ 5", "n ≤ 6", "n ≤ 7", "n ≤ 8"], cols: ["部分和"], cws: [120], hiRows: [8] }); return; }
+      if (st === 3) { A.grid(root, 160, 50, [["1", "x", "x²/2", "x³/6"], ["0", "1", "x", "x²/2"]], { title: "逐项求导：每一项往左挪一格", rows: ["exp", "exp′"], cols: ["", "", "", ""], cws: [70, 70, 70, 70] }); return; }
+      if (st === 4) { A.grid(root, 160, 40, [["1", "y", "y²/2"], ["x", "xy", "xy²/2"], ["x²/2", "x²y/2", ""]], { title: "exp(x) exp(y)：对角线 m + n = k 合起来", rows: ["1", "x", "x²/2"], cols: ["1", "y", "y²/2"], cws: [80, 80, 80], hiCells: [[0, 2], [1, 1], [2, 0]] }); T(A, root, 520, 120, "x²/2 + xy + y²/2 = (x + y)²/2", { code: true, color: WM, bold: true }); return; }
+      if (st === 5) { var X = function (x) { return 260 + x * 70; }, Y = function (y) { return 400 - y * 40; }; LINE(A, root, "M40 400 H540", MU, 1.2); LINE(A, root, "M260 420 V60", MU, 1.2); PLOT(A, root, Math.exp, -3, 2.1, X, Y, { yMax: 8.5 }); T(A, root, X(1.2), Y(6), "exp", { color: AC, bold: true }); T(A, root, 600, 150, "总在 x 轴上方，一路上升", { color: WM, bold: true }); return; }
+      [["d1", 50, "exp(x) := ∑ xⁿ/n!", ""], ["d2", 145, "log := exp 的反函数", ""], ["d3", 240, "aʳ := exp(r log a)", "例：2^√2 = exp(√2 log 2) ≈ 2.665"]].forEach(function (b, i) { A.box(root, { on: [b[0]], hot: i === 2 ? [b[0]] : [] }, b[0], 200, b[1], 400, 64, b[2], b[3], { cn: true }); if (i) A.arrow(root, "M400 " + (b[1] - 29) + " V" + (b[1] - 4)); });
+      return;
     }
     if (s.v === "complex") {
-      var cx = 230, cy = 240, r = 150;
-      LINE(A, root, "M50 240 H410", MU, 1.2); LINE(A, root, "M230 60 V420", MU, 1.2);
-      A.mk("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: AC, "stroke-width": 3 }, root);
-      [[0, "exp(0) = 1"], [Math.PI / 2, "exp(iπ/2) = i"], [Math.PI, "exp(iπ) = −1"], [Math.PI / 4, "exp(iπ/4)"]].forEach(function (p) {
-        var x = cx + r * Math.cos(p[0]), y = cy - r * Math.sin(p[0]);
-        DOT(A, root, x, y, WM);
-        if (p[0] === Math.PI) T(A, root, x + 8, y + 26, p[1], { code: true, color: WM, bold: true });
-        else T(A, root, x + 10, y + (p[0] === Math.PI / 2 ? -10 : -8), p[1], { code: true, color: WM, bold: true });
-      });
-      T(A, root, 60, 450, "Problem 29B：exp(iθ) = cos θ + i sin θ，θ 从 0 走到 π 就是半个单位圆", { color: MU });
-      A.box(root, { on: ["re", "co"], hot: [] }, "re", 560, 70, 410, 64, "实数：可导 ⇏ 解析", "e^(−1/x) 光滑，却不解析", { cn: true });
-      A.box(root, { on: ["re", "co"], hot: ["co"] }, "co", 560, 180, 410, 64, "复数：可导 ⇒ 解析", "f: ℂ → ℂ 可导，它就是解析的", { cn: true });
-      T(A, root, 560, 300, "幂级数、收敛半径、逐项求导、解析的定义", { color: MU });
-      T(A, root, 560, 324, "搬到 ℂ 上几乎不用改：|z| < R 就收敛。", { color: MU });
-      T(A, root, 560, 360, "exp: ℂ → ℂ 的收敛半径仍然是 ∞，", { color: MU });
-      T(A, root, 560, 384, "所以 a > 0 时 a^z := exp(z log a) 有定义。", { color: MU });
+      if (st <= 2) { A.grid(root, 200, 50, [["aₙ ∈ ℝ", "aₙ ∈ ℂ"], ["|h| < R", "|z| < R：圆盘"], ["h ∈ ℝ", "h ∈ ℂ"]], { title: "从 ℝ 搬到 ℂ", rows: ["系数", "收敛", "求导的 h"], cols: ["ℝ", "ℂ"], cws: [110, 150] }); if (st === 2) T(A, root, 600, 120, "2^i = exp(i log 2)", { code: true, color: WM, bold: true }); return; }
+      if (st === 3 || st === 4) {
+        var cx = 230, cy = 240, r = 150;
+        LINE(A, root, "M50 240 H410", MU, 1.2); LINE(A, root, "M230 60 V420", MU, 1.2);
+        A.mk("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: AC, "stroke-width": 3 }, root);
+        [[0, "1"], [Math.PI / 2, "i"], [Math.PI, "−1"], [Math.PI / 4, "exp(iπ/4)"]].forEach(function (q) { var x = cx + r * Math.cos(q[0]), y = cy - r * Math.sin(q[0]); DOT(A, root, x, y, WM); T(A, root, x + 10, y - 8, q[1], { code: true, color: WM, bold: true }); });
+        if (st === 4) A.grid(root, 560, 60, [["1", "i", "−1", "−i", "1"]], { title: "iⁿ 循环", cols: ["i⁰", "i¹", "i²", "i³", "i⁴"], cws: [50, 50, 50, 50, 50] });
+        if (st === 4) TEXTS(A, root, 560, 160, ["偶数项：1 − θ²/2 + θ⁴/24 − ⋯ = cos θ", "奇数项：i(θ − θ³/6 + ⋯) = i sin θ"], INK);
+        return;
+      }
+      A.box(root, { on: ["re", "co"], hot: [] }, "re", 120, 70, 410, 64, "实数：可导 ⇏ 解析", "e^(−1/x) 光滑却不解析", { cn: true });
+      A.box(root, { on: ["re", "co"], hot: ["co"] }, "co", 120, 180, 410, 64, "复数：可导 ⇒ 解析", "第 31 章", { cn: true });
     }
   }
   var STEPS = [
-    { v: "motiv", ess: "本质上是，假设 1/(1 − x) 是一个无限长的多项式，反复求导再代 0，就能一项一项读出所有系数都是 1。",
+    { v: "motiv", st: 1, ess: "本质上是，假设 1/(1 − x) 等于一个无限多项式，来猜它的系数。",
       pov: "多项式是行为极好的函数：光滑，导数好算。幂级数 ∑ aₙxⁿ 字面上就是“无限长的多项式”。有了级数和导数，作者要讲三件好事：自然界里很多函数（eˣ、log x、sin x）本身就是幂级数；收敛性很规矩，从系数就能看出它对哪些 x 收敛；∑ aₙxⁿ 的导数就是 ∑ n aₙ xⁿ⁻¹。假装不知道几何级数，只靠反复求导再代 x = 0，就能猜对 1/(1 − x) 的全部系数。",
-      say: ["§29.1 f(x) = 1/(1 − x) 是 (−1, 1) 上的光滑函数。假设它在原点附近等于一个“无限多项式” a₀ + a₁x + a₂x² + ⋯。", "代 x = 0：f(0) = 1，右边只剩 a₀，所以 a₀ = 1。", "两边求导：f′(x) = (1 − x)⁻²，右边逐项求导是 a₁ + 2a₂x + 3a₃x² + ⋯；代 x = 0 得 a₁ = 1。", "一般地，求 n 次导再代 x = 0：左边 f⁽ⁿ⁾(0) = n!，右边只剩 n! aₙ，所以 aₙ = 1。", "右表每一行左右相等，得到 1/(1 − x) = 1 + x + x² + ⋯，也就是几何级数。", "左图画出 1/(1 − x) 和前几个部分和，越靠近原点贴得越紧。", "这一步还不严格：右边的无限和是什么意思、能不能逐项求导，都还没说；后面几节补上。"],
+      say: ["§29.1 f(x) = 1/(1 − x) 是 (−1, 1) 上的光滑函数。假设它在原点附近等于一个“无限多项式” a₀ + a₁x + a₂x² + ⋯。"],
       code: "(1 − x)⁻¹ = a₀ + a₁x + a₂x² + ⋯  ⇒  n 阶导数在 0 处：n! = n! aₙ  ⇒  aₙ = 1" },
-    { v: "radius", ess: "本质上是，幂级数只在以 0 为中心的一段区间里收敛，区间的半径由系数增长的快慢决定。",
+    { v: "motiv", st: 2, ess: "本质上是，代 x = 0，只剩常数项，得 a₀ = 1。",
+      say: ["代 x = 0：f(0) = 1，右边只剩 a₀，所以 a₀ = 1。"],
+      code: "(1 − x)⁻¹ = a₀ + a₁x + a₂x² + ⋯  ⇒  n 阶导数在 0 处：n! = n! aₙ  ⇒  aₙ = 1" },
+    { v: "motiv", st: 3, ess: "本质上是，求一次导再代 0，只剩一次项的系数，得 a₁ = 1。",
+      say: ["两边求导：f′(x) = (1 − x)⁻²，右边逐项求导是 a₁ + 2a₂x + 3a₃x² + ⋯；代 x = 0 得 a₁ = 1。"],
+      code: "(1 − x)⁻¹ = a₀ + a₁x + a₂x² + ⋯  ⇒  n 阶导数在 0 处：n! = n! aₙ  ⇒  aₙ = 1" },
+    { v: "motiv", st: 4, ess: "本质上是，求 n 次导再代 0，两边都是 n!，所以每个系数都是 1。",
+      say: ["一般地，求 n 次导再代 x = 0：左边 f⁽ⁿ⁾(0) = n!，右边只剩 n! aₙ，所以 aₙ = 1。"],
+      code: "(1 − x)⁻¹ = a₀ + a₁x + a₂x² + ⋯  ⇒  n 阶导数在 0 处：n! = n! aₙ  ⇒  aₙ = 1" },
+    { v: "motiv", st: 5, ess: "本质上是，部分和 1、1 + x、1 + x + x²… 在原点附近越来越贴近 1/(1 − x)。",
+      say: ["右表每一行左右相等，得到 1/(1 − x) = 1 + x + x² + ⋯，也就是几何级数。", "左图画出 1/(1 − x) 和前几个部分和，越靠近原点贴得越紧。"],
+      code: "(1 − x)⁻¹ = a₀ + a₁x + a₂x² + ⋯  ⇒  n 阶导数在 0 处：n! = n! aₙ  ⇒  aₙ = 1" },
+    { v: "motiv", st: 6, ess: "本质上是，无限和的含义和逐项求导都还没证明。",
+      say: ["这一步还不严格：右边的无限和是什么意思、能不能逐项求导，都还没说；后面几节补上。"],
+      code: "(1 − x)⁻¹ = a₀ + a₁x + a₂x² + ⋯  ⇒  n 阶导数在 0 处：n! = n! aₙ  ⇒  aₙ = 1" },
+    { v: "radius", st: 1, ess: "本质上是，幂级数代入一个数，得到的级数可能收敛也可能发散。",
       pov: "类型的混淆在这里又出现了。多项式 P(x) = x³ + 7x + 9 本来是一串系数，x 是变量；代入实数 h 得到 P(h) 是之后的事。可人们照样把“多项式”和“函数 x ↦ x³ + 7x + 9”混着用。幂级数也一样：它本来是一串系数，Cauchy–Hadamard 定理让我们也能把它当成 (−R, R) 上的函数，于是两者的区别被模糊掉。",
-      say: ["§29.2 Definition 29.2.1：幂级数 ∑ aₙzⁿ = a₀ + a₁z + a₂z² + ⋯ 是一个形式上的式子，约定 0⁰ = 1。", "代入一个实数 h，得到实数级数 ∑ aₙhⁿ，它可能收敛也可能发散。", "先看想法：如果系数大约是 |aₙ| ≈ (1/R)ⁿ，那么 aₙhⁿ ≈ (h/R)ⁿ，就像公比 h/R 的几何级数，|h| < R 时收敛、|h| > R 时发散。", "所以只要读出系数大致按什么公比增长：|aₙ|^(1/n) 就是这个公比，取 lim sup 是为了不受个别项干扰。", "Definition 29.2.3：收敛半径 R 由 1/R = lim sup |aₙ|^(1/n) 给出；右边是 ∞ 时 R = 0，右边是 0 时 R = ∞。", "Theorem 29.2.4（Cauchy–Hadamard）：|h| < R 时 ∑ aₙhⁿ 绝对收敛；|h| > R 时发散；|h| = R 时都有可能。", "左图：绿色区间 |h| < R 绝对收敛，红色 |h| > R 发散，空心端点不确定。", "例：几何级数 ∑ zⁿ 的 aₙ = 1，|aₙ|^(1/n) = 1，所以 R = 1；h = 1/2 时部分和 1 + 1/2 + 1/4 + ⋯ 趋于 2。", "§29.5 的 exp 的 aₙ = 1/n!，(1/n!)^(1/n) → 0，所以 R = ∞。", "R > 0 时，幂级数就给出一个函数 (−R, R) → ℝ，x ↦ ∑ aₙxⁿ。"],
+      say: ["§29.2 Definition 29.2.1：幂级数 ∑ aₙzⁿ = a₀ + a₁z + a₂z² + ⋯ 是一个形式上的式子，约定 0⁰ = 1。", "代入一个实数 h，得到实数级数 ∑ aₙhⁿ，它可能收敛也可能发散。"],
       code: "Definition 29.2.3：1/R = lim sup |aₙ|^(1/n)        Theorem 29.2.4：|h| < R 绝对收敛，|h| > R 发散" },
-    { v: "termwise", ess: "本质上是，在收敛区间里，幂级数可以像多项式一样逐项求导，所以第 n 个系数就是 n 阶导数除以 n!。",
+    { v: "radius", st: 2, ess: "本质上是，系数大约按 1/R 的幂增长时，代入 h 就像公比 h/R 的等比级数。",
+      say: ["先看想法：如果系数大约是 |aₙ| ≈ (1/R)ⁿ，那么 aₙhⁿ ≈ (h/R)ⁿ，就像公比 h/R 的几何级数，|h| < R 时收敛、|h| > R 时发散。"],
+      code: "Definition 29.2.3：1/R = lim sup |aₙ|^(1/n)        Theorem 29.2.4：|h| < R 绝对收敛，|h| > R 发散" },
+    { v: "radius", st: 3, ess: "本质上是，系数的 n 次方根的上极限就是 1/R。",
+      say: ["所以只要读出系数大致按什么公比增长：|aₙ|^(1/n) 就是这个公比，取 lim sup 是为了不受个别项干扰。", "Definition 29.2.3：收敛半径 R 由 1/R = lim sup |aₙ|^(1/n) 给出；右边是 ∞ 时 R = 0，右边是 0 时 R = ∞。"],
+      code: "Definition 29.2.3：1/R = lim sup |aₙ|^(1/n)        Theorem 29.2.4：|h| < R 绝对收敛，|h| > R 发散" },
+    { v: "radius", st: 4, ess: "本质上是，|h| < R 绝对收敛，|h| > R 发散，端点不一定。",
+      say: ["Theorem 29.2.4（Cauchy–Hadamard）：|h| < R 时 ∑ aₙhⁿ 绝对收敛；|h| > R 时发散；|h| = R 时都有可能。", "左图：绿色区间 |h| < R 绝对收敛，红色 |h| > R 发散，空心端点不确定。"],
+      code: "Definition 29.2.3：1/R = lim sup |aₙ|^(1/n)        Theorem 29.2.4：|h| < R 绝对收敛，|h| > R 发散" },
+    { v: "radius", st: 5, ess: "本质上是，几何级数半径 1，代 1/2 收敛到 2。",
+      say: ["例：几何级数 ∑ zⁿ 的 aₙ = 1，|aₙ|^(1/n) = 1，所以 R = 1；h = 1/2 时部分和 1 + 1/2 + 1/4 + ⋯ 趋于 2。"],
+      code: "Definition 29.2.3：1/R = lim sup |aₙ|^(1/n)        Theorem 29.2.4：|h| < R 绝对收敛，|h| > R 发散" },
+    { v: "radius", st: 6, ess: "本质上是，exp 的系数 1/n! 小得极快，收敛半径是无穷。",
+      say: ["§29.5 的 exp 的 aₙ = 1/n!，(1/n!)^(1/n) → 0，所以 R = ∞。"],
+      code: "Definition 29.2.3：1/R = lim sup |aₙ|^(1/n)        Theorem 29.2.4：|h| < R 绝对收敛，|h| > R 发散" },
+    { v: "radius", st: 7, ess: "本质上是，半径大于 0 时，幂级数就在 (−R, R) 上定义了一个函数。",
+      say: ["R > 0 时，幂级数就给出一个函数 (−R, R) → ℝ，x ↦ ∑ aₙxⁿ。"],
+      code: "Definition 29.2.3：1/R = lim sup |aₙ|^(1/n)        Theorem 29.2.4：|h| < R 绝对收敛，|h| > R 发散" },
+    { v: "termwise", st: 1, ess: "本质上是，幂级数可以逐项求导，导数还是同样半径的幂级数。",
       pov: "求导就像你希望的那样，逐项进行。所以幂级数给出的函数一定光滑，而且它的系数被函数本身唯一确定：aₙ = f⁽ⁿ⁾(0)/n!。正确的证明要先定义“一致收敛”，再把 Cauchy–Hadamard 定理加强到也给出一致收敛，书里省略了。",
-      say: ["§29.3 Theorem 29.3.1：幂级数 ∑ aₙzⁿ 的收敛半径 R > 0，f(x) = ∑ aₙxⁿ 定义在 (−R, R) 上。", "结论：f 的导数存在，就是逐项求导得到的幂级数 ∑_(n≥1) n aₙ xⁿ⁻¹，它在 (−R, R) 上也收敛。", "反复用这一条，f 的各阶导数都存在，所以 f 光滑。", "Corollary 29.3.2：求 n 阶导再代 x = 0，xⁿ 以前的项求导后变成 0，以后的项代 0 后是 0，只剩 n! aₙ；所以 aₙ = f⁽ⁿ⁾(0)/n!。", "这就补上了上一节“逐项求导”那一步。", "右表检查一个例子：1 + x + x² + ⋯ 逐项求导是 1 + 2x + 3x² + ⋯。", "1/(1 − x) 的导数是 1/(1 − x)²；x = 1/2 时它等于 4，右表的部分和 1 + 1 + 3/4 + 1/2 + ⋯ 确实趋于 4。"],
+      say: ["§29.3 Theorem 29.3.1：幂级数 ∑ aₙzⁿ 的收敛半径 R > 0，f(x) = ∑ aₙxⁿ 定义在 (−R, R) 上。", "结论：f 的导数存在，就是逐项求导得到的幂级数 ∑_(n≥1) n aₙ xⁿ⁻¹，它在 (−R, R) 上也收敛。"],
       code: "Theorem 29.3.1：f′(x) = ∑_(n≥1) n aₙ xⁿ⁻¹，同样在 (−R, R) 收敛        Corollary 29.3.2：aₙ = f⁽ⁿ⁾(0)/n!" },
-    { v: "analytic", ess: "本质上是，解析就是在每点附近都等于自己的 Taylor 级数；有的光滑函数 Taylor 级数是 0，却不等于 0，所以光滑不一定解析。",
+    { v: "termwise", st: 2, ess: "本质上是，一直逐项求导下去，所以幂级数光滑。",
+      say: ["反复用这一条，f 的各阶导数都存在，所以 f 光滑。"],
+      code: "Theorem 29.3.1：f′(x) = ∑_(n≥1) n aₙ xⁿ⁻¹，同样在 (−R, R) 收敛        Corollary 29.3.2：aₙ = f⁽ⁿ⁾(0)/n!" },
+    { v: "termwise", st: 3, ess: "本质上是，求 n 阶导再代 0 只剩 n! aₙ，系数由导数决定。",
+      say: ["Corollary 29.3.2：求 n 阶导再代 x = 0，xⁿ 以前的项求导后变成 0，以后的项代 0 后是 0，只剩 n! aₙ；所以 aₙ = f⁽ⁿ⁾(0)/n!。", "这就补上了上一节“逐项求导”那一步。"],
+      code: "Theorem 29.3.1：f′(x) = ∑_(n≥1) n aₙ xⁿ⁻¹，同样在 (−R, R) 收敛        Corollary 29.3.2：aₙ = f⁽ⁿ⁾(0)/n!" },
+    { v: "termwise", st: 4, ess: "本质上是，1 + 2x + 3x² + ⋯ 在 x = 1/2 处趋于 4，正是 1/(1 − x)² 的值。",
+      say: ["右表检查一个例子：1 + x + x² + ⋯ 逐项求导是 1 + 2x + 3x² + ⋯。", "1/(1 − x) 的导数是 1/(1 − x)²；x = 1/2 时它等于 4，右表的部分和 1 + 1 + 3/4 + 1/2 + ⋯ 确实趋于 4。"],
+      code: "Theorem 29.3.1：f′(x) = ∑_(n≥1) n aₙ xⁿ⁻¹，同样在 (−R, R) 收敛        Corollary 29.3.2：aₙ = f⁽ⁿ⁾(0)/n!" },
+    { v: "analytic", st: 1, ess: "本质上是，解析就是在一点附近能写成幂级数。",
       pov: "反过来问：给一个函数 f，它能写成幂级数吗？能写的叫解析函数。光滑还不够：即使知道 f 光滑，又知道它在 p 处完整的 Taylor 级数，仍然推不出 f 在任何别的点的值，也推不出 f 在包含 p 的区间上解析。好在日常函数都解析，连 eˣ + x sin(x²) 这种人造函数也是，所以它们在局部都能用 Taylor 级数描述。",
-      say: ["§29.4 Definition 29.4.1：f 在 p 解析，是指 p 有一个开邻域 V 和一个幂级数，使 V 里所有 x 都满足 f(x) = ∑ aₙ(x − p)ⁿ。", "由上一节，这时系数一定是 aₙ = f⁽ⁿ⁾(p)/n!。", "Definition 29.4.3：对光滑的 f，∑ f⁽ⁿ⁾(p)/n! · zⁿ 叫 f 在 p 的 Taylor 级数。", "Example 29.4.4(b)：上一章的 f（x > 0 时 e^(−1/x)，x ≤ 0 时 0）各阶导数在 0 处都是 0，Taylor 级数是 0 + 0x + 0x² + ⋯。", "这个级数处处收敛，但收敛到 0；而 f(1) = e⁻¹ ≈ 0.368 ≠ 0，所以 f 在 0 不解析：光滑不推出解析。", "Proposition 29.4.5：Taylor 级数的收敛半径 R > 0，并且确实收敛到 f，则 f 在 (p − R, p + R) 上解析。", "Proposition 29.4.6：解析函数的和、积、复合、非零商都解析。"],
+      say: ["§29.4 Definition 29.4.1：f 在 p 解析，是指 p 有一个开邻域 V 和一个幂级数，使 V 里所有 x 都满足 f(x) = ∑ aₙ(x − p)ⁿ。"],
       code: "Definition 29.4.1：f(x) = ∑ aₙ(x − p)ⁿ 在 p 的某个邻域成立        Taylor 级数：∑ f⁽ⁿ⁾(p)/n! · zⁿ        光滑 ⇏ 解析" },
-    { v: "exp", ess: "本质上是，exp 定义成 ∑ xⁿ/n!，逐项求导还是自己，两个级数相乘按二项式定理重新分组，就得到 exp(x + y) = exp(x) exp(y)。",
+    { v: "analytic", st: 2, ess: "本质上是，解析时系数必须是 f⁽ⁿ⁾(p)/n!，这个级数叫 Taylor 级数。",
+      say: ["由上一节，这时系数一定是 aₙ = f⁽ⁿ⁾(p)/n!。", "Definition 29.4.3：对光滑的 f，∑ f⁽ⁿ⁾(p)/n! · zⁿ 叫 f 在 p 的 Taylor 级数。"],
+      code: "Definition 29.4.1：f(x) = ∑ aₙ(x − p)ⁿ 在 p 的某个邻域成立        Taylor 级数：∑ f⁽ⁿ⁾(p)/n! · zⁿ        光滑 ⇏ 解析" },
+    { v: "analytic", st: 3, ess: "本质上是，e^(−1/x) 在 0 处的 Taylor 级数全是 0。",
+      say: ["Example 29.4.4(b)：上一章的 f（x > 0 时 e^(−1/x)，x ≤ 0 时 0）各阶导数在 0 处都是 0，Taylor 级数是 0 + 0x + 0x² + ⋯。"],
+      code: "Definition 29.4.1：f(x) = ∑ aₙ(x − p)ⁿ 在 p 的某个邻域成立        Taylor 级数：∑ f⁽ⁿ⁾(p)/n! · zⁿ        光滑 ⇏ 解析" },
+    { v: "analytic", st: 4, ess: "本质上是，Taylor 级数是 0 而函数不是 0，所以光滑不推出解析。",
+      say: ["这个级数处处收敛，但收敛到 0；而 f(1) = e⁻¹ ≈ 0.368 ≠ 0，所以 f 在 0 不解析：光滑不推出解析。"],
+      code: "Definition 29.4.1：f(x) = ∑ aₙ(x − p)ⁿ 在 p 的某个邻域成立        Taylor 级数：∑ f⁽ⁿ⁾(p)/n! · zⁿ        光滑 ⇏ 解析" },
+    { v: "analytic", st: 5, ess: "本质上是，Taylor 级数收敛到 f 就解析；解析函数做运算后仍解析。",
+      say: ["Proposition 29.4.5：Taylor 级数的收敛半径 R > 0，并且确实收敛到 f，则 f 在 (p − R, p + R) 上解析。", "Proposition 29.4.6：解析函数的和、积、复合、非零商都解析。"],
+      code: "Definition 29.4.1：f(x) = ∑ aₙ(x − p)ⁿ 在 p 的某个邻域成立        Taylor 级数：∑ f⁽ⁿ⁾(p)/n! · zⁿ        光滑 ⇏ 解析" },
+    { v: "exp", st: 1, ess: "本质上是，exp 用级数 ∑ xⁿ/n! 定义，处处收敛。",
       pov: "上一章没有证明 eˣ 和 log 的求导公式，因为当时它们连严格定义都没有。现在顺序反过来：先用幂级数定义 exp，再把 e 定义成 exp(1)，把 log 定义成 exp 的反函数，最后用 aʳ := exp(r log a) 第一次严格定义任意实数次幂。",
-      say: ["§29.5 Definition 29.5.1：exp(x) = ∑_(n≥0) xⁿ/n!。系数 1/n! 的 n 次方根趋于 0，所以收敛半径是 ∞。", "Euler 常数定义成 e = exp(1) = 1 + 1 + 1/2 + 1/6 + 1/24 + ⋯，左表的部分和趋于 2.71828。", "Question 29.5.2：逐项求导，xⁿ/n! 的导数是 xⁿ⁻¹/(n − 1)!，所以 exp′ = exp；由 Proposition 29.4.5，exp 处处解析。", "Proposition 29.5.3：exp(x + y) = exp(x) exp(y)。把两个级数相乘，得到所有 xᵐ/m! · yⁿ/n!。", "按 m + n = k 重新分组：∑_(m+n=k) xᵐyⁿ/(m! n!) = (1/k!) ∑ C(k, m) xᵐ yⁿ = (x + y)ᵏ/k!，再对 k 求和就是 exp(x + y)。交换求和顺序的细节书里没有处理。", "Corollary 29.5.4：exp 处处为正：exp(x) = exp(x/2)² ≥ 0，又 exp(x) exp(−x) = 1，所以不为 0。", "exp 严格递增：exp′ = exp > 0；这一步用赛道原理。", "Definition 29.5.5：a > 0 时定义 aʳ := exp(r log a)。"],
+      say: ["§29.5 Definition 29.5.1：exp(x) = ∑_(n≥0) xⁿ/n!。系数 1/n! 的 n 次方根趋于 0，所以收敛半径是 ∞。"],
       code: "exp(x) = ∑_(n≥0) xⁿ/n!        e = exp(1)        exp(x + y) = exp(x) exp(y)        aʳ := exp(r log a)" },
-    { v: "complex", ess: "本质上是，把幂级数的系数和变量都换成复数，定义照搬，于是 exp 在整个复平面上有定义，exp(iθ) 落在单位圆上。",
+    { v: "exp", st: 2, ess: "本质上是，e 就是 exp(1)，部分和很快逼近 2.71828。",
+      say: ["Euler 常数定义成 e = exp(1) = 1 + 1 + 1/2 + 1/6 + 1/24 + ⋯，左表的部分和趋于 2.71828。"],
+      code: "exp(x) = ∑_(n≥0) xⁿ/n!        e = exp(1)        exp(x + y) = exp(x) exp(y)        aʳ := exp(r log a)" },
+    { v: "exp", st: 3, ess: "本质上是，逐项求导后每一项挪到前一项，所以 exp 的导数是自己。",
+      say: ["Question 29.5.2：逐项求导，xⁿ/n! 的导数是 xⁿ⁻¹/(n − 1)!，所以 exp′ = exp；由 Proposition 29.4.5，exp 处处解析。"],
+      code: "exp(x) = ∑_(n≥0) xⁿ/n!        e = exp(1)        exp(x + y) = exp(x) exp(y)        aʳ := exp(r log a)" },
+    { v: "exp", st: 4, ess: "本质上是，两个级数相乘，按次数分组，每组正好是二项式展开。",
+      say: ["Proposition 29.5.3：exp(x + y) = exp(x) exp(y)。把两个级数相乘，得到所有 xᵐ/m! · yⁿ/n!。", "按 m + n = k 重新分组：∑_(m+n=k) xᵐyⁿ/(m! n!) = (1/k!) ∑ C(k, m) xᵐ yⁿ = (x + y)ᵏ/k!，再对 k 求和就是 exp(x + y)。交换求和顺序的细节书里没有处理。"],
+      code: "exp(x) = ∑_(n≥0) xⁿ/n!        e = exp(1)        exp(x + y) = exp(x) exp(y)        aʳ := exp(r log a)" },
+    { v: "exp", st: 5, ess: "本质上是，exp 处处为正、严格递增。",
+      say: ["Corollary 29.5.4：exp 处处为正：exp(x) = exp(x/2)² ≥ 0，又 exp(x) exp(−x) = 1，所以不为 0。", "exp 严格递增：exp′ = exp > 0；这一步用赛道原理。"],
+      code: "exp(x) = ∑_(n≥0) xⁿ/n!        e = exp(1)        exp(x + y) = exp(x) exp(y)        aʳ := exp(r log a)" },
+    { v: "exp", st: 6, ess: "本质上是，用 exp 和 log 定义任意实数次幂。",
+      say: ["Definition 29.5.5：a > 0 时定义 aʳ := exp(r log a)。"],
+      code: "exp(x) = ∑_(n≥0) xⁿ/n!        e = exp(1)        exp(x + y) = exp(x) exp(y)        aʳ := exp(r log a)" },
+    { v: "complex", st: 1, ess: "本质上是，把系数换成复数，收敛半径、导数、解析的定义都照搬。",
       pov: "上面每条定理搬到复数上几乎不用改。但在复数上做微积分会碰到一个巨大的惊喜：f: ℂ → ℂ 只要可导，就一定解析。实数上光滑都不够（e^(−1/x) 就是反例），复数上可导一次就够了。这只是复解析函数一连串几乎难以置信的结果的开始，所以作者说复分析是天堂；这一部分讲实分析，那些结果要等到后面的部分。",
-      say: ["§29.6 把本章推广到 ℂ：幂级数的系数 aₙ 换成复数。", "收敛半径的定义不变，|z| < R 时收敛；导数的定义不变，只是 h 取复数。", "解析的定义对开集 U ⊆ ℂ 上的 f: U → ℂ 照样适用。", "于是 exp: ℂ → ℂ 有定义，收敛半径仍是 ∞；a > 0 时 a^z := exp(z log a) 也有定义。底数仍要求是正实数，log a 才有定义。", "左图是 Problem 29B 的 Euler 公式：exp(iθ) = cos θ + i sin θ，落在单位圆上。", "把 iθ 代进 exp 的级数，i 的幂按 1, i, −1, −i 循环，偶数项凑成 cos θ 的级数，奇数项凑成 i sin θ 的级数。", "复分析里会看到：f: ℂ → ℂ 只要可导，就自动解析，这和实数的情形很不一样。"],
+      say: ["§29.6 把本章推广到 ℂ：幂级数的系数 aₙ 换成复数。", "收敛半径的定义不变，|z| < R 时收敛；导数的定义不变，只是 h 取复数。", "解析的定义对开集 U ⊆ ℂ 上的 f: U → ℂ 照样适用。"],
+      code: "f: ℂ → ℂ 可导 ⇒ f 解析        exp(iθ) = cos θ + i sin θ        §29.7 习题：29A log(1 − x) 的 Taylor 级数，29C 带 Lagrange 余项的 Taylor 定理" },
+    { v: "complex", st: 2, ess: "本质上是，exp 在复数上也处处有定义，于是能定义正实数的复数次幂。",
+      say: ["于是 exp: ℂ → ℂ 有定义，收敛半径仍是 ∞；a > 0 时 a^z := exp(z log a) 也有定义。底数仍要求是正实数，log a 才有定义。"],
+      code: "f: ℂ → ℂ 可导 ⇒ f 解析        exp(iθ) = cos θ + i sin θ        §29.7 习题：29A log(1 − x) 的 Taylor 级数，29C 带 Lagrange 余项的 Taylor 定理" },
+    { v: "complex", st: 3, ess: "本质上是，exp(iθ) = cos θ + i sin θ，落在单位圆上。",
+      say: ["左图是 Problem 29B 的 Euler 公式：exp(iθ) = cos θ + i sin θ，落在单位圆上。"],
+      code: "f: ℂ → ℂ 可导 ⇒ f 解析        exp(iθ) = cos θ + i sin θ        §29.7 习题：29A log(1 − x) 的 Taylor 级数，29C 带 Lagrange 余项的 Taylor 定理" },
+    { v: "complex", st: 4, ess: "本质上是，i 的幂四个一循环，把级数拆成 cos 和 i sin 两部分。",
+      say: ["把 iθ 代进 exp 的级数，i 的幂按 1, i, −1, −i 循环，偶数项凑成 cos θ 的级数，奇数项凑成 i sin θ 的级数。"],
+      code: "f: ℂ → ℂ 可导 ⇒ f 解析        exp(iθ) = cos θ + i sin θ        §29.7 习题：29A log(1 − x) 的 Taylor 级数，29C 带 Lagrange 余项的 Taylor 定理" },
+    { v: "complex", st: 5, ess: "本质上是，复数上可导就自动解析，和实数很不一样。",
+      say: ["复分析里会看到：f: ℂ → ℂ 只要可导，就自动解析，这和实数的情形很不一样。"],
       code: "f: ℂ → ℂ 可导 ⇒ f 解析        exp(iθ) = cos θ + i sin θ        §29.7 习题：29A log(1 − x) 的 Taylor 级数，29C 带 Lagrange 余项的 Taylor 定理" }
   ];
   makeView({ P: "p8d-", key: "p8-power", steps: STEPS, notes: {}, draw: draw, legend: [] });
