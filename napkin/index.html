@@ -2486,7 +2486,10 @@ function makeView(cfg) {
     /* ess：这一步的本质，一句人话，放在说明区最上面 */
     var es = $("ess");
     if (!es) { es = document.createElement("p"); es.className = "ess"; es.id = P + "ess"; var cap = $("say").parentNode; cap.insertBefore(es, cap.firstChild); }
-    es.textContent = s.ess || ""; es.hidden = !s.ess;
+    /* “本质上是”只留在每一区的第一页：那一页概括这一区的核心；区里其余页面只写这一步的结论 */
+    var essTxt = s.ess || "", zFirst = !cfg._zones || cfg._zones[s._z].a === cur;
+    if (!zFirst) essTxt = essTxt.replace(/^本质上是[，,]\s*/, "");
+    es.textContent = essTxt; es.hidden = !essTxt;
     var pv = $("pov");
     if (pv) { pv.textContent = ""; pv.hidden = !s.pov; if (s.pov) { var pb = document.createElement("b"); pb.textContent = "作者的观点："; pv.appendChild(pb); pv.appendChild(document.createTextNode(s.pov)); } }
     /* say 是数组时：每一项一步，排成编号列表；是字符串时照旧一段 */
