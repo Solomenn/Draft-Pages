@@ -2362,7 +2362,8 @@ var ZONES = {
 "p8-limits": {"sup":"上确界","knife":"完备性的证明","mono":"单调数列","series":"级数","rearr":"重排","limpt":"函数的极限","liminf":"趋于无穷"},
 "p8-padic": {"wish":"想要什么","zp":"p 进整数","qp":"p 进数","abs":"p 进绝对值","mahler":"Mahler 级数"},
 "p8-diff": {"def":"导数的定义","rules":"求导法则","ext":"极值","mvt":"中值定理","smooth":"光滑函数"},
-"p8-power": {"motiv":"猜出系数","radius":"收敛半径","termwise":"逐项求导","analytic":"解析","exp":"指数函数","complex":"推广到复数"}
+"p8-power": {"motiv":"猜出系数","radius":"收敛半径","termwise":"逐项求导","analytic":"解析","exp":"指数函数","complex":"推广到复数"},
+"p8-riemann": {"unif":"一致连续","ext":"延拓定理","rect":"从矩形到积分","mesh":"Riemann 和"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -8572,107 +8573,173 @@ function PLOT(A, root, fn, x0, x1, X, Y, o) {
     }
   }
   function draw(A, root, s) {
+    var st = s.st || 1;
+    function AX() { LINE(A, root, "M60 420 H520", MU, 1.2); LINE(A, root, "M70 430 V60", MU, 1.2); }
     if (s.v === "unif") {
       var X = function (x) { return 70 + x * 140; }, Y = function (y) { return 430 - y * 38; };
-      LINE(A, root, "M60 430 H510", MU, 1.2); LINE(A, root, "M70 440 V50", MU, 1.2);
-      [[0.5, GD], [2.5, WM]].forEach(function (r) {
-        var a = r[0] - 0.2, b = r[0] + 0.2;
-        A.mk("rect", { x: X(a), y: 50, width: X(b) - X(a), height: 380, fill: r[1], "fill-opacity": 0.13 }, root);
-        A.mk("rect", { x: 70, y: Y(b * b), width: X(b) - 70, height: Y(a * a) - Y(b * b), fill: r[1], "fill-opacity": 0.13 }, root);
-      });
-      PLOT(A, root, function (x) { return x * x; }, 0, 3.05, X, Y);
-      T(A, root, X(0.5), 452, "0.3 – 0.7", { code: true, anchor: "middle", color: GD });
-      T(A, root, X(2.5), 452, "2.3 – 2.7", { code: true, anchor: "middle", color: WM });
-      T(A, root, 80, Y(0.49) - 8, "输出变 0.4", { color: GD, bold: true });
-      T(A, root, 80, Y(7.29) + 22, "输出变 2.0", { color: WM, bold: true });
-      T(A, root, X(2.75), Y(8.5), "x²", { code: true, color: AC, bold: true });
-      T(A, root, 120, 76, "输入区间一样宽（0.4），越往右输出变得越多", { color: MU });
-      A.grid(root, 700, 40, [["0.316"], ["0.0488"], ["0.0166"], ["0.0050"], ["0.0005"]],
-        { title: "ε = 0.1 时在 x 处需要的 δ", rows: ["x = 0", "x = 1", "x = 3", "x = 10", "x = 100"], cols: ["δ = √(x² + 0.1) − x"], cws: [170], hiRows: [4] });
-      T(A, root, 600, 250, "x 越大 δ 越小，没有一个 δ 对所有 x 都管用：", { color: MU });
-      T(A, root, 600, 274, "x² 在 ℝ 上连续，但不一致连续。", { color: MU });
-      T(A, root, 600, 320, "Theorem 30.1.3：M 紧，f: M → N 连续", { bold: true });
-      T(A, root, 600, 344, "⇒ f 一致连续。例如 x² 在 [0, 1] 上。", { bold: true });
+      if (st <= 4) {
+        LINE(A, root, "M60 430 H510", MU, 1.2); LINE(A, root, "M70 440 V50", MU, 1.2);
+        var bands = st === 1 ? [[0.5, GD]] : [[0.5, GD], [2.5, WM]];
+        bands.forEach(function (r) { var a = r[0] - 0.2, b = r[0] + 0.2; A.mk("rect", { x: X(a), y: 50, width: X(b) - X(a), height: 380, fill: r[1], "fill-opacity": 0.13 }, root); A.mk("rect", { x: 70, y: Y(b * b), width: X(b) - 70, height: Y(a * a) - Y(b * b), fill: r[1], "fill-opacity": 0.13 }, root); });
+        PLOT(A, root, function (x) { return x * x; }, 0, 3.05, X, Y);
+        T(A, root, X(2.75), Y(8.5), "x²", { code: true, color: AC, bold: true });
+        if (st === 1) T(A, root, 560, 150, "在 x = 0.5 处：δ = 0.2 时输出只变 0.4", { color: GD, bold: true });
+        if (st === 2) T(A, root, 560, 150, "同一个 δ 在 x = 2.5 处输出变 2.0", { color: WM, bold: true });
+        if (st === 3) { T(A, root, 80, Y(0.49) - 8, "输出变 0.4", { color: GD, bold: true }); T(A, root, 80, Y(7.29) + 22, "输出变 2.0", { color: WM, bold: true }); }
+        if (st === 4) A.grid(root, 700, 40, [["0.316"], ["0.0488"], ["0.0166"], ["0.0050"], ["0.0005"]], { title: "ε = 0.1 时在 x 处需要的 δ", rows: ["x = 0", "x = 1", "x = 3", "x = 10", "x = 100"], cols: ["δ = √(x² + 0.1) − x"], cws: [170], hiRows: [4] });
+        return;
+      }
+      if (st === 5 || st === 6) {
+        var X2 = function (x) { return 70 + x * 400; }, Y2 = function (y) { return 420 - y * (st === 5 ? 35 : 300); };
+        AX();
+        if (st === 5) { PLOT(A, root, function (x) { return 1 / x; }, 0.09, 1, X2, Y2, { yMax: 10.5 }); T(A, root, X2(0.3), Y2(6), "1/x", { code: true, color: AC, bold: true }); T(A, root, 560, 150, "x → 0：竖直方向越来越陡", { color: BD, bold: true }); }
+        else { PLOT(A, root, Math.sqrt, 0, 1.1, X2, Y2); T(A, root, X2(0.8), Y2(1.05), "√x", { code: true, color: AC, bold: true }); TEXTS(A, root, 560, 120, ["0 附近很陡，但 |x − y| < ε²", "⇒ |√x − √y| < ε：一致连续"], INK); }
+        return;
+      }
+      A.grid(root, 160, 50, [["xₖ", "yₖ", "< 1/k", "≥ ε"]], { title: "反证：每个 δ = 1/k 都失败", cols: ["", "", "|xₖ − yₖ|", "|f(xₖ) − f(yₖ)|"], cws: [60, 60, 100, 140] });
+      TEXTS(A, root, 160, 160, ["M 紧 ⇒ 子列 x_(iₖ) → p，y_(iₖ) → p", "f 连续 ⇒ f(x_(iₖ)) 和 f(y_(iₖ)) 都 → f(p)", "⇒ 相差 → 0，和 ≥ ε 矛盾"], INK);
+      return;
     }
     if (s.v === "ext") {
+      if (st === 1) { var Xn = function (x) { return 100 + x * 250; }; LINE(A, root, "M" + Xn(0) + " 160 H" + Xn(3), MU, 2); [1, 1.4, 1.41, 1.414, 1.5, 2, 0.5, 2.5, 1.7].forEach(function (q) { DOT(A, root, Xn(q), 160, AC, false, 4); }); LINE(A, root, "M" + Xn(1.35) + " 130 V190", WM, 1, "3 3"); LINE(A, root, "M" + Xn(1.48) + " 130 V190", WM, 1, "3 3"); T(A, root, Xn(1.41), 120, "任何开区间里都有有理数", { anchor: "middle", color: WM, bold: true }); return; }
       A.box(root, { on: ["S", "M", "N"], hot: [] }, "S", 40, 60, 220, 64, "S（稠密子集）", "例：ℚ", { cn: true });
       A.box(root, { on: ["S", "M", "N"], hot: [] }, "M", 40, 250, 220, 64, "M", "例：ℝ", { cn: true });
       A.box(root, { on: ["S", "M", "N"], hot: ["N"] }, "N", 420, 155, 220, 64, "N（完备）", "例：ℝ", { cn: true });
-      A.arrow(root, "M150 126 V246", "back"); T(A, root, 160, 192, "包含 ⊂", { color: MU });
-      A.arrow(root, "M262 100 L416 172"); T(A, root, 320, 120, "ψ（一致连续）", { color: AC, bold: true });
+      A.arrow(root, "M150 126 V246", "back"); A.arrow(root, "M262 100 L416 172"); T(A, root, 320, 120, "ψ（一致连续）", { color: AC, bold: true });
       A.arrow(root, "M262 278 L416 205", "warm"); T(A, root, 330, 270, "ψ̃（唯一）", { color: WM, bold: true });
-      A.grid(root, 110, 360, [["1", "1.4", "1.41", "1.414", "1.4142", "→ √2"], ["1", "1.96", "1.9881", "1.999396", "1.99996", "→ 2"]],
-        { rows: ["xᵢ ∈ ℚ", "ψ(xᵢ) = xᵢ²"], cws: [60, 70, 80, 90, 90, 70], hiCols: [5] });
-      T(A, root, 110, 448, "ψ̃(√2) 只能是 2：延拓至多一种。", { color: MU });
-      T(A, root, 690, 70, "两种延拓不出来的情况（Example 30.2.3）：", { bold: true });
-      T(A, root, 690, 104, "(a) N = ℚ 不完备：", { color: BD, bold: true });
-      T(A, root, 690, 128, "恒等映射 ℚ → ℚ 在 √2 处", { color: MU });
-      T(A, root, 690, 152, "没有值可取。", { color: MU });
-      T(A, root, 690, 196, "(b) f(x) = 1/(x − √2)：", { code: true, color: BD, bold: true });
-      T(A, root, 690, 220, "在 ℚ 上连续，但靠近 √2 时爆炸，", { color: MU });
-      T(A, root, 690, 244, "不一致连续。", { color: MU });
-      T(A, root, 690, 290, "Theorem 30.2.4 的两个条件", { bold: true });
-      T(A, root, 690, 314, "（N 完备，ψ 一致连续）", { bold: true });
-      T(A, root, 690, 338, "正好排除这两种情况。", { bold: true });
+      if (st === 3) A.grid(root, 690, 60, [["1"], ["1.4"], ["1.41"], ["→ √2"]], { title: "x = √2：取 S 里的点列", rows: ["x₁", "x₂", "x₃", ""], cws: [80] });
+      if (st === 4) A.grid(root, 690, 60, [["1.4", "1.5"], ["1.41", "1.42"], ["1.414", "1.415"]], { title: "两个点列交错：1.4, 1.5, 1.41, 1.42, …", cols: ["xᵢ", "x′ᵢ"], cws: [80, 80] });
+      if (st === 5) A.grid(root, 110, 360, [["1", "1.4", "1.41", "1.414", "1.4142", "→ √2"], ["1", "1.96", "1.9881", "1.999396", "1.99996", "→ 2"]], { rows: ["xᵢ ∈ ℚ", "ψ(xᵢ) = xᵢ²"], cws: [60, 70, 80, 90, 90, 70], hiCols: [5] });
+      return;
     }
     if (s.v === "rect") {
       var X = function (x) { return 70 + (x - 1) * 140; }, Y = function (y) { return 420 - y * 21; };
-      var n = s.n, w = 3 / n, pts = [], hs = [];
+      var n = { 1: 3, 2: 6, 3: 3, 4: 6, 5: 12, 6: 12, 7: 48 }[st], w = 3 / n, pts = [], hs = [];
       for (var i = 0; i <= n; i++) pts.push(1 + i * w);
       for (var j = 0; j < n; j++) hs.push(Math.pow(1 + j * w, 2));
       rects(A, root, X, Y, pts, hs, WM);
-      LINE(A, root, "M60 420 H520", MU, 1.2); LINE(A, root, "M70 430 V60", MU, 1.2);
-      PLOT(A, root, function (x) { return x * x; }, 1, 4, X, Y);
-      for (var k = 0; k < n; k++) DOT(A, root, X(pts[k]), Y(hs[k]), WM, false, 3);
+      AX();
+      if (st !== 1) PLOT(A, root, function (x) { return x * x; }, 1, 4, X, Y);
       T(A, root, X(1), 444, "1", { code: true, anchor: "middle" }); T(A, root, X(4), 444, "4", { code: true, anchor: "middle" });
-      T(A, root, X(3.6), Y(15), "f(x) = x²", { code: true, color: AC, bold: true, anchor: "end" });
-      T(A, root, 90, 76, "矩形函数 g：每个矩形的左上角在曲线上", { color: WM, bold: true });
-      A.grid(root, 690, 40, [["14"], ["17.375"], ["19.156"], ["20.533"], ["20.883"]],
-        { title: "矩形面积之和 Σg", rows: ["3 个", "6 个", "12 个", "48 个", "192 个"], cols: ["Σg"], cws: [110], hiRows: [s.hi] });
-      T(A, root, 600, 250, "矩形越窄，g 离 f 越近（d(f, g) → 0），", { color: MU });
-      T(A, root, 600, 274, "Σg 越接近 ∫₁⁴ x² dx = 21。", { color: MU });
-      T(A, root, 600, 320, "距离 d(f, g) = sup_(x∈[a,b]) |f(x) − g(x)|：", { code: true });
-      T(A, root, 600, 344, "两个函数图像在竖直方向上相差最多的地方。", { color: MU });
+      if (st === 1) T(A, root, 560, 150, "分段常数：1、4、9", { color: WM, bold: true });
+      if (st === 2) { LINE(A, root, "M" + X(3.99) + " " + Y(16) + " V" + Y(12.25), BD, 3); T(A, root, X(3.99) - 8, Y(14), "d(f, g) = 16 − 12.25 = 3.75", { color: BD, bold: true, anchor: "end" }); }
+      if (st === 3) TEXTS(A, root, 560, 120, ["Σg = 1 × 1 + 4 × 1 + 9 × 1 = 14"], INK);
+      if (st === 4) A.box(root, { on: ["t"], hot: ["t"] }, "t", 560, 80, 420, 64, "Theorem 30.3.3", "Σ 唯一地延拓成连续的 ∫ₐᵇ", { cn: true });
+      if (st === 5) T(A, root, 560, 150, "矩形越窄，g 处处离 f 越近", { color: WM, bold: true });
+      if (st === 6) T(A, root, 560, 150, "|Σf − Σg| < ε(b − a)", { code: true, color: WM, bold: true });
+      if (st === 7) A.grid(root, 690, 40, [["14"], ["17.375"], ["19.156"], ["20.533"], ["20.883"]], { title: "矩形面积之和 Σg", rows: ["3 个", "6 个", "12 个", "48 个", "192 个"], cols: ["Σg"], cws: [110], hiRows: [3] });
+      return;
     }
     if (s.v === "mesh") {
       var X = function (x) { return 70 + (x - 1) * 140; }, Y = function (y) { return 420 - y * 21; };
-      var xi = [Math.sqrt(7 / 3), Math.sqrt(19 / 3), Math.sqrt(37 / 3)];
-      rects(A, root, X, Y, [1, 2, 3, 4], [7 / 3, 19 / 3, 37 / 3], GD);
-      LINE(A, root, "M60 420 H520", MU, 1.2); LINE(A, root, "M70 430 V60", MU, 1.2);
-      PLOT(A, root, function (x) { return x * x; }, 1, 4, X, Y);
-      xi.forEach(function (x, i) {
-        DOT(A, root, X(x), Y(x * x), GD, false, 5);
-        LINE(A, root, "M" + X(x) + " 420 V" + Y(x * x), GD, 1.2, "3 3");
-        T(A, root, X(x), 444, "ξ" + ["₁", "₂", "₃"][i], { code: true, anchor: "middle", color: GD, bold: true });
-      });
-      [1, 2, 3, 4].forEach(function (t, i) { T(A, root, X(t), 462, "t" + ["₀", "₁", "₂", "₃"][i] + " = " + t, { code: true, anchor: "middle", color: MU }); });
+      if (st <= 2) {
+        var Xp = function (x) { return 100 + x * 160; }; LINE(A, root, "M" + Xp(0) + " 160 H" + Xp(4), AC, 3);
+        [0, 1.2, 2, 3.4, 4].forEach(function (t, i) { LINE(A, root, "M" + Xp(t) + " 145 V175", INK, 2); T(A, root, Xp(t), 200, "t" + "₀₁₂₃₄"[i], { anchor: "middle", code: true }); });
+        [0.5, 1.7, 2.9, 3.6].forEach(function (x, i) { DOT(A, root, Xp(x), 160, WM); T(A, root, Xp(x), 140, "ξ" + "₁₂₃₄"[i], { anchor: "middle", color: WM, code: true }); });
+        T(A, root, 100, 260, "mesh = 最长的一段 = 3.4 − 2 = 1.4", { color: INK });
+        if (st === 2) T(A, root, 100, 300, "Riemann 和 = ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)", { code: true, color: WM, bold: true });
+        return;
+      }
+      var xi = [Math.sqrt(7 / 3), Math.sqrt(19 / 3), Math.sqrt(37 / 3)], H = [7 / 3, 19 / 3, 37 / 3];
+      var nr = st === 3 ? 0 : (st === 4 ? 1 : 3);
+      if (nr) rects(A, root, X, Y, [1, 2, 3, 4].slice(0, nr + 1), H.slice(0, nr), GD);
+      AX(); PLOT(A, root, function (x) { return x * x; }, 1, 4, X, Y);
+      for (var i = 0; i < nr; i++) { DOT(A, root, X(xi[i]), Y(xi[i] * xi[i]), GD, false, 5); T(A, root, X(xi[i]), 444, "ξ" + "₁₂₃"[i], { code: true, anchor: "middle", color: GD, bold: true }); }
+      [1, 2, 3, 4].forEach(function (t) { T(A, root, X(t), 462, String(t), { code: true, anchor: "middle", color: MU }); });
       T(A, root, X(3.6), Y(15), "f(x) = x²", { code: true, color: AC, bold: true, anchor: "end" });
-      A.grid(root, 650, 40, [["1.528", "7/3"], ["2.517", "19/3"], ["3.512", "37/3"], ["", "21"]],
-        { title: "ξᵢ 选在 F′(ξᵢ) = 割线斜率处，F(x) = x³/3", rows: ["[1, 2]", "[2, 3]", "[3, 4]", "合计"], cols: ["ξᵢ", "f(ξᵢ) × 宽度 1"], cws: [80, 130], hiRows: [3] });
-      T(A, root, 600, 210, "[tᵢ₋₁, tᵢ] 上，中值定理给出 ξᵢ 使", { color: MU });
-      T(A, root, 600, 234, "f(ξᵢ)(tᵢ − tᵢ₋₁) = F(tᵢ) − F(tᵢ₋₁)；", { code: true });
-      T(A, root, 600, 258, "例：[1, 2] 上 F(2) − F(1) = 8/3 − 1/3 = 7/3。", { code: true });
-      T(A, root, 600, 294, "三个矩形相加，中间项相消，剩下", { color: MU });
-      T(A, root, 600, 318, "F(4) − F(1) = 64/3 − 1/3 = 21。", { code: true, bold: true, color: GD });
-      T(A, root, 600, 354, "划分怎么取都行，所以 ∫₁⁴ x² dx = 21。", { color: MU });
+      if (st === 3) TEXTS(A, root, 600, 100, ["F(x) = x³/3，F′ = x²", "三段：[1, 2]、[2, 3]、[3, 4]"], INK);
+      if (st === 4) TEXTS(A, root, 600, 100, ["[1, 2]：ξ₁ ≈ 1.528", "f(ξ₁) × 1 = F(2) − F(1) = 7/3"], INK);
+      if (st >= 5) A.grid(root, 650, 40, [["1.528", "7/3"], ["2.517", "19/3"], ["3.512", "37/3"], ["", "21"]], { title: "f(ξᵢ) × 1 = F(tᵢ) − F(tᵢ₋₁)", rows: ["[1, 2]", "[2, 3]", "[3, 4]", "合计"], cols: ["ξᵢ", "面积"], cws: [80, 100], hiRows: st >= 6 ? [3] : [1, 2] });
+      if (st === 6) T(A, root, 600, 230, "(64 − 1)/3 = 21", { code: true, color: GD, bold: true });
+      if (st === 7) T(A, root, 600, 230, "划分再细，和也总是 21 ⇒ ∫₁⁴ x² dx = 21", { color: GD, bold: true });
+      if (st === 8) T(A, root, 600, 230, "∫ₐᵇ f′ = f(b) − f(a)", { code: true, color: GD, bold: true });
     }
   }
   var STEPS = [
-    { v: "unif", ess: "本质上是，一致连续就是同一个 δ 对所有点都管用；紧空间上的连续函数自动做到这一点。",
+    { v: "unif", st: 1, ess: "本质上是，一致连续要求同一个 δ 在所有点都管用。",
       pov: "本章开头引用 Dennis Gaitsgory 的话：对不连续函数做 Riemann 积分有点过时了。所以作者只做三件事：定义 Riemann 积分、验证微积分基本定理（留作章末习题）、以后一律改用更好的 Lebesgue 积分。一致连续和普通连续的区别是：给定 ε，一致连续要求一个 δ 对所有输入点都管用；普通连续允许 δ 跟着点变。紧空间上连续就自动一致连续，作者感叹：紧性真是太好了。",
-      say: ["§30.1 Definition 30.1.1：f: M → N 一致连续，是指对每个 ε > 0 都存在 δ > 0，使任意 p、q 只要 d_M(p, q) < δ，就有 d_N(f(p), f(q)) < ε。", "和普通连续的区别：普通连续里 δ 可以跟着点变；一致连续要求一个 δ 对所有点都管用。", "Example 30.1.2(a)：x² 在 ℝ 上不一致连续。左图两条一样宽的竖条，右边那条（x 大）的输出变化大得多。", "右表算出 ε = 0.1 时需要的 δ：|x² − y²| = |x − y| · |x + y|，x 越大，δ 就要越小，找不到对所有 x 都管用的 δ。", "(b)：(0, 1) 上的 1/x 也不一致连续，x 越靠近 0，函数变化越剧烈。", "(c)：√x 在 ℝ>0 上一致连续，尽管它的导数在 0 附近无界：|x − y| < ε² 推出 |√x − √y| < ε。", "Theorem 30.1.3：M 紧时，连续推出一致连续。证明用点列：假设对每个 δ = 1/k 都有 xₖ、yₖ 距离小于 1/k 而函数值相差至少 ε。", "由紧性取收敛子列 x_(iₖ) → p，y_(iₖ) 也趋于 p；由连续，f(x_(iₖ)) 和 f(y_(iₖ)) 都趋于 f(p)，与相差至少 ε 矛盾。"],
+      say: ["§30.1 Definition 30.1.1：f: M → N 一致连续，是指对每个 ε > 0 都存在 δ > 0，使任意 p、q 只要 d_M(p, q) < δ，就有 d_N(f(p), f(q)) < ε。"],
       code: "Definition 30.1.1：∀ε > 0 ∃δ > 0 ∀p, q：d_M(p, q) < δ ⇒ d_N(f(p), f(q)) < ε        Theorem 30.1.3：M 紧 ⇒ 连续 = 一致连续" },
-    { v: "ext", ess: "本质上是，在稠密的子集上一致连续的映射，可以沿着收敛的点列唯一地延拓到整个空间，前提是目标空间完备。",
+    { v: "unif", st: 2, ess: "本质上是，普通连续允许 δ 随点变化，一致连续不允许。",
+      say: ["和普通连续的区别：普通连续里 δ 可以跟着点变；一致连续要求一个 δ 对所有点都管用。"],
+      code: "Definition 30.1.1：∀ε > 0 ∃δ > 0 ∀p, q：d_M(p, q) < δ ⇒ d_N(f(p), f(q)) < ε        Theorem 30.1.3：M 紧 ⇒ 连续 = 一致连续" },
+    { v: "unif", st: 3, ess: "本质上是，x² 越往右越陡，同样宽的输入区间，输出变化越来越大。",
+      say: ["Example 30.1.2(a)：x² 在 ℝ 上不一致连续。左图两条一样宽的竖条，右边那条（x 大）的输出变化大得多。"],
+      code: "Definition 30.1.1：∀ε > 0 ∃δ > 0 ∀p, q：d_M(p, q) < δ ⇒ d_N(f(p), f(q)) < ε        Theorem 30.1.3：M 紧 ⇒ 连续 = 一致连续" },
+    { v: "unif", st: 4, ess: "本质上是，x 越大需要的 δ 越小，找不到一个对所有 x 都管用的 δ。",
+      say: ["右表算出 ε = 0.1 时需要的 δ：|x² − y²| = |x − y| · |x + y|，x 越大，δ 就要越小，找不到对所有 x 都管用的 δ。"],
+      code: "Definition 30.1.1：∀ε > 0 ∃δ > 0 ∀p, q：d_M(p, q) < δ ⇒ d_N(f(p), f(q)) < ε        Theorem 30.1.3：M 紧 ⇒ 连续 = 一致连续" },
+    { v: "unif", st: 5, ess: "本质上是，1/x 在 0 附近越来越陡，也不一致连续。",
+      say: ["(b)：(0, 1) 上的 1/x 也不一致连续，x 越靠近 0，函数变化越剧烈。"],
+      code: "Definition 30.1.1：∀ε > 0 ∃δ > 0 ∀p, q：d_M(p, q) < δ ⇒ d_N(f(p), f(q)) < ε        Theorem 30.1.3：M 紧 ⇒ 连续 = 一致连续" },
+    { v: "unif", st: 6, ess: "本质上是，√x 在 0 附近虽然陡，但输入差 ε² 就保证输出差小于 ε，所以一致连续。",
+      say: ["(c)：√x 在 ℝ>0 上一致连续，尽管它的导数在 0 附近无界：|x − y| < ε² 推出 |√x − √y| < ε。"],
+      code: "Definition 30.1.1：∀ε > 0 ∃δ > 0 ∀p, q：d_M(p, q) < δ ⇒ d_N(f(p), f(q)) < ε        Theorem 30.1.3：M 紧 ⇒ 连续 = 一致连续" },
+    { v: "unif", st: 7, ess: "本质上是，在紧集上，坏点对会挤到同一个点，连续性让它们的函数值也挤到一起，矛盾。",
+      say: ["Theorem 30.1.3：M 紧时，连续推出一致连续。证明用点列：假设对每个 δ = 1/k 都有 xₖ、yₖ 距离小于 1/k 而函数值相差至少 ε。", "由紧性取收敛子列 x_(iₖ) → p，y_(iₖ) 也趋于 p；由连续，f(x_(iₖ)) 和 f(y_(iₖ)) 都趋于 f(p)，与相差至少 ε 矛盾。"],
+      code: "Definition 30.1.1：∀ε > 0 ∃δ > 0 ∀p, q：d_M(p, q) < δ ⇒ d_N(f(p), f(q)) < ε        Theorem 30.1.3：M 紧 ⇒ 连续 = 一致连续" },
+    { v: "ext", st: 1, ess: "本质上是，稠密子集在每个开集里都有点，有理数就在实数里稠密。",
       pov: "如果已经知道 f(1), f(1.4), f(1.41), …，那 f̃(√2) 只能是这串值的极限，所以延拓最多一种。可能出错的只有两种情况：目标空间不完备，极限不存在；或者 f 在缺口附近爆炸。要求 f 一致连续、目标空间完备，正好排除这两种情况，于是延拓存在而且唯一。",
-      say: ["§30.2 Definition 30.2.1：S ⊆ X 稠密，是指 X 的每个非空开子集都含有 S 的点；例如 ℚ 在 ℝ 里稠密。", "Theorem 30.2.4：M 是度量空间，S 在 M 里稠密，N 完备，ψ: S → N 一致连续，则存在唯一的连续映射 ψ̃: M → N，在 S 上和 ψ 一致。", "证明第一步：S 稠密，所以每个 x ∈ M 都是 S 里某个点列 xᵢ 的极限。", "第二步：xᵢ 收敛，所以是 Cauchy 列；ψ 一致连续，把“点挨得近”变成“像挨得近”，所以 ψ(xᵢ) 也是 Cauchy 列。", "第三步：N 完备，ψ(xᵢ) 收敛；定义 ψ̃(x) 是这个极限。换一个收敛到 x 的点列，两个点列交错排成一列仍收敛到 x，所以极限一样，定义不依赖点列。", "唯一：连续映射由它在稠密子集上的值决定。", "下表取 ψ(x) = x²（限制在有界区间上，所以一致连续）：有理数 xᵢ → √2 时 ψ(xᵢ) → 2，所以 ψ̃(√2) = 2。"],
+      say: ["§30.2 Definition 30.2.1：S ⊆ X 稠密，是指 X 的每个非空开子集都含有 S 的点；例如 ℚ 在 ℝ 里稠密。"],
       code: "Theorem 30.2.4：S ⊆ M 稠密，N 完备，ψ: S → N 一致连续 ⇒ ∃! 连续 ψ̃: M → N，ψ̃|_S = ψ" },
-    { v: "rect", ess: "本质上是，先给阶梯函数定义面积，它们能任意逼近连续函数，面积又随函数连续变化，于是唯一地延拓出连续函数的积分。", n: 6, hi: 1,
+    { v: "ext", st: 2, ess: "本质上是，稠密子集上的一致连续映射，能唯一地延拓到整个空间。",
+      say: ["Theorem 30.2.4：M 是度量空间，S 在 M 里稠密，N 完备，ψ: S → N 一致连续，则存在唯一的连续映射 ψ̃: M → N，在 S 上和 ψ 一致。"],
+      code: "Theorem 30.2.4：S ⊆ M 稠密，N 完备，ψ: S → N 一致连续 ⇒ ∃! 连续 ψ̃: M → N，ψ̃|_S = ψ" },
+    { v: "ext", st: 3, ess: "本质上是，用稠密子集里的点列逼近 x，它们的像是 Cauchy 列，在完备空间里收敛。",
+      say: ["证明第一步：S 稠密，所以每个 x ∈ M 都是 S 里某个点列 xᵢ 的极限。", "第二步：xᵢ 收敛，所以是 Cauchy 列；ψ 一致连续，把“点挨得近”变成“像挨得近”，所以 ψ(xᵢ) 也是 Cauchy 列。"],
+      code: "Theorem 30.2.4：S ⊆ M 稠密，N 完备，ψ: S → N 一致连续 ⇒ ∃! 连续 ψ̃: M → N，ψ̃|_S = ψ" },
+    { v: "ext", st: 4, ess: "本质上是，换一个点列也得到同一个极限，因为两个点列交错起来仍然收敛。",
+      say: ["第三步：N 完备，ψ(xᵢ) 收敛；定义 ψ̃(x) 是这个极限。换一个收敛到 x 的点列，两个点列交错排成一列仍收敛到 x，所以极限一样，定义不依赖点列。"],
+      code: "Theorem 30.2.4：S ⊆ M 稠密，N 完备，ψ: S → N 一致连续 ⇒ ∃! 连续 ψ̃: M → N，ψ̃|_S = ψ" },
+    { v: "ext", st: 5, ess: "本质上是，例：有理数逼近 √2 时平方逼近 2，所以延拓后 √2 送到 2。",
+      say: ["唯一：连续映射由它在稠密子集上的值决定。", "下表取 ψ(x) = x²（限制在有界区间上，所以一致连续）：有理数 xᵢ → √2 时 ψ(xᵢ) → 2，所以 ψ̃(√2) = 2。"],
+      code: "Theorem 30.2.4：S ⊆ M 稠密，N 完备，ψ: S → N 一致连续 ⇒ ∃! 连续 ψ̃: M → N，ψ̃|_S = ψ" },
+    { v: "rect", n: 6, hi: 1, st: 1, ess: "本质上是，矩形函数是一段一段的常数。",
       pov: "这个定义看起来可能奇幻、复杂、好笑或糟糕，取决于你的口味；但拆开来，它就是你熟悉的那幅图。做法是：先证明每个连续函数都能被矩形函数逼近（矩形函数稠密），再把矩形面积加起来（Σ 一致连续），ℝ 又是完备的，于是上一节的延拓定理把 Σ 唯一地延拓成积分。",
-      say: ["§30.3 C⁰([a, b]) 是 [a, b] 上的连续函数；R([a, b]) 是矩形函数，也就是在 [t₀, t₁), [t₁, t₂), …, [tₙ₋₁, tₙ] 上分段为常数的函数。", "M([a, b]) 是两者的并，距离取 d(f, g) = sup |f(x) − g(x)|，也就是两个函数上下最大相差多少。", "矩形函数的积分就是矩形面积之和，记作 Σ：每段的常数值乘以这段的宽度，再加起来。", "Theorem 30.3.3：存在唯一的连续映射 ∫ₐᵇ: M([a, b]) → ℝ，在矩形函数上等于 Σ。证明就是用上一节的延拓定理，检查三件事。", "第一件，矩形函数在 M([a, b]) 里稠密：f 在紧集上连续，所以一致连续；取宽度小于 δ 的矩形，左上角放在曲线上，得到的 g 和 f 处处相差不到 ε。", "第二件，Σ 一致连续：d(f, g) < ε 时，每段面积相差不到 ε × 宽度，合计 |Σf − Σg| < ε(b − a)。", "第三件，ℝ 完备。三件都成立，Σ 就唯一地延拓成 ∫ₐᵇ。", "图里用 6 个矩形逼近 x²；矩形越窄，矩形函数离 x² 越近，面积和越接近积分。"],
+      say: ["§30.3 C⁰([a, b]) 是 [a, b] 上的连续函数；R([a, b]) 是矩形函数，也就是在 [t₀, t₁), [t₁, t₂), …, [tₙ₋₁, tₙ] 上分段为常数的函数。"],
       code: "Theorem 30.3.3：∃! 连续 ∫ₐᵇ: M([a, b]) → ℝ，∫ₐᵇ = Σ 在 R([a, b]) 上        d(f, g) = sup_{(x∈[a,b])} |f(x) − g(x)|" },
-    { v: "mesh", ess: "本质上是，把区间切得越来越细，小矩形面积之和就趋于积分；每段的高度按中值定理选取，相加时中间项全部相消，只剩 F(b) − F(a)。",
+    { v: "rect", n: 6, hi: 1, st: 2, ess: "本质上是，两个函数的距离是它们上下相差最多的地方。",
+      say: ["M([a, b]) 是两者的并，距离取 d(f, g) = sup |f(x) − g(x)|，也就是两个函数上下最大相差多少。"],
+      code: "Theorem 30.3.3：∃! 连续 ∫ₐᵇ: M([a, b]) → ℝ，∫ₐᵇ = Σ 在 R([a, b]) 上        d(f, g) = sup_{(x∈[a,b])} |f(x) − g(x)|" },
+    { v: "rect", n: 6, hi: 1, st: 3, ess: "本质上是，矩形函数的积分就是各矩形面积之和。",
+      say: ["矩形函数的积分就是矩形面积之和，记作 Σ：每段的常数值乘以这段的宽度，再加起来。"],
+      code: "Theorem 30.3.3：∃! 连续 ∫ₐᵇ: M([a, b]) → ℝ，∫ₐᵇ = Σ 在 R([a, b]) 上        d(f, g) = sup_{(x∈[a,b])} |f(x) − g(x)|" },
+    { v: "rect", n: 6, hi: 1, st: 4, ess: "本质上是，用延拓定理，把矩形面积和唯一地推广成积分。",
+      say: ["Theorem 30.3.3：存在唯一的连续映射 ∫ₐᵇ: M([a, b]) → ℝ，在矩形函数上等于 Σ。证明就是用上一节的延拓定理，检查三件事。"],
+      code: "Theorem 30.3.3：∃! 连续 ∫ₐᵇ: M([a, b]) → ℝ，∫ₐᵇ = Σ 在 R([a, b]) 上        d(f, g) = sup_{(x∈[a,b])} |f(x) − g(x)|" },
+    { v: "rect", n: 6, hi: 1, st: 5, ess: "本质上是，连续函数能用矩形函数逼近得任意好，所以矩形函数稠密。",
+      say: ["第一件，矩形函数在 M([a, b]) 里稠密：f 在紧集上连续，所以一致连续；取宽度小于 δ 的矩形，左上角放在曲线上，得到的 g 和 f 处处相差不到 ε。"],
+      code: "Theorem 30.3.3：∃! 连续 ∫ₐᵇ: M([a, b]) → ℝ，∫ₐᵇ = Σ 在 R([a, b]) 上        d(f, g) = sup_{(x∈[a,b])} |f(x) − g(x)|" },
+    { v: "rect", n: 6, hi: 1, st: 6, ess: "本质上是，两个函数处处差不到 ε，面积和差不到 ε 乘区间长度。",
+      say: ["第二件，Σ 一致连续：d(f, g) < ε 时，每段面积相差不到 ε × 宽度，合计 |Σf − Σg| < ε(b − a)。"],
+      code: "Theorem 30.3.3：∃! 连续 ∫ₐᵇ: M([a, b]) → ℝ，∫ₐᵇ = Σ 在 R([a, b]) 上        d(f, g) = sup_{(x∈[a,b])} |f(x) − g(x)|" },
+    { v: "rect", n: 6, hi: 1, st: 7, ess: "本质上是，矩形越窄，面积和越接近 x² 在 [1, 4] 上的积分 21。",
+      say: ["第三件，ℝ 完备。三件都成立，Σ 就唯一地延拓成 ∫ₐᵇ。", "图里用 6 个矩形逼近 x²；矩形越窄，矩形函数离 x² 越近，面积和越接近积分。"],
+      code: "Theorem 30.3.3：∃! 连续 ∫ₐᵇ: M([a, b]) → ℝ，∫ₐᵇ = Σ 在 R([a, b]) 上        d(f, g) = sup_{(x∈[a,b])} |f(x) − g(x)|" },
+    { v: "mesh", st: 1, ess: "本质上是，把区间切成小段，每段挑一个样本点；最长一段的宽度叫 mesh。",
       pov: "还有一个定义更接近你在别处见过的样子：带标记的划分。结合中值定理，它给出微积分基本定理的简短证明：每个小区间里用中值定理挑一个 ξᵢ，使矩形面积恰好等于 F 在这段上的变化，加起来就是总变化。中学写的 ∫ x² dx = x³/3 + C 是在（严重地）滥用记号：F 只在相差一个常数的意义下唯一，这个常数在相减时抵消。",
-      say: ["§30.4 Definition 30.4.1：[a, b] 的带标记的划分 P 是 a = t₀ < t₁ < ⋯ < tₙ = b，每个小区间 [tᵢ₋₁, tᵢ] 里取一个样本点 ξᵢ；最长小区间的宽度叫 P 的 mesh。", "Theorem 30.4.2：f 连续时，∫ₐᵇ f(x) dx 等于 mesh → 0 时 ∑ f(ξᵢ)(tᵢ − tᵢ₋₁) 的极限，也就是熟悉的 Riemann 和。", "图里取 F(x) = x³/3，F′ = x² = f，把 [1, 4] 分成 [1, 2]、[2, 3]、[3, 4] 三段，每段宽 1。", "每段上用中值定理选 ξᵢ，使 F′(ξᵢ) 等于割线斜率：例如 [1, 2] 上 f(ξ₁) × 1 = F(2) − F(1) = 8/3 − 1/3 = 7/3。", "同理另外两段是 F(3) − F(2) = 19/3 和 F(4) − F(3) = 37/3。", "三个矩形相加，中间项相消，剩下 F(4) − F(1) = 64/3 − 1/3 = 21。", "Theorem 30.4.2 说样本点 ξᵢ 随便怎么选，mesh → 0 时极限都一样，所以可以专挑中值定理给的 ξᵢ。这样划分得再细，和也总是 21，极限就是 21：∫₁⁴ x² dx = 21。", "这就是 Problem 30B 微积分基本定理 ∫ₐᵇ f′(x) dx = f(b) − f(a) 的思路。", "Definition 30.4.3：对不连续的 f，只要这个极限存在，就说 f Riemann 可积；作者以后一律改用 Lebesgue 积分。"],
+      say: ["§30.4 Definition 30.4.1：[a, b] 的带标记的划分 P 是 a = t₀ < t₁ < ⋯ < tₙ = b，每个小区间 [tᵢ₋₁, tᵢ] 里取一个样本点 ξᵢ；最长小区间的宽度叫 P 的 mesh。"],
+      code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" },
+    { v: "mesh", st: 2, ess: "本质上是，连续函数的积分就是 mesh 趋于 0 时 Riemann 和的极限。",
+      say: ["Theorem 30.4.2：f 连续时，∫ₐᵇ f(x) dx 等于 mesh → 0 时 ∑ f(ξᵢ)(tᵢ − tᵢ₋₁) 的极限，也就是熟悉的 Riemann 和。"],
+      code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" },
+    { v: "mesh", st: 3, ess: "本质上是，用 F(x) = x³/3 来算 x² 在 [1, 4] 上的积分，分成三段。",
+      say: ["图里取 F(x) = x³/3，F′ = x² = f，把 [1, 4] 分成 [1, 2]、[2, 3]、[3, 4] 三段，每段宽 1。"],
+      code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" },
+    { v: "mesh", st: 4, ess: "本质上是，每段用中值定理挑样本点，使矩形面积正好等于 F 的增量。",
+      say: ["每段上用中值定理选 ξᵢ，使 F′(ξᵢ) 等于割线斜率：例如 [1, 2] 上 f(ξ₁) × 1 = F(2) − F(1) = 8/3 − 1/3 = 7/3。"],
+      code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" },
+    { v: "mesh", st: 5, ess: "本质上是，另外两段同样处理。",
+      say: ["同理另外两段是 F(3) − F(2) = 19/3 和 F(4) − F(3) = 37/3。"],
+      code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" },
+    { v: "mesh", st: 6, ess: "本质上是，三段相加中间相消，只剩 F(4) − F(1) = 21。",
+      say: ["三个矩形相加，中间项相消，剩下 F(4) − F(1) = 64/3 − 1/3 = 21。"],
+      code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" },
+    { v: "mesh", st: 7, ess: "本质上是，样本点怎么选极限都一样，所以积分就是 21。",
+      say: ["Theorem 30.4.2 说样本点 ξᵢ 随便怎么选，mesh → 0 时极限都一样，所以可以专挑中值定理给的 ξᵢ。这样划分得再细，和也总是 21，极限就是 21：∫₁⁴ x² dx = 21。"],
+      code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" },
+    { v: "mesh", st: 8, ess: "本质上是，这就是微积分基本定理；不连续函数的积分以后用 Lebesgue 积分。",
+      say: ["这就是 Problem 30B 微积分基本定理 ∫ₐᵇ f′(x) dx = f(b) − f(a) 的思路。", "Definition 30.4.3：对不连续的 f，只要这个极限存在，就说 f Riemann 可积；作者以后一律改用 Lebesgue 积分。"],
       code: "∫ₐᵇ f(x) dx = lim_(mesh P → 0) ∑ f(ξᵢ)(tᵢ − tᵢ₋₁)        Problem 30B：∫ₐᵇ f′(x) dx = f(b) − f(a)        ∫₁⁴ x² dx = 64/3 − 1/3 = 21" }
   ];
   makeView({ P: "p8e-", key: "p8-riemann", steps: STEPS, notes: {
