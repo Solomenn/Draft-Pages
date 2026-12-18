@@ -5098,42 +5098,132 @@ function MAT(A, root, x, y, M, title, o) {
 /* ===== 第 12 章 行列式 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "wedge") {
+      if (st === 1) {
+        TEXTS(A, root, 120, 80, ["新规则：v ∧ v = 0。", "", "0 = (v + w) ∧ (v + w)", "  = v ∧ v + v ∧ w + w ∧ v + w ∧ w", "  = 0 + v ∧ w + w ∧ v + 0", "所以 v ∧ w = −(w ∧ v)：交换两个就变号。"], INK);
+        return;
+      }
+      if (st === 2) {
+        A.grid(root, 220, 50, [["ac (e₁ ∧ e₁) = 0", "ad (e₁ ∧ e₂)"], ["bc (e₂ ∧ e₁) = −bc (e₁ ∧ e₂)", "bd (e₂ ∧ e₂) = 0"]], { title: "(a e₁ + b e₂) ∧ (c e₁ + d e₂) 展开成四项", rows: ["a e₁", "b e₂"], cols: ["c e₁", "d e₂"], cws: [220, 180], hiCells: [[0, 1], [1, 0]] });
+        T(A, root, 220, 200, "v ∧ w = (ad − bc)(e₁ ∧ e₂)", { code: true, bold: true, size: 16 });
+        return;
+      }
+      if (st === 4) {
+        T(A, root, 120, 70, "n = 3，m = 2：从 {1, 2, 3} 里选 2 个下标，递增排列", { bold: true });
+        ["e₁ ∧ e₂", "e₁ ∧ e₃", "e₂ ∧ e₃"].forEach(function (t, i) { A.chip(root, 120 + i * 160, 100, t, "found"); });
+        TEXTS(A, root, 120, 180, ["e₃ ∧ e₁ = −(e₁ ∧ e₃)：顺序乱的只差一个符号；", "e₂ ∧ e₂ = 0：下标重复的是 0。", "dim ∧²(ℝ³) = C(3, 2) = 3；m = n = 3 时只剩 e₁ ∧ e₂ ∧ e₃，1 维。"], INK);
+        return;
+      }
       var ox = 120, oy = 360, u = 60;
       PLANE(A, root, ox, oy, u, -1, 5, -1, 4);
       A.mk("path", { d: "M" + ox + " " + oy + " L" + (ox + 3 * u) + " " + (oy - u) + " L" + (ox + 4 * u) + " " + (oy - 3 * u) + " L" + (ox + u) + " " + (oy - 2 * u) + " Z", fill: "var(--accent)", "fill-opacity": 0.15, stroke: "none" }, root);
       VEC(A, root, ox, oy, u, 3, 1, "", "v = (3, 1)", 6, 16); VEC(A, root, ox, oy, u, 1, 2, "warm", "w = (1, 2)", 8, -8);
       T(A, root, ox + 2 * u, oy - 1.4 * u, "面积 5", { anchor: "middle", bold: true, color: AC });
-      TEXTS(A, root, 520, 60, ["Example 12.1.3：v = a e₁ + b e₂，w = c e₁ + d e₂ 时，", "v ∧ w = (ad − bc)(e₁ ∧ e₂)。", "左图 a = 3，b = 1，c = 1，d = 2：", "v ∧ w = (3·2 − 1·1)(e₁ ∧ e₂) = 5 (e₁ ∧ e₂)。", "", "Definition 12.1.1：∧² V 像张量积那样构造，再加上", "v ∧ v = 0；由此推出 v ∧ w = −(w ∧ v)（Exercise 12.1.2）。", "", "Proposition 12.1.7：{eᵢ₁ ∧ … ∧ eᵢₘ : i₁ < … < iₘ} 是 ∧ᵐ V 的基，", "dim ∧ᵐ V = C(n, m)；特别地 dim ∧ⁿ V = 1。"], INK);
+      TEXTS(A, root, 520, 80, ["a = 3，b = 1，c = 1，d = 2：", "ad − bc = 3 · 2 − 1 · 1 = 5", "", "ad − bc = v、w 张成的平行四边形的有向面积。", "v ∧ v = 0：两条边重合，面积 0。"], INK);
     }
     if (s.v === "det") {
+      if (st === 1) {
+        A.chip(root, 100, 120, "e₁ ∧ ⋯ ∧ eₙ", "found"); A.arrow(root, "M230 133 L420 133"); T(A, root, 325, 120, "∧ⁿT", { code: true, anchor: "middle", bold: true });
+        A.chip(root, 430, 120, "(det T) · e₁ ∧ ⋯ ∧ eₙ", "new");
+        T(A, root, 100, 220, "∧ⁿV 只有 1 维：线性映射只能乘一个常数，这个数就是 det T。", { color: INK });
+        return;
+      }
+      if (st === 2) {
+        var ox = 260, oy = 300, u = 45;
+        PLANE(A, root, ox, oy, u, -3, 3, -1, 5);
+        A.mk("path", { d: "M" + ox + " " + oy + " h" + u + " v" + (-u) + " h" + (-u) + " Z", fill: "var(--line)", "fill-opacity": 0.5 }, root);
+        A.mk("path", { d: "M" + ox + " " + oy + " L" + (ox + u) + " " + (oy - 3 * u) + " L" + (ox + 3 * u) + " " + (oy - 7 * u) + " L" + (ox + 2 * u) + " " + (oy - 4 * u) + " Z", fill: "var(--accent)", "fill-opacity": 0.15, stroke: "none" }, root);
+        VEC(A, root, ox, oy, u, 1, 3, "", "T(e₁) = (1, 3)", 6, 10); VEC(A, root, ox, oy, u, 2, 4, "warm", "T(e₂) = (2, 4)", 6, -4);
+        TEXTS(A, root, 560, 100, ["T = [[a, c], [b, d]]：第一列 T(e₁)，第二列 T(e₂)", "T(e₁) ∧ T(e₂) = (ad − bc)(e₁ ∧ e₂)", "这里 1 · 4 − 2 · 3 = −2：面积放大 2 倍，翻了面。", "", "定义里没有基：det 不依赖基。"], INK);
+        return;
+      }
+      if (st === 4) {
+        A.grid(root, 200, 60, [["σ = 恒等（1 ↦ 1，2 ↦ 2）", "+1", "a₁₁ a₂₂"], ["σ = 交换（1 ↦ 2，2 ↦ 1）", "−1", "a₁₂ a₂₁"]], { title: "n = 2 的 Leibniz 公式", cols: ["排列", "sgn σ", "项"], cws: [240, 60, 120], hiAll: true });
+        T(A, root, 200, 200, "det A = a₁₁a₂₂ − a₁₂a₂₁：和 ad − bc 一样。", { code: true, color: INK });
+        T(A, root, 200, 240, "交换一次是奇数次：符号 −1。", { color: MU });
+        return;
+      }
       MAT(A, root, 120, 60, [[5, 6], [7, 8]], "S，det = −2", {});
       MAT(A, root, 300, 60, [[1, 2], [3, 4]], "T，det = −2", {});
       MAT(A, root, 480, 60, [[23, 34], [31, 46]], "S ∘ T，det = 4", { hiAll: true });
       T(A, root, 480, 180, "23·46 − 34·31 = 1058 − 1054 = 4 = (−2)(−2)", { code: true, bold: true });
-      TEXTS(A, root, 120, 230, ["T 诱导 ∧ⁿ T：v₁ ∧ … ∧ vₙ ↦ T(v₁) ∧ … ∧ T(vₙ)。", "Definition 12.2.2：dim V = n 时 ∧ⁿ V 是一维的，∧ⁿ T 只能是乘一个数，这个数叫 det T。", "Example 12.2.3：T = [[a, c], [b, d]] 时 det T = ad − bc（a、b 是第一列）。", "Question 12.2.4：∧ⁿ(S ∘ T) = ∧ⁿ S ∘ ∧ⁿ T，所以 det(S ∘ T) = det S · det T。", "Leibniz 公式（逐项展开）是这个定义的推论；Exercise 12.2.5 让读者对 n = 3 验证。"], INK);
+      T(A, root, 120, 240, "先乘 det T，再乘 det S：det(S ∘ T) = det S · det T。", { color: MU });
     }
     if (s.v === "ch") {
+      if (st === 1) {
+        MAT(A, root, 160, 60, [["X − λ₁", "∗", "∗"], [0, "X − λ₂", "∗"], [0, 0, "X − λ₃"]], "X · id − T（T 写成 Jordan 形）", { cw: 80, hiCells: [[0, 0], [1, 1], [2, 2]] });
+        T(A, root, 160, 260, "上三角：行列式 = 对角线相乘 = (X − λ₁)(X − λ₂)(X − λ₃) = p_T(X)。", { color: INK });
+        return;
+      }
+      if (st === 2) {
+        TEXTS(A, root, 140, 80, ["T = [[1, 2], [3, 4]]", "p_T(X) = det(X · id − T) = (X − 1)(X − 4) − 2 · 3", "      = X² − 5X + 4 − 6 = X² − 5X − 2", "", "Cayley–Hamilton：把 T 代进去，p_T(T) = T² − 5T − 2 · id = 0。"], INK);
+        return;
+      }
+      if (st === 3 || st === 4) {
+        RECT(A, root, 80, 80, 520, 100, MU);
+        RECT(A, root, 90, 90, 260, 80, AC, "var(--proc)"); T(A, root, 220, 136, "J₁：λ₁，d₁ 维", { anchor: "middle", color: AC, bold: true });
+        RECT(A, root, 360, 90, 230, 80, WM, "var(--panel)"); T(A, root, 475, 136, "J₂：λ₂，d₂ 维", { anchor: "middle", color: WM, bold: true });
+        if (st === 3) { T(A, root, 80, 240, "p_T(T) = (T − λ₁)^{d₁} (T − λ₂)^{d₂}：因子按块分组，顺序可以互换。", { code: true, color: INK }); return; }
+        var cx = 90; ["v", "(T − λ₁)v", "…", "0"].forEach(function (t, i) { var w = A.chip(root, cx, 230, t, t === "0" ? "new" : "found"); if (i < 3) A.arrow(root, "M" + (cx + w + 6) + " 243 L" + (cx + w + 70) + " 243"); cx += w + 80; });
+        T(A, root, 80, 320, "J₁ 上 T − λ₁ 是 d₁ 级阶梯：做 d₁ 次就到 0。把 (T − λ₁)^{d₁} 挪到最右边先做，整个乘积在 J₁ 上是 0。", { color: MU });
+        T(A, root, 80, 350, "每块都一样 ⇒ p_T(T) = 0。", { color: INK, bold: true });
+        return;
+      }
+      if (st === 6) { TEXTS(A, root, 140, 100, ["实矩阵不一定有实特征值，Jordan 形用不上。", "把它看成复矩阵（系数恰好是实数）：在 ℂ 上用 Cayley–Hamilton，", "得到的等式 p_T(T) = 0 两边都是实矩阵，所以在 ℝ 上也成立。"], INK); return; }
       MAT(A, root, 100, 60, [[7, 10], [15, 22]], "T²", {});
       MAT(A, root, 260, 60, [[-5, -10], [-15, -20]], "−5T", {});
       MAT(A, root, 440, 60, [[-2, 0], [0, -2]], "−2 · id", {});
       MAT(A, root, 600, 60, [[0, 0], [0, 0]], "T² − 5T − 2 · id", { hiAll: true });
       ["+", "+", "="].forEach(function (c, i) { T(A, root, [222, 404, 562][i], 120, c, { size: 18, anchor: "middle", bold: true }); });
-      TEXTS(A, root, 100, 210, ["Example 12.3.2：T = [[1, 2], [3, 4]] 的特征多项式 p_T(X) = X² − 5X − 2，", "代入 T 得到零矩阵。", "", "特征多项式：p_T(X) = (X − λ₁) ⋯ (X − λₙ)，特征值按重数计；等价地 det(X · id − T)。", "Theorem 12.3.1（Cayley–Hamilton）：代数闭域上 p_T(T) = 0。", "证明：把 V 写成 Jordan 块的直和，(T − λᵢ)^{dᵢ} 把第 i 块送到 0。", "Remark 12.3.3：借复化 ℂ ⊗ V，结论推广到不代数闭的域。"], INK);
+      T(A, root, 100, 220, "T² = [[1·1 + 2·3, 1·2 + 2·4], [3·1 + 4·3, 3·2 + 4·4]] = [[7, 10], [15, 22]]", { code: true, color: MU });
     }
   }
   var STEPS = [
-    { v: "wedge", ess: "本质上是，楔积就是在张量积上再规定“向量和自己楔积为 0”，于是 v ∧ w 正好记下 v、w 围成的平行四边形的有向面积。",
+    { v: "wedge", st: 1, ess: "本质上是，楔积就是张量积再加一条“自己楔自己是 0”，由此交换两个就变号。",
       pov: "行列式不靠基来定义，于是“与基无关”和“乘法性”都变得显然。楔积就是为了表示有向面积而设计的：v ∧ v = 0 对应面积为零的平行四边形。作者在 Remark 12.1.4 介绍按性质定义的方法：先说直觉，列出想要的性质清单，再用这些性质定义对象。",
-      say: ["§12.1 Definition 12.1.1：∧²V 和张量积一样由 v ∧ w 生成，满足同样的两条分配律和“数可以穿过 ∧”；只多加一条 v ∧ v = 0。", "由 v ∧ v = 0 推出交换会变号：展开 0 = (v + w) ∧ (v + w) = v ∧ v + v ∧ w + w ∧ v + w ∧ w = v ∧ w + w ∧ v，所以 v ∧ w = −(w ∧ v)。", "Example 12.1.3：在 ℝ² 里取 v = ae₁ + be₂，w = ce₁ + de₂，把 v ∧ w 展开成四项：ac(e₁ ∧ e₁) + bd(e₂ ∧ e₂) + ad(e₁ ∧ e₂) + bc(e₂ ∧ e₁)。", "前两项因为 v ∧ v = 0 消失；第四项 e₂ ∧ e₁ = −(e₁ ∧ e₂)。所以 v ∧ w = (ad − bc)(e₁ ∧ e₂)。", "ad − bc 正是 v、w 张成的平行四边形的有向面积；v ∧ v = 0 就是两条边重合的平行四边形面积为 0。", "图里 v = (3, 1)、w = (1, 2)，a = 3，b = 1，c = 1，d = 2，面积是 3·2 − 1·1 = 5。", "推广到 m 个：∧ᵐV 由 v₁ ∧ ⋯ ∧ vₘ 生成，交换相邻两项变号，有两项相同就是 0。", "V 有基 e₁, …, eₙ 时，把 v₁ ∧ ⋯ ∧ vₘ 按基全部展开，只剩 e_{i₁} ∧ ⋯ ∧ e_{iₘ} 这样的项：有下标重复的项是 0，下标顺序乱的项交换几次变成递增的，只差一个正负号。", "所以 ∧ᵐV 的基是下标递增的 e_{i₁} ∧ ⋯ ∧ e_{iₘ}，也就是从 n 个下标里选 m 个，维数是 C(n, m)；m = n 时只有 e₁ ∧ ⋯ ∧ eₙ 一个，所以 ∧ⁿV 是 1 维的。"],
+      say: ["§12.1 Definition 12.1.1：∧²V 和张量积一样由 v ∧ w 生成，满足同样的两条分配律和“数可以穿过 ∧”；只多加一条 v ∧ v = 0。", "由 v ∧ v = 0 推出交换会变号：展开 0 = (v + w) ∧ (v + w) = v ∧ v + v ∧ w + w ∧ v + w ∧ w = v ∧ w + w ∧ v，所以 v ∧ w = −(w ∧ v)。"],
       code: "Definition 12.1.1：v ∧ v = 0        Example 12.1.3：v ∧ w = (ad − bc)(e₁ ∧ e₂)" },
-    { v: "det", ess: "本质上是，映射把 n 个向量围成的体积统一乘上同一个数，这个数就是行列式，所以两个映射先后做，体积的倍数就相乘。",
+    { v: "wedge", st: 2, ess: "本质上是，平面上两个向量的楔积展开成四项，两项是 0，剩下一项变号，结果是 (ad − bc) 乘 e₁ ∧ e₂。",
+      say: ["Example 12.1.3：在 ℝ² 里取 v = ae₁ + be₂，w = ce₁ + de₂，把 v ∧ w 展开成四项：ac(e₁ ∧ e₁) + bd(e₂ ∧ e₂) + ad(e₁ ∧ e₂) + bc(e₂ ∧ e₁)。", "前两项因为 v ∧ v = 0 消失；第四项 e₂ ∧ e₁ = −(e₁ ∧ e₂)。所以 v ∧ w = (ad − bc)(e₁ ∧ e₂)。"],
+      code: "Definition 12.1.1：v ∧ v = 0        Example 12.1.3：v ∧ w = (ad − bc)(e₁ ∧ e₂)" },
+    { v: "wedge", st: 3, ess: "本质上是，ad − bc 就是两个向量张成的平行四边形的有向面积。",
+      say: ["ad − bc 正是 v、w 张成的平行四边形的有向面积；v ∧ v = 0 就是两条边重合的平行四边形面积为 0。", "图里 v = (3, 1)、w = (1, 2)，a = 3，b = 1，c = 1，d = 2，面积是 3·2 − 1·1 = 5。"],
+      code: "Definition 12.1.1：v ∧ v = 0        Example 12.1.3：v ∧ w = (ad − bc)(e₁ ∧ e₂)" },
+    { v: "wedge", st: 4, ess: "本质上是，n 维空间里 m 个向量的楔积，基是下标递增的那些，有 C(n, m) 个；m = n 时只剩一个，所以是一维的。",
+      say: ["推广到 m 个：∧ᵐV 由 v₁ ∧ ⋯ ∧ vₘ 生成，交换相邻两项变号，有两项相同就是 0。", "V 有基 e₁, …, eₙ 时，把 v₁ ∧ ⋯ ∧ vₘ 按基全部展开，只剩 e_{i₁} ∧ ⋯ ∧ e_{iₘ} 这样的项：有下标重复的项是 0，下标顺序乱的项交换几次变成递增的，只差一个正负号。", "所以 ∧ᵐV 的基是下标递增的 e_{i₁} ∧ ⋯ ∧ e_{iₘ}，也就是从 n 个下标里选 m 个，维数是 C(n, m)；m = n 时只有 e₁ ∧ ⋯ ∧ eₙ 一个，所以 ∧ⁿV 是 1 维的。"],
+      code: "Definition 12.1.1：v ∧ v = 0        Example 12.1.3：v ∧ w = (ad − bc)(e₁ ∧ e₂)" },
+    { v: "det", st: 1, ess: "本质上是，T 把 n 个向量的楔积送到它们像的楔积；这个空间只有一维，所以 T 在上面只能乘一个数，这个数就是行列式。",
       pov: "Leibniz 公式是推论而不是定义；作者说，可惜高中把它当作定义来教。",
-      say: ["§12.2 给 T: V → V，定义 ∧ᵐT: ∧ᵐV → ∧ᵐV，把 v₁ ∧ ⋯ ∧ vₘ 送到 T(v₁) ∧ ⋯ ∧ T(vₘ)。", "取 m = n = dim V。∧ⁿV 是 1 维的，所以 ∧ⁿT 是从一维空间到自己的线性映射。", "一维空间到自己的线性映射只能是乘一个常数；Definition 12.2.2 把这个常数叫做 det T。", "例：T 的矩阵是 ⟦\\begin{bmatrix} a & c \\\\ b & d \\end{bmatrix}⟧，即 T(e₁) = ae₁ + be₂，T(e₂) = ce₁ + de₂。", "∧²T 把基 e₁ ∧ e₂ 送到 T(e₁) ∧ T(e₂) = (ae₁ + be₂) ∧ (ce₁ + de₂) = (ad − bc)(e₁ ∧ e₂)，所以 det T = ad − bc。", "定义里只用到 T，没有用到基，所以行列式不依赖基。", "复合：∧ⁿ(S ∘ T) 先做 ∧ⁿT 再做 ∧ⁿS，也就是先乘 det T 再乘 det S，所以 det(S ∘ T) = det S · det T。", "表里用 T = ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧、S = ⟦\\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}⟧ 验证：det T = 4 − 6 = −2，det S = 40 − 42 = −2，S ∘ T 的矩阵是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧，det = 1058 − 1054 = 4 = (−2)(−2)。", "把 n 个列向量的楔积全部展开，每一项是从每列挑一个基向量；挑到的下标互不相同时，就是 1, …, n 的一个重新排列 σ。", "把这一项排回 e₁ ∧ ⋯ ∧ eₙ 要交换若干次，交换偶数次符号 sgn(σ) = +1，奇数次 sgn(σ) = −1。加起来就是 Leibniz 公式 det A = Σ_{σ ∈ Sₙ} sgn(σ) a_{1,σ(1)} ⋯ a_{n,σ(n)}；它是定义的推论。"],
+      say: ["§12.2 给 T: V → V，定义 ∧ᵐT: ∧ᵐV → ∧ᵐV，把 v₁ ∧ ⋯ ∧ vₘ 送到 T(v₁) ∧ ⋯ ∧ T(vₘ)。", "取 m = n = dim V。∧ⁿV 是 1 维的，所以 ∧ⁿT 是从一维空间到自己的线性映射。", "一维空间到自己的线性映射只能是乘一个常数；Definition 12.2.2 把这个常数叫做 det T。"],
       code: "Definition 12.2.2：∧ⁿ T = 乘以 det T        det(S ∘ T) = det S · det T" },
-    { v: "ch", ess: "本质上是，特征多项式就是每个特征值 λ 贡献一个因子 X − λ 相乘；把映射本身代进去，每个因子都把对应的 Jordan 块压成 0，结果就是 0。",
+    { v: "det", st: 2, ess: "本质上是，二阶矩阵的行列式就是两列张成的平行四边形面积 ad − bc，而定义里没用到基。",
+      say: ["例：T 的矩阵是 ⟦\\begin{bmatrix} a & c \\\\ b & d \\end{bmatrix}⟧，即 T(e₁) = ae₁ + be₂，T(e₂) = ce₁ + de₂。", "∧²T 把基 e₁ ∧ e₂ 送到 T(e₁) ∧ T(e₂) = (ae₁ + be₂) ∧ (ce₁ + de₂) = (ad − bc)(e₁ ∧ e₂)，所以 det T = ad − bc。", "定义里只用到 T，没有用到基，所以行列式不依赖基。"],
+      code: "Definition 12.2.2：∧ⁿ T = 乘以 det T        det(S ∘ T) = det S · det T" },
+    { v: "det", st: 3, ess: "本质上是，两个映射先后做，面积先乘一个倍数再乘另一个，所以行列式相乘。",
+      say: ["复合：∧ⁿ(S ∘ T) 先做 ∧ⁿT 再做 ∧ⁿS，也就是先乘 det T 再乘 det S，所以 det(S ∘ T) = det S · det T。", "表里用 T = ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧、S = ⟦\\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}⟧ 验证：det T = 4 − 6 = −2，det S = 40 − 42 = −2，S ∘ T 的矩阵是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧，det = 1058 − 1054 = 4 = (−2)(−2)。"],
+      code: "Definition 12.2.2：∧ⁿ T = 乘以 det T        det(S ∘ T) = det S · det T" },
+    { v: "det", st: 4, ess: "本质上是，把楔积全部展开，每项对应一个排列，排回原顺序要交换几次决定正负号，这就是逐项展开的公式。",
+      say: ["把 n 个列向量的楔积全部展开，每一项是从每列挑一个基向量；挑到的下标互不相同时，就是 1, …, n 的一个重新排列 σ。", "把这一项排回 e₁ ∧ ⋯ ∧ eₙ 要交换若干次，交换偶数次符号 sgn(σ) = +1，奇数次 sgn(σ) = −1。加起来就是 Leibniz 公式 det A = Σ_{σ ∈ Sₙ} sgn(σ) a_{1,σ(1)} ⋯ a_{n,σ(n)}；它是定义的推论。"],
+      code: "Definition 12.2.2：∧ⁿ T = 乘以 det T        det(S ∘ T) = det S · det T" },
+    { v: "ch", st: 1, ess: "本质上是，特征多项式就是把每个特征值 λ 换成一个因子 X − λ 乘起来，和 det(X · id − T) 是同一个东西。",
       pov: "在抽象的观点下，Cayley–Hamilton 定理“其实是完全平凡的”；特征多项式应该通过特征值来定义。实矩阵可以借复化 ℂ ⊗ V 看成复矩阵。",
-      say: ["§12.3 设 V 是代数闭域上的 n 维空间，T 的特征值按代数重数重复列出是 λ₁, …, λₙ。", "特征多项式定义为 p_T(X) = (X − λ₁)(X − λ₂)⋯(X − λₙ)。", "大多数教材用 p_T(X) = det(X·id − T) 定义；把 T 写成 Jordan 形，X·id − T 是上三角的，对角线是 X − λᵢ，行列式就是这些因子的乘积，两种定义一致。", "Theorem 12.3.1（Cayley–Hamilton）：把 T 代入 p_T，得到零映射，p_T(T) = 0。", "证明第一步：把 V 写成 Jordan 块的直和 V = J₁ ⊕ ⋯ ⊕ Jₘ，Jᵢ 的特征值是 λᵢ、维数是 dᵢ；Jᵢ 在对角线上贡献 dᵢ 个 λᵢ。", "所以 p_T 的 n 个一次因子可以按块分组，p_T(T) = (T − λ₁)^{d₁}⋯(T − λₘ)^{dₘ}，其中 T − λ 指 T − λ·id。这些因子都是 T 的多项式，彼此可以交换顺序。", "第二步：由第 10 章，Jordan 块 J₁ 上 T − λ₁ 是一道 d₁ 级的下行阶梯，做 d₁ 次就把 J₁ 送到 0。", "因子可以换顺序，就把 (T − λ₁)^{d₁} 挪到最右边，让它先作用在 J₁ 上，得到 0；所以 p_T(T) 在 J₁ 上是 0。", "第三步：每个 Jᵢ 都一样，所以 p_T(T) 在整个 V 上是 0。", "表里用 T = ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧ 验证：p_T(X) = (X − 1)(X − 4) − 6 = X² − 5X − 2。", "T² = ⟦\\begin{bmatrix} 7 & 10 \\\\ 15 & 22 \\end{bmatrix}⟧，T² − 5T − 2·id = ⟦\\begin{bmatrix} 7 - 5 - 2 & 10 - 10 - 0 \\\\ 15 - 15 - 0 & 22 - 20 - 2 \\end{bmatrix}⟧ = 0。", "实矩阵也成立：把实矩阵看成系数恰好是实数的复矩阵；用张量积写，就是复化 ℂ ⊗ V。"],
+      say: ["§12.3 设 V 是代数闭域上的 n 维空间，T 的特征值按代数重数重复列出是 λ₁, …, λₙ。", "特征多项式定义为 p_T(X) = (X − λ₁)(X − λ₂)⋯(X − λₙ)。", "大多数教材用 p_T(X) = det(X·id − T) 定义；把 T 写成 Jordan 形，X·id − T 是上三角的，对角线是 X − λᵢ，行列式就是这些因子的乘积，两种定义一致。"],
+      code: "Theorem 12.3.1：p_T(T) = 0        §12.4 习题：12B det = 特征值之积，12C det(exp X) = e^{Tr X}，12D T 可逆 ⇔ det T ≠ 0" },
+    { v: "ch", st: 2, ess: "本质上是，把矩阵代进它自己的特征多项式，得到零矩阵。",
+      say: ["Theorem 12.3.1（Cayley–Hamilton）：把 T 代入 p_T，得到零映射，p_T(T) = 0。"],
+      code: "Theorem 12.3.1：p_T(T) = 0        §12.4 习题：12B det = 特征值之积，12C det(exp X) = e^{Tr X}，12D T 可逆 ⇔ det T ≠ 0" },
+    { v: "ch", st: 3, ess: "本质上是，空间拆成 Jordan 块，特征多项式的因子也按块分组。",
+      say: ["证明第一步：把 V 写成 Jordan 块的直和 V = J₁ ⊕ ⋯ ⊕ Jₘ，Jᵢ 的特征值是 λᵢ、维数是 dᵢ；Jᵢ 在对角线上贡献 dᵢ 个 λᵢ。", "所以 p_T 的 n 个一次因子可以按块分组，p_T(T) = (T − λ₁)^{d₁}⋯(T − λₘ)^{dₘ}，其中 T − λ 指 T − λ·id。这些因子都是 T 的多项式，彼此可以交换顺序。"],
+      code: "Theorem 12.3.1：p_T(T) = 0        §12.4 习题：12B det = 特征值之积，12C det(exp X) = e^{Tr X}，12D T 可逆 ⇔ det T ≠ 0" },
+    { v: "ch", st: 4, ess: "本质上是，在每块上 T − λ 是一道阶梯，做够次数就把这块压成 0，所以整个乘积是 0。",
+      say: ["第二步：由第 10 章，Jordan 块 J₁ 上 T − λ₁ 是一道 d₁ 级的下行阶梯，做 d₁ 次就把 J₁ 送到 0。", "因子可以换顺序，就把 (T − λ₁)^{d₁} 挪到最右边，让它先作用在 J₁ 上，得到 0；所以 p_T(T) 在 J₁ 上是 0。", "第三步：每个 Jᵢ 都一样，所以 p_T(T) 在整个 V 上是 0。"],
+      code: "Theorem 12.3.1：p_T(T) = 0        §12.4 习题：12B det = 特征值之积，12C det(exp X) = e^{Tr X}，12D T 可逆 ⇔ det T ≠ 0" },
+    { v: "ch", st: 5, ess: "本质上是，代 [[1, 2], [3, 4]] 验算：T² − 5T − 2 · id 每个位置都是 0。",
+      say: ["表里用 T = ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧ 验证：p_T(X) = (X − 1)(X − 4) − 6 = X² − 5X − 2。", "T² = ⟦\\begin{bmatrix} 7 & 10 \\\\ 15 & 22 \\end{bmatrix}⟧，T² − 5T − 2·id = ⟦\\begin{bmatrix} 7 - 5 - 2 & 10 - 10 - 0 \\\\ 15 - 15 - 0 & 22 - 20 - 2 \\end{bmatrix}⟧ = 0。"],
+      code: "Theorem 12.3.1：p_T(T) = 0        §12.4 习题：12B det = 特征值之积，12C det(exp X) = e^{Tr X}，12D T 可逆 ⇔ det T ≠ 0" },
+    { v: "ch", st: 6, ess: "本质上是，实矩阵看成系数恰好是实数的复矩阵，结论照样成立。",
+      say: ["实矩阵也成立：把实矩阵看成系数恰好是实数的复矩阵；用张量积写，就是复化 ℂ ⊗ V。"],
       code: "Theorem 12.3.1：p_T(T) = 0        §12.4 习题：12B det = 特征值之积，12C det(exp X) = e^{Tr X}，12D T 可逆 ⇔ det T ≠ 0" }
   ];
   makeView({ P: "p4d-", key: "p4-det", steps: STEPS, notes: {}, draw: draw, legend: [] });
