@@ -3997,74 +3997,140 @@ function NUMLINE(A, root, x0, x1, y, opts) {
 
 /* ===== 第 7 章 拓扑空间 ===== */
 (function () {
+  function blob(A, root, cx, cy, rx, ry, color, label) {
+    A.mk("ellipse", { cx: cx, cy: cy, rx: rx, ry: ry, fill: color === AC ? "var(--accent)" : "var(--warm)", "fill-opacity": 0.12, stroke: color, "stroke-width": 2 }, root);
+    if (label) T(A, root, cx, cy + 5, label, { anchor: "middle", color: color, bold: true });
+  }
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "def") {
-      A.box(root, { on: ["a"], hot: ["a"] }, "a", 30, 40, 420, 60, "∅ 和 X 是开集", "", { cn: true });
-      A.box(root, { on: ["b"], hot: ["b"] }, "b", 30, 120, 420, 60, "有限个开集的交是开集", "", { cn: true });
-      A.box(root, { on: ["c"], hot: ["c"] }, "c", 30, 200, 420, 60, "任意多个开集的并是开集", "", { cn: true });
-      T(A, root, 30, 300, "Definition 7.1.1：拓扑空间 (X, 𝒯) 是集合 X 和满足这三条的开集族 𝒯。", { color: MU });
+      if (st === 1) {
+        RECT(A, root, 80, 100, 280, 240, MU); RECT(A, root, 600, 100, 280, 240, MU);
+        T(A, root, 96, 126, "X", { code: true, bold: true }); T(A, root, 616, 126, "Y", { code: true, bold: true });
+        blob(A, root, 740, 220, 80, 60, AC, "V 开"); blob(A, root, 220, 220, 90, 70, WM, "f⁻¹(V) 开");
+        A.arrow(root, "M592 220 L320 220", "warm"); T(A, root, 460, 208, "原像", { anchor: "middle", color: WM });
+        T(A, root, 80, 400, "这句话里只有“开集”，没有距离：所以可以只保留开集。", { color: MU });
+        return;
+      }
+      var on = st === 2;
+      A.box(root, { on: on ? ["a", "b", "c"] : [], hot: on ? ["a", "b", "c"] : [] }, "a", 30, 40, 420, 60, "∅ 和 X 是开集", "", { cn: true });
+      A.box(root, { on: on ? ["a", "b", "c"] : [], hot: on ? ["a", "b", "c"] : [] }, "b", 30, 120, 420, 60, "有限个开集的交是开集", "", { cn: true });
+      A.box(root, { on: on ? ["a", "b", "c"] : [], hot: on ? ["a", "b", "c"] : [] }, "c", 30, 200, 420, 60, "任意多个开集的并是开集", "", { cn: true });
+      if (st === 2) { TEXTS(A, root, 520, 70, ["ℝ 里检查：", "(0, 2) ∩ (1, 3) = (1, 2) 是开集；", "(0, 1) ∪ (2, 3) ∪ … 是开集；", "无限个的交 ⋂ (−1/n, 1/n) = {0} 不开，", "所以只要求“有限个”的交。"], INK); return; }
       T(A, root, 520, 50, "X = {a, b, c} 上的两种拓扑（Example 7.1.3）", { bold: true });
       T(A, root, 520, 84, "离散拓扑：每个子集都是开集", { color: AC, bold: true });
       ["∅", "{a}", "{b}", "{c}", "{a, b}", "{a, c}", "{b, c}", "{a, b, c}"].forEach(function (t, i) { A.chip(root, 520 + (i % 4) * 100, 100 + Math.floor(i / 4) * 36, t, "found"); });
       T(A, root, 520, 210, "平凡拓扑：只有 ∅ 和 X", { color: WM, bold: true });
       ["∅", "{a, b, c}"].forEach(function (t, i) { A.chip(root, 520 + i * 100, 226, t, "new"); });
-      T(A, root, 520, 300, "度量空间的开集也构成一个拓扑：第 2 章 Proposition 2.6.8", { color: MU });
-      T(A, root, 520, 324, "已经证明了有限交和任意并都是开集。", { color: MU });
+      T(A, root, 520, 300, "开邻域：含 x 的开集，例如离散拓扑里 {a} 是 a 的开邻域。", { color: MU });
     }
     if (s.v === "redef") {
       A.grid(root, 130, 40, [["ε-δ", "开邻域的原像包含开邻域"], ["f 和 f⁻¹ 都连续", "f 在两边的开集之间一一对应"], ["收敛点列的极限仍在里面", "补集是开集"], ["要量距离", "说不出来"]],
-        { title: "§7.2 用开集重新定义", rows: ["连续", "同胚", "闭集", "完备、有界"], cols: ["度量空间里的定义", "拓扑空间里的定义"], cws: [260, 320], cut: [[3, 1]] });
-      TEXTS(A, root, 130, 240, ["Definition 7.2.1：f 在 p 连续，是指 f(p) 的任何开邻域的原像都包含 p 的一个开邻域。", "Question 7.2.3：开集一一对应 ⇔ f 和 f⁻¹ 都连续。", "在同胚下保持的性质叫拓扑性质；连通、Hausdorff、紧致都是拓扑性质。", "Exercise 7.2.6：f 连续 ⇔ 闭集的原像是闭集。", "Remark 7.2.8：一般拓扑空间里点列表现很差，所以用到点列时都假定是度量空间。"], INK);
+        { title: "§7.2 用开集重新定义", rows: ["连续", "同胚", "闭集", "完备、有界"], cols: ["度量空间里的定义", "拓扑空间里的定义"], cws: [260, 320], cut: st === 4 ? [[3, 1]] : [], hiRow: st - 1 });
+      var L = [["例：f(x) = x²，p = 1：(0.5, 1.5) 是 f(1) = 1 的开邻域，", "原像里包含 1 的开邻域 (0.8, 1.2)。"],
+               ["拓扑性质：同胚的两个空间要么都有，要么都没有。", "后面的连通、Hausdorff、紧致都是。"],
+               ["开集：有限交、任意并封闭；", "取补集，闭集：任意交、有限并封闭。", "例：[0, 1] 的补集 (−∞, 0) ∪ (1, ∞) 开，所以 [0, 1] 闭。"],
+               ["(0, 1) ≅ ℝ：一个不完备，一个完备。", "如果完备只用开集就说得出，同胚的两边就该一样，矛盾。"]][st - 1];
+      TEXTS(A, root, 130, 250, L, INK);
     }
     if (s.v === "haus") {
+      if (st === 1) {
+        [["a", 300], ["b", 420], ["c", 540]].forEach(function (q) { DOT(A, root, q[1], 200, AC); T(A, root, q[1], 230, q[0], { code: true, anchor: "middle", bold: true }); });
+        A.mk("ellipse", { cx: 420, cy: 200, rx: 200, ry: 70, fill: "none", stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4" }, root);
+        T(A, root, 420, 110, "唯一含 a 的开集 {a, b, c}，也含 b", { anchor: "middle", color: WM, bold: true });
+        T(A, root, 200, 340, "开集只有 ∅ 和 {a, b, c}：a 和 b 分不开。", { color: MU });
+        return;
+      }
       A.mk("circle", { cx: 200, cy: 200, r: 90, fill: "var(--accent)", "fill-opacity": 0.1, stroke: AC, "stroke-dasharray": "6 4" }, root);
       A.mk("circle", { cx: 420, cy: 200, r: 90, fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-dasharray": "6 4" }, root);
       DOT(A, root, 200, 200, AC); DOT(A, root, 420, 200, WM);
       T(A, root, 200, 228, "p", { code: true, anchor: "middle", bold: true }); T(A, root, 420, 228, "q", { code: true, anchor: "middle", bold: true });
       T(A, root, 200, 90, "U ∋ p", { code: true, anchor: "middle", color: AC }); T(A, root, 420, 90, "V ∋ q", { code: true, anchor: "middle", color: WM });
       T(A, root, 310, 340, "U ∩ V = ∅", { code: true, anchor: "middle", bold: true });
-      TEXTS(A, root, 580, 80, ["Definition 7.3.1：X 是 Hausdorff 空间，", "是指任意两个不同的点 p、q", "有不相交的开邻域 U、V。", "", "Question 7.3.2：度量空间都是 Hausdorff 的：", "取半径 d(p, q)/2 的邻域。", "", "反例：{a, b, c} 上只有 ∅ 和全集的拓扑。", "含 a 的开集只有全集，它也含 b，", "所以 a、b 分不开；这个空间不能来自度量。"], INK);
+      if (st === 3) {
+        LINE(A, root, "M200 200 H290", AC, 2); T(A, root, 245, 190, "r", { code: true, anchor: "middle", color: AC });
+        LINE(A, root, "M330 200 H420", WM, 2); T(A, root, 375, 190, "r", { code: true, anchor: "middle", color: WM });
+        TEXTS(A, root, 580, 100, ["r = d(p, q)/2", "若 x 同时在两个邻域里：", "d(p, q) ≤ d(p, x) + d(x, q) < 2r = d(p, q)，", "矛盾。所以度量空间都是 Hausdorff 的。"], INK);
+      }
     }
     if (s.v === "sub") {
       var cx = 280, cy = 230, R = 150, ux = cx + R * Math.cos(-Math.PI / 6), uy = cy + R * Math.sin(-Math.PI / 6), ur = 80;
       A.mk("circle", { cx: cx, cy: cy, r: R, fill: "none", stroke: MU, "stroke-width": 2 }, root);
       A.mk("circle", { cx: ux, cy: uy, r: ur, fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-dasharray": "6 4" }, root);
-      var d = "", first = true;
-      for (var i = 0; i <= 360; i++) { var a = i * Math.PI / 180, px = cx + R * Math.cos(a), py = cy + R * Math.sin(a); if (Math.hypot(px - ux, py - uy) < ur) { d += (first ? "M" : " L") + px + " " + py; first = false; } else if (!first && d.slice(-1) !== "|") { } }
-      var pts = []; for (var j = -60; j <= 60; j++) { var b = j * Math.PI / 180 - Math.PI / 6, qx = cx + R * Math.cos(b), qy = cy + R * Math.sin(b); if (Math.hypot(qx - ux, qy - uy) < ur) pts.push(qx + " " + qy); }
-      LINE(A, root, "M" + pts.join(" L"), AC, 6);
       T(A, root, cx - R - 10, cy, "S¹", { code: true, anchor: "end", bold: true });
       T(A, root, ux + ur - 10, uy - ur + 4, "U：ℝ² 里的开圆盘", { color: WM, bold: true });
+      if (st === 1) { TEXTS(A, root, 600, 120, ["S 的开集 = X 的开集和 S 的交。", "这里 X = ℝ²，S = S¹。"], INK); return; }
+      var pts = []; for (var j = -60; j <= 60; j++) { var b = j * Math.PI / 180 - Math.PI / 6, qx = cx + R * Math.cos(b), qy = cy + R * Math.sin(b); if (Math.hypot(qx - ux, qy - uy) < ur) pts.push(qx + " " + qy); }
+      LINE(A, root, "M" + pts.join(" L"), AC, 6);
       T(A, root, ux + 40, uy + 110, "U ∩ S¹：一段开弧", { color: AC, bold: true });
-      TEXTS(A, root, 600, 120, ["Definition 7.4.1：子空间拓扑——", "S 的开集是 U ∩ S，U 是 X 的开集。", "", "开弧不是 ℝ² 的开集，", "却是 S¹ 的开集。", "", "对度量空间，这个定义和第 6 章", "“用同一个距离”的子空间一致。"], INK);
+      TEXTS(A, root, 600, 120, ["开弧不是 ℝ² 的开集（它没有面积，", "任何小圆盘都伸到弧外），", "却是 S¹ 的开集。"], INK);
     }
     if (s.v === "conn") {
+      if (st === 1) {
+        RECT(A, root, 100, 80, 600, 260, MU); T(A, root, 116, 106, "X", { code: true, bold: true });
+        blob(A, root, 260, 210, 120, 80, AC, "S：既开又闭"); blob(A, root, 540, 210, 120, 80, WM, "X \\ S：也开");
+        T(A, root, 100, 400, "S 既开又闭 ⇒ X 被分成两个不相交的非空开集 ⇒ 不连通。", { color: MU });
+        return;
+      }
       var X = function (x) { return 100 + x * 120; };
-      T(A, root, 40, 66, "例 (b)", { bold: true });
-      NUMLINE(A, root, X(0), X(1), 60); NUMLINE(A, root, X(2), X(3), 60, { color: WM });
-      [0, 1].forEach(function (v) { DOT(A, root, X(v), 60, AC); }); [2, 3].forEach(function (v) { DOT(A, root, X(v), 60, WM); });
-      ["0", "1", "2", "3"].forEach(function (t, i) { T(A, root, X(i), 88, t, { code: true, anchor: "middle" }); });
-      T(A, root, X(3) + 30, 66, "[0, 1] ∪ [2, 3]：[0, 1] 是非平凡的既开又闭集 ⇒ 不连通", { color: MU });
-      T(A, root, 40, 166, "例 (d)", { bold: true });
-      var Q = function (x) { return 500 + x * 6; };
-      LINE(A, root, "M" + Q(-60) + " 160 H" + Q(60), MU, 3, "2 4");
-      NUMLINE(A, root, Q(-44.88), Q(44.88), 160);
-      DOT(A, root, Q(-44.88), 160, BD, true); DOT(A, root, Q(44.88), 160, BD, true);
-      T(A, root, Q(44.88), 190, "√2014 ≈ 44.88，不是有理数", { code: true, anchor: "middle", color: BD });
-      T(A, root, Q(0), 140, "{x ∈ ℚ : x² < 2014}", { code: true, anchor: "middle", color: AC, bold: true });
-      T(A, root, 100, 230, "边界点 ±√2014 不在 ℚ 里，所以这个集合在 ℚ 里既开又闭 ⇒ ℚ 不连通。", { color: MU });
-      TEXTS(A, root, 100, 290, ["Definition 7.5.1：既开又闭的集合叫 clopen（既开又闭集）。", "X 有非平凡的既开又闭集（不是 ∅ 也不是 X）时叫不连通，否则叫连通。", "Question 7.5.2：等价地，X 能拆成两个不相交的非空开集。", "Example 7.5.3(e)：[0, 1] 连通。"], INK);
+      if (st === 2) {
+        NUMLINE(A, root, X(0), X(1), 100); NUMLINE(A, root, X(2), X(3), 100, { color: WM });
+        [0, 1].forEach(function (v) { DOT(A, root, X(v), 100, AC); }); [2, 3].forEach(function (v) { DOT(A, root, X(v), 100, WM); });
+        ["0", "1", "2", "3"].forEach(function (t, i) { T(A, root, X(i), 128, t, { code: true, anchor: "middle" }); });
+        T(A, root, X(3) + 30, 106, "[0, 1] ∪ [2, 3]：两段各是既开又闭集", { color: MU });
+        for (var i = 0; i < 6; i++) DOT(A, root, 140 + i * 60, 240, AC, false, 5);
+        T(A, root, 520, 246, "离散空间：每个子集都既开又闭", { color: MU });
+        return;
+      }
+      if (st === 3) {
+        var Q = function (x) { return 500 + x * 6; };
+        LINE(A, root, "M" + Q(-60) + " 160 H" + Q(60), MU, 3, "2 4");
+        NUMLINE(A, root, Q(-44.88), Q(44.88), 160);
+        DOT(A, root, Q(-44.88), 160, BD, true); DOT(A, root, Q(44.88), 160, BD, true);
+        T(A, root, Q(44.88), 190, "√2014 ≈ 44.88，不是有理数", { code: true, anchor: "middle", color: BD });
+        T(A, root, Q(0), 140, "S = {x ∈ ℚ : x² < 2014}", { code: true, anchor: "middle", color: AC, bold: true });
+        T(A, root, 100, 250, "S = (−√2014, √2014) ∩ ℚ 开；补集 {x² > 2014} 也开；S 既开又闭 ⇒ ℚ 不连通。", { color: MU });
+        return;
+      }
+      NUMLINE(A, root, X(1), X(5), 160); DOT(A, root, X(1), 160, AC); DOT(A, root, X(5), 160, AC);
+      T(A, root, X(1), 190, "0", { code: true, anchor: "middle" }); T(A, root, X(5), 190, "1", { code: true, anchor: "middle" });
+      T(A, root, X(3), 130, "[0, 1]：没有缝，切不成两个开集", { anchor: "middle", color: AC, bold: true });
     }
     if (s.v === "path") {
+      if (st === 3) {
+        RECT(A, root, 80, 80, 260, 260, AC, "color-mix(in srgb, var(--accent) 8%, var(--panel))"); RECT(A, root, 420, 80, 260, 260, WM, "color-mix(in srgb, var(--warm) 8%, var(--panel))");
+        T(A, root, 96, 106, "U", { code: true, bold: true, color: AC }); T(A, root, 436, 106, "V", { code: true, bold: true, color: WM });
+        LINE(A, root, "M200 240 C 300 120, 460 300, 550 200", INK, 2.5, "6 4"); DOT(A, root, 200, 240, AC); DOT(A, root, 550, 200, WM);
+        TEXTS(A, root, 720, 100, ["假设道路 γ 从 U 走到 V：", "[0, 1] = γ⁻¹(U) ⊔ γ⁻¹(V)，", "两块都是非空开集，", "和 [0, 1] 连通矛盾。"], INK);
+        return;
+      }
       RECT(A, root, 60, 60, 460, 300, MU, "color-mix(in srgb, var(--accent) 5%, var(--panel))");
-      LINE(A, root, "M130 290 C 200 120, 330 330, 450 130", AC, 3);
-      DOT(A, root, 130, 290, AC); DOT(A, root, 450, 130, AC);
-      T(A, root, 118, 316, "γ(0) = p", { code: true, bold: true }); T(A, root, 440, 112, "γ(1) = q", { code: true, bold: true });
       T(A, root, 76, 86, "X = ℝ²", { code: true, color: MU });
-      TEXTS(A, root, 580, 90, ["Definition 7.6.1：道路是连续映射", "γ: [0, 1] → X，端点是 γ(0) 和 γ(1)。", "", "Definition 7.6.3：任意两点都能用道路连起来，", "X 就叫道路连通。", "", "Exercise 7.6.4：道路连通 ⇒ 连通。", "Example 7.6.5：ℝ² 和 S¹ 道路连通。"], INK);
+      if (st === 1) {
+        LINE(A, root, "M130 290 C 200 120, 330 330, 450 130", AC, 3);
+        DOT(A, root, 130, 290, AC); DOT(A, root, 450, 130, AC); DOT(A, root, 287, 240, WM, false, 5);
+        T(A, root, 118, 316, "γ(0) = p", { code: true, bold: true }); T(A, root, 440, 112, "γ(1) = q", { code: true, bold: true });
+        T(A, root, 296, 266, "γ(1/2)：时间走到一半", { code: true, color: WM });
+      } else {
+        LINE(A, root, "M130 290 L450 130", AC, 3); DOT(A, root, 130, 290, AC); DOT(A, root, 450, 130, AC);
+        T(A, root, 300, 230, "直线段：γ(t) = (1 − t)p + tq", { code: true, color: AC });
+        A.mk("circle", { cx: 760, cy: 210, r: 110, fill: "none", stroke: MU, "stroke-width": 2 }, root);
+        A.mk("path", { d: "M870 210 A 110 110 0 0 0 760 100", fill: "none", stroke: AC, "stroke-width": 4 }, root);
+        T(A, root, 760, 360, "S¹：沿圆弧走", { anchor: "middle", color: AC, bold: true });
+      }
     }
     if (s.v === "htpy") {
-      [[0, "ℂ"], [1, "ℂ \\ {0}"]].forEach(function (pn) {
+      if (st === 3) {
+        RECT(A, root, 120, 60, 300, 300, MU);
+        for (var k = 0; k <= 4; k++) LINE(A, root, "M120 " + (360 - k * 75) + " H420", k === 0 ? AC : k === 4 ? WM : "var(--line)", k === 0 || k === 4 ? 3 : 1.5);
+        T(A, root, 430, 365, "s = 0：F₀ = α", { code: true, color: AC, bold: true }); T(A, root, 430, 65, "s = 1：F₁ = β", { code: true, color: WM, bold: true });
+        T(A, root, 270, 395, "t：沿着路走", { anchor: "middle", color: MU }); T(A, root, 100, 210, "s：变形的时间", { anchor: "end", color: MU });
+        LINE(A, root, "M120 60 V360", BD, 3); LINE(A, root, "M420 60 V360", BD, 3);
+        T(A, root, 620, 200, "左右两条竖边：端点始终是 p 和 q", { color: BD, bold: true });
+        return;
+      }
+      var panels = st === 1 ? [[0, "ℂ"]] : st === 2 ? [[1, "ℂ \\ {0}"]] : [[0, "ℂ"], [1, "ℂ \\ {0}"]];
+      panels.forEach(function (pn) {
         var ox = 40 + pn[0] * 330;
         RECT(A, root, ox, 50, 300, 300, MU);
         T(A, root, ox + 14, 76, pn[1], { code: true, bold: true });
@@ -4080,52 +4146,110 @@ function NUMLINE(A, root, x0, x1, y, opts) {
         DOT(A, root, p[0], p[1], INK); DOT(A, root, q[0], q[1], INK);
         T(A, root, p[0] - 10, p[1] + 24, "p", { code: true, bold: true }); T(A, root, q[0] + 4, q[1] + 24, "q", { code: true, bold: true });
       });
-      T(A, root, 40, 380, "左：三条路都能连续拉成彼此。右：上下两条路绕过陨石的两侧，拉不成彼此。", { color: MU });
-      TEXTS(A, root, 700, 80, ["Definition 7.7.1：道路同伦是", "连续映射 F: [0, 1]² → X，", "F₀ = α，F₁ = β，", "整个过程中端点不动。", "记作 α ≃ β。", "", "Definition 7.7.4：X 道路连通，", "并且端点相同的任意两条道路都同伦，", "X 就叫单连通。", "", "Question 7.7.5：ℝⁿ 单连通。"], INK);
+      if (st === 4) TEXTS(A, root, 700, 100, ["单连通：道路连通，", "并且端点相同的道路都同伦。", "", "ℂ（左）单连通；", "ℂ \\ {0}（右）不单连通。"], INK);
     }
     if (s.v === "basis") {
-      var X = function (x) { return 80 + x * 80; };
-      [[0, 1], [1, 2], [2, 3]].forEach(function (iv) { NUMLINE(A, root, X(iv[0]) + 4, X(iv[1]) - 4, 60); DOT(A, root, X(iv[0]) + 4, 60, AC, true, 4); DOT(A, root, X(iv[1]) - 4, 60, AC, true, 4); });
-      T(A, root, X(3) + 20, 66, "…", { size: 20, color: MU });
-      NUMLINE(A, root, X(4), X(5) - 4, 60); DOT(A, root, X(4), 60, AC, true, 4); DOT(A, root, X(5) - 4, 60, AC, true, 4);
-      T(A, root, 80, 100, "(0, 1) ∪ (1, 2) ∪ … ∪ (2014, 2015)：一堆开区间的并", { code: true, color: MU });
+      if (st === 1) {
+        var X = function (x) { return 80 + x * 80; };
+        [[0, 1], [1, 2], [2, 3]].forEach(function (iv) { NUMLINE(A, root, X(iv[0]) + 4, X(iv[1]) - 4, 100); DOT(A, root, X(iv[0]) + 4, 100, AC, true, 4); DOT(A, root, X(iv[1]) - 4, 100, AC, true, 4); });
+        T(A, root, X(3) + 20, 106, "…", { size: 20, color: MU });
+        NUMLINE(A, root, X(4), X(5) - 4, 100); DOT(A, root, X(4), 100, AC, true, 4); DOT(A, root, X(5) - 4, 100, AC, true, 4);
+        T(A, root, 80, 150, "(0, 1) ∪ (1, 2) ∪ … ∪ (2014, 2015)：不是开区间，但是几个开区间的并", { code: true, color: MU });
+        T(A, root, 80, 220, "开区间就是 ℝ 的基：每个开集都是一些开区间的并。", { color: INK, bold: true });
+        return;
+      }
       A.mk("path", { d: "M120 180 C 180 130, 330 140, 400 190 C 470 240, 420 360, 320 370 C 220 380, 90 330, 100 260 Z", fill: "var(--warm)", "fill-opacity": 0.08, stroke: WM, "stroke-dasharray": "6 4", "stroke-width": 2 }, root);
-      [[170, 220, 40], [250, 190, 42], [330, 220, 45], [380, 270, 30], [300, 300, 50], [200, 300, 45], [140, 270, 25], [350, 340, 22], [240, 350, 20]].forEach(function (c) { A.mk("circle", { cx: c[0], cy: c[1], r: c[2], fill: "none", stroke: AC, "stroke-width": 1.5 }, root); });
-      T(A, root, 110, 410, "U 里每个点都能放一个落在 U 里的 r-邻域（图里画了其中几个）", { color: WM, bold: true });
-      TEXTS(A, root, 540, 170, ["Definition 7.8.2：基是一族开集 ℬ，", "使每个开集都是 ℬ 里一些成员的并。", "", "Example 7.8.3：开区间构成 ℝ 的基。", "", "Theorem 7.8.4：任何度量空间里，", "r-邻域构成基。证明：对开集 U 里的每个点 p，", "取一个落在 U 里的小邻域，它们的并就是 U。"], INK);
+      T(A, root, 110, 160, "U", { code: true, bold: true, color: WM });
+      var C = [[170, 220, 40], [250, 190, 42], [330, 220, 45], [380, 270, 30], [300, 300, 50], [200, 300, 45], [140, 270, 25], [350, 340, 22], [240, 350, 20]];
+      if (st === 2) C.forEach(function (c) { A.mk("circle", { cx: c[0], cy: c[1], r: c[2], fill: "none", stroke: AC, "stroke-width": 1.5 }, root); });
+      else { A.mk("circle", { cx: 300, cy: 300, r: 50, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC, "stroke-width": 2.5 }, root); DOT(A, root, 300, 300, AC); T(A, root, 310, 296, "p", { code: true, bold: true }); T(A, root, 360, 300, "U_p", { code: true, color: AC, bold: true }); }
+      TEXTS(A, root, 540, 170, st === 2 ? ["ℝ² 的开集 U 是一些开圆盘的并：", "每个点都放一个落在 U 里的小圆盘。"] : ["对 U 里每个点 p，取落在 U 里的 r-邻域 U_p。", "所有 U_p 的并 ⊆ U，又盖住 U 的每个点，", "所以并就是 U。"], INK);
     }
   }
   var STEPS = [
-    { v: "def", ess: "本质上是，拓扑空间就是扔掉尺子、只留下“哪些集合算开集”的清单，只要这份清单对有限交和任意并封闭。",
+    { v: "def", st: 1, ess: "本质上是，连续只用“开集拉回来还是开集”就能说清，用不到尺子，所以干脆只保留开集。",
       pov: "从这一章起，只用开集来想拓扑空间。开集保留了我们需要的几乎全部信息，却更简单；上一章的例子说明，同胚本来就该用开集来叙述。第 2 章已经把连续说成“开集的原像是开集”，完全没提度量，这就是丢掉度量的理由。作者仍先讲度量空间，因为不然例子会难懂得多。Hausdorff、连通、紧致都是“绝对”形容词。",
-      say: ["§7.1 回顾：f 连续当且仅当开集的原像是开集。这句话只提开集，不提距离。", "所以干脆从开集出发。Definition 7.1.1：拓扑空间 (X, 𝒯) 是集合 X 加上一族子集 𝒯，𝒯 里的成员叫开集。", "𝒯 要满足三条：∅ 和 X 在 𝒯 里；有限个开集的交在 𝒯 里；任意多个开集的并在 𝒯 里。", "例：度量空间里按第 2 章定义的开集满足这三条，构成一个拓扑。", "离散拓扑里每个子集都是开集；平凡拓扑只有 ∅ 和 X 两个开集，是另一个极端。", "Definition 7.1.4：包含 x 的任何开集叫 x 的开邻域；“r-邻域”这个词只留给度量空间用。"],
+      say: ["§7.1 回顾：f 连续当且仅当开集的原像是开集。这句话只提开集，不提距离。", "所以干脆从开集出发。Definition 7.1.1：拓扑空间 (X, 𝒯) 是集合 X 加上一族子集 𝒯，𝒯 里的成员叫开集。"],
       code: "Definition 7.1.1：(X, 𝒯)，∅, X ∈ 𝒯，有限交、任意并封闭        Definition 7.1.4：x 的开邻域 = 含 x 的开集" },
-    { v: "redef", ess: "本质上是，连续、同胚、闭集都能只用开集说出来，所以在拓扑空间里照样有意义；完备、有界离不开尺子，就留不下来。",
-      pov: "数学家似乎都更喜欢开集；用开集还是闭集来定义一切，完全是口味问题，两者携带同样的信息。完备和有界依赖度量，不能直接搬到拓扑空间，想改写成开集的说法也没有希望。一般拓扑空间里的点列会破坏很多好的性质，所以本书只在度量空间里用点列。",
-      say: ["§7.2 把度量空间里的定义改写成只用开集的说法。", "Definition 7.2.1：f: X → Y 在 p 连续，是指 f(p) 的任何开邻域的原像都包含 p 的某个开邻域；在每点连续就叫连续。", "Definition 7.2.2：同胚是让两边开集一一对应的双射，等价于 f 和 f⁻¹ 都连续。", "只用开集定义的性质在同胚下保持，叫拓扑性质；后面的连通、Hausdorff、紧致都是拓扑性质。", "Definition 7.2.4：S 是闭集，是指补集 X \\ S 是开集；S 的闭包 S̄ 是包含 S 的最小闭集。", "取补集，开集的规则变成闭集的规则：任意多个闭集的交是闭集，有限个闭集的并是闭集。", "完备和全有界依赖距离，不是拓扑性质，也找不到只用开集的说法，因为 (0, 1) ≅ ℝ。", "点列在一般拓扑空间里表现不好，所以讲点列时都默认在度量空间里。"],
+    { v: "def", st: 2, ess: "本质上是，拓扑空间就是一份“哪些集合算开集”的清单，只要求空集和全集在里面、有限交和任意并还在里面。",
+      say: ["𝒯 要满足三条：∅ 和 X 在 𝒯 里；有限个开集的交在 𝒯 里；任意多个开集的并在 𝒯 里。", "例：度量空间里按第 2 章定义的开集满足这三条，构成一个拓扑。"],
+      code: "Definition 7.1.1：(X, 𝒯)，∅, X ∈ 𝒯，有限交、任意并封闭        Definition 7.1.4：x 的开邻域 = 含 x 的开集" },
+    { v: "def", st: 3, ess: "本质上是，同一个集合可以配不同的清单：每个子集都开，或者只有空集和全集开。",
+      say: ["离散拓扑里每个子集都是开集；平凡拓扑只有 ∅ 和 X 两个开集，是另一个极端。", "Definition 7.1.4：包含 x 的任何开集叫 x 的开邻域；“r-邻域”这个词只留给度量空间用。"],
+      code: "Definition 7.1.1：(X, 𝒯)，∅, X ∈ 𝒯，有限交、任意并封闭        Definition 7.1.4：x 的开邻域 = 含 x 的开集" },
+    { v: "redef", st: 1, ess: "本质上是，连续可以只用开集说：输出的开邻域拉回来，里面总有输入的一个开邻域。",
+      say: ["§7.2 把度量空间里的定义改写成只用开集的说法。", "Definition 7.2.1：f: X → Y 在 p 连续，是指 f(p) 的任何开邻域的原像都包含 p 的某个开邻域；在每点连续就叫连续。"],
       code: "Definition 7.2.1：连续        Definition 7.2.2：同胚        Definition 7.2.4：S 闭 ⇔ X \\ S 开" },
-    { v: "haus", ess: "本质上是，Hausdorff 就是任意两个不同的点都能各套一个开集，两个开集互不相交，把两点分开。",
+    { v: "redef", st: 2, ess: "本质上是，同胚就是让两边的开集一一对应的双射；只用开集说得出的性质，同胚的两边一定一样。",
+      say: ["Definition 7.2.2：同胚是让两边开集一一对应的双射，等价于 f 和 f⁻¹ 都连续。", "只用开集定义的性质在同胚下保持，叫拓扑性质；后面的连通、Hausdorff、紧致都是拓扑性质。"],
+      code: "Definition 7.2.1：连续        Definition 7.2.2：同胚        Definition 7.2.4：S 闭 ⇔ X \\ S 开" },
+    { v: "redef", st: 3, ess: "本质上是，闭集就是补集为开的集合；开集的规则取补集，就得到闭集的规则。",
+      say: ["Definition 7.2.4：S 是闭集，是指补集 X \\ S 是开集；S 的闭包 S̄ 是包含 S 的最小闭集。", "取补集，开集的规则变成闭集的规则：任意多个闭集的交是闭集，有限个闭集的并是闭集。"],
+      code: "Definition 7.2.1：连续        Definition 7.2.2：同胚        Definition 7.2.4：S 闭 ⇔ X \\ S 开" },
+    { v: "redef", st: 4, ess: "本质上是，完备和有界离不开尺子，在只有开集的空间里说不出来；点列在一般空间里也不好用。",
+      say: ["完备和全有界依赖距离，不是拓扑性质，也找不到只用开集的说法，因为 (0, 1) ≅ ℝ。", "点列在一般拓扑空间里表现不好，所以讲点列时都默认在度量空间里。"],
+      code: "Definition 7.2.1：连续        Definition 7.2.2：同胚        Definition 7.2.4：S 闭 ⇔ X \\ S 开" },
+    { v: "haus", st: 1, ess: "本质上是，有些开集清单太粗，连两个不同的点都分不开；度量空间总能分开。",
       pov: "除了 Zariski 拓扑，后面遇到的空间基本都是 Hausdorff 的，它是一个“合理性”假设。{a, b, c} 上只有 ∅ 和全集的拓扑相当“蠢”：它分不开自己的点，而度量空间总能分开。",
-      say: ["§7.3 有些拓扑空间不来自任何度量。例：X = {a, b, c}，开集只有 ∅ 和 {a, b, c}。", "这个拓扑分不开 a、b、c 三个点；而度量空间里 x ≠ y 时 d(x, y) > 0，总能把两点分开。", "给空间加一条分离条件。Definition 7.3.1：X 叫 Hausdorff 空间，是指任意两个不同的点 p、q 都有开邻域 U ∋ p、V ∋ q，使 U ∩ V = ∅。", "度量空间都是 Hausdorff 的：取 r = d(p, q)/2，p、q 的 r-邻域不相交，否则由三角不等式 d(p, q) < 2r = d(p, q)。", "分离公理从 T₀ 排到 T₆，T₀ 最弱、T₆ 最强；本书只定义其中的 T₂，也就是 Hausdorff。除了以后的 Zariski 拓扑，遇到的空间几乎都是 Hausdorff 的。"],
+      say: ["§7.3 有些拓扑空间不来自任何度量。例：X = {a, b, c}，开集只有 ∅ 和 {a, b, c}。", "这个拓扑分不开 a、b、c 三个点；而度量空间里 x ≠ y 时 d(x, y) > 0，总能把两点分开。"],
       code: "Definition 7.3.1：p ≠ q ⇒ 存在开集 U ∋ p、V ∋ q，U ∩ V = ∅" },
-    { v: "sub", ess: "本质上是，子集里的开集就是大空间的开集切下来的那一片，比如开圆盘切过圆周，得到一段开弧。",
-      say: ["§7.4 Definition 7.4.1：给拓扑空间 X 和子集 S，规定 S 的开集是 U ∩ S，其中 U 是 X 的开集；这叫子空间拓扑。", "图里 ℝ² 的开圆盘 U 和圆周 S¹ 相交成一段开弧。", "所以开弧是 S¹ 的开集，尽管它在 ℝ² 里不是开集。", "对度量空间，这个定义和第 6 章“用同一个距离”的子空间给出同样的开集。"],
+    { v: "haus", st: 2, ess: "本质上是，Hausdorff 就是任意两个不同的点都能各套一个开集，两个开集互不相交。",
+      say: ["给空间加一条分离条件。Definition 7.3.1：X 叫 Hausdorff 空间，是指任意两个不同的点 p、q 都有开邻域 U ∋ p、V ∋ q，使 U ∩ V = ∅。"],
+      code: "Definition 7.3.1：p ≠ q ⇒ 存在开集 U ∋ p、V ∋ q，U ∩ V = ∅" },
+    { v: "haus", st: 3, ess: "本质上是，度量空间里以两点为中心、半径取两点距离一半的两个圈不会相交，所以度量空间都是 Hausdorff 的。",
+      say: ["度量空间都是 Hausdorff 的：取 r = d(p, q)/2，p、q 的 r-邻域不相交，否则由三角不等式 d(p, q) < 2r = d(p, q)。", "分离公理从 T₀ 排到 T₆，T₀ 最弱、T₆ 最强；本书只定义其中的 T₂，也就是 Hausdorff。除了以后的 Zariski 拓扑，遇到的空间几乎都是 Hausdorff 的。"],
+      code: "Definition 7.3.1：p ≠ q ⇒ 存在开集 U ∋ p、V ∋ q，U ∩ V = ∅" },
+    { v: "sub", st: 1, ess: "本质上是，子集里的开集，就是大空间的开集切下来的那一片。",
+      say: ["§7.4 Definition 7.4.1：给拓扑空间 X 和子集 S，规定 S 的开集是 U ∩ S，其中 U 是 X 的开集；这叫子空间拓扑。"],
       code: "Definition 7.4.1：S 的开集 = {U ∩ S : U 是 X 的开集}" },
-    { v: "conn", ess: "本质上是，连通就是空间不能分成两块互不相干的开集；ℚ 在无理数处有缝，所以能被分开。",
+    { v: "sub", st: 2, ess: "本质上是，开圆盘切过圆周得到一段开弧：它在平面里不开，在圆周里是开的。",
+      say: ["图里 ℝ² 的开圆盘 U 和圆周 S¹ 相交成一段开弧。", "所以开弧是 S¹ 的开集，尽管它在 ℝ² 里不是开集。", "对度量空间，这个定义和第 6 章“用同一个距离”的子空间给出同样的开集。"],
+      code: "Definition 7.4.1：S 的开集 = {U ∩ S : U 是 X 的开集}" },
+    { v: "conn", st: 1, ess: "本质上是，一个集合既开又闭，它和它的补集就把空间切成两个互不相干的开块，空间就不连通。",
       pov: "即使在度量空间里，一个集合也能既开又闭。ℚ 不连通：它有缝隙。",
-      say: ["§7.5 Definition 7.5.1：既开又闭的集合叫 clopen；∅ 和 X 总是 clopen。", "X 有一个不是 ∅ 也不是 X 的 clopen 集时叫不连通，否则叫连通。", "等价说法：X 能写成两个不相交的非空开集的并。S 是 clopen 时，S 和 X \\ S 都是开集，正好把 X 分成两块。", "例：[0, 1] ∪ [2, 3] 不连通，两段各是一个 clopen 集；两个分开的圆盘也不连通。", "多于一个点的离散空间不连通，因为每个子集都是 clopen。", "ℚ 不连通：S = {x ∈ ℚ : x² < 2014} 等于 ℝ 的开区间 (−√2014, √2014) 和 ℚ 的交，按上一步的子空间拓扑，它是 ℚ 的开集。", "S 的补集是 {x ∈ ℚ : x² > 2014}，因为 ±√2014 不是有理数，没有有理数满足 x² = 2014；补集也是开集，所以 S 也是闭集。", "[0, 1] 连通。"],
+      say: ["§7.5 Definition 7.5.1：既开又闭的集合叫 clopen；∅ 和 X 总是 clopen。", "X 有一个不是 ∅ 也不是 X 的 clopen 集时叫不连通，否则叫连通。", "等价说法：X 能写成两个不相交的非空开集的并。S 是 clopen 时，S 和 X \\ S 都是开集，正好把 X 分成两块。"],
       code: "Definition 7.5.1：clopen = 既开又闭        X 不连通 ⇔ X 有非平凡的既开又闭集" },
-    { v: "path", ess: "本质上是，道路连通就是任意两点之间都能画一条不断的线走过去，能这样走的空间一定连通。",
+    { v: "conn", st: 2, ess: "本质上是，两段分开的区间、多于一个点的离散空间，都能切成两块，所以不连通。",
+      say: ["例：[0, 1] ∪ [2, 3] 不连通，两段各是一个 clopen 集；两个分开的圆盘也不连通。", "多于一个点的离散空间不连通，因为每个子集都是 clopen。"],
+      code: "Definition 7.5.1：clopen = 既开又闭        X 不连通 ⇔ X 有非平凡的既开又闭集" },
+    { v: "conn", st: 3, ess: "本质上是，有理数在 √2014 这样的无理数处有缝，从缝处一刀切开，两边都是开集。",
+      say: ["ℚ 不连通：S = {x ∈ ℚ : x² < 2014} 等于 ℝ 的开区间 (−√2014, √2014) 和 ℚ 的交，按上一步的子空间拓扑，它是 ℚ 的开集。", "S 的补集是 {x ∈ ℚ : x² > 2014}，因为 ±√2014 不是有理数，没有有理数满足 x² = 2014；补集也是开集，所以 S 也是闭集。"],
+      code: "Definition 7.5.1：clopen = 既开又闭        X 不连通 ⇔ X 有非平凡的既开又闭集" },
+    { v: "conn", st: 4, ess: "本质上是，[0, 1] 没有缝，切不成两个开块，所以连通。",
+      say: ["[0, 1] 连通。"],
+      code: "Definition 7.5.1：clopen = 既开又闭        X 不连通 ⇔ X 有非平凡的既开又闭集" },
+    { v: "path", st: 1, ess: "本质上是，道路就是把时间 0 到 1 连续地送进空间，画出一条不断的线。",
       pov: "道路连通是更强、也许更直观的连通：你能在空间里走来走去。",
-      say: ["§7.6 Definition 7.6.1：道路是连续映射 γ: [0, 1] → X；γ(0)、γ(1) 是两个端点，可以把 t ∈ [0, 1] 当成时间。", "任意两点都能用道路连起来的空间叫道路连通。", "例：ℝ² 道路连通，两点之间连直线段；S¹ 道路连通，沿圆弧走。", "Exercise 7.6.4：道路连通推出连通。设 X = U ⊔ V，U、V 是不相交的非空开集，假设有道路 γ 从 U 里的点走到 V 里的点。", "那么 [0, 1] = γ⁻¹(U) ⊔ γ⁻¹(V)，两块都是非空开集，和 [0, 1] 连通矛盾。"],
+      say: ["§7.6 Definition 7.6.1：道路是连续映射 γ: [0, 1] → X；γ(0)、γ(1) 是两个端点，可以把 t ∈ [0, 1] 当成时间。", "任意两点都能用道路连起来的空间叫道路连通。"],
       code: "Definition 7.6.1：γ: [0, 1] → X 连续        Exercise 7.6.4：道路连通 ⇒ 连通" },
-    { v: "htpy", ess: "本质上是，两条起点终点相同的路，如果能像橡皮筋一样连续地拉成彼此，就算同一条路；所有路都能这样拉在一起的空间叫单连通。",
+    { v: "path", st: 2, ess: "本质上是，平面里两点连一条直线，圆周上沿圆弧走，所以它们都道路连通。",
+      say: ["例：ℝ² 道路连通，两点之间连直线段；S¹ 道路连通，沿圆弧走。"],
+      code: "Definition 7.6.1：γ: [0, 1] → X 连续        Exercise 7.6.4：道路连通 ⇒ 连通" },
+    { v: "path", st: 3, ess: "本质上是，一条不断的路如果从一块开集走到另一块，就会把 [0, 1] 也切成两块，这不可能；所以道路连通一定连通。",
+      say: ["Exercise 7.6.4：道路连通推出连通。设 X = U ⊔ V，U、V 是不相交的非空开集，假设有道路 γ 从 U 里的点走到 V 里的点。", "那么 [0, 1] = γ⁻¹(U) ⊔ γ⁻¹(V)，两块都是非空开集，和 [0, 1] 连通矛盾。"],
+      code: "Definition 7.6.1：γ: [0, 1] → X 连续        Exercise 7.6.4：道路连通 ⇒ 连通" },
+    { v: "htpy", st: 1, ess: "本质上是，在整个平面里从 p 走到 q，各种路线都能像橡皮筋一样拉成彼此。",
       pov: "在 ℂ 里我让你“从 p 走到 q”，你不会有什么疑问：每条路都能像橡皮筋一样拉成任何另一条。在原点放一颗陨石，路就真的不同了。同伦的想法就是连续变形；ℂ 是单连通的，所以从 p 走到 q 时你不用问走哪条路。",
-      say: ["§7.7 在 ℂ 里从 p 走到 q，各种路线没有本质区别；想象成两端钉住的橡皮筋，一条能拉成另一条。", "原点被陨石炸掉后，在 ℂ \\ {0} 里，从陨石上方绕和从下方绕是两种不同的路线：中间隔着陨石，橡皮筋拉不过去。", "Definition 7.7.1：α、β 是端点相同的道路，道路同伦是连续映射 F: [0, 1]² → X，记 F_s(t)，满足 F₀ = α，F₁ = β。", "并且对所有 s，F_s(0) = α(0)，F_s(1) = α(1)，也就是端点始终不动；s 是从 α 变到 β 的时间。", "有道路同伦时说 α、β 同伦，记 α ≃ β；≃ 是等价关系。", "Definition 7.7.4：X 道路连通，并且任意两点 p、q 之间的所有道路都同伦，X 就叫单连通。", "ℝⁿ 单连通，所以在 ℂ 里从 p 走到 q 只有“一种”走法；ℂ \\ {0} 不单连通。绕数和基本群留到后面的章节。"],
+      say: ["§7.7 在 ℂ 里从 p 走到 q，各种路线没有本质区别；想象成两端钉住的橡皮筋，一条能拉成另一条。"],
       code: "Definition 7.7.1：F: [0, 1]² → X，F₀ = α，F₁ = β，端点固定        Definition 7.7.4：单连通" },
-    { v: "basis", ess: "本质上是，基就是一批“标准开集”，任何开集都能用它们拼起来，比如所有开区间拼出 ℝ 的全部开集。",
+    { v: "htpy", st: 2, ess: "本质上是，挖掉原点以后，从上面绕和从下面绕就拉不成彼此了，中间隔着一个洞。",
+      say: ["原点被陨石炸掉后，在 ℂ \\ {0} 里，从陨石上方绕和从下方绕是两种不同的路线：中间隔着陨石，橡皮筋拉不过去。"],
+      code: "Definition 7.7.1：F: [0, 1]² → X，F₀ = α，F₁ = β，端点固定        Definition 7.7.4：单连通" },
+    { v: "htpy", st: 3, ess: "本质上是，同伦就是用一个正方形记录变形的过程：一个方向是沿路走，另一个方向是变形的时间，两端始终钉住。",
+      say: ["Definition 7.7.1：α、β 是端点相同的道路，道路同伦是连续映射 F: [0, 1]² → X，记 F_s(t)，满足 F₀ = α，F₁ = β。", "并且对所有 s，F_s(0) = α(0)，F_s(1) = α(1)，也就是端点始终不动；s 是从 α 变到 β 的时间。", "有道路同伦时说 α、β 同伦，记 α ≃ β；≃ 是等价关系。"],
+      code: "Definition 7.7.1：F: [0, 1]² → X，F₀ = α，F₁ = β，端点固定        Definition 7.7.4：单连通" },
+    { v: "htpy", st: 4, ess: "本质上是，所有端点相同的路都能拉成彼此的空间叫单连通；平面是，挖掉原点的平面不是。",
+      say: ["Definition 7.7.4：X 道路连通，并且任意两点 p、q 之间的所有道路都同伦，X 就叫单连通。", "ℝⁿ 单连通，所以在 ℂ 里从 p 走到 q 只有“一种”走法；ℂ \\ {0} 不单连通。绕数和基本群留到后面的章节。"],
+      code: "Definition 7.7.1：F: [0, 1]² → X，F₀ = α，F₁ = β，端点固定        Definition 7.7.4：单连通" },
+    { v: "basis", st: 1, ess: "本质上是，实数线上的开集都是一些开区间拼起来的。",
       pov: "基只是把原型拿来，往上扔一堆并集符号。在度量空间里，真正需要操心的开集只有 r-邻域。",
-      say: ["§7.8 ℝ 的开集不止开区间，例如 (0, 1) ∪ (1, 3/2) ∪ (2, 7/3) ∪ (2014, 2015)；但它只是几个开区间的并。", "Definition 7.8.2：一族开集 ℬ 叫拓扑空间 X 的基，是指 X 的每个开集都是 ℬ 里一些成员的并（可以是无穷多个）。", "例：开区间构成 ℝ 的基。", "Theorem 7.8.4：任何度量空间里，r-邻域构成基。", "证明：给开集 U，对 U 里每个点 p 取一个落在 U 里的 r-邻域 U_p；这些 U_p 的并含在 U 里，又盖住 U 的每个点，所以就是 U。", "所以 ℝ² 的开集就是一些开圆盘的并；在度量空间里，真正要关心的开集只有 r-邻域。"],
+      say: ["§7.8 ℝ 的开集不止开区间，例如 (0, 1) ∪ (1, 3/2) ∪ (2, 7/3) ∪ (2014, 2015)；但它只是几个开区间的并。", "Definition 7.8.2：一族开集 ℬ 叫拓扑空间 X 的基，是指 X 的每个开集都是 ℬ 里一些成员的并（可以是无穷多个）。", "例：开区间构成 ℝ 的基。"],
+      code: "Definition 7.8.2：基        Theorem 7.8.4：r-邻域构成度量空间的基        §7.9 习题：7B 连通空间的连续像连通，7F Furstenberg 用拓扑证明素数无穷多" },
+    { v: "basis", st: 2, ess: "本质上是，度量空间里的开集都是一些小圆圈拼起来的，所以只要关心这些小圆圈。",
+      say: ["Theorem 7.8.4：任何度量空间里，r-邻域构成基。"],
+      code: "Definition 7.8.2：基        Theorem 7.8.4：r-邻域构成度量空间的基        §7.9 习题：7B 连通空间的连续像连通，7F Furstenberg 用拓扑证明素数无穷多" },
+    { v: "basis", st: 3, ess: "本质上是，给开集里每个点放一个不出界的小圆圈，所有小圆圈拼起来正好是这个开集。",
+      say: ["证明：给开集 U，对 U 里每个点 p 取一个落在 U 里的 r-邻域 U_p；这些 U_p 的并含在 U 里，又盖住 U 的每个点，所以就是 U。", "所以 ℝ² 的开集就是一些开圆盘的并；在度量空间里，真正要关心的开集只有 r-邻域。"],
       code: "Definition 7.8.2：基        Theorem 7.8.4：r-邻域构成度量空间的基        §7.9 习题：7B 连通空间的连续像连通，7F Furstenberg 用拓扑证明素数无穷多" }
   ];
   makeView({ P: "p3b-", key: "p3-topo", steps: STEPS, notes: {}, draw: draw, legend: [] });
