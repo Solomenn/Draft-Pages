@@ -182,6 +182,14 @@
   @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
   @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
 
+  .ztabs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+  .ztab { display: inline-flex; align-items: center; gap: 7px; font-family: var(--font-body); font-size: 13.5px; padding: 5px 14px 5px 6px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .ztab .zn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; background: var(--proc); color: var(--muted); font-size: 12px; font-weight: 700; }
+  .ztab:hover { border-color: var(--accent); }
+  .ztab.done .zn { background: var(--line); color: var(--ink); }
+  .ztab[aria-selected="true"] { border-color: var(--accent); color: var(--accent); font-weight: 700; background: color-mix(in srgb, var(--accent) 8%, var(--panel)); }
+  .ztab[aria-selected="true"] .zn { background: var(--accent); color: #fff; }
+  .dots button[hidden] { display: none; }
   .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
   .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
   .tab:hover { border-color: var(--accent); }
@@ -2159,6 +2167,199 @@ function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
 function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
 
 /* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+/* 每章的区：key → {区的 v → 区名}；没列的区用这一区第一句里的 § 编号 */
+var ZONES = {
+"p1-pitch": {
+"i0": "基础",
+"i1": "抽象代数",
+"i2": "实分析和复分析",
+"i3": "代数数论",
+"i4": "代数拓扑",
+"i5": "代数几何",
+"i6": "集合论"
+},
+"p1-groups": {
+"def": "群的定义",
+"uniq": "基本性质",
+"mul3": "乘法是双射",
+"iso": "同构",
+"ord": "阶",
+"sub": "子群",
+"small": "小的群",
+"why": "为什么这样定义"
+},
+"p1-metric": {
+"def": "度量空间",
+"conv": "收敛",
+"cont": "连续",
+"homeo": "同胚",
+"prod": "积空间",
+"open": "开集",
+"closed": "闭集"
+},
+"p2-homo": {
+"gen": "生成元",
+"hom": "同态",
+"ker": "核",
+"coset": "陪集和商群",
+"lagr": "Lagrange 定理",
+"normal": "正规子群",
+"iso1": "另一种定义"
+},
+"p2-rings": {
+"meta": "为什么要环",
+"def": "环的定义",
+"crt": "积环",
+"field": "可逆元和域",
+"hom": "环同态",
+"ideal": "理想",
+"gen": "生成的理想",
+"pid": "主理想",
+"noeth": "Noether 环"
+},
+"p2-flavors": {
+"map": "总览",
+"dom": "整环",
+"prime": "素理想",
+"max": "极大理想",
+"frac": "分式域",
+"ufd": "唯一分解",
+"euclid": "辗转相除"
+},
+"p3-props": {
+"bdd": "有界",
+"tb": "完全有界",
+"cplt": "完备",
+"beware": "买者当心",
+"sub": "子空间"
+},
+"p3-topo": {
+"def": "拓扑空间",
+"redef": "只用开集重写",
+"haus": "Hausdorff",
+"sub": "子空间",
+"conn": "连通",
+"path": "道路连通",
+"htpy": "同伦",
+"basis": "拓扑基"
+},
+"p3-compact": {
+"seq": "序列紧",
+"crit": "判定紧致",
+"cover": "开覆盖",
+"app": "应用",
+"equiv": "三种说法等价"
+},
+"p4-vec": {
+"def": "向量空间",
+"basis": "基和维数",
+"matrix": "线性映射和矩阵",
+"rank": "子空间和秩",
+"lagr": "Lagrange 插值",
+"evil": "矩阵的教法"
+},
+"p4-eigen": {
+"why": "为什么要特征值",
+"eig": "特征向量",
+"jordan": "Jordan 形",
+"nil": "幂零映射",
+"reduce": "不变子空间",
+"mult": "两种重数"
+},
+"p4-dual": {
+"tensor": "张量积",
+"dual": "对偶空间",
+"hom": "Hom 和张量积",
+"trace": "迹"
+},
+"p4-det": {
+"wedge": "楔积",
+"det": "行列式",
+"ch": "特征多项式"
+},
+"p4-inner": {
+"ip": "内积",
+"norm": "范数",
+"gs": "正交化",
+"hilb": "Hilbert 空间"
+},
+"p4-fourier": {
+"syn": "总体想法",
+"bin": "布尔函数",
+"grp": "有限阿贝尔群",
+"ser": "Fourier 级数",
+"basel": "Basel 问题",
+"arrow": "Arrow 定理"
+},
+"p4-adj": {
+"dualmap": "对偶映射",
+"tale": "行秩等于列秩",
+"ident": "用内积等同",
+"adj": "伴随",
+"normal": "正规算子"
+},
+"p5-act": {
+"def": "群作用",
+"orbit": "轨道",
+"burn": "Burnside 引理",
+"conj": "共轭作用"
+},
+"p5-sylow": {
+"sylow": "Sylow 定理",
+"proof": "证明",
+"simple": "单群"
+},
+"p5-pid": {
+"fgab": "有限生成阿贝尔群",
+"thm": "结构定理",
+"uniq": "唯一性",
+"smith": "Smith 标准形"
+},
+"p6-alg": {
+"alg": "k-代数",
+"rep": "表示",
+"sum": "直和",
+"irr": "不可约",
+"schur": "Schur 引理",
+"mat": "矩阵代数的表示"
+},
+"p6-semi": {
+"hom": "缠绕算子",
+"dense": "稠密定理",
+"ss": "半单",
+"maschke": "Maschke 定理",
+"s3": "S₃ 的不可约表示"
+},
+"p6-chars": {
+"def": "特征标",
+"ab": "只看共轭类",
+"orth": "正交关系",
+"tables": "特征标表"
+},
+"p6-apps": {
+"frob": "Frobenius 整除性",
+"burn": "Burnside 定理",
+"det": "Frobenius 行列式"
+},
+"p7-qstate": {
+"state": "量子态",
+"meas": "测量",
+"pauli": "Pauli 矩阵",
+"ent": "纠缠"
+},
+"p7-qcirc": {
+"classic": "经典门",
+"rev": "可逆门",
+"qgate": "量子门",
+"dj": "Deutsch–Jozsa"
+},
+"p7-shor": {
+"dft": "离散 Fourier 变换",
+"qft": "量子 Fourier 变换",
+"reduce": "化成求阶",
+"ex": "分解 77"
+}
+};
 function makeView(cfg) {
   var P = cfg.P;
   var $ = function (id) { return document.getElementById(P + id); };
@@ -2290,14 +2491,45 @@ function makeView(cfg) {
     /* code 里用三个以上空格隔开的几项：每项单独一行 */
     var codeEl = $("code"); codeEl.textContent = "";
     String(s.code || "").split(/\s{3,}/).forEach(function (t) { if (!t) return; var d = document.createElement("span"); d.className = "ci"; d.textContent = t; codeEl.appendChild(d); });
-    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    var Z_ = cfg._zones && cfg._zones[s._z];
+    if (Z_ && cfg._zones.length > 1) {
+      $("count").textContent = "第 " + (s._z + 1) + " 区 " + (cur - Z_.a + 1) + " / " + (Z_.b - Z_.a + 1);
+      var zb = cfg._zt.children;
+      for (var q = 0; q < zb.length; q++) { zb[q].setAttribute("aria-selected", q === s._z ? "true" : "false"); zb[q].classList.toggle("done", q < s._z); }
+    } else $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
     $("prev").disabled = cur === 0;
     $("next").disabled = cur === cfg.steps.length - 1;
     var dots = $("dots").children;
-    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); dots[k].hidden = !!(Z_ && cfg._zones.length > 1 && cfg.steps[k]._z !== s._z); }
     if (window.__afterShow) window.__afterShow(P);
     if (window.__setHash) window.__setHash(cfg.key, cur + 1);
   }
+  /* 区：连续的同一个 v（第 0 章用 i）算一区；区名先查 ZONES，再取第一句里的 § 编号 */
+  var zk = function (s) { return s.v !== undefined ? s.v : (s.i !== undefined ? "i" + s.i : "all"); };
+  var zones = [];
+  cfg.steps.forEach(function (s, i) {
+    var k = zk(s);
+    if (!zones.length || zones[zones.length - 1].k !== k) {
+      var nm = (ZONES[cfg.key] || {})[k];
+      if (!nm) { var f = Array.isArray(s.say) ? s.say[0] : s.say; var m = /§\s*([0-9.ivx]+)/.exec(f || ""); nm = m ? "§" + m[1].replace(/\.$/, "") : "第 " + (zones.length + 1) + " 区"; }
+      zones.push({ k: k, name: nm, a: i, b: i });
+    }
+    zones[zones.length - 1].b = i;
+    s._z = zones.length - 1;
+  });
+  if (zones.length > 1) {
+    var zt = document.createElement("div"); zt.className = "ztabs"; zt.setAttribute("role", "tablist"); zt.setAttribute("aria-label", "这一章的区");
+    zones.forEach(function (z, j) {
+      var b = document.createElement("button"); b.className = "ztab"; b.setAttribute("role", "tab");
+      var n = document.createElement("span"); n.className = "zn"; n.textContent = j + 1; b.appendChild(n);
+      b.appendChild(document.createTextNode(z.name));
+      b.addEventListener("click", function () { show(z.a); });
+      zt.appendChild(b);
+    });
+    var lgEl = $("legend"); lgEl.parentNode.insertBefore(zt, lgEl);
+    cfg._zt = zt;
+  }
+  cfg._zones = zones;
   cfg.steps.forEach(function (_, i) {
     var b = document.createElement("button");
     b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
