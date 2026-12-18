@@ -2365,7 +2365,8 @@ var ZONES = {
 "p8-power": {"motiv":"猜出系数","radius":"收敛半径","termwise":"逐项求导","analytic":"解析","exp":"指数函数","complex":"推广到复数"},
 "p8-riemann": {"unif":"一致连续","ext":"延拓定理","rect":"从矩形到积分","mesh":"Riemann 和"},
 "p9-holo": {"nice":"实函数和复函数","deriv":"复导数","contour":"围道积分","goursat":"Cauchy–Goursat","cif":"Cauchy 积分公式","analytic":"全纯即解析","proof":"证明（选读）","conseq":"推论"},
-"p9-mero": {"laurent":"亚纯函数","orders":"阶和留数","residue":"留数定理","argument":"辐角原理","why":"为什么这么好"}
+"p9-mero": {"laurent":"亚纯函数","orders":"阶和留数","residue":"留数定理","argument":"辐角原理","why":"为什么这么好"},
+"p9-log": {"motiv":"平方根的问题","loop":"绕一圈回不来","cover":"什么时候有根","log":"对数"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -9287,81 +9288,145 @@ function CAXES(A, root, cx, cy, u, w, h) {
     T(A, root, ox - aw + 10, oy - ah - 25, title, { bold: true, color: bad ? BD : GD });
   }
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "motiv") {
-      panel(A, root, 240, 270, 110, -1.2, 0, 0.6, "红圈穿过负实轴：w₃→w₄、w₇→w₀ 上下跳开", true, 210, 235);
-      panel(A, root, 760, 270, 150, -1.2, 0.8, 0.6, "红圈往上挪，避开负实轴：蓝点连成一段", false, 280, 235);
-      T(A, root, 40, 540, "红点 zₖ，蓝点 wₖ = 主值平方根（辐角取 (−π/2, π/2]，所以蓝点都在右半平面）；wₖ² = zₖ。", { color: MU });
+      if (st <= 2) {
+        var cx = 300, cy = 240, u = 70; CAXES(A, root, cx, cy, u, 220, 200);
+        DOT(A, root, cx, cy - 2 * u, BD, false, 6); T(A, root, cx + 10, cy - 2 * u - 6, "z = 4i（r = 4，θ = π/2）", { code: true, color: BD, bold: true });
+        var r2 = Math.SQRT2; DOT(A, root, cx + r2 * u, cy - r2 * u, AC, false, 6); T(A, root, cx + r2 * u + 10, cy - r2 * u + 4, "2e^(iπ/4)：α = θ/2", { code: true, color: AC });
+        if (st === 2) { DOT(A, root, cx - r2 * u, cy + r2 * u, WM, false, 6); T(A, root, cx - r2 * u + 10, cy + r2 * u + 4, "2e^(i5π/4)：α = θ/2 + π", { code: true, color: WM }); T(A, root, 560, 120, "两个平方根，要规定取哪一个", { color: INK, bold: true }); }
+        return;
+      }
+      if (st <= 5) {
+        panel(A, root, 360, 270, 130, -1.2, 0, 0.6, st === 3 ? "主值平方根：蓝点都在右半平面" : (st === 4 ? "红圈穿过负实轴：w₃→w₄、w₇→w₀ 上下跳开" : "所以主值平方根在负实轴上不连续"), true, 300, 235);
+        return;
+      }
+      panel(A, root, 240, 270, 110, -1.2, 0, 0.6, "穿过负实轴：跳开", true, 210, 235);
+      panel(A, root, 760, 270, 150, -1.2, 0.8, 0.6, "避开负实轴：连成一段", false, 280, 235);
+      return;
     }
     if (s.v === "loop") {
+      if (st === 1) { A.grid(root, 200, 50, [["g = z", "有"], ["?", "没有"]], { title: "有没有全纯的 g 使 f = g²", rows: ["f = z²", "f = z（U = ℂ）"], cols: ["g", ""], cws: [100, 80], hiRow: 1 }); return; }
+      if (st === 5) { A.grid(root, 200, 50, [["1", "1"], ["i", "e^(iπ/4)"], ["−1", "i"], ["−i", "e^(i3π/4)"], ["1", "−1"]], { title: "z 走一圈，w 跟着连续走", rows: ["θ = 0", "θ = π/2", "θ = π", "θ = 3π/2", "θ = 2π"], cols: ["z = e^(iθ)", "w = e^(iθ/2)"], cws: [90, 100], hiRows: [0, 4] }); return; }
       var cx = 250, cy = 240, u = 150;
       CAXES(A, root, cx, cy, u, 200, 200);
       A.mk("circle", { cx: cx, cy: cy, r: u, fill: "none", stroke: BD, "stroke-width": 1.2, "stroke-dasharray": "3 3" }, root);
-      PCURVE(A, root, function (t) { return [Math.cos(t / 2), Math.sin(t / 2)]; }, 0, 2 * Math.PI - 0.12, function (x) { return cx + x * u * 0.9; }, function (y) { return cy - y * u * 0.9; }, { color: AC, w: 3, arrow: "p9c-head" });
-      for (var k = 0; k <= 8; k++) {
-        var t = k * Math.PI / 4;
-        if (k < 8) DOT(A, root, cx + u * Math.cos(t), cy - u * Math.sin(t), BD, false, 4);
-        DOT(A, root, cx + 0.9 * u * Math.cos(t / 2), cy - 0.9 * u * Math.sin(t / 2), AC, false, 4);
-      }
-      T(A, root, cx + u + 6, cy + 20, "z₀ = z₈ = 1", { code: true, color: BD, bold: true });
+      for (var k = 0; k < 8; k++) { var t = k * Math.PI / 4; DOT(A, root, cx + u * Math.cos(t), cy - u * Math.sin(t), BD, false, 4); }
+      T(A, root, cx + u + 6, cy + 20, "z₀ = 1", { code: true, color: BD, bold: true });
+      if (st === 2) { T(A, root, 520, 150, "红点 z 沿单位圆走一圈", { color: BD, bold: true }); return; }
+      var end = st === 3 ? Math.PI : 2 * Math.PI - 0.12, kk = st === 3 ? 4 : 8;
+      PCURVE(A, root, function (t) { return [Math.cos(t / 2), Math.sin(t / 2)]; }, 0, end, function (x) { return cx + x * u * 0.9; }, function (y) { return cy - y * u * 0.9; }, { color: AC, w: 3, arrow: "p9c-head" });
+      for (var j = 0; j <= kk; j++) DOT(A, root, cx + 0.9 * u * Math.cos(j * Math.PI / 8), cy - 0.9 * u * Math.sin(j * Math.PI / 8), AC, false, 4);
       T(A, root, cx + 0.9 * u - 10, cy - 10, "w₀ = 1", { code: true, color: AC, bold: true, anchor: "end" });
-      T(A, root, cx - 0.9 * u + 6, cy + 22, "w₈ = −1", { code: true, color: AC, bold: true });
-      T(A, root, 40, 460, "红点绕原点走一整圈回到起点，跟着走的蓝色平方根只走了半圈，停在 −1", { color: MU });
-      A.grid(root, 700, 50, [["1", "1"], ["i", "e^(iπ/4)"], ["−1", "i"], ["−i", "e^(i3π/4)"], ["1", "−1"]],
-        { title: "z 走一圈，平方根 w 跟着连续走", rows: ["θ = 0", "θ = π/2", "θ = π", "θ = 3π/2", "θ = 2π"], cols: ["z = e^(iθ)", "w = e^(iθ/2)"], cws: [90, 100], hiRows: [4] });
-      T(A, root, 580, 264, "“边走边挑”：从 z₀ 和它的一个根 w₀ 出发，", { color: MU });
-      T(A, root, 580, 288, "每到一个邻近点，挑离上一个根近的那个根。", { color: MU });
-      T(A, root, 580, 324, "例：−17 的根取 −4.12i，接着到 −16，", { color: MU });
-      T(A, root, 580, 348, "±4i 里挑 −4i。", { color: MU });
-      T(A, root, 580, 388, "两种倒霉情况：根是 0；或者绕一圈回来", { color: BD, bold: true });
-      T(A, root, 580, 412, "根变了。后者只在圈里有 0 时发生。", { color: BD, bold: true });
+      if (st === 3) T(A, root, 520, 150, "z 走了半圈，w 只走了 1/4 圈", { color: AC, bold: true });
+      if (st === 4) { T(A, root, cx - 0.9 * u + 6, cy + 22, "w₈ = −1", { code: true, color: AC, bold: true }); T(A, root, 520, 150, "z 回到 1，w 却停在 −1", { color: BD, bold: true }); }
+      return;
     }
     if (s.v === "cover") {
-      A.box(root, { on: ["E", "V", "B"], hot: [] }, "E", 360, 40, 280, 64, "E = ℂ \\ {0}", "上层：可能的平方根", { cn: true });
+      if (st === 1) { A.mk("path", { d: "M80 60 L460 80 L480 380 L100 400 Z", fill: "var(--accent)", "fill-opacity": 0.06, stroke: MU, "stroke-width": 2 }, root); T(A, root, 90, 84, "U", { bold: true, color: MU }); [[200, 200], [340, 300]].forEach(function (q) { DOT(A, root, q[0], q[1], BD, true, 7); }); T(A, root, 210, 196, "f = 0：取 g = 0", { color: BD }); T(A, root, 540, 150, "V = 去掉这些点：在 V 上造 g", { color: INK, bold: true }); return; }
+      if (st === 3) { var cx = 300, cy = 240, u = 60; CAXES(A, root, cx, cy, u, 200, 180); A.mk("circle", { cx: cx + 1.5 * u, cy: cy - 1.5 * u, r: 22, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); A.mk("circle", { cx: cx - 1.5 * u, cy: cy + 1.5 * u, r: 22, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2 }, root); T(A, root, cx + 1.5 * u + 28, cy - 1.5 * u, "w 附近", { color: AC }); T(A, root, cx - 1.5 * u + 28, cy + 1.5 * u, "−w 附近", { color: WM }); T(A, root, 560, 150, "同一块 w² 值，有两块互不相交的原像", { color: INK, bold: true }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["0"], ["1"], ["−1"], ["2"]], { title: "ℂ \\ {0} 里的回路：绕 0 几圈", rows: ["不绕 0", "逆时针一圈", "顺时针一圈", "逆时针两圈"], cols: ["π₁ 里的元素"], cws: [120] }); return; }
+      if (st === 6) { A.grid(root, 200, 50, [["1", "2"], ["2", "4"], ["−1", "−2"]], { title: "上面绕 0 的圈数 → w² 绕 0 的圈数", cols: ["w 绕", "w² 绕"], cws: [80, 80] }); T(A, root, 480, 120, "拉得下来的：偶数圈（2ℤ）", { color: WM, bold: true }); return; }
+      if (st === 8) { A.grid(root, 200, 50, [["1", "没有"], ["2", "有：g = z"], ["2", "有（33B）"]], { title: "绕一圈时 (1/2πi)∮ f′/f dz", rows: ["f = z，绕 0", "f = z²，绕 0", "z(z−1)，绕[0,1]"], cols: ["值", "平方根"], cws: [50, 110], cut: [[0, 1]] }); return; }
+      A.box(root, { on: ["E", "V", "B"], hot: st === 5 ? ["E"] : [] }, "E", 360, 40, 280, 64, "E = ℂ \\ {0}", "上层：可能的平方根", { cn: true });
       A.box(root, { on: ["E", "V", "B"], hot: [] }, "V", 40, 240, 240, 64, "V", "U 里 f ≠ 0 的点", { cn: true });
-      A.box(root, { on: ["E", "V", "B"], hot: ["B"] }, "B", 360, 240, 280, 64, "B = ℂ \\ {0}", "下层：f 的值", { cn: true });
-      A.arrow(root, "M500 106 V236"); T(A, root, 510, 176, "p(w) = w²：绕两圈", { color: AC, bold: true });
+      A.box(root, { on: ["E", "V", "B"], hot: [] }, "B", 360, 240, 280, 64, "B = ℂ \\ {0}", "下层：f 的值", { cn: true });
+      A.arrow(root, "M500 106 V236"); T(A, root, 510, 176, "p(w) = w²", { color: AC, bold: true });
       A.arrow(root, "M282 272 L356 272"); T(A, root, 300, 262, "f", { code: true, color: AC, bold: true });
-      A.arrow(root, "M282 250 L356 110", "warm"); T(A, root, 250, 170, "g（要找的提升）", { color: WM, bold: true });
-      A.grid(root, 790, 50, [["1", "没有"], ["2", "有：g = z"], ["2", "有（33B）"]],
-        { title: "绕一圈时 (1/2πi)∮ f′/f dz", rows: ["f = z，绕 0", "f = z²，绕 0", "z(z−1)，绕[0,1]"], cols: ["值", "平方根"], cws: [50, 110], cut: [[0, 1]] });
-      T(A, root, 700, 200, "能提升 ⇔ f∘γ 的绕数在 p 的", { color: MU });
-      T(A, root, 700, 224, "像 2ℤ 里，对 V 里每条回路 γ。", { color: MU });
-      T(A, root, 40, 380, "Theorem 33.3.2：f: U → ℂ 全纯，f 有全纯 n 次根 ⇔ 对 U 里每条回路 γ，(1/2πi)∮_γ f′/f dz ∈ nℤ。", { bold: true });
-      T(A, root, 40, 410, "f = z²：z 绕原点一圈时 z² 绕两圈，绕数 2 是偶数，所以平方根存在。", { color: MU });
+      A.arrow(root, "M282 250 L356 110", "warm"); T(A, root, 250, 170, "g（提升）", { color: WM, bold: true });
+      if (st === 5) TEXTS(A, root, 680, 100, ["提升存在 ⇔", "f 送来的每条回路", "都是 p 能拉下来的回路"], INK);
+      if (st === 7) TEXTS(A, root, 680, 100, ["f∘γ 绕 0 的圈数", "= (1/2πi)∮ f′/f dz", "平方根：∈ 2ℤ", "n 次根：∈ nℤ"], INK);
+      return;
     }
     if (s.v === "log") {
+      if (st === 1) { A.grid(root, 200, 50, [["1"], ["e"], ["−1"], ["i"]], { title: "exp 能取到的值", rows: ["e⁰", "e¹", "e^(iπ)", "e^(iπ/2)"], cws: [80] }); T(A, root, 440, 120, "e^w = 0 无解：有零点就没有对数", { color: BD, bold: true }); return; }
+      if (st === 2) { A.box(root, { on: ["t"], hot: ["t"] }, "t", 120, 60, 680, 64, "Theorem 33.4.2", "f 有对数 ⇔ 每条回路上 (1/2πi)∮ f′/f dz = 0", { cn: true }); return; }
+      if (st === 3) { A.grid(root, 200, 50, [["2ℤ", "w ↦ w²"], ["{0}", "exp"]], { title: "能从上面拉下来的绕数", rows: ["平方根", "对数"], cols: ["绕数", "覆叠映射"], cws: [80, 100], hiRow: 1 }); T(A, root, 520, 120, "ℂ 没有洞：上面的回路送下来都绕 0 零圈", { color: INK }); return; }
+      if (st === 4) { A.mk("path", { d: "M100 80 C 300 40, 460 120, 440 260 C 420 380, 200 400, 120 300 Z", fill: "var(--good)", "fill-opacity": 0.1, stroke: GD, "stroke-width": 2.5 }, root); T(A, root, 200, 220, "单连通 Ω：没有洞", { color: GD, bold: true }); T(A, root, 520, 150, "回路都能收缩 ⇒ 圈数 0 ⇒ 对数和 n 次根都有", { color: INK }); return; }
       var cx = 230, cy = 240, u = 150;
       CAXES(A, root, cx, cy, u, 200, 200);
-      LINE(A, root, "M" + (cx - 200) + " " + cy + " H" + cx, BD, 5);
-      DOT(A, root, cx, cy, BD, false, 5);
-      T(A, root, cx - 196, cy + 64, "分支割线 (−∞, 0]", { color: BD, bold: true });
-      var pts = [[1, 0, "Log 1 = 0"], [0, 1, "Log i = iπ/2"], [0, -1, "Log(−i) = −iπ/2"], [-1, 0.09, "−1 + 0.01i"], [-1, -0.09, "−1 − 0.01i"]];
-      pts.forEach(function (p) { DOT(A, root, cx + p[0] * u, cy - p[1] * u, AC, false, 5); T(A, root, cx + p[0] * u + 8, cy - p[1] * u + (p[1] <= 0 ? 18 : -8), p[2], { code: true, color: AC }); });
-      A.grid(root, 690, 50, [["0"], ["1.5708 i"], ["3.1416 i"], ["0.00005 + 3.1316 i"], ["0.00005 − 3.1316 i"]],
-        { title: "主值 Log z：虚部取在 (−π, π]", rows: ["z = 1", "z = i", "z = −1", "z = −1 + 0.01i", "z = −1 − 0.01i"], cols: ["Log z"], cws: [180], hiRows: [3, 4] });
-      T(A, root, 560, 250, "割线两侧挨得很近的点，Log 的虚部差了约 2π：", { color: MU });
-      T(A, root, 560, 274, "越过割线就不连续，所以只在 ℂ \\ (−∞, 0] 上定义。", { color: MU });
-      T(A, root, 560, 316, "Theorem 33.4.2：f 有对数 ⇔ 每条回路上 (1/2πi)∮ f′/f dz = 0。", { bold: true });
-      T(A, root, 560, 346, "Corollary 33.5.1：Ω 单连通，f 处处不为 0", { bold: true });
-      T(A, root, 560, 370, "⇒ f 有对数，也有全纯 n 次根。", { bold: true });
+      LINE(A, root, "M" + (cx - 200) + " " + cy + " H" + cx, BD, 5); DOT(A, root, cx, cy, BD, false, 5);
+      T(A, root, cx - 196, cy + 64, "割线 (−∞, 0]", { color: BD, bold: true });
+      [[1, 0, "Log 1 = 0"], [0, 1, "Log i = iπ/2"], [-1, 0.09, "−1 + 0.01i"], [-1, -0.09, "−1 − 0.01i"]].forEach(function (q) { DOT(A, root, cx + q[0] * u, cy - q[1] * u, AC, false, 5); T(A, root, cx + q[0] * u + 8, cy - q[1] * u + (q[1] <= 0 ? 18 : -8), q[2], { code: true, color: AC }); });
+      A.grid(root, 690, 50, [["0"], ["1.5708 i"], ["0.00005 + 3.1316 i"], ["0.00005 − 3.1316 i"]], { title: "主值 Log z", rows: ["z = 1", "z = i", "z = −1 + 0.01i", "z = −1 − 0.01i"], cols: ["Log z"], cws: [180], hiRows: [2, 3] });
     }
   }
   var STEPS = [
-    { v: "motiv", ess: "本质上是，每个非零复数都有两个平方根，规定取哪一个时，绕原点走一圈必然在某处跳到另一个根上，所以要在某条线上切开。",
+    { v: "motiv", st: 1, ess: "本质上是，求平方根就是模长开方、辐角减半。",
       pov: "每个复数 z 有两个平方根，选哪一个？实数里有“正的”这个概念，复数里没有明显的选法。随便定一个规则（辐角取在 (−π/2, π/2]），就会出现一条射线，作者叫它“死亡射线”，后面叫分支割线：红点越过它，平方根就跳到很远的地方。这条射线完全是任意的，换一个辐角区间，射线就换一条，它们唯一的共同点是从 0 出发。只要射线不碰到红圈，就能得到一个好的平方根。",
-      say: ["§33.1 z = r(cos θ + i sin θ) 的平方根是 √r(cos α + i sin α)，其中 2α ≡ θ (mod 2π)。", "所以 α = θ/2 或 θ/2 + π，平方根有两个选择，必须规定取哪一个。", "左图规定 −π/2 < α ≤ π/2，所以所有蓝点 wₖ 都落在右半平面。", "红圈穿过负实轴时，挨在一起的 z₃ 和 z₄（还有 z₇ 和 z₀）分在负实轴两侧。", "它们的蓝点却一个在上、一个在下，离得很远：负实轴上的点 θ = π 在辐角区间的边界上，例如 −4 被送到 2i，而负实轴下方紧挨着的点被送到 −2i 附近。", "所以这样规定的平方根在负实轴上不连续。", "右图把红圈往上挪一点，避开负实轴，蓝点就连成一段，平方根是“好的”。"],
+      say: ["§33.1 z = r(cos θ + i sin θ) 的平方根是 √r(cos α + i sin α)，其中 2α ≡ θ (mod 2π)。"],
       code: "√z：|w| = √|z|，2 arg w ≡ arg z (mod 2π)，两个选择        主值：−π/2 < arg w ≤ π/2，负实轴是边界" },
-    { v: "loop", ess: "本质上是，沿单位圆连续地跟踪 z 的平方根，z 走完一圈，根只走了半圈，停在另一个根上，所以 z 在整个圆上没有连续的平方根。",
+    { v: "motiv", st: 2, ess: "本质上是，辐角减半有两种取法，所以平方根有两个，要规定取哪一个。",
+      say: ["所以 α = θ/2 或 θ/2 + π，平方根有两个选择，必须规定取哪一个。"],
+      code: "√z：|w| = √|z|，2 arg w ≡ arg z (mod 2π)，两个选择        主值：−π/2 < arg w ≤ π/2，负实轴是边界" },
+    { v: "motiv", st: 3, ess: "本质上是，主值规定平方根都落在右半平面。",
+      say: ["左图规定 −π/2 < α ≤ π/2，所以所有蓝点 wₖ 都落在右半平面。"],
+      code: "√z：|w| = √|z|，2 arg w ≡ arg z (mod 2π)，两个选择        主值：−π/2 < arg w ≤ π/2，负实轴是边界" },
+    { v: "motiv", st: 4, ess: "本质上是，红圈跨过负实轴时，挨着的两个点的平方根一上一下跳开。",
+      say: ["红圈穿过负实轴时，挨在一起的 z₃ 和 z₄（还有 z₇ 和 z₀）分在负实轴两侧。", "它们的蓝点却一个在上、一个在下，离得很远：负实轴上的点 θ = π 在辐角区间的边界上，例如 −4 被送到 2i，而负实轴下方紧挨着的点被送到 −2i 附近。"],
+      code: "√z：|w| = √|z|，2 arg w ≡ arg z (mod 2π)，两个选择        主值：−π/2 < arg w ≤ π/2，负实轴是边界" },
+    { v: "motiv", st: 5, ess: "本质上是，所以主值平方根在负实轴上不连续。",
+      say: ["所以这样规定的平方根在负实轴上不连续。"],
+      code: "√z：|w| = √|z|，2 arg w ≡ arg z (mod 2π)，两个选择        主值：−π/2 < arg w ≤ π/2，负实轴是边界" },
+    { v: "motiv", st: 6, ess: "本质上是，避开负实轴，平方根就能连成一段。",
+      say: ["右图把红圈往上挪一点，避开负实轴，蓝点就连成一段，平方根是“好的”。"],
+      code: "√z：|w| = √|z|，2 arg w ≡ arg z (mod 2π)，两个选择        主值：−π/2 < arg w ≤ π/2，负实轴是边界" },
+    { v: "loop", st: 1, ess: "本质上是，问 f 能不能写成某个全纯 g 的平方；z² 能，z 在整个 ℂ 上不能。",
       pov: "预先定规则太死板了。更好的办法是“边走边挑”：从一点和它的一个根出发，走到邻近点时挑离上一个根近的那个根；除非非常倒霉，这能决定该选哪个。倒霉的情况有两种：根是 0；或者绕一整圈回来，根和出发时不一样。后者恰好发生在圈里包住了那个特殊的点 0 的时候；这时无论辐角区间怎么取，死亡射线都一定碰到红圈。",
-      say: ["§33.2 更一般的问题：f: U → ℂ 全纯，有没有全纯的 g 使 f = g²？", "f(z) = z² 显然有平方根 g = z；f = id、U = ℂ 时却不行。", "左图取 f = id，红点 z = e^(iθ) 沿单位圆从 1 出发，θ 从 0 增到 2π，绕原点一圈回到 1。", "蓝色的根从 w₀ = 1 出发，每一步挑离上一步近的那个根，保证连续，结果是 w = e^(iθ/2)。", "θ = 2π 时 w = e^(iπ) = −1：z 回到了起点，根却走了半圈，停在另一个根 −1 上。", "所以连续的平方根在整个单位圆上不存在。右表列出五个时刻的 z 和 w。"],
+      say: ["§33.2 更一般的问题：f: U → ℂ 全纯，有没有全纯的 g 使 f = g²？", "f(z) = z² 显然有平方根 g = z；f = id、U = ℂ 时却不行。"],
       code: "z = e^(iθ)，θ: 0 → 2π  ⇒  连续选取的根 w = e^(iθ/2)：1 → −1" },
-    { v: "cover", ess: "本质上是，f 有平方根，当且仅当 f 沿每条回路绕原点的圈数都是偶数；n 次根就要求圈数是 n 的倍数。",
+    { v: "loop", st: 2, ess: "本质上是，让 z 沿单位圆绕原点一圈。",
+      say: ["左图取 f = id，红点 z = e^(iθ) 沿单位圆从 1 出发，θ 从 0 增到 2π，绕原点一圈回到 1。"],
+      code: "z = e^(iθ)，θ: 0 → 2π  ⇒  连续选取的根 w = e^(iθ/2)：1 → −1" },
+    { v: "loop", st: 3, ess: "本质上是，平方根跟着 z 连续地走，辐角只走 z 的一半。",
+      say: ["蓝色的根从 w₀ = 1 出发，每一步挑离上一步近的那个根，保证连续，结果是 w = e^(iθ/2)。"],
+      code: "z = e^(iθ)，θ: 0 → 2π  ⇒  连续选取的根 w = e^(iθ/2)：1 → −1" },
+    { v: "loop", st: 4, ess: "本质上是，z 回到起点时，平方根停在 −1，回不来。",
+      say: ["θ = 2π 时 w = e^(iπ) = −1：z 回到了起点，根却走了半圈，停在另一个根 −1 上。"],
+      code: "z = e^(iθ)，θ: 0 → 2π  ⇒  连续选取的根 w = e^(iθ/2)：1 → −1" },
+    { v: "loop", st: 5, ess: "本质上是，所以单位圆上不存在连续的平方根。",
+      say: ["所以连续的平方根在整个单位圆上不存在。右表列出五个时刻的 z 和 w。"],
+      code: "z = e^(iθ)，θ: 0 → 2π  ⇒  连续选取的根 w = e^(iθ/2)：1 → −1" },
+    { v: "cover", st: 1, ess: "本质上是，f 为 0 的点直接取 0，难的是在 f 不为 0 的地方造平方根。",
       pov: "读过代数拓扑部分的读者会觉得熟悉：“边走边挑”正是提升。平方映射 w ↦ w² 是一个“绕两圈”的覆叠映射 ℂ \\ {0} → ℂ \\ {0}；提升存在当且仅当 f 把回路送到绕数为偶数的回路。把 2 换成 n 就得到第一个主要结果。",
-      say: ["§33.3 记 V = {z ∈ U：f(z) ≠ 0}；f(z) = 0 的点直接取 g(z) = 0，难的是在 V 上造 g。", "左图：要找 g: V → ℂ \\ {0}，使 g 再经过 p(w) = w² 等于 f。", "p 的特点：ℂ \\ {0} 里每一小块，在 p 下都有互不相交的两块原像（w 和 −w 附近），这样的映射叫覆叠映射。找 g 就是在两块原像里连续地选一块，叫提升。", "π₁(V) 是 V 里回路按“能否连续拉成彼此”分类得到的群（基本群），在 ℂ \\ {0} 里它就是“绕 0 几圈”。", "书后面代数拓扑部分的 Theorem 66.2.6 说：提升存在，当且仅当 f 送过去的每条回路，都是 p 能从上面拉下来的回路。", "p 能拉下来的是哪些回路：上面绕 0 一圈，w² 就绕 0 两圈，所以拉得下来的正好是绕偶数圈的回路（Question 33.3.1：p 的像是 2ℤ）。", "也就是说，V 里每条回路 γ，f∘γ 绕 0 的圈数都要是偶数；由辐角原理，这个圈数就是 (1/2πi)∮_γ f′/f dz。", "Theorem 33.3.2：同理，f 有全纯的 n 次根，当且仅当每条回路上这个圈数都是 n 的倍数。", "右表：f = z 绕 0 一圈，圈数 1，没有平方根；f = z² 圈数 2，有平方根 z；Problem 33B 的 z(z − 1) 在 ℂ \\ [0, 1] 上绕 [0, 1] 一圈，两个零点各贡献 1，圈数 2，也有平方根。"],
+      say: ["§33.3 记 V = {z ∈ U：f(z) ≠ 0}；f(z) = 0 的点直接取 g(z) = 0，难的是在 V 上造 g。"],
       code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
-    { v: "log", ess: "本质上是，f 有对数，当且仅当 f 沿每条回路绕原点的圈数都是 0；把负实轴挖掉以后，任何回路都绕不了原点，log 就存在。",
+    { v: "cover", st: 2, ess: "本质上是，要找 g，使 g 的平方等于 f。",
+      say: ["左图：要找 g: V → ℂ \\ {0}，使 g 再经过 p(w) = w² 等于 f。"],
+      code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
+    { v: "cover", st: 3, ess: "本质上是，w² 的每一小块值有两块分开的原像，找 g 就是连续地在两块里选一块。",
+      say: ["p 的特点：ℂ \\ {0} 里每一小块，在 p 下都有互不相交的两块原像（w 和 −w 附近），这样的映射叫覆叠映射。找 g 就是在两块原像里连续地选一块，叫提升。"],
+      code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
+    { v: "cover", st: 4, ess: "本质上是，ℂ \\ {0} 里的回路按绕 0 几圈分类。",
+      say: ["π₁(V) 是 V 里回路按“能否连续拉成彼此”分类得到的群（基本群），在 ℂ \\ {0} 里它就是“绕 0 几圈”。"],
+      code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
+    { v: "cover", st: 5, ess: "本质上是，能提升，当且仅当 f 送来的回路都能从上面拉下来。",
+      say: ["书后面代数拓扑部分的 Theorem 66.2.6 说：提升存在，当且仅当 f 送过去的每条回路，都是 p 能从上面拉下来的回路。"],
+      code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
+    { v: "cover", st: 6, ess: "本质上是，上面绕一圈，平方后绕两圈，所以能拉下来的是绕偶数圈的回路。",
+      say: ["p 能拉下来的是哪些回路：上面绕 0 一圈，w² 就绕 0 两圈，所以拉得下来的正好是绕偶数圈的回路（Question 33.3.1：p 的像是 2ℤ）。"],
+      code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
+    { v: "cover", st: 7, ess: "本质上是，有平方根就是每条回路上 f 绕 0 的圈数为偶数；n 次根就是圈数为 n 的倍数。",
+      say: ["也就是说，V 里每条回路 γ，f∘γ 绕 0 的圈数都要是偶数；由辐角原理，这个圈数就是 (1/2πi)∮_γ f′/f dz。", "Theorem 33.3.2：同理，f 有全纯的 n 次根，当且仅当每条回路上这个圈数都是 n 的倍数。"],
+      code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
+    { v: "cover", st: 8, ess: "本质上是，z 绕一圈没有平方根，z² 和 z(z − 1) 绕两圈有。",
+      say: ["右表：f = z 绕 0 一圈，圈数 1，没有平方根；f = z² 圈数 2，有平方根 z；Problem 33B 的 z(z − 1) 在 ℂ \\ [0, 1] 上绕 [0, 1] 一圈，两个零点各贡献 1，圈数 2，也有平方根。"],
+      code: "Theorem 33.3.2：f 有全纯 n 次根 ⇔ ∀ 回路 γ：(1/2πi) ∮_γ f′/f dz ∈ nℤ" },
+    { v: "log", st: 1, ess: "本质上是，exp 取不到 0，所以 f 有零点就没有对数。",
       pov: "复对数多值，是因为 exp(z + 2πi) = exp(z)：w 是一个对数，w + 2πik 也都是。处理方法和平方根一样，是 exp: ℂ → ℂ \\ {0} 的提升问题；exp 是万有覆叠（ℂ 单连通），所以条件更强：f 不能有零点，而且绕数必须是 0。f = id 时，唯一的零点是原点，只要在平面上切一刀，让人没法绕原点一圈就行。通常删掉负实轴，也就是最早那条死亡射线，叫分支割线，0 叫分支点。这样一个选择叫一个分支；主分支 Log 取虚部在 (−π, π] 的那个，就像实数里约定取正的平方根一样任意。",
-      say: ["§33.4 Question 33.4.1：f 有零点时对数不可能存在，因为 exp 取不到 0。", "Theorem 33.4.2：f 全纯、处处不为 0，则 f 有对数（全纯的 g 使 e^g = f）当且仅当对 U 里每条回路 γ，(1/2πi)∮_γ f′/f dz = 0。", "理由和平方根一样：exp: ℂ → ℂ \\ {0} 也是覆叠映射。但 ℂ 里没有洞，上面的回路经过 exp 送下来都绕 0 零圈，所以 exp 能拉下来的只有绕 0 零圈的回路。", "§33.5 Corollary 33.5.1：Ω 单连通，f 在 Ω 上全纯并且处处不为 0，则 f 既有对数也有全纯 n 次根；单连通区域里的回路都能收缩，圈数都是 0。", "Theorem 33.5.2：ℂ \\ (−∞, 0] 单连通，所以存在全纯函数 log 和 ⁿ√ 定义在它上面；挖掉的负实轴叫割线。", "左图和右表是主值 Log：割线上方的 −1 + 0.01i 和下方的 −1 − 0.01i 挨得很近，Log 的虚部一个约是 π，一个约是 −π，差了约 2π。"],
+      say: ["§33.4 Question 33.4.1：f 有零点时对数不可能存在，因为 exp 取不到 0。"],
+      code: "Theorem 33.4.2：f 有对数 ⇔ ∀γ：(1/2πi) ∮_γ f′/f dz = 0        Theorem 33.5.2：log, ⁿ√ : ℂ \\ (−∞, 0] → ℂ" },
+    { v: "log", st: 2, ess: "本质上是，f 有对数，当且仅当每条回路上 f 绕 0 的圈数都是 0。",
+      say: ["Theorem 33.4.2：f 全纯、处处不为 0，则 f 有对数（全纯的 g 使 e^g = f）当且仅当对 U 里每条回路 γ，(1/2πi)∮_γ f′/f dz = 0。"],
+      code: "Theorem 33.4.2：f 有对数 ⇔ ∀γ：(1/2πi) ∮_γ f′/f dz = 0        Theorem 33.5.2：log, ⁿ√ : ℂ \\ (−∞, 0] → ℂ" },
+    { v: "log", st: 3, ess: "本质上是，exp 能拉下来的回路只有绕 0 零圈的。",
+      say: ["理由和平方根一样：exp: ℂ → ℂ \\ {0} 也是覆叠映射。但 ℂ 里没有洞，上面的回路经过 exp 送下来都绕 0 零圈，所以 exp 能拉下来的只有绕 0 零圈的回路。"],
+      code: "Theorem 33.4.2：f 有对数 ⇔ ∀γ：(1/2πi) ∮_γ f′/f dz = 0        Theorem 33.5.2：log, ⁿ√ : ℂ \\ (−∞, 0] → ℂ" },
+    { v: "log", st: 4, ess: "本质上是，没有洞的区域里回路都能收缩，所以处处不为 0 的函数总有对数和根。",
+      say: ["§33.5 Corollary 33.5.1：Ω 单连通，f 在 Ω 上全纯并且处处不为 0，则 f 既有对数也有全纯 n 次根；单连通区域里的回路都能收缩，圈数都是 0。"],
+      code: "Theorem 33.4.2：f 有对数 ⇔ ∀γ：(1/2πi) ∮_γ f′/f dz = 0        Theorem 33.5.2：log, ⁿ√ : ℂ \\ (−∞, 0] → ℂ" },
+    { v: "log", st: 5, ess: "本质上是，挖掉负实轴就能定义 log，割线两侧的值差 2πi。",
+      say: ["Theorem 33.5.2：ℂ \\ (−∞, 0] 单连通，所以存在全纯函数 log 和 ⁿ√ 定义在它上面；挖掉的负实轴叫割线。", "左图和右表是主值 Log：割线上方的 −1 + 0.01i 和下方的 −1 − 0.01i 挨得很近，Log 的虚部一个约是 π，一个约是 −π，差了约 2π。"],
       code: "Theorem 33.4.2：f 有对数 ⇔ ∀γ：(1/2πi) ∮_γ f′/f dz = 0        Theorem 33.5.2：log, ⁿ√ : ℂ \\ (−∞, 0] → ℂ" }
   ];
   makeView({ P: "p9c-", key: "p9-log", steps: STEPS, notes: {
