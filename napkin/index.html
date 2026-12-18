@@ -2364,7 +2364,8 @@ var ZONES = {
 "p8-diff": {"def":"导数的定义","rules":"求导法则","ext":"极值","mvt":"中值定理","smooth":"光滑函数"},
 "p8-power": {"motiv":"猜出系数","radius":"收敛半径","termwise":"逐项求导","analytic":"解析","exp":"指数函数","complex":"推广到复数"},
 "p8-riemann": {"unif":"一致连续","ext":"延拓定理","rect":"从矩形到积分","mesh":"Riemann 和"},
-"p9-holo": {"nice":"实函数和复函数","deriv":"复导数","contour":"围道积分","goursat":"Cauchy–Goursat","cif":"Cauchy 积分公式","analytic":"全纯即解析","proof":"证明（选读）","conseq":"推论"}
+"p9-holo": {"nice":"实函数和复函数","deriv":"复导数","contour":"围道积分","goursat":"Cauchy–Goursat","cif":"Cauchy 积分公式","analytic":"全纯即解析","proof":"证明（选读）","conseq":"推论"},
+"p9-mero": {"laurent":"亚纯函数","orders":"阶和留数","residue":"留数定理","argument":"辐角原理","why":"为什么这么好"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -9068,119 +9069,183 @@ function CAXES(A, root, cx, cy, u, w, h) {
 /* ===== 第 32 章 亚纯函数 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "laurent") {
-      var X = function (x) { return 260 + x * 60; }, Y = function (y) { return 240 - y * 40; };
-      LINE(A, root, "M40 240 H480", MU, 1.2); LINE(A, root, "M260 450 V40", MU, 1.2);
-      [-Math.PI, 0, Math.PI].forEach(function (p) { LINE(A, root, "M" + X(p) + " 40 V450", BD, 1.2, "4 4"); });
-      PLOT(A, root, function (x) { return 1 / Math.sin(x); }, -3.6, 3.6, X, Y, { n: 900, yMin: -5, yMax: 5 });
-      T(A, root, X(-Math.PI), 466, "−π", { code: true, anchor: "middle", color: BD }); T(A, root, X(0) + 10, 466, "0", { code: true, color: BD }); T(A, root, X(Math.PI), 466, "π", { code: true, anchor: "middle", color: BD });
-      T(A, root, X(0.9), Y(-1.5), "1/sin x", { code: true, color: AC, bold: true });
-      T(A, root, 40, 30, "实轴上看 1/sin z：在 kπ 处是极点（红色虚线）", { color: MU });
-      A.box(root, { on: ["ho", "me"], hot: [] }, "ho", 560, 40, 410, 64, "全纯函数 ≈ 多项式", "到处有 Taylor 级数", { cn: true });
-      A.box(root, { on: ["ho", "me"], hot: ["me"] }, "me", 560, 140, 410, 64, "亚纯函数 ≈ 有理函数 A(z)/B(z)", "除了孤立的极点都全纯；极点处有 Laurent 级数", { cn: true });
-      T(A, root, 560, 250, "Laurent 级数（p 是极点，m 是正整数，c₋ₘ ≠ 0）：", { bold: true });
-      T(A, root, 560, 280, "f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p)", { code: true, color: WM });
-      T(A, root, 600, 304, "+ c₀ + c₁(z − p) + ⋯", { code: true, color: AC });
-      T(A, root, 560, 334, "橙色部分：主部；蓝色部分：解析部分。", { color: MU });
-      T(A, root, 560, 370, "m 叫极点的阶，m = 1 叫单极点；", { color: MU });
-      T(A, root, 560, 394, "c₋₁ 叫 f 在 p 的留数，记作 Res(f; p)。", { color: MU });
+      if (st === 1 || st === 7) {
+        var X = function (x) { return 260 + x * 60; }, Y = function (y) { return 240 - y * 40; };
+        LINE(A, root, "M40 240 H480", MU, 1.2); LINE(A, root, "M260 450 V40", MU, 1.2);
+        if (st === 1) { PLOT(A, root, function (x) { return 1 / x; }, -3.6, 3.6, X, Y, { n: 900, yMin: -5, yMax: 5 }); T(A, root, X(0.5), Y(3), "1/x", { code: true, color: AC, bold: true }); T(A, root, 520, 150, "0 处没有定义：冲向 ±∞", { color: BD, bold: true }); return; }
+        [-Math.PI, 0, Math.PI].forEach(function (p) { LINE(A, root, "M" + X(p) + " 40 V450", BD, 1.2, "4 4"); });
+        PLOT(A, root, function (x) { return 1 / Math.sin(x); }, -3.6, 3.6, X, Y, { n: 900, yMin: -5, yMax: 5 });
+        T(A, root, X(0.9), Y(-1.5), "1/sin x", { code: true, color: AC, bold: true }); T(A, root, 520, 150, "极点在 kπ（红色虚线）", { color: BD, bold: true });
+        return;
+      }
+      if (st === 2) { A.chip(root, 160, 100, "A(z) 全纯", "found"); T(A, root, 290, 118, "/", { size: 20 }); A.chip(root, 320, 100, "B(z) 全纯，不恒为 0", "found"); T(A, root, 160, 190, "例：1/sin z，A = 1，B = sin z", { color: INK }); return; }
+      if (st === 3) { TEXTS(A, root, 120, 70, ["sin z = z − z³/6 + ⋯ = z(1 − z²/6 + ⋯)", "1/sin z = z⁻¹ · 1/(1 − z²/6 + ⋯)", "        = z⁻¹ ·（在 0 处全纯、不为 0 的函数）"], INK); return; }
+      if (st === 4) { var Xi = function (x) { return 100 + x * 100; }; LINE(A, root, "M80 160 H860", MU, 1.5); [0.5, 2, 3.6, 5.2, 7].forEach(function (z) { DOT(A, root, Xi(z), 160, BD); A.mk("circle", { cx: Xi(z), cy: 160, r: 30, fill: "none", stroke: GD, "stroke-width": 1.5, "stroke-dasharray": "4 3" }, root); }); T(A, root, 100, 240, "孤立集：每个点周围有一圈只含它自己", { color: INK }); return; }
+      if (st === 5) { T(A, root, 120, 90, "f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p)", { code: true, color: WM, bold: true, size: 15 }); T(A, root, 160, 120, "+ c₀ + c₁(z − p) + ⋯", { code: true, color: AC, bold: true, size: 15 }); T(A, root, 120, 170, "橙：有限个负次项；蓝：普通的 Taylor 部分", { color: MU }); return; }
+      T(A, root, 120, 90, "f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + ⋯", { code: true, size: 15 }); A.grid(root, 120, 130, [["m", "极点的阶"], ["c₋₁", "留数 Res(f; p)"]], { cws: [80, 180], hiRow: 1 });
+      return;
     }
     if (s.v === "orders") {
-      A.grid(root, 200, 40, [["0", "1", "100"], ["0", "3", "0"], ["0", "2", "1"], ["1", "1", "1"], ["−1", "1", "−1"], ["0", "1", "1"]],
-        { title: "Example 32.2.8–32.2.10：极点的阶和留数", rows: ["100/z", "z⁻³ + z² + z⁹", "eᶻ/z²", "(z⁴ + 1)/(z² − 1)", "(z⁴ + 1)/(z² − 1)", "1/sin z"], cols: ["极点 p", "阶", "Res"], cws: [70, 50, 60], hiCols: [2] });
-      T(A, root, 40, 260, "eᶻ/z² = 1/z² + 1/z + 1/2 + z/6 + ⋯：1/z 的系数是 1。", { code: true });
-      T(A, root, 40, 286, "z = 1：(z⁴ + 1)/(z² − 1) = 1/(z − 1) + 3/2 + ⋯", { code: true });
-      T(A, root, 40, 312, "z = −1 处留数 = (z⁴ + 1)/(z − 1) 在 −1 的值 = 2/(−2) = −1", { code: true });
-      var X0 = 620, Y0 = 260, sc = 30;
-      LINE(A, root, "M" + X0 + " " + Y0 + " H960", MU, 1.2);
-      T(A, root, X0, 40, "极点是“负的零点”：阶可以相加", { bold: true });
-      [["f", -5, "8/z⁵ + ⋯（5 阶极点）"], ["g", 3, "3z³ + ⋯（3 阶零点）"], ["fg", -2, "2 阶极点"], ["fg²", 1, "单零点"]].forEach(function (r, i) {
-        var x = X0 + 30 + i * 85, h = r[1] * sc;
-        A.mk("rect", { x: x, y: h > 0 ? Y0 - h : Y0, width: 44, height: Math.abs(h), fill: h > 0 ? "var(--good)" : "var(--bad)", "fill-opacity": 0.3, stroke: h > 0 ? GD : BD, "stroke-width": 1.5 }, root);
-        T(A, root, x + 22, h > 0 ? Y0 - h - 8 : Y0 - 8, (r[1] > 0 ? "+" : "") + r[1], { code: true, anchor: "middle", bold: true, color: h > 0 ? GD : BD });
-        T(A, root, x + 22, Y0 + (h < 0 ? -h + 20 : 20), r[0], { code: true, anchor: "middle", bold: true });
-      });
-      T(A, root, 600, 450, "−5 + 3 = −2，−5 + 3 + 3 = 1", { code: true, color: MU });
-      T(A, root, 40, 400, "Example 32.2.11：1/sin(1/z) 在 1/(πk) 处是极点，这些极点在 0 处聚集，", { color: MU });
-      T(A, root, 40, 424, "0 附近没有 Laurent 级数，所以它在 ℂ 上不是亚纯的（在 ℂ \\ {0} 上是）。", { color: MU });
+      if (st === 6) { var Xc = function (x) { return 120 + x * 1800; }; LINE(A, root, "M100 160 H900", MU, 1.5); for (var j = 1; j <= 14; j++) DOT(A, root, Xc(1 / (Math.PI * j)), 160, BD, false, 4); DOT(A, root, Xc(0), 160, INK, true, 6); T(A, root, Xc(0), 190, "0", { anchor: "middle", code: true }); T(A, root, Xc(1 / Math.PI), 140, "1/π", { anchor: "middle", code: true, color: BD }); T(A, root, Xc(1 / (2 * Math.PI)), 140, "1/2π", { anchor: "middle", code: true, color: BD }); T(A, root, 120, 250, "极点越来越密地挤向 0：不孤立", { color: BD, bold: true }); return; }
+      if (st === 7) {
+        var X0 = 200, Y0 = 260, sc = 30;
+        LINE(A, root, "M" + X0 + " " + Y0 + " H560", MU, 1.2);
+        [["f", -5], ["g", 3], ["fg", -2], ["fg²", 1]].forEach(function (r, i) { var x = X0 + 30 + i * 85, h = r[1] * sc; A.mk("rect", { x: x, y: h > 0 ? Y0 - h : Y0, width: 44, height: Math.abs(h), fill: h > 0 ? "var(--good)" : "var(--bad)", "fill-opacity": 0.3, stroke: h > 0 ? GD : BD, "stroke-width": 1.5 }, root); T(A, root, x + 22, h > 0 ? Y0 - h - 8 : Y0 - 8, (r[1] > 0 ? "+" : "") + r[1], { code: true, anchor: "middle", bold: true, color: h > 0 ? GD : BD }); T(A, root, x + 22, Y0 + (h < 0 ? -h + 20 : 20), r[0], { code: true, anchor: "middle", bold: true }); });
+        T(A, root, 600, 200, "−5 + 3 = −2，−5 + 3 + 3 = 1", { code: true, color: INK }); return;
+      }
+      var R = [["0", "1", "100"], ["0", "3", "0"], ["0", "2", "1"], ["1", "1", "1"], ["−1", "1", "−1"], ["0", "1", "1"]], L = ["100/z", "z⁻³ + z² + z⁹", "eᶻ/z²", "(z⁴ + 1)/(z² − 1)", "(z⁴ + 1)/(z² − 1)", "1/sin z"];
+      var n = [0, 1, 2, 3, 5, 6][st];
+      A.grid(root, 200, 40, R.slice(0, n), { title: "极点的阶和留数", rows: L.slice(0, n), cols: ["极点 p", "阶", "Res"], cws: [70, 50, 60], hiRows: st === 4 ? [3, 4] : [n - 1] });
+      var note = { 1: "100/z：c₋₁ = 100", 2: "没有 z⁻¹ 项 ⇒ 留数 0", 3: "eᶻ/z² = 1/z² + 1/z + 1/2 + ⋯", 4: "z = 1：(1 + 1)/(1 + 1) = 1；z = −1：2/(−2) = −1", 5: "sin z = z − z³/6 + ⋯ ⇒ 1/sin z = 1/z + ⋯" }[st];
+      T(A, root, 200, 290, note, { code: true, color: WM, bold: true });
+      return;
     }
     if (s.v === "residue") {
       var cx = 250, cy = 240, u = 90;
+      if (st <= 2) { CAXES(A, root, cx, cy, u, 220, 210); A.mk("circle", { cx: cx, cy: cy, r: 1.5 * u, fill: "none", stroke: AC, "stroke-width": 2.5 }, root); DOT(A, root, cx + 0.5 * u, cy - 0.3 * u, GD, false, 6); T(A, root, cx + 0.5 * u + 10, cy - 0.3 * u, "p：I = 1", { color: GD, bold: true, code: true }); if (st === 2) { DOT(A, root, cx + 2 * u, cy - 0.8 * u, BD, false, 6); T(A, root, cx + 2 * u + 10, cy - 0.8 * u, "q：I = 0", { color: BD, bold: true, code: true }); } T(A, root, 560, 150, "I(γ, p) = (1/2πi)∮ dz/(z − p)：绕 p 几圈", { code: true, color: INK }); return; }
+      if (st === 3) { A.box(root, { on: ["t"], hot: ["t"] }, "t", 120, 60, 680, 64, "Theorem 32.3.3（留数定理）", "(1/2πi)∮_γ f dz = ∑ I(γ, p) Res(f; p)", { cn: true }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["全纯部分", "0"], ["c₋ₖ/(z − p)ᵏ，k ≥ 2", "0"], ["c₋₁/(z − p)", "c₋₁ · 2πi · I(γ, p)"]], { title: "f = 全纯部分 + 各极点的主部，逐项积分", cols: ["项", "∮"], cws: [220, 180], hiRow: 2 }); return; }
+      if (st === 5) { TEXTS(A, root, 120, 70, ["f(z) = (z³ − z + 1)/(z(z + 1))", "z³ − z = (z − 1)(z² + z)", "f = (z − 1) + 1/(z(z + 1)) = (z − 1) + 1/z − 1/(z + 1)", "Res(f; 0) = 1，Res(f; −1) = −1"], INK); return; }
       CAXES(A, root, cx, cy, u, 220, 210);
-      A.mk("circle", { cx: cx, cy: cy, r: 2 * u, fill: "none", stroke: AC, "stroke-width": 2.5 }, root);
-      A.mk("circle", { cx: cx, cy: cy, r: 0.5 * u, fill: "none", stroke: GD, "stroke-width": 2.5 }, root);
-      A.mk("circle", { cx: cx - u, cy: cy, r: 0.5 * u, fill: "none", stroke: WM, "stroke-width": 2.5 }, root);
+      A.mk("circle", { cx: cx, cy: cy, r: 2 * u, fill: "none", stroke: AC, "stroke-width": 2.5 }, root); A.mk("circle", { cx: cx, cy: cy, r: 0.5 * u, fill: "none", stroke: GD, "stroke-width": 2.5 }, root); A.mk("circle", { cx: cx - u, cy: cy, r: 0.5 * u, fill: "none", stroke: WM, "stroke-width": 2.5 }, root);
       DOT(A, root, cx, cy, BD, false, 6); DOT(A, root, cx - u, cy, BD, false, 6);
-      T(A, root, cx + 8, cy + 66, "0：Res = 1", { code: true, color: BD, bold: true });
-      T(A, root, cx - u - 4, cy + 64, "−1：Res = −1", { code: true, color: BD, bold: true, anchor: "middle" });
-      T(A, root, cx + 1.45 * u, cy - 1.55 * u, "|z| = 2", { code: true, color: AC, bold: true });
-      T(A, root, cx + 0.42 * u, cy - 0.5 * u, "|z| = 1/2", { code: true, color: GD, bold: true });
-      T(A, root, cx - 1.45 * u, cy - 0.85 * u, "|z + 1| = 1/2", { code: true, color: WM, bold: true, anchor: "middle" });
-      T(A, root, 40, 466, "f(z) = (z³ − z + 1)/(z(z + 1)) = (z − 1) + 1/z − 1/(z + 1)", { code: true });
-      A.grid(root, 690, 50, [["1 + (−1)", "0"], ["1", "1"], ["−1", "−1"]],
-        { title: "(1/2πi)∮_γ f dz", rows: ["|z| = 2", "|z| = 1/2", "|z + 1| = 1/2"], cols: ["圈内留数之和", "数值积分"], cws: [110, 90], hiCols: [1] });
-      T(A, root, 560, 200, "Definition 32.3.1（绕数）：", { bold: true });
-      T(A, root, 560, 224, "I(γ, p) = (1/2πi) ∮_γ dz/(z − p)，总是整数；", { code: true });
-      T(A, root, 560, 248, "圆周：p 在圆内是 1，在圆外是 0。", { color: MU });
-      T(A, root, 560, 290, "Theorem 32.3.3（留数定理）：", { bold: true });
-      T(A, root, 560, 314, "(1/2πi) ∮_γ f dz = ∑_(极点 p) I(γ, p) Res(f; p)", { code: true, color: AC, bold: true });
-      T(A, root, 560, 350, "证明：f = 全纯部分 + 各极点的主部；全纯部分积分为 0，", { color: MU });
-      T(A, root, 560, 374, "主部里只有 c₋₁/(z − p) 那一项积出 2πi · I(γ, p)。", { color: MU });
+      T(A, root, cx + 1.45 * u, cy - 1.55 * u, "|z| = 2", { code: true, color: AC, bold: true }); T(A, root, cx + 0.42 * u, cy - 0.5 * u, "|z| = 1/2", { code: true, color: GD, bold: true }); T(A, root, cx - 1.45 * u, cy - 0.85 * u, "|z + 1| = 1/2", { code: true, color: WM, bold: true, anchor: "middle" });
+      A.grid(root, 690, 50, [["1 + (−1)", "0"], ["1", "1"], ["−1", "−1"]], { title: "(1/2πi)∮_γ f dz", rows: ["|z| = 2", "|z| = 1/2", "|z + 1| = 1/2"], cols: ["圈内留数之和", "数值积分"], cws: [110, 90], hiCols: [1] });
+      return;
     }
     if (s.v === "argument") {
+      if (st === 1) { A.chip(root, 160, 100, "f 亚纯", "found"); A.arrow(root, "M240 112 L340 112"); A.chip(root, 360, 100, "f′/f 亚纯", "new"); T(A, root, 160, 190, "极点只在 f 的零点和 f 的极点处", { color: INK }); return; }
+      if (st === 2) { A.grid(root, 200, 50, [["3z²", "3/z", "3"], ["2z", "2/z", "2"]], { title: "f 有 k 重零点：f′/f 的留数 = k", rows: ["f = z³", "f = z²"], cols: ["f′", "f′/f", "留数"], cws: [70, 70, 60], hiCols: [2] }); return; }
+      if (st === 3) { A.grid(root, 200, 50, [["−2z⁻³", "−2/z", "−2"]], { title: "f 有 k 阶极点：留数 = −k", rows: ["f = z⁻²"], cols: ["f′", "f′/f", "留数"], cws: [80, 70, 60], hiCols: [2] }); return; }
+      if (st === 4) { A.box(root, { on: ["t"], hot: ["t"] }, "t", 120, 60, 640, 64, "Theorem 32.4.2（辐角原理）", "(1/2πi)∮ f′/f dz = Z − P（按重数计）", { cn: true }); return; }
+      if (st === 5) { TEXTS(A, root, 120, 70, ["f′/f dz = d(log f)", "log f = log|f| + i arg f", "走一圈：|f| 回原值，arg f 每绕原点一圈 +2π", "⇒ (1/2πi)∮ f′/f dz = f∘γ 绕原点的圈数"], INK); return; }
       var cx = 160, cy = 240, u = 110;
       CAXES(A, root, cx, cy, u, 140, 170);
       A.mk("circle", { cx: cx, cy: cy, r: u, fill: "none", stroke: AC, "stroke-width": 2.5 }, root);
-      [[0, 0], [0.3, 0], [0, -0.4]].forEach(function (p) { DOT(A, root, cx + p[0] * u, cy - p[1] * u, GD, false, 5); });
-      T(A, root, cx - 120, cy - 200, "z 绕单位圆一圈", { color: AC, bold: true });
-      T(A, root, cx - 120, cy + 158, "绿点：f 的 3 个零点 0, 0.3, −0.4i", { color: GD });
+      [[0, 0], [0.3, 0], [0, -0.4]].forEach(function (q) { DOT(A, root, cx + q[0] * u, cy - q[1] * u, GD, false, 5); });
+      if (st === 7) { DOT(A, root, cx + 0.5 * u, cy, BD, true, 6); T(A, root, cx + 0.5 * u, cy + 26, "极点 0.5", { color: BD, code: true, anchor: "middle" }); }
       var ox = 450, oy = 240, v = 70;
       CAXES(A, root, ox, oy, v, 140, 170);
       PCURVE(A, root, function (t) { var x = Math.cos(t), y = Math.sin(t); var a = [x, y], b = [x - 0.3, y], c = [x, y + 0.4]; var p = [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]]; return [p[0] * c[0] - p[1] * c[1], p[0] * c[1] + p[1] * c[0]]; }, 0, 2 * Math.PI, function (x) { return ox + x * v; }, function (y) { return oy - y * v; }, { n: 600, color: WM, w: 2.2 });
       DOT(A, root, ox, oy, INK, false, 4);
-      T(A, root, ox - 130, oy - 200, "f(z) = z(z − 0.3)(z + 0.4i) 走过的路径", { color: WM, bold: true });
-      T(A, root, ox - 130, oy + 158, "绕原点 3 圈 = 圈内零点个数", { color: WM });
-      A.grid(root, 760, 50, [["3", "0", "3"], ["3", "1", "2"]],
-        { title: "(1/2πi)∮ f′/f dz，单位圆", rows: ["f", "f/(z − 0.5)"], cols: ["Z", "P", "数值"], cws: [50, 50, 60], hiCols: [2] });
-      T(A, root, 640, 190, "Proposition 32.4.1：f′/f 在", { color: MU });
-      T(A, root, 640, 214, "f 的 k 重零点处有留数 k，", { color: MU });
-      T(A, root, 640, 238, "在 f 的 m 阶极点处有留数 −m。", { color: MU });
-      T(A, root, 640, 280, "Theorem 32.4.2（辐角原理）：", { bold: true });
-      T(A, root, 640, 304, "(1/2πi)∮ f′/f dz = Z − P", { code: true, color: AC, bold: true });
-      T(A, root, 640, 328, "= f∘γ 绕原点的圈数。", { color: MU });
-      T(A, root, 640, 370, "z 绕原点一圈，zⁿ 就绕 n 圈；", { color: MU });
-      T(A, root, 640, 394, "z⁻ⁿ 也绕 n 圈，方向相反。", { color: MU });
+      if (st === 6) T(A, root, ox - 130, oy + 158, "f∘γ 绕原点 3 圈 = 3 个零点", { color: WM, bold: true });
+      if (st === 7) A.grid(root, 760, 50, [["3", "0", "3"], ["3", "1", "2"]], { title: "(1/2πi)∮ f′/f dz", rows: ["f", "f/(z − 0.5)"], cols: ["Z", "P", "数值"], cws: [50, 50, 60], hiRows: [1] });
+      return;
     }
     if (s.v === "why") {
-      A.box(root, { on: ["f", "l"], hot: [] }, "f", 40, 50, 440, 64, "ℂ 是域", "看起来只是 ℝ²，却能乘除：复可导是极强的要求", { cn: true });
-      A.box(root, { on: ["f", "l"], hot: [] }, "l", 520, 50, 440, 64, "ℝ² 里能画出非平凡的回路", "实数里 ∫ₐᵃ f dx = 0 也成立，但没意思", { cn: true });
-      T(A, root, 40, 170, "Siu 的直觉：在四元数上要求（左）可导，只剩下线性函数。", { color: MU });
-      T(A, root, 40, 220, "§32.7 习题：", { bold: true });
-      [["32A 代数基本定理：n 次非零多项式有 n 个根。", 250], ["32B† Rouché 定理：单位圆上 |f| > |g| ⇒ f 和 f + g 在圆内零点个数相同。", 276], ["32C、32D：用楔形和半圆围道算实积分 ∫₀^∞ dx/(1 + xⁿ)、∫ cos x/(x² + 1) dx。", 302], ["32E⋆ 开映射定理：非常数全纯函数把开集映成开集；最大模原理：|f| 在 U 里取不到最大值。", 328]].forEach(function (r) { T(A, root, 40, r[1], r[0], { color: MU }); });
-      T(A, root, 40, 380, "例：Rouché 证代数基本定理。f(z) = zⁿ，g(z) = 低次项，在半径很大的圆上 |zⁿ| > |g|，", { color: AC });
-      T(A, root, 40, 404, "所以 zⁿ + g 和 zⁿ 在圆内零点个数相同：都是 n。", { color: AC });
+      if (st === 1) { A.box(root, { on: ["f", "l"], hot: [] }, "f", 40, 50, 440, 64, "ℂ 是域", "复可导同时管住每个方向", { cn: true }); A.box(root, { on: ["f", "l"], hot: [] }, "l", 520, 50, 440, 64, "ℝ² 里能画非平凡回路", "积分有意思", { cn: true }); return; }
+      if (st === 2) { A.grid(root, 160, 40, [["代数基本定理"], ["Rouché 定理"], ["用围道算实积分"], ["开映射定理、最大模原理"]], { title: "§32.7 习题", rows: ["32A", "32B", "32C、32D", "32E"], cws: [260] }); return; }
+      var cx = 260, cy = 240;
+      A.mk("circle", { cx: cx, cy: cy, r: 150, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 3 }, root);
+      if (st === 3) { T(A, root, cx + 160, cy - 100, "圆上 |g| < |f|", { color: AC, bold: true, code: true }); T(A, root, 500, 260, "⇒ f 和 f + g 圈内零点个数相同", { color: INK }); return; }
+      if (st === 4) { T(A, root, cx + 160, cy - 100, "|z| = 5", { code: true, color: AC, bold: true }); TEXTS(A, root, 480, 160, ["例：P = z² + 3z + 1，f = z²，g = 3z + 1", "|z| = 5 上：|g| ≤ 3 · 5 + 1 = 16 < 25 = |f|"], INK); return; }
+      DOT(A, root, cx, cy, GD, false, 6); T(A, root, cx + 10, cy - 8, "z² 的两个零点都在 0", { color: GD });
+      T(A, root, 480, 200, "⇒ P 在圆内也有 2 个零点", { color: WM, bold: true });
     }
   }
   var STEPS = [
-    { v: "laurent", ess: "本质上是，亚纯函数就是两个全纯函数的商，在分母为 0 的孤立点附近能写成带有限个负次项的级数，负一次项的系数叫留数。",
+    { v: "laurent", st: 1, ess: "本质上是，亚纯函数允许像 1/z 那样在个别点没有定义。",
       pov: "如果全纯函数像多项式，那么亚纯函数就像有理函数：形如 A(z)/B(z)，A、B 全纯。最重要的例子是 1/z。亚纯函数除了 B 的零点（叫极点）以外都全纯，而由恒等定理，B 的零点不会太多，所以亚纯函数可以想成“几乎全纯”。荒唐的是：回路积分不再总是 0，而是能用来数回路里面有多少个极点。",
-      say: ["§32.1 全纯函数的商在分母为 0 的地方没有定义，例如 1/z；亚纯函数就是允许这种情况。", "Definition 32.2.1：存在全纯的 A、B，B 在任何开邻域上都不恒为 0，B(z) ≠ 0 时 f(z) = A(z)/B(z)。", "在 B(p) = 0 的点，把 B 写成 Taylor 级数 cₖ(z − p)ᵏ + cₖ₊₁(z − p)ᵏ⁺¹ + ⋯，cₖ ≠ 0。", "提出 (z − p)ᵏ，剩下的部分在 p 不为 0，所以 1/B 是 (z − p)⁻ᵏ 乘一个全纯函数。", "集合 S 叫孤立集，是指 S 的每个点都有一个邻域，里面除了它自己没有 S 的别的点；由第 31 章的零点孤立，B 的零点集就是孤立集。", "所以等价的 Definition 32.2.2：f 在一个孤立集 S 以外全纯，并且在每个 p ∈ S 附近有 Laurent 级数 c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯，只有有限多个负次项。", "最低次项是 (z − p)⁻ᵐ（m > 0）时，p 叫 m 阶极点；Definition 32.2.6：系数 c₋₁ 叫留数 Res(f; p)。", "左图是 1/sin z 在实轴上的样子，极点在 kπ，函数在那里冲向 ±∞。"],
+      say: ["§32.1 全纯函数的商在分母为 0 的地方没有定义，例如 1/z；亚纯函数就是允许这种情况。"],
       code: "Definition 32.2.2：f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯        Res(f; p) = c₋₁" },
-    { v: "orders", ess: "本质上是，极点就是负阶的零点，阶数相乘时相加；留数就是级数里 1/(z − p) 那一项的系数。",
+    { v: "laurent", st: 2, ess: "本质上是，亚纯函数就是两个全纯函数相除。",
+      say: ["Definition 32.2.1：存在全纯的 A、B，B 在任何开邻域上都不恒为 0，B(z) ≠ 0 时 f(z) = A(z)/B(z)。"],
+      code: "Definition 32.2.2：f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯        Res(f; p) = c₋₁" },
+    { v: "laurent", st: 3, ess: "本质上是，分母为 0 的点处，1/B 等于 (z − p) 的负次方乘一个全纯函数。",
+      say: ["在 B(p) = 0 的点，把 B 写成 Taylor 级数 cₖ(z − p)ᵏ + cₖ₊₁(z − p)ᵏ⁺¹ + ⋯，cₖ ≠ 0。", "提出 (z − p)ᵏ，剩下的部分在 p 不为 0，所以 1/B 是 (z − p)⁻ᵏ 乘一个全纯函数。"],
+      code: "Definition 32.2.2：f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯        Res(f; p) = c₋₁" },
+    { v: "laurent", st: 4, ess: "本质上是，分母的零点彼此隔开，组成孤立集。",
+      say: ["集合 S 叫孤立集，是指 S 的每个点都有一个邻域，里面除了它自己没有 S 的别的点；由第 31 章的零点孤立，B 的零点集就是孤立集。"],
+      code: "Definition 32.2.2：f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯        Res(f; p) = c₋₁" },
+    { v: "laurent", st: 5, ess: "本质上是，亚纯函数在极点附近能写成只有有限个负次项的 Laurent 级数。",
+      say: ["所以等价的 Definition 32.2.2：f 在一个孤立集 S 以外全纯，并且在每个 p ∈ S 附近有 Laurent 级数 c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯，只有有限多个负次项。"],
+      code: "Definition 32.2.2：f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯        Res(f; p) = c₋₁" },
+    { v: "laurent", st: 6, ess: "本质上是，最低负次方是极点的阶，−1 次项的系数是留数。",
+      say: ["最低次项是 (z − p)⁻ᵐ（m > 0）时，p 叫 m 阶极点；Definition 32.2.6：系数 c₋₁ 叫留数 Res(f; p)。"],
+      code: "Definition 32.2.2：f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯        Res(f; p) = c₋₁" },
+    { v: "laurent", st: 7, ess: "本质上是，1/sin z 在 kπ 处有极点。",
+      say: ["左图是 1/sin z 在实轴上的样子，极点在 kπ，函数在那里冲向 ±∞。"],
+      code: "Definition 32.2.2：f(z) = c₋ₘ/(z − p)ᵐ + ⋯ + c₋₁/(z − p) + c₀ + c₁(z − p) + ⋯        Res(f; p) = c₋₁" },
+    { v: "orders", st: 1, ess: "本质上是，100/z 是单极点，留数 100。",
       pov: "极点的阶说明它有多“坏”，它是零点重数的反面概念：极点可以看成“负的零点”。阶可以相加，因为乘的是 Taylor/Laurent 级数：5 阶极点乘 3 阶零点得 2 阶极点，再乘一次 3 阶零点就完全补好，变成单零点。",
-      say: ["§32.2 Example 32.2.8：100/z 在 0 是单极点，留数 100。", "z⁻³ + z² + z⁹ 在 0 是 3 阶极点，没有 z⁻¹ 项，所以留数 0。", "eᶻ/z²：eᶻ = 1 + z + z²/2 + ⋯，除以 z² 得 1/z² + 1/z + 1/2 + z/6 + ⋯，是 2 阶极点，留数 1。", "Example 32.2.9：(z⁴ + 1)/(z² − 1) = (z⁴ + 1)/((z − 1)(z + 1))，在 1 和 −1 各有一个单极点；在 1 处留数是 (1 + 1)/(1 + 1) = 1，在 −1 处是 2/(−2) = −1。", "Example 32.2.10：1/sin z 有无穷多个极点 πk，它们是孤立的；在 0 处 sin z = z − z³/6 + ⋯，所以是单极点，留数 1。", "Example 32.2.11：1/sin(1/z) 的极点 1/(πk) 在 0 处聚集，不是孤立集，所以它不是 ℂ 上的亚纯函数。", "把极点看成“负阶的零点”，阶相加：ord(fg) = ord f + ord g。右图：f 是 5 阶极点（阶 −5）、g 是 3 阶零点（阶 3）时，fg 的阶是 −2，是 2 阶极点；fg² 的阶是 1，是单零点。"],
+      say: ["§32.2 Example 32.2.8：100/z 在 0 是单极点，留数 100。"],
       code: "极点 = 负的零点：ord(fg) = ord f + ord g        eᶻ/z² = z⁻² + z⁻¹ + 1/2 + z/6 + ⋯" },
-    { v: "residue", ess: "本质上是，沿回路积分一个亚纯函数，只有每个极点的 1/(z − p) 项有贡献，所以积分等于 2πi 乘上圈内的留数之和。",
+    { v: "orders", st: 2, ess: "本质上是，没有 1/z 项，留数就是 0。",
+      say: ["z⁻³ + z² + z⁹ 在 0 是 3 阶极点，没有 z⁻¹ 项，所以留数 0。"],
+      code: "极点 = 负的零点：ord(fg) = ord f + ord g        eᶻ/z² = z⁻² + z⁻¹ + 1/2 + z/6 + ⋯" },
+    { v: "orders", st: 3, ess: "本质上是，eᶻ/z² 展开后 1/z 的系数是 1。",
+      say: ["eᶻ/z²：eᶻ = 1 + z + z²/2 + ⋯，除以 z² 得 1/z² + 1/z + 1/2 + z/6 + ⋯，是 2 阶极点，留数 1。"],
+      code: "极点 = 负的零点：ord(fg) = ord f + ord g        eᶻ/z² = z⁻² + z⁻¹ + 1/2 + z/6 + ⋯" },
+    { v: "orders", st: 4, ess: "本质上是，(z⁴ + 1)/(z² − 1) 在 ±1 各有一个单极点，留数是 1 和 −1。",
+      say: ["Example 32.2.9：(z⁴ + 1)/(z² − 1) = (z⁴ + 1)/((z − 1)(z + 1))，在 1 和 −1 各有一个单极点；在 1 处留数是 (1 + 1)/(1 + 1) = 1，在 −1 处是 2/(−2) = −1。"],
+      code: "极点 = 负的零点：ord(fg) = ord f + ord g        eᶻ/z² = z⁻² + z⁻¹ + 1/2 + z/6 + ⋯" },
+    { v: "orders", st: 5, ess: "本质上是，1/sin z 的极点 πk 是孤立的，在 0 处留数 1。",
+      say: ["Example 32.2.10：1/sin z 有无穷多个极点 πk，它们是孤立的；在 0 处 sin z = z − z³/6 + ⋯，所以是单极点，留数 1。"],
+      code: "极点 = 负的零点：ord(fg) = ord f + ord g        eᶻ/z² = z⁻² + z⁻¹ + 1/2 + z/6 + ⋯" },
+    { v: "orders", st: 6, ess: "本质上是，1/sin(1/z) 的极点挤向 0，不孤立，所以不是亚纯函数。",
+      say: ["Example 32.2.11：1/sin(1/z) 的极点 1/(πk) 在 0 处聚集，不是孤立集，所以它不是 ℂ 上的亚纯函数。"],
+      code: "极点 = 负的零点：ord(fg) = ord f + ord g        eᶻ/z² = z⁻² + z⁻¹ + 1/2 + z/6 + ⋯" },
+    { v: "orders", st: 7, ess: "本质上是，把极点看成负阶零点，相乘时阶数相加。",
+      say: ["把极点看成“负阶的零点”，阶相加：ord(fg) = ord f + ord g。右图：f 是 5 阶极点（阶 −5）、g 是 3 阶零点（阶 3）时，fg 的阶是 −2，是 2 阶极点；fg² 的阶是 1，是单零点。"],
+      code: "极点 = 负的零点：ord(fg) = ord f + ord g        eᶻ/z² = z⁻² + z⁻¹ + 1/2 + z/6 + ⋯" },
+    { v: "residue", st: 1, ess: "本质上是，绕数数的是回路绕某一点几圈。",
       pov: "这是 Cauchy–Goursat 定理的惊人推广。证明本身并不惊艳：真正的工作在“绕数”的那些结论里已经做完了。作者还给出 Cauchy 积分公式的直观来历：围道积分只取出 Laurent 级数里 (z − a)⁻¹ 的系数；想要的是 c₀ = f(a)，那就先除以 z − a，把 c₀ 挪到 (z − a)⁻¹ 的位置。",
-      say: ["§32.3 Definition 32.3.1：p 不在回路 γ 上，绕数 I(γ, p) = (1/2πi)∮_γ dz/(z − p)，它总是整数，数的是 γ 绕 p 几圈。", "逆时针圆周上，p 在圆内时绕数是 1，在圆外时是 0。Definition 32.3.2：I(γ, p) 对圆内每一点都是 1 的回路叫正则回路。", "Theorem 32.3.3（留数定理）：Ω 单连通，f 在 Ω 上亚纯，γ 不经过极点，则 (1/2πi)∮_γ f dz = ∑_p I(γ, p) Res(f; p)；γ 正则时就是圈内留数之和。", "证明思路：在每个极点 p 处，减掉 Laurent 级数的负次部分；剩下的函数全纯，积分为 0。", "负次部分里 c₋ₖ/(z − p)ᵏ（k ≥ 2）沿回路积分为 0，只有 c₋₁/(z − p) 贡献 c₋₁ · 2πi · I(γ, p)。", "书里的例子：f(z) = (z³ − z + 1)/(z(z + 1))。z³ − z = (z − 1)(z² + z)，所以 f = (z − 1) + 1/(z(z + 1)) = (z − 1) + 1/z − 1/(z + 1)。", "极点 0 的留数是 1，极点 −1 的留数是 −1。左图画三条回路，右表的数值积分和各自圈内的留数之和一致：只圈 0 得 1，只圈 −1 得 −1，两个都圈得 0。"],
+      say: ["§32.3 Definition 32.3.1：p 不在回路 γ 上，绕数 I(γ, p) = (1/2πi)∮_γ dz/(z − p)，它总是整数，数的是 γ 绕 p 几圈。"],
       code: "I(γ, p) = (1/2πi) ∮_γ dz/(z − p) ∈ ℤ        Theorem 32.3.3：(1/2πi) ∮_γ f dz = ∑_p I(γ, p) Res(f; p)" },
-    { v: "argument", ess: "本质上是，f′/f 在零点处的留数是重数、在极点处是负的阶，所以沿回路积分 f′/f 就数出了圈内零点数减极点数，也就是 f 的像绕原点的圈数。",
+    { v: "residue", st: 2, ess: "本质上是，逆时针圆周对圆内的点绕数是 1，对圆外的点是 0。",
+      say: ["逆时针圆周上，p 在圆内时绕数是 1，在圆外时是 0。Definition 32.3.2：I(γ, p) 对圆内每一点都是 1 的回路叫正则回路。"],
+      code: "I(γ, p) = (1/2πi) ∮_γ dz/(z − p) ∈ ℤ        Theorem 32.3.3：(1/2πi) ∮_γ f dz = ∑_p I(γ, p) Res(f; p)" },
+    { v: "residue", st: 3, ess: "本质上是，沿回路的积分等于圈内各极点的留数之和乘 2πi。",
+      say: ["Theorem 32.3.3（留数定理）：Ω 单连通，f 在 Ω 上亚纯，γ 不经过极点，则 (1/2πi)∮_γ f dz = ∑_p I(γ, p) Res(f; p)；γ 正则时就是圈内留数之和。"],
+      code: "I(γ, p) = (1/2πi) ∮_γ dz/(z − p) ∈ ℤ        Theorem 32.3.3：(1/2πi) ∮_γ f dz = ∑_p I(γ, p) Res(f; p)" },
+    { v: "residue", st: 4, ess: "本质上是，减掉主部后剩下的全纯，只有 1/(z − p) 那一项积出非零。",
+      say: ["证明思路：在每个极点 p 处，减掉 Laurent 级数的负次部分；剩下的函数全纯，积分为 0。", "负次部分里 c₋ₖ/(z − p)ᵏ（k ≥ 2）沿回路积分为 0，只有 c₋₁/(z − p) 贡献 c₋₁ · 2πi · I(γ, p)。"],
+      code: "I(γ, p) = (1/2πi) ∮_γ dz/(z − p) ∈ ℤ        Theorem 32.3.3：(1/2πi) ∮_γ f dz = ∑_p I(γ, p) Res(f; p)" },
+    { v: "residue", st: 5, ess: "本质上是，把例子拆成多项式加两个单极点。",
+      say: ["书里的例子：f(z) = (z³ − z + 1)/(z(z + 1))。z³ − z = (z − 1)(z² + z)，所以 f = (z − 1) + 1/(z(z + 1)) = (z − 1) + 1/z − 1/(z + 1)。"],
+      code: "I(γ, p) = (1/2πi) ∮_γ dz/(z − p) ∈ ℤ        Theorem 32.3.3：(1/2πi) ∮_γ f dz = ∑_p I(γ, p) Res(f; p)" },
+    { v: "residue", st: 6, ess: "本质上是，三条回路分别圈住不同的极点，积分正好是圈内留数之和。",
+      say: ["极点 0 的留数是 1，极点 −1 的留数是 −1。左图画三条回路，右表的数值积分和各自圈内的留数之和一致：只圈 0 得 1，只圈 −1 得 −1，两个都圈得 0。"],
+      code: "I(γ, p) = (1/2πi) ∮_γ dz/(z − p) ∈ ℤ        Theorem 32.3.3：(1/2πi) ∮_γ f dz = ∑_p I(γ, p) Res(f; p)" },
+    { v: "argument", st: 1, ess: "本质上是，f′/f 也是亚纯函数，极点只在 f 的零点和极点处。",
       pov: "多项式的对数导数 P′/P = ∑ eᵢ/(x − aᵢ) 把零点变成单极点，留数就是重数；对任意亚纯函数也一样，极点又可以看成“负重数的零点”。所以用 f′/f 的回路积分就能数出任意区域里零点和极点的个数。计算机能用这个办法研究只能算值、整体行为却难以理解的函数：即使有舍入误差，积分也足够接近真正的整数，Riemann 猜想的数值证据就是这样得到的。几何上：f′/f 的积分就是 f∘γ 绕原点的圈数，因为 z 绕原点一圈时 zⁿ 绕 n 圈。",
-      say: ["§32.4 Proposition 32.4.1：f 亚纯，则 f′/f 亚纯，它的极点只有两种。", "f 在 0 处是 k 阶零点：f = cₖzᵏ + cₖ₊₁zᵏ⁺¹ + ⋯，f′ = kcₖzᵏ⁻¹ + ⋯，所以 f′/f = (1/z)(kcₖ + ⋯)/(cₖ + ⋯)，留数是 k。", "f 在 0 处是 k 阶极点：同样的计算把 k 换成 −k，留数是 −k。", "Theorem 32.4.2（辐角原理）：γ 正则，f 在 γ 上和里面亚纯，零点和极点都不在 γ 上，则 (1/2πi)∮_γ f′/f dz = Z − P。", "Z、P 是圈内零点个数、极点个数，都按重数计；这是对 f′/f 用留数定理。", "§32.5 的几何解释：(log f)′ = f′/f，所以 f′/f dz 就是 log f 沿路径的增量 d(log f)。", "log w = log|w| + i·arg w。沿回路走一圈，|f| 回到原值；f∘γ 每绕原点一圈，arg 增加 2π，总增量就是 2πi 乘圈数。所以 (1/2πi)∮ f′/f dz 等于 f∘γ 绕原点的圈数 I(f∘γ, 0)。", "左图 z 绕单位圆一圈；右图 f(z) = z(z − 0.3)(z + 0.4i) 有三个圈内零点，f∘γ 绕原点 3 圈。", "右表再除以 z − 0.5（加一个圈内极点），数值积分变成 2 = 3 − 1。"],
+      say: ["§32.4 Proposition 32.4.1：f 亚纯，则 f′/f 亚纯，它的极点只有两种。"],
       code: "f′/f：零点处留数 = 重数，极点处留数 = −阶        Theorem 32.4.2：(1/2πi) ∮_γ f′/f dz = Z − P = I(f∘γ, 0)" },
-    { v: "why", ess: "本质上是，留数和辐角原理能用来数零点：在大圆上 zⁿ 压过其余各项，所以 n 次多项式在圈内恰有 n 个根。",
+    { v: "argument", st: 2, ess: "本质上是，f 的 k 重零点处，f′/f 的留数是 k。",
+      say: ["f 在 0 处是 k 阶零点：f = cₖzᵏ + cₖ₊₁zᵏ⁺¹ + ⋯，f′ = kcₖzᵏ⁻¹ + ⋯，所以 f′/f = (1/z)(kcₖ + ⋯)/(cₖ + ⋯)，留数是 k。"],
+      code: "f′/f：零点处留数 = 重数，极点处留数 = −阶        Theorem 32.4.2：(1/2πi) ∮_γ f′/f dz = Z − P = I(f∘γ, 0)" },
+    { v: "argument", st: 3, ess: "本质上是，f 的 k 阶极点处，f′/f 的留数是 −k。",
+      say: ["f 在 0 处是 k 阶极点：同样的计算把 k 换成 −k，留数是 −k。"],
+      code: "f′/f：零点处留数 = 重数，极点处留数 = −阶        Theorem 32.4.2：(1/2πi) ∮_γ f′/f dz = Z − P = I(f∘γ, 0)" },
+    { v: "argument", st: 4, ess: "本质上是，沿回路积分 f′/f，数出圈内零点个数减极点个数。",
+      say: ["Theorem 32.4.2（辐角原理）：γ 正则，f 在 γ 上和里面亚纯，零点和极点都不在 γ 上，则 (1/2πi)∮_γ f′/f dz = Z − P。", "Z、P 是圈内零点个数、极点个数，都按重数计；这是对 f′/f 用留数定理。"],
+      code: "f′/f：零点处留数 = 重数，极点处留数 = −阶        Theorem 32.4.2：(1/2πi) ∮_γ f′/f dz = Z − P = I(f∘γ, 0)" },
+    { v: "argument", st: 5, ess: "本质上是，f′/f 是 log f 的导数，积分数的是 f 的像绕原点几圈。",
+      say: ["§32.5 的几何解释：(log f)′ = f′/f，所以 f′/f dz 就是 log f 沿路径的增量 d(log f)。", "log w = log|w| + i·arg w。沿回路走一圈，|f| 回到原值；f∘γ 每绕原点一圈，arg 增加 2π，总增量就是 2πi 乘圈数。所以 (1/2πi)∮ f′/f dz 等于 f∘γ 绕原点的圈数 I(f∘γ, 0)。"],
+      code: "f′/f：零点处留数 = 重数，极点处留数 = −阶        Theorem 32.4.2：(1/2πi) ∮_γ f′/f dz = Z − P = I(f∘γ, 0)" },
+    { v: "argument", st: 6, ess: "本质上是，三个零点，f 的像就绕原点 3 圈。",
+      say: ["左图 z 绕单位圆一圈；右图 f(z) = z(z − 0.3)(z + 0.4i) 有三个圈内零点，f∘γ 绕原点 3 圈。"],
+      code: "f′/f：零点处留数 = 重数，极点处留数 = −阶        Theorem 32.4.2：(1/2πi) ∮_γ f′/f dz = Z − P = I(f∘γ, 0)" },
+    { v: "argument", st: 7, ess: "本质上是，再加一个极点，结果变成 3 − 1 = 2。",
+      say: ["右表再除以 z − 0.5（加一个圈内极点），数值积分变成 2 = 3 − 1。"],
+      code: "f′/f：零点处留数 = 重数，极点处留数 = −阶        Theorem 32.4.2：(1/2πi) ∮_γ f′/f dz = Z − P = I(f∘γ, 0)" },
+    { v: "why", st: 1, ess: "本质上是，复可导同时管住每个方向，所以全纯函数这么好。",
       pov: "全纯和亚纯函数的这些好处，归根结底是因为复可导是极强的要求。ℂ 先验地看起来只是 ℝ²，它却是一个域，这是个小奇迹。而且 ℝ² 能画出非平凡的回路，这让理论有意思得多：实数里 ∫ₐᵃ f dx = 0 也对，但没什么意思。哈佛教授 Siu 的直觉：在四元数上要求（左）可导，只剩下线性函数。",
-      say: ["§32.6 讲为什么全纯函数这么好：复可导这一个条件，同时管住了每个方向的变化，所以强到推出解析（上面两个框）。", "§32.7 的习题把前面的工具用起来：32A 代数基本定理；32B Rouché 定理；32C、32D 用围道算实积分；32E 开映射定理和最大模原理。", "Rouché 定理：f、g 在正则回路 γ 上和里面全纯，γ 上 |g| < |f|，则 f 和 f + g 在圈内的零点个数相同。", "用它证明代数基本定理：P(z) = zⁿ + aₙ₋₁zⁿ⁻¹ + ⋯ + a₀，取 f = zⁿ、g 是其余各项。", "在足够大的圆 |z| = R 上，|g| ≤ (|aₙ₋₁| + ⋯ + |a₀|)Rⁿ⁻¹ < Rⁿ = |f|。", "zⁿ 在圈内有 n 个零点（都在 0），所以 P = f + g 在圈内也有 n 个零点。"],
+      say: ["§32.6 讲为什么全纯函数这么好：复可导这一个条件，同时管住了每个方向的变化，所以强到推出解析（上面两个框）。"],
+      code: "§32.7 习题：32A 代数基本定理，32B Rouché 定理，32C ∫₀^∞ dx/(1 + xⁿ)，32D ∫ cos x/(x² + 1) dx，32E 开映射定理与最大模原理" },
+    { v: "why", st: 2, ess: "本质上是，习题用这些工具证代数基本定理、算实积分。",
+      say: ["§32.7 的习题把前面的工具用起来：32A 代数基本定理；32B Rouché 定理；32C、32D 用围道算实积分；32E 开映射定理和最大模原理。"],
+      code: "§32.7 习题：32A 代数基本定理，32B Rouché 定理，32C ∫₀^∞ dx/(1 + xⁿ)，32D ∫ cos x/(x² + 1) dx，32E 开映射定理与最大模原理" },
+    { v: "why", st: 3, ess: "本质上是，回路上 g 比 f 小，加上 g 不改变圈内零点个数。",
+      say: ["Rouché 定理：f、g 在正则回路 γ 上和里面全纯，γ 上 |g| < |f|，则 f 和 f + g 在圈内的零点个数相同。"],
+      code: "§32.7 习题：32A 代数基本定理，32B Rouché 定理，32C ∫₀^∞ dx/(1 + xⁿ)，32D ∫ cos x/(x² + 1) dx，32E 开映射定理与最大模原理" },
+    { v: "why", st: 4, ess: "本质上是，在很大的圆上，zⁿ 压过其余各项。",
+      say: ["用它证明代数基本定理：P(z) = zⁿ + aₙ₋₁zⁿ⁻¹ + ⋯ + a₀，取 f = zⁿ、g 是其余各项。", "在足够大的圆 |z| = R 上，|g| ≤ (|aₙ₋₁| + ⋯ + |a₀|)Rⁿ⁻¹ < Rⁿ = |f|。", "例：⟦P = z^2 + 3z + 1⟧，⟦|z| = 5⟧ 上 ⟦|3z + 1| \\le 16 < 25 = |z^2|⟧。"],
+      code: "§32.7 习题：32A 代数基本定理，32B Rouché 定理，32C ∫₀^∞ dx/(1 + xⁿ)，32D ∫ cos x/(x² + 1) dx，32E 开映射定理与最大模原理" },
+    { v: "why", st: 5, ess: "本质上是，zⁿ 有 n 个零点，所以 P 也有 n 个。",
+      say: ["zⁿ 在圈内有 n 个零点（都在 0），所以 P = f + g 在圈内也有 n 个零点。"],
       code: "§32.7 习题：32A 代数基本定理，32B Rouché 定理，32C ∫₀^∞ dx/(1 + xⁿ)，32D ∫ cos x/(x² + 1) dx，32E 开映射定理与最大模原理" }
   ];
   makeView({ P: "p9b-", key: "p9-mero", steps: STEPS, notes: {
