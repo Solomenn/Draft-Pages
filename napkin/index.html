@@ -5908,48 +5908,130 @@ function rot(p) { return [p[1], 6 - p[0]]; }
 /* ===== 第 17 章 找出所有群 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "sylow") {
-      A.box(root, { on: ["a"], hot: ["a"] }, "a", 40, 40, 460, 56, "(a) n_p ≡ 1 (mod p)，Sylow p-子群存在", "", { cn: true });
-      A.box(root, { on: ["b"], hot: ["b"] }, "b", 40, 110, 460, 56, "(b) n_p 整除 m", "", { cn: true });
-      A.box(root, { on: ["c"], hot: [] }, "c", 40, 180, 460, 56, "(c) 任意两个 Sylow p-子群共轭", "", { cn: true });
-      TEXTS(A, root, 40, 266, ["Theorem 17.1.1：|G| = pⁿm，p 不整除 m；", "n_p 是阶为 pⁿ 的子群（Sylow p-子群）的个数。"], MU);
-      A.grid(root, 630, 40, [["n₃ ∈ {1}", "n₅ ∈ {1}", ""], ["n₂ ∈ {1, 3, 5, 15}", "n₃ ∈ {1, 10}", "n₅ ∈ {1, 6}"]], { title: "我加的演示：只看 |G| 能推出什么", rows: ["|G| = 15", "|G| = 30"], cols: ["", "", ""], cws: [150, 110, 90], hiRow: 0 });
-      TEXTS(A, root, 560, 180, ["|G| = 15：n₃ 和 n₅ 都只能是 1，", "所以 Sylow 3-子群和 Sylow 5-子群都正规。", "", "|G| = 30（Proposition 17.1.2 的情形）：", "如果 n₃ = 10、n₅ = 6，3 阶元素有 10 · 2 = 20 个，", "5 阶元素有 6 · 4 = 24 个，合计 44 > 30，元素不够用；", "所以 n₃ = 1 或 n₅ = 1，总有一个 Sylow 子群正规。"], INK);
-      TEXTS(A, root, 40, 330, ["推论：Sylow p-子群正规 ⇔ n_p = 1；", "p < q 时，pq 阶群的 Sylow q-子群正规；", "不同素数的 Sylow 子群只交于单位元。"], INK);
+      if (st === 1) {
+        T(A, root, 120, 80, "例：|G| = 12 = 2² · 3", { bold: true, size: 16 });
+        A.chip(root, 120, 110, "p = 2：pⁿ = 4，m = 3", "found"); A.chip(root, 120, 160, "p = 3：pⁿ = 3，m = 4", "new");
+        TEXTS(A, root, 120, 240, ["Sylow 2-子群：阶 4 的子群；Sylow 3-子群：阶 3 的子群。", "n_p：这样的子群有几个。"], INK);
+        return;
+      }
+      if (st === 2) {
+        A.box(root, { on: ["a"], hot: ["a"] }, "a", 40, 40, 460, 56, "(a) n_p ≡ 1 (mod p)，Sylow p-子群存在", "", { cn: true });
+        A.box(root, { on: ["b"], hot: ["b"] }, "b", 40, 110, 460, 56, "(b) n_p 整除 m", "", { cn: true });
+        A.box(root, { on: ["c"], hot: ["c"] }, "c", 40, 180, 460, 56, "(c) 任意两个 Sylow p-子群共轭", "", { cn: true });
+        TEXTS(A, root, 560, 60, ["|G| = 12，p = 3：n₃ ≡ 1 (mod 3)，n₃ 整除 4", "⇒ n₃ ∈ {1, 4}。", "p = 2：n₂ 奇数，n₂ 整除 3 ⇒ n₂ ∈ {1, 3}。"], INK);
+        return;
+      }
+      if (st === 3) {
+        A.mk("circle", { cx: 260, cy: 220, r: 110, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 2 }, root);
+        A.mk("circle", { cx: 420, cy: 220, r: 110, fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-width": 2 }, root);
+        T(A, root, 200, 220, "P：阶 3", { anchor: "middle", color: AC, bold: true }); T(A, root, 480, 220, "Q：阶 5", { anchor: "middle", color: WM, bold: true });
+        T(A, root, 340, 225, "{1}", { anchor: "middle", bold: true });
+        TEXTS(A, root, 600, 120, ["P ∩ Q 的阶整除 3，也整除 5 ⇒ 只能是 1。", "", "n_p = 1 ⇔ P 正规：", "gPg⁻¹ 也是 Sylow p-子群，只有一个就只能是 P。"], INK);
+        return;
+      }
+      if (st === 5) {
+        var X = function (n) { return 100 + n * 22; };
+        A.mk("rect", { x: X(0), y: 120, width: 22, height: 40, fill: "var(--line)" }, root);
+        A.mk("rect", { x: X(1), y: 120, width: 20 * 22, height: 40, fill: "var(--accent)", "fill-opacity": 0.4 }, root);
+        A.mk("rect", { x: X(21), y: 120, width: 24 * 22, height: 40, fill: "var(--warm)", "fill-opacity": 0.4 }, root);
+        LINE(A, root, "M" + X(30) + " 100 V180", BD, 3); T(A, root, X(30), 92, "|G| = 30", { anchor: "middle", color: BD, bold: true });
+        T(A, root, X(0) + 11, 200, "1", { anchor: "middle" }); T(A, root, X(11), 200, "3 阶元素 20 个", { anchor: "middle", color: AC, bold: true }); T(A, root, X(33), 200, "5 阶元素 24 个", { anchor: "middle", color: WM, bold: true });
+        T(A, root, 100, 270, "n₃ = 10、n₅ = 6 时：1 + 20 + 24 = 45 > 30，装不下。", { color: INK });
+        return;
+      }
+      if (st === 6) { TEXTS(A, root, 140, 90, ["|G| = pqr（三个不同素数）：", "假设三个 n 都不是 1，", "分别数 p 阶、q 阶、r 阶元素，加起来超过 pqr，矛盾。", "所以总有一个 Sylow 子群正规。"], INK); return; }
+      A.grid(root, 200, 50, [["n₃ ∈ {1}", "n₅ ∈ {1}", ""], ["n₂ ∈ {1, 3, 5, 15}", "n₃ ∈ {1, 10}", "n₅ ∈ {1, 6}"]], { title: "我加的演示：只看 |G| 能推出什么", rows: ["|G| = 15", "|G| = 30"], cols: ["", "", ""], cws: [150, 110, 90], hiRow: 0 });
+      TEXTS(A, root, 200, 180, ["|G| = 15：n₃ 整除 5 且 ≡ 1 (mod 3) ⇒ n₃ = 1；", "n₅ 整除 3 且 ≡ 1 (mod 5) ⇒ n₅ = 1。"], INK);
     }
     if (s.v === "proof") {
+      if (st === 1) {
+        [[160, 1], [300, 3], [480, 3], [640, 1]].forEach(function (o, i) {
+          var r = o[1] === 1 ? 26 : 60;
+          A.mk("ellipse", { cx: o[0], cy: 180, rx: r + 10, ry: 50, fill: "var(--accent)", "fill-opacity": 0.1, stroke: o[1] === 1 ? WM : AC, "stroke-width": 2 }, root);
+          for (var k = 0; k < o[1]; k++) DOT(A, root, o[0] - (o[1] - 1) * 20 + k * 40, 180, o[1] === 1 ? WM : AC);
+          T(A, root, o[0], 250, "大小 " + o[1], { anchor: "middle", color: o[1] === 1 ? WM : AC, bold: true });
+        });
+        TEXTS(A, root, 120, 320, ["|G| = 3（p-群）：每条轨道大小 = 3 / |稳定子|，只能是 1 或 3。", "大小 1 的轨道里的点叫不动点（橙）。", "所以 |X| ≡ 不动点个数 (mod p)。"], INK);
+        return;
+      }
       [["第 1 步 存在", "G 作用在所有 pⁿ 元子集上；C(pⁿm, pⁿ) ≢ 0 (mod p)（Lucas 定理），", "所以有一条轨道大小不被 p 整除，它的稳定子阶为 pⁿ"],
        ["第 2 步 共轭", "p-子群 Q 作用在 P 的左陪集上；有一个陪集 gP 被固定，", "于是 Q ⊆ gPg⁻¹，任意两个 Sylow 子群共轭"],
        ["第 3 步 n_p ≡ 1 (mod p)", "P 用共轭作用在所有 Sylow 子群上；只有 P 自己被固定，", "其余轨道大小都是 p 的倍数"],
-       ["第 4 步 n_p | m", "G 用共轭作用在 Sylow 子群上只有一条轨道；", "轨道—稳定子定理给出 n_p 整除 |G|，再得 n_p 整除 m"]].forEach(function (b, i) {
-        var y = 30 + i * 96, g = A.mk("g", { "class": "node on" }, root);
+       ["第 4 步 n_p | m", "G 用共轭作用在 Sylow 子群上只有一条轨道；", "轨道–稳定子定理给出 n_p 整除 |G|，再得 n_p 整除 m"]].forEach(function (b, i) {
+        if (i > st - 2) return;
+        var y = 30 + i * 96, g = A.mk("g", { "class": "node on" + (i === st - 2 ? " hot" : "") }, root);
         A.mk("rect", { "class": "box", x: 40, y: y, width: 900, height: 82, rx: 10 }, g);
-        T(A, g, 56, y + 24, b[0], { bold: true }); T(A, g, 56, y + 48, b[1], { color: MU }); T(A, g, 56, y + 70, b[2], { color: MU });
+        T(A, g, 56, y + 24, b[0], { bold: true }); T(A, g, 56, y + 48, b[1], { color: i === st - 2 ? INK : MU }); T(A, g, 56, y + 70, b[2], { color: i === st - 2 ? INK : MU });
       });
     }
     if (s.v === "simple") {
+      if (st === 1) { TEXTS(A, root, 140, 90, ["整数：12 = 2 · 2 · 3，素数拆不动。", "群：用商群来拆，拆不动的叫单群。", "ℤ/nℤ 是单群 ⇔ n 是素数：", "例如 ℤ/6ℤ 有正规子群 ⟨3⟩ = {0, 3}，不是单群；ℤ/5ℤ 只有 {0} 和自己。"], INK); return; }
+      if (st === 4) {
+        [["ℤ/pℤ", AC], ["交错群 Aₙ（n ≥ 5）", WM], ["Lie 型单群", GD], ["26 个散在单群", BD]].forEach(function (q, i) { RECT(A, root, 60 + i * 230, 100, 210, 80, q[1], "var(--panel)"); T(A, root, 165 + i * 230, 146, q[0], { anchor: "middle", color: q[1], bold: true }); });
+        TEXTS(A, root, 60, 240, ["Aₙ：Sₙ 里能由偶数次对换得到的置换。", "怪兽群的阶约 8 · 10⁵³；它的子商里有 20 个散在单群（快乐家族）。"], INK);
+        return;
+      }
       var C = [["{0}", "⟨6⟩", "⟨3⟩", "ℤ/12ℤ", "ℤ/2, ℤ/2, ℤ/3"], ["{0}", "⟨6⟩", "⟨2⟩", "ℤ/12ℤ", "ℤ/2, ℤ/3, ℤ/2"], ["{0}", "⟨4⟩", "⟨2⟩", "ℤ/12ℤ", "ℤ/3, ℤ/2, ℤ/2"]];
-      T(A, root, 40, 40, "Example 17.3.5：ℤ/12ℤ 的三条合成列（n = 12 时的“算术基本定理”）", { bold: true });
-      C.forEach(function (r, i) {
+      T(A, root, 40, 40, "Example 17.3.5：ℤ/12ℤ 的合成列", { bold: true });
+      C.slice(0, st === 2 ? 1 : 3).forEach(function (r, i) {
         var y = 60 + i * 50;
         r.slice(0, 4).forEach(function (t, j) { A.chip(root, 40 + j * 130, y, t, j === 3 ? "found" : ""); if (j < 3) T(A, root, 40 + j * 130 + 108, y + 18, "⊴", { size: 16, color: AC, anchor: "middle" }); });
         T(A, root, 580, y + 18, "因子：" + r[4], { code: true, color: WM, bold: true });
       });
-      TEXTS(A, root, 40, 240, ["Definition 17.3.1：除了自己和 {1} 没有别的正规子群的群叫单群；Question 17.3.2：ℤ/nℤ 是单群 ⇔ n 是素数。", "Definition 17.3.3：合成列是极大的链 {1} = H₀ ⊴ H₁ ⊴ ⋯ ⊴ Hₙ = G，Hᵢ/Hᵢ₋₁ 叫合成因子。", "Theorem 17.3.4（Jordan–Hölder）：不计顺序，合成因子唯一；上面三条都是两个 ℤ/2 和一个 ℤ/3，对应 12 = 2² · 3。", "", "有限单群的分类：ℤ/pℤ；n ≥ 5 的交错群 Aₙ；Lie 型单群；26 个散在单群。", "散在单群里，小怪兽群的阶约为 4 · 10³³，怪兽群约为 8 · 10⁵³；其中 20 个组成“快乐家族”。"], INK);
+      if (st === 2) TEXTS(A, root, 40, 150, ["⟨6⟩ = {0, 6} ≅ ℤ/2；⟨3⟩/⟨6⟩ ≅ ℤ/2；ℤ/12ℤ / ⟨3⟩ ≅ ℤ/3。", "链不能再加长：每个因子都是单群。"], INK);
+      else T(A, root, 40, 250, "三条链的因子都是两个 ℤ/2、一个 ℤ/3：对应 12 = 2² · 3，因子不计顺序唯一。", { color: INK });
     }
   }
   var STEPS = [
-    { v: "sylow", ess: "本质上是，只看群的元素个数 pⁿm，就能知道阶为 pⁿ 的子群一定存在、个数模 p 余 1 且整除 m，这常常把个数逼成 1，于是得到正规子群。",
+    { v: "sylow", st: 1, ess: "本质上是，把群的大小拆成素数 p 的最高次幂乘剩下的部分，阶等于那个最高次幂的子群叫 Sylow p-子群。",
       pov: "开头那道“分类所有满足群公理的运算”的题，但愿永远不会出现在 IMO；尽管如此，我们在这个“问题”上的进展令人惊讶。Sylow 定理对分类群非常有用：计数约束常常把 Sylow 子群的个数压到少数几种可能。Proposition 17.1.2 的证明办法就是：数一数，元素太多了。",
-      say: ["§17.1 设 |G| = pⁿm，p 是素数，p 不整除 m。阶为 pⁿ 的子群叫 Sylow p-子群，它们的个数记作 n_p。", "Theorem 17.1.1 第一条：n_p ≡ 1 (mod p)；特别地 n_p ≠ 0，Sylow p-子群一定存在。", "第二条：n_p 整除 m。", "第三条：任意两个 Sylow p-子群共轭，也就是 Q = gPg⁻¹ 对某个 g ∈ G 成立（gPg⁻¹ 是把 P 的每个元素 h 换成 ghg⁻¹），所以彼此同构。", "推论：如果 n_p = 1，那么 gPg⁻¹ 也是 Sylow p-子群，只能等于 P，所以 P 正规；反过来，P 正规时它的共轭都是自己，由第三条 n_p = 1。", "推论：不同素数 p、q 的 Sylow 子群的交是两者的子群，阶既整除 p 的幂又整除 q 的幂，所以只有单位元。", "右表是我加的演示。|G| = 15 = 3 · 5：n₃ 整除 5 且 ≡ 1 (mod 3)，只能是 1；n₅ 整除 3 且 ≡ 1 (mod 5)，只能是 1。两个 Sylow 子群都正规。", "|G| = 30 = 2 · 3 · 5：n₃ 是 1 或 10，n₅ 是 1 或 6。", "如果 n₃ = 10、n₅ = 6，数元素：每个 3 阶子群除了单位元还有 2 个 3 阶元素，由上一条推论，不同的 3 阶子群只共用单位元，所以 3 阶元素有 10 · 2 = 20 个。", "同理 5 阶元素有 6 · 4 = 24 个，合计 44 > 30，不可能。", "Proposition 17.1.2：|G| = pqr（三个不同素数）时，同样数元素，总有一个 Sylow 子群正规。"],
+      say: ["§17.1 设 |G| = pⁿm，p 是素数，p 不整除 m。阶为 pⁿ 的子群叫 Sylow p-子群，它们的个数记作 n_p。"],
       code: "Theorem 17.1.1：n_p ≡ 1 (mod p)，n_p | m，Sylow 子群互相共轭        Proposition 17.1.2：|G| = pqr ⇒ 有正规 Sylow 子群" },
-    { v: "proof", ess: "本质上是，Sylow 定理的四步全靠让不同的群去挪动不同的集合，再用“p-群的轨道大小要么是 1、要么是 p 的倍数”来数数。",
+    { v: "sylow", st: 2, ess: "本质上是，Sylow 定理说：这种子群一定有，个数模 p 余 1、还整除剩下的部分，而且彼此共轭。",
+      say: ["Theorem 17.1.1 第一条：n_p ≡ 1 (mod p)；特别地 n_p ≠ 0，Sylow p-子群一定存在。", "第二条：n_p 整除 m。", "第三条：任意两个 Sylow p-子群共轭，也就是 Q = gPg⁻¹ 对某个 g ∈ G 成立（gPg⁻¹ 是把 P 的每个元素 h 换成 ghg⁻¹），所以彼此同构。"],
+      code: "Theorem 17.1.1：n_p ≡ 1 (mod p)，n_p | m，Sylow 子群互相共轭        Proposition 17.1.2：|G| = pqr ⇒ 有正规 Sylow 子群" },
+    { v: "sylow", st: 3, ess: "本质上是，Sylow 子群只有一个时它就正规；不同素数的 Sylow 子群只共用单位元。",
+      say: ["推论：如果 n_p = 1，那么 gPg⁻¹ 也是 Sylow p-子群，只能等于 P，所以 P 正规；反过来，P 正规时它的共轭都是自己，由第三条 n_p = 1。", "推论：不同素数 p、q 的 Sylow 子群的交是两者的子群，阶既整除 p 的幂又整除 q 的幂，所以只有单位元。"],
+      code: "Theorem 17.1.1：n_p ≡ 1 (mod p)，n_p | m，Sylow 子群互相共轭        Proposition 17.1.2：|G| = pqr ⇒ 有正规 Sylow 子群" },
+    { v: "sylow", st: 4, ess: "本质上是，只看群的大小就能定出个数：15 阶群的两种 Sylow 子群都只有一个。",
+      say: ["右表是我加的演示。|G| = 15 = 3 · 5：n₃ 整除 5 且 ≡ 1 (mod 3)，只能是 1；n₅ 整除 3 且 ≡ 1 (mod 5)，只能是 1。两个 Sylow 子群都正规。"],
+      code: "Theorem 17.1.1：n_p ≡ 1 (mod p)，n_p | m，Sylow 子群互相共轭        Proposition 17.1.2：|G| = pqr ⇒ 有正规 Sylow 子群" },
+    { v: "sylow", st: 5, ess: "本质上是，30 阶群如果两种 Sylow 子群都很多，数一数元素会超过 30，所以至少有一种只有一个。",
+      say: ["|G| = 30 = 2 · 3 · 5：n₃ 是 1 或 10，n₅ 是 1 或 6。", "如果 n₃ = 10、n₅ = 6，数元素：每个 3 阶子群除了单位元还有 2 个 3 阶元素，由上一条推论，不同的 3 阶子群只共用单位元，所以 3 阶元素有 10 · 2 = 20 个。", "同理 5 阶元素有 6 · 4 = 24 个，合计 44 > 30，不可能。"],
+      code: "Theorem 17.1.1：n_p ≡ 1 (mod p)，n_p | m，Sylow 子群互相共轭        Proposition 17.1.2：|G| = pqr ⇒ 有正规 Sylow 子群" },
+    { v: "sylow", st: 6, ess: "本质上是，三个不同素数相乘阶的群，同样数元素，总有一个 Sylow 子群正规。",
+      say: ["Proposition 17.1.2：|G| = pqr（三个不同素数）时，同样数元素，总有一个 Sylow 子群正规。"],
+      code: "Theorem 17.1.1：n_p ≡ 1 (mod p)，n_p | m，Sylow 子群互相共轭        Proposition 17.1.2：|G| = pqr ⇒ 有正规 Sylow 子群" },
+    { v: "proof", st: 1, ess: "本质上是，p-群作用时，每条轨道的大小要么是 1，要么是 p 的倍数，所以总数模 p 等于不动点个数。",
       pov: "Sylow 定理的证明大量用到群作用。被每个群元素固定，是很强的条件。存在性的论证有点像概率方法；那个看起来很深的数论事实其实不深，用 Lucas 定理就行。我们本来就不把共轭的东西看成“很不一样”。",
-      say: ["§17.2（选读）先回顾群作用的事实：轨道把 X 分成互不相交的几块；|轨道| = |G| / |稳定子|。", "所以 G 是 p-群（|G| 是 p 的幂）时，每条轨道的大小要么是 1，要么是 p 的倍数；大小为 1 的轨道里的点叫不动点。", "Definition 17.2.1：G 把子群 H 送到 gHg⁻¹，这是共轭作用；H 的正规化子 N_G(H) = {g : gHg⁻¹ = H} 是 H 在这个作用下的稳定子。", "第 1 步，存在：G 用左乘作用在所有 pⁿ 元子集组成的集合 X 上。由 Lucas 定理，|X| = C(pⁿm, pⁿ) 不被 p 整除，所以有一条轨道的大小不被 p 整除。", "取这条轨道里的一个子集 S，H = Stab_G(S)。由轨道–稳定子，pⁿ 整除 |H|；又 H 左乘作用在 S 上，每条轨道大小都是 |H|，所以 |H| 整除 |S| = pⁿ。于是 |H| = pⁿ。", "第 2 步，共轭：P 是 Sylow p-子群，Q 是 p-子群。Q 左乘作用在 P 的 m 个左陪集上；m 不被 p 整除，所以有一个陪集 gP 是不动点。", "对所有 q ∈ Q，qgP = gP，即 qg ∈ gP，所以 Q ⊆ gPg⁻¹。Q 也是 Sylow p-子群时，两边一样大，Q = gPg⁻¹。", "第 3 步，n_p ≡ 1 (mod p)：P 用共轭作用在所有 Sylow p-子群上。非不动点的轨道大小是 p 的倍数，所以 n_p ≡ 不动点个数 (mod p)。", "如果 Q 是不动点，P 和 Q 都是 N_G(Q) 的 Sylow 子群，由第 2 步它们在 N_G(Q) 里共轭；而 Q 在 N_G(Q) 里正规，所以 P = Q。不动点只有 P 自己，n_p ≡ 1。", "第 4 步，n_p 整除 m：G 用共轭作用在 Sylow p-子群上，由第 2 步只有一条轨道，所以 n_p 整除 |G| = pⁿm；又 n_p ≡ 1 (mod p) 和 p 互素，所以 n_p 整除 m。"],
+      say: ["§17.2（选读）先回顾群作用的事实：轨道把 X 分成互不相交的几块；|轨道| = |G| / |稳定子|。", "所以 G 是 p-群（|G| 是 p 的幂）时，每条轨道的大小要么是 1，要么是 p 的倍数；大小为 1 的轨道里的点叫不动点。", "Definition 17.2.1：G 把子群 H 送到 gHg⁻¹，这是共轭作用；H 的正规化子 N_G(H) = {g : gHg⁻¹ = H} 是 H 在这个作用下的稳定子。"],
       code: "Normalizer：N_G(H) = {g : gHg⁻¹ = H}        Question 17.2.2：共轭的子群同构" },
-    { v: "simple", ess: "本质上是，像把整数拆成素数一样，任何有限群都能用商群一层层拆成单群，而且拆出来的单群不计顺序总是同一批。",
+    { v: "proof", st: 2, ess: "本质上是，群作用在所有 pⁿ 个元素的子集上，有一条轨道大小不被 p 整除，它的稳定子正好有 pⁿ 个元素。",
+      say: ["第 1 步，存在：G 用左乘作用在所有 pⁿ 元子集组成的集合 X 上。由 Lucas 定理，|X| = C(pⁿm, pⁿ) 不被 p 整除，所以有一条轨道的大小不被 p 整除。", "取这条轨道里的一个子集 S，H = Stab_G(S)。由轨道–稳定子，pⁿ 整除 |H|；又 H 左乘作用在 S 上，每条轨道大小都是 |H|，所以 |H| 整除 |S| = pⁿ。于是 |H| = pⁿ。"],
+      code: "Normalizer：N_G(H) = {g : gHg⁻¹ = H}        Question 17.2.2：共轭的子群同构" },
+    { v: "proof", st: 3, ess: "本质上是，一个 p-子群作用在 P 的陪集上，必有一个陪集不动，于是它装进 P 的某个共轭里。",
+      say: ["第 2 步，共轭：P 是 Sylow p-子群，Q 是 p-子群。Q 左乘作用在 P 的 m 个左陪集上；m 不被 p 整除，所以有一个陪集 gP 是不动点。", "对所有 q ∈ Q，qgP = gP，即 qg ∈ gP，所以 Q ⊆ gPg⁻¹。Q 也是 Sylow p-子群时，两边一样大，Q = gPg⁻¹。"],
+      code: "Normalizer：N_G(H) = {g : gHg⁻¹ = H}        Question 17.2.2：共轭的子群同构" },
+    { v: "proof", st: 4, ess: "本质上是，P 用共轭作用在所有 Sylow 子群上，只有 P 自己不动，其余轨道都是 p 的倍数，所以个数模 p 余 1。",
+      say: ["第 3 步，n_p ≡ 1 (mod p)：P 用共轭作用在所有 Sylow p-子群上。非不动点的轨道大小是 p 的倍数，所以 n_p ≡ 不动点个数 (mod p)。", "如果 Q 是不动点，P 和 Q 都是 N_G(Q) 的 Sylow 子群，由第 2 步它们在 N_G(Q) 里共轭；而 Q 在 N_G(Q) 里正规，所以 P = Q。不动点只有 P 自己，n_p ≡ 1。"],
+      code: "Normalizer：N_G(H) = {g : gHg⁻¹ = H}        Question 17.2.2：共轭的子群同构" },
+    { v: "proof", st: 5, ess: "本质上是，所有 Sylow 子群在共轭下是一条轨道，个数整除群的大小，又和 p 互素，所以整除剩下的部分。",
+      say: ["第 4 步，n_p 整除 m：G 用共轭作用在 Sylow p-子群上，由第 2 步只有一条轨道，所以 n_p 整除 |G| = pⁿm；又 n_p ≡ 1 (mod p) 和 p 互素，所以 n_p 整除 m。"],
+      code: "Normalizer：N_G(H) = {g : gHg⁻¹ = H}        Question 17.2.2：共轭的子群同构" },
+    { v: "simple", st: 1, ess: "本质上是，像整数拆成素数一样，用商群把群拆开，拆不动的群叫单群。",
       pov: "可以尝试把每个群分解成“基本”群，就像把整数分解成素数；ℤ/12ℤ 的例子就是 n = 12 时的算术基本定理。每个有限群都由单群拼成，所以分类有限单群就是很大的进展，尽管拼法不唯一。单群的名单“真的很怪”——“数学很怪”。",
-      say: ["§17.3（选读）整数能分解成素数，想把群也拆成“基本”的群，拆的工具是商群。", "Definition 17.3.1：除了自己和 {1}，没有别的正规子群的群叫单群。Question 17.3.2：ℤ/nℤ 是单群当且仅当 n 是素数。", "Definition 17.3.3：合成列是一条尽量长的链 {1} = H₀ ⊴ H₁ ⊴ ⋯ ⊴ Hₙ = G；商 Hᵢ/Hᵢ₋₁ 叫合成因子。链尽量长，保证每个合成因子都是单群。", "Theorem 17.3.4（Jordan–Hölder）：每个有限群的合成列，不计顺序，合成因子都一样。", "Example 17.3.5：ℤ/12ℤ 有三条合成列：{1} ⊴ ℤ/2 ⊴ ℤ/4 ⊴ ℤ/12，{1} ⊴ ℤ/2 ⊴ ℤ/6 ⊴ ℤ/12，{1} ⊴ ℤ/3 ⊴ ℤ/6 ⊴ ℤ/12。", "三条拆出的因子都是两个 ℤ/2 和一个 ℤ/3，对应 12 = 2² · 3，就像素因子分解唯一。", "有限单群已经全部分类：ℤ/pℤ；n ≥ 5 时的交错群 Aₙ，也就是 Sₙ 里偶置换（能由偶数次对换得到的置换）组成的子群；Lie 型单群；26 个散在单群。", "散在单群里，小怪兽群的阶约为 4 · 10³³，怪兽群约为 8 · 10⁵³。一个群的子商是它的某个子群的商群；怪兽群的子商里有 20 个散在单群，叫“快乐家族”。"],
+      say: ["§17.3（选读）整数能分解成素数，想把群也拆成“基本”的群，拆的工具是商群。", "Definition 17.3.1：除了自己和 {1}，没有别的正规子群的群叫单群。Question 17.3.2：ℤ/nℤ 是单群当且仅当 n 是素数。"],
+      code: "Theorem 17.3.4（Jordan–Hölder）：合成因子在不计顺序时唯一        §17.4 习题：17A Cauchy 定理，17B 没有 56 阶单群" },
+    { v: "simple", st: 2, ess: "本质上是，一条尽量长的正规子群链，相邻两个的商就是合成因子，每个都是单群。",
+      say: ["Definition 17.3.3：合成列是一条尽量长的链 {1} = H₀ ⊴ H₁ ⊴ ⋯ ⊴ Hₙ = G；商 Hᵢ/Hᵢ₋₁ 叫合成因子。链尽量长，保证每个合成因子都是单群。", "Theorem 17.3.4（Jordan–Hölder）：每个有限群的合成列，不计顺序，合成因子都一样。"],
+      code: "Theorem 17.3.4（Jordan–Hölder）：合成因子在不计顺序时唯一        §17.4 习题：17A Cauchy 定理，17B 没有 56 阶单群" },
+    { v: "simple", st: 3, ess: "本质上是，ℤ/12ℤ 不管怎么拆，因子都是两个 ℤ/2 和一个 ℤ/3，就像 12 = 2² · 3 的分解唯一。",
+      say: ["Example 17.3.5：ℤ/12ℤ 有三条合成列：{1} ⊴ ℤ/2 ⊴ ℤ/4 ⊴ ℤ/12，{1} ⊴ ℤ/2 ⊴ ℤ/6 ⊴ ℤ/12，{1} ⊴ ℤ/3 ⊴ ℤ/6 ⊴ ℤ/12。", "三条拆出的因子都是两个 ℤ/2 和一个 ℤ/3，对应 12 = 2² · 3，就像素因子分解唯一。"],
+      code: "Theorem 17.3.4（Jordan–Hölder）：合成因子在不计顺序时唯一        §17.4 习题：17A Cauchy 定理，17B 没有 56 阶单群" },
+    { v: "simple", st: 4, ess: "本质上是，有限单群已经全部分类：素数阶循环群、交错群、Lie 型，以及 26 个散在的怪物。",
+      say: ["有限单群已经全部分类：ℤ/pℤ；n ≥ 5 时的交错群 Aₙ，也就是 Sₙ 里偶置换（能由偶数次对换得到的置换）组成的子群；Lie 型单群；26 个散在单群。", "散在单群里，小怪兽群的阶约为 4 · 10³³，怪兽群约为 8 · 10⁵³。一个群的子商是它的某个子群的商群；怪兽群的子商里有 20 个散在单群，叫“快乐家族”。"],
       code: "Theorem 17.3.4（Jordan–Hölder）：合成因子在不计顺序时唯一        §17.4 习题：17A Cauchy 定理，17B 没有 56 阶单群" }
   ];
   makeView({ P: "p5b-", key: "p5-sylow", steps: STEPS, notes: {}, draw: draw, legend: [] });
