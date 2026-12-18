@@ -2366,7 +2366,8 @@ var ZONES = {
 "p8-riemann": {"unif":"一致连续","ext":"延拓定理","rect":"从矩形到积分","mesh":"Riemann 和"},
 "p9-holo": {"nice":"实函数和复函数","deriv":"复导数","contour":"围道积分","goursat":"Cauchy–Goursat","cif":"Cauchy 积分公式","analytic":"全纯即解析","proof":"证明（选读）","conseq":"推论"},
 "p9-mero": {"laurent":"亚纯函数","orders":"阶和留数","residue":"留数定理","argument":"辐角原理","why":"为什么这么好"},
-"p9-log": {"motiv":"平方根的问题","loop":"绕一圈回不来","cover":"什么时候有根","log":"对数"}
+"p9-log": {"motiv":"平方根的问题","loop":"绕一圈回不来","cover":"什么时候有根","log":"对数"},
+"p9-quintic": {"swap":"互换两个根","quad":"二次公式为什么行","comm":"换位子","solv":"可解群"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -9442,85 +9443,136 @@ function CAXES(A, root, cx, cy, u, w, h) {
 /* ===== 第 34 章 拓扑版 Abel–Ruffini 定理 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
     if (s.v === "swap") {
+      if (st === 1) { A.chip(root, 80, 100, "系数 a₀, …, a₅", "found"); A.arrow(root, "M220 112 L300 112"); A.chip(root, 320, 100, "+ − × ÷ ⁿ√ 有限次", "new"); A.arrow(root, "M480 112 L560 112"); A.chip(root, 580, 100, "根 z₁, …, z₅", "found"); return; }
+      if (st === 6) { A.grid(root, 200, 50, [["不能", "根号能让“走一圈不回原处”"]], { rows: ["只用 + − × ÷"], cols: ["", "缺什么"], cws: [80, 260] }); return; }
       var cx = 250, cy = 250, u = 70;
       CAXES(A, root, cx, cy, u, 210, 200);
-      var Z = [[-0.8, 1.2], [1.2, 1.6], [1.6, -0.4], [-1.6, -0.6], [0.2, -1.9]];
-      var p1 = Z[0], p2 = Z[1];
-      A.mk("path", { d: "M" + (cx + p1[0] * u) + " " + (cy - p1[1] * u) + " Q" + (cx + 0.2 * u) + " " + (cy - 2.6 * u) + " " + (cx + p2[0] * u - 8) + " " + (cy - p2[1] * u - 6), fill: "none", stroke: WM, "stroke-width": 2.5, "marker-end": "url(#p9d-headw)" }, root);
-      A.mk("path", { d: "M" + (cx + p2[0] * u) + " " + (cy - p2[1] * u) + " Q" + (cx + 0.3 * u) + " " + (cy - 0.5 * u) + " " + (cx + p1[0] * u + 8) + " " + (cy - p1[1] * u + 6), fill: "none", stroke: AC, "stroke-width": 2.5, "marker-end": "url(#p9d-head)" }, root);
-      Z.forEach(function (p, i) { DOT(A, root, cx + p[0] * u, cy - p[1] * u, i < 2 ? (i ? AC : WM) : INK, false, 6); T(A, root, cx + p[0] * u + (i === 0 ? -12 : 10), cy - p[1] * u + 18, "z" + "₁₂₃₄₅"[i], { code: true, bold: true, anchor: i === 0 ? "end" : "start" }); });
-      T(A, root, 40, 466, "z₁、z₂ 沿两条不相交的路互换位置，其他根不动", { color: MU });
-      A.box(root, { on: ["c", "r"], hot: [] }, "c", 560, 50, 410, 64, "开始和结束：系数完全一样", "P(z) = (z − z₁)⋯(z − z₅) 只看根的集合", { cn: true });
-      A.box(root, { on: ["c", "r"], hot: ["r"] }, "r", 560, 170, 410, 64, "R 连续，一直跟着同一个根", "开始输出 z₁，结束输出的还是那个点，它现在叫 z₂", { cn: true });
-      T(A, root, 560, 290, "同样的系数，R 却给出不同的输出：矛盾。", { color: BD, bold: true });
-      T(A, root, 560, 330, "所以不存在只用 +、−、×、÷ 的有理函数 R", { color: MU });
-      T(A, root, 560, 354, "总能给出五次方程的一个根。", { color: MU });
-      T(A, root, 560, 394, "关键：找到一个操作，系数回到原样，", { bold: true });
-      T(A, root, 560, 418, "根却被换了顺序（S₅ 里的一个置换）。", { bold: true });
+      var Z = [[-0.8, 1.2], [1.2, 1.6], [1.6, -0.4], [-1.6, -0.6], [0.2, -1.9]], p1 = Z[0], p2 = Z[1];
+      if (st >= 3) { A.mk("path", { d: "M" + (cx + p1[0] * u) + " " + (cy - p1[1] * u) + " Q" + (cx + 0.2 * u) + " " + (cy - 2.6 * u) + " " + (cx + p2[0] * u - 8) + " " + (cy - p2[1] * u - 6), fill: "none", stroke: WM, "stroke-width": 2.5, "marker-end": "url(#p9d-headw)" }, root); A.mk("path", { d: "M" + (cx + p2[0] * u) + " " + (cy - p2[1] * u) + " Q" + (cx + 0.3 * u) + " " + (cy - 0.5 * u) + " " + (cx + p1[0] * u + 8) + " " + (cy - p1[1] * u + 6), fill: "none", stroke: AC, "stroke-width": 2.5, "marker-end": "url(#p9d-head)" }, root); }
+      Z.forEach(function (q, i) { DOT(A, root, cx + q[0] * u, cy - q[1] * u, i < 2 && st >= 3 ? (i ? AC : WM) : INK, false, 6); T(A, root, cx + q[0] * u + (i === 0 ? -12 : 10), cy - q[1] * u + 18, "z" + "₁₂₃₄₅"[i], { code: true, bold: true, anchor: i === 0 ? "end" : "start" }); });
+      if (st === 2) { A.mk("circle", { cx: cx + p1[0] * u, cy: cy - p1[1] * u, r: 14, fill: "none", stroke: WM, "stroke-width": 2.5 }, root); T(A, root, 560, 150, "R 的输出：z₁", { color: WM, bold: true }); }
+      if (st === 3) T(A, root, 560, 150, "z₁、z₂ 沿两条路互换；系数跟着连续变", { color: INK });
+      if (st === 4) { A.mk("circle", { cx: cx + p2[0] * u, cy: cy - p2[1] * u, r: 14, fill: "none", stroke: WM, "stroke-width": 2.5 }, root); T(A, root, 560, 150, "R 跟着橙色的根走到这里", { color: WM, bold: true }); }
+      if (st === 5) { A.box(root, { on: ["c", "r"], hot: [] }, "c", 560, 50, 410, 64, "开始和结束：系数完全一样", "根的集合没变", { cn: true }); A.box(root, { on: ["c", "r"], hot: ["r"] }, "r", 560, 170, 410, 64, "R 的输出：z₁ → z₂", "同样的输入、不同的输出：矛盾", { cn: true }); }
+      return;
     }
     if (s.v === "quad") {
-      var ax = 150, ay = 240, u = 80;
-      CAXES(A, root, ax, ay, u, 120, 150);
-      PCURVE(A, root, function (t) { return [Math.cos(t), Math.sin(t)]; }, 0, Math.PI - 0.08, function (x) { return ax + x * u; }, function (y) { return ay - y * u; }, { color: WM, arrow: "p9d-headw" });
-      PCURVE(A, root, function (t) { return [-Math.cos(t), -Math.sin(t)]; }, 0, Math.PI - 0.08, function (x) { return ax + x * u; }, function (y) { return ay - y * u; }, { color: AC, arrow: "p9d-head" });
-      DOT(A, root, ax + u, ay, WM); DOT(A, root, ax - u, ay, AC);
-      T(A, root, ax - 110, ay - 160, "根 ±e^(it)，t: 0 → π", { bold: true });
-      T(A, root, ax + u + 6, ay + 20, "1", { code: true }); T(A, root, ax - u - 14, ay + 20, "−1", { code: true });
-      var bx = 450, by = 240, v = 30;
-      CAXES(A, root, bx, by, v, 150, 150);
-      A.mk("circle", { cx: bx, cy: by, r: 4 * v, fill: "none", stroke: GD, "stroke-width": 2.5 }, root);
-      PCURVE(A, root, function (t) { return [2 * Math.cos(t), 2 * Math.sin(t)]; }, 0, Math.PI - 0.1, function (x) { return bx + x * v; }, function (y) { return by - y * v; }, { color: "var(--purple)", arrow: "p9d-head" });
-      DOT(A, root, bx + 4 * v, by, GD); DOT(A, root, bx + 2 * v, by, "var(--purple)"); DOT(A, root, bx - 2 * v, by, "var(--purple)", true);
-      T(A, root, bx - 140, by - 160, "判别式 4e^(2it) 和它的平方根", { bold: true });
-      T(A, root, bx + 4 * v + 6, by + 20, "4", { code: true, color: GD }); T(A, root, bx + 2 * v + 4, by + 20, "2", { code: true, color: "var(--purple)" }); T(A, root, bx - 2 * v - 4, by + 20, "−2", { code: true, color: "var(--purple)", anchor: "end" });
-      T(A, root, bx - 140, by + 175, "绿：b² − 4ac 绕 0 一整圈；紫：√ 只走半圈，2 → −2", { color: MU });
-      A.grid(root, 720, 50, [["1", "4", "2"], ["e^(iπ/4)", "4i", "2e^(iπ/4)"], ["i", "−4", "2i"], ["e^(i3π/4)", "−4i", "2e^(i3π/4)"], ["−1", "4", "−2"]],
-        { title: "P(z) = z² − e^(2it)", rows: ["t = 0", "t = π/4", "t = π/2", "t = 3π/4", "t = π"], cols: ["根 e^(it)", "b² − 4ac", "√ 连续跟随"], cws: [80, 70, 100], hiRows: [4] });
-      T(A, root, 640, 262, "t = π 时系数回到 z² − 1，但 √ 从 2 变成 −2：", { color: MU });
-      T(A, root, 640, 286, "(−b ± √(b² − 4ac))/2a 的两支互换，正好跟着根互换，", { color: MU });
-      T(A, root, 640, 310, "所以二次公式不会被骗。", { color: GD, bold: true });
+      if (st === 1) { T(A, root, 120, 100, "z = (−b ± √(b² − 4ac)) / 2a", { code: true, bold: true, size: 18 }); T(A, root, 120, 150, "+ 和 − 两支，各给一个根", { color: INK }); return; }
+      if (st === 2) { TEXTS(A, root, 120, 70, ["根：e^(it) 和 −e^(it)，t 从 0 到 π", "P(z) = (z − e^(it))(z + e^(it)) = z² − e^(2it)", "t = 0 和 t = π 时都是 z² − 1"], INK); return; }
+      if (st === 6) { A.grid(root, 200, 50, [["1", "4", "2"], ["e^(iπ/4)", "4i", "2e^(iπ/4)"], ["i", "−4", "2i"], ["e^(i3π/4)", "−4i", "2e^(i3π/4)"], ["−1", "4", "−2"]], { title: "P(z) = z² − e^(2it)", rows: ["t = 0", "t = π/4", "t = π/2", "t = 3π/4", "t = π"], cols: ["根 e^(it)", "b² − 4ac", "√ 连续跟随"], cws: [80, 70, 100], hiRows: [0, 4] }); T(A, root, 520, 120, "系数回原样，√ 变号：两支跟着根互换", { color: GD, bold: true }); return; }
+      if (st === 3) {
+        var ax = 300, ay = 240, u = 120; CAXES(A, root, ax, ay, u, 180, 170);
+        PCURVE(A, root, function (t) { return [Math.cos(t), Math.sin(t)]; }, 0, Math.PI - 0.08, function (x) { return ax + x * u; }, function (y) { return ay - y * u; }, { color: WM, arrow: "p9d-headw" });
+        PCURVE(A, root, function (t) { return [-Math.cos(t), -Math.sin(t)]; }, 0, Math.PI - 0.08, function (x) { return ax + x * u; }, function (y) { return ay - y * u; }, { color: AC, arrow: "p9d-head" });
+        DOT(A, root, ax + u, ay, WM); DOT(A, root, ax - u, ay, AC); T(A, root, 560, 150, "两个根各走半圈，互换位置", { color: INK, bold: true }); return;
+      }
+      var bx = 300, by = 240, v = 40; CAXES(A, root, bx, by, v, 200, 200);
+      A.mk("circle", { cx: bx, cy: by, r: 4 * v, fill: "none", stroke: GD, "stroke-width": 2.5 }, root); DOT(A, root, bx + 4 * v, by, GD); T(A, root, bx + 4 * v + 6, by + 20, "4", { code: true, color: GD });
+      T(A, root, 560, 120, "绿：b² − 4ac = 4e^(2it) 绕 0 一整圈", { color: GD, bold: true });
+      if (st === 5) { PCURVE(A, root, function (t) { return [2 * Math.cos(t), 2 * Math.sin(t)]; }, 0, Math.PI - 0.1, function (x) { return bx + x * v; }, function (y) { return by - y * v; }, { color: "var(--purple)", arrow: "p9d-head" }); DOT(A, root, bx + 2 * v, by, "var(--purple)"); DOT(A, root, bx - 2 * v, by, "var(--purple)", true); T(A, root, bx - 2 * v - 4, by + 20, "−2", { code: true, color: "var(--purple)", anchor: "end" }); T(A, root, 560, 150, "紫：√ 只走半圈，2 → −2", { color: "var(--purple)", bold: true }); }
+      return;
     }
     if (s.v === "comm") {
-      A.box(root, { on: ["a", "b"], hot: [] }, "a", 40, 50, 300, 64, "操作 α：互换 z₁、z₂", "置换 (12)，√R 的相位变 2πa", { cn: true });
-      A.box(root, { on: ["a", "b"], hot: [] }, "b", 40, 150, 300, 64, "操作 β：互换 z₂、z₃", "置换 (23)，√R 的相位变 2πb", { cn: true });
-      A.box(root, { on: ["k"], hot: ["k"] }, "k", 40, 270, 300, 64, "换位子 αβα⁻¹β⁻¹", "相位：a + b − a − b = 0", { cn: true });
-      A.arrow(root, "M190 216 V266");
-      A.grid(root, 450, 50, [["1", "2", "3"], ["1", "3", "2"], ["2", "3", "1"], ["3", "2", "1"], ["3", "1", "2"]],
-        { title: "(12)(23)(12)(23) 从右往左作用：1、2、3 去哪", rows: ["开始", "做 (23)", "做 (12)", "做 (23)", "做 (12)"], cols: ["1 →", "2 →", "3 →"], cws: [60, 60, 60], hiRows: [4] });
-      T(A, root, 400, 262, "结果 1 → 3 → 2 → 1：三轮换 (132)，不是恒等。", { bold: true, color: BD });
-      T(A, root, 400, 302, "相位的变化可交换（相加），置换不可交换：", { color: MU });
-      T(A, root, 400, 326, "换位子让所有相位回到原样，根却被换了。", { color: MU });
-      T(A, root, 400, 366, "嵌套一层根号，就再取一次换位子的换位子；", { color: MU });
-      T(A, root, 400, 390, "要击败所有公式，就要换位子永远不变成平凡的。", { color: MU });
-      T(A, root, 40, 420, "Definition 34.3.5：嵌套根式的次数 = 根号里套根号的最大层数。", { color: MU });
+      if (st === 1) { A.chip(root, 160, 100, "R（有理函数）", "found"); A.arrow(root, "M300 112 L380 112"); A.chip(root, 400, 100, "ⁿ√R", "new"); return; }
+      if (st === 7) { T(A, root, 120, 90, "例：³√(q + √(q² + p³)) 里根号套根号", { code: true, bold: true }); A.grid(root, 120, 130, [["1 层", "换位子"], ["2 层", "换位子的换位子"], ["k 层", "再往下 k 层"]], { cols: ["嵌套", "用什么去骗"], cws: [80, 200] }); return; }
+      if (st === 5 || st === 6) { A.grid(root, 200, 40, [["1", "2", "3"], ["1", "3", "2"], ["2", "3", "1"], ["3", "2", "1"], ["3", "1", "2"]], { title: "(12)(23)(12)(23) 从右往左作用", rows: ["开始", "做 (23)", "做 (12)", "做 (23)", "做 (12)"], cols: ["1 →", "2 →", "3 →"], cws: [60, 60, 60], hiRows: [4] }); T(A, root, 480, 120, st === 5 ? "三轮换 (132)：不是恒等" : "ⁿ√R 不变，根却被打乱：公式不可能", { color: BD, bold: true }); return; }
+      A.box(root, { on: ["a", "b", "k"], hot: st === 2 ? ["a"] : (st === 3 ? ["b"] : []) }, "a", 40, 50, 340, 64, "α：互换 z₁、z₂", "R 绕 0 m 圈 ⇒ ⁿ√R 相位变 2π · m/n", { cn: true });
+      if (st >= 3) A.box(root, { on: ["a", "b", "k"], hot: st === 3 ? ["b"] : [] }, "b", 40, 150, 340, 64, "β：互换 z₂、z₃", "ⁿ√R 相位变 2πb", { cn: true });
+      if (st === 4) { A.box(root, { on: ["k"], hot: ["k"] }, "k", 40, 270, 340, 64, "换位子 αβα⁻¹β⁻¹", "相位：a + b − a − b = 0", { cn: true }); A.arrow(root, "M210 216 V266"); }
+      if (st === 2) T(A, root, 440, 90, "结束时系数不变 ⇒ R 不变", { color: INK });
+      return;
     }
     if (s.v === "solv") {
-      A.grid(root, 160, 50, [["S₃ (6)", "A₃ (3)", "1", "", "是"], ["S₄ (24)", "A₄ (12)", "V₄ (4)", "1", "是"], ["S₅ (120)", "A₅ (60)", "A₅ (60)", "A₅ (60)", "不是"]],
-        { title: "导出列 G ⊇ G⁽¹⁾ ⊇ G⁽²⁾ ⊇ ⋯（括号里是元素个数）", rows: ["2 次方程", "4 次方程", "5 次方程"], cols: ["G", "G⁽¹⁾", "G⁽²⁾", "G⁽³⁾", "可解"], cws: [100, 100, 100, 100, 70], cut: [[2, 4]], hiRows: [2] });
-      T(A, root, 40, 220, "G⁽ᵏ⁺¹⁾ = [G⁽ᵏ⁾, G⁽ᵏ⁾] 是 G⁽ᵏ⁾ 的换位子群；它是正规子群，商群是阿贝尔群（Exercise 34.4.1）。", { color: MU });
-      T(A, root, 40, 246, "Definition 34.4.2：导出列最终变成平凡群 1，就叫可解群。", { color: MU });
-      T(A, root, 40, 272, "S₅ 的导出列停在 A₅，永远不变成 1：S₅ 不可解（Problem 34A：A₅ 不可解）。", { bold: true, color: BD });
-      A.box(root, { on: ["pro", "con"], hot: [] }, "con", 40, 320, 440, 64, "缺点", "没有证明某个具体方程（如 z⁵ − z − 1）的根不能用根式表示", { cn: true });
-      A.box(root, { on: ["pro", "con"], hot: [] }, "pro", 520, 320, 440, 64, "优点", "加入 exp、sin、cos 也照样证明不存在公式", { cn: true });
+      if (st === 1) { A.grid(root, 200, 50, [["(12)(23)(12)(23) = (132)"], ["{id, (123), (132)} = A₃"]], { title: "例：G = S₃", rows: ["一个换位子", "[S₃, S₃]"], cws: [260] }); return; }
+      if (st === 2) { var chain = ["S₅", "G⁽¹⁾", "G⁽²⁾", "⋯"]; chain.forEach(function (c, i) { A.chip(root, 120 + i * 150, 100, c, i ? "new" : "found"); if (i < 3) T(A, root, 200 + i * 150, 118, "⊇", { size: 18 }); }); T(A, root, 120, 190, "每次取换位子群", { color: INK }); return; }
+      if (st === 3) { A.grid(root, 200, 50, [["G⁽¹⁾ 里的非恒等置换"], ["G⁽²⁾ 里的非恒等置换"], ["G⁽ᵏ⁾ 里的非恒等置换"]], { title: "骗过次数为 k 的根式", rows: ["k = 1", "k = 2", "k"], cws: [240] }); T(A, root, 560, 120, "G/[G, G] 是阿贝尔群", { color: INK }); return; }
+      if (st === 4) { A.box(root, { on: ["t"], hot: ["t"] }, "t", 120, 60, 640, 64, "Definition 34.4.2：可解群", "导出列最终变成平凡群 1", { cn: true }); return; }
+      var R = [["S₂ (2)", "1", "", "", "是"], ["S₄ (24)", "A₄ (12)", "V₄ (4)", "1", "是"], ["S₅ (120)", "A₅ (60)", "A₅ (60)", "A₅ (60)", "不是"]];
+      A.grid(root, 160, 50, R.slice(0, st === 5 ? 2 : 3), { title: "导出列（括号里是元素个数）", rows: ["2 次方程", "4 次方程", "5 次方程"].slice(0, st === 5 ? 2 : 3), cols: ["G", "G⁽¹⁾", "G⁽²⁾", "G⁽³⁾", "可解"], cws: [100, 100, 100, 100, 70], cut: st === 6 ? [[2, 4]] : [], hiRows: [st === 5 ? 1 : 2] });
+      if (st === 6) T(A, root, 160, 220, "A₅ 的换位子群还是 A₅：停住，永远不到 1", { color: BD, bold: true });
     }
   }
   var STEPS = [
-    { v: "swap", ess: "本质上是，连续地把两个根互换位置，系数走一圈回到原处，只用加减乘除的公式必须回到原来的答案，可答案已经换成了另一个根，所以这样的公式不存在。",
+    { v: "swap", st: 1, ess: "本质上是，连续互换两个根，系数回到原样而公式的输出回不来，所以只用四则运算和根号的公式不存在。",
       pov: "“公式”指的是：输入五次多项式的系数，有限次使用 +、−、×、÷、ⁿ√，输出五个根。关键观察：根相同时系数相同，公式输出也相同；可是如果连续地把两个根交换位置，公式必须一路跟踪哪个根是哪个。只要能找到一个操作，让系数回到原样、根的顺序却变了（S₅ 里一个非平凡置换），公式就被骗了。作者说，用 Bring 根式这种更复杂的函数就不受这个限制，但那不算“公平”。",
-      say: ["§34.1 Definition 34.1.1：五次求根公式，是从系数 (a₀, …, a₅) 出发，经有限次 +、−、×、÷、ⁿ√ 得到全部根 (z₁, …, z₅)。", "§34.2 先不考虑根号。假设某个有理函数 R 总能从系数算出 P(z) = (z − z₁)⋯(z − z₅) 的一个根，并且根两两不同。", "设开始时 R 输出 z₁。", "左图沿两条不相交、不经过其他根的路，连续地互换 z₁ 和 z₂；系数随根连续变化。", "R 是系数的有理函数，所以连续；它的输出一直是 P 的某个根，根又是分开的，所以 R 一路跟着同一个根走，最后输出走到了 z₂ 原来的位置。", "可是互换结束后，根的集合没变，P 的系数和开始时完全一样，R 的输出却从 z₁ 变成了 z₂：同样的输入给出不同的输出，矛盾。", "所以只用有理运算的公式不可能；根号的作用就是允许这种“走一圈不回到原处”。"],
+      say: ["§34.1 Definition 34.1.1：五次求根公式，是从系数 (a₀, …, a₅) 出发，经有限次 +、−、×、÷、ⁿ√ 得到全部根 (z₁, …, z₅)。"],
       code: "Definition 34.1.1：五次公式 = 系数 (a₀, …, a₅) 经有限次 +, −, ×, ÷, ⁿ√ 得到 (z₁, …, z₅)" },
-    { v: "quad", ess: "本质上是，互换二次方程的两个根时，判别式绕原点一圈，它的平方根只走半圈变了号，公式的两支也跟着互换，所以二次公式不会出错。",
+    { v: "swap", st: 2, ess: "假设有一个有理函数 R 总能算出一个根，开始时它输出 z₁。",
+      say: ["§34.2 先不考虑根号。假设某个有理函数 R 总能从系数算出 P(z) = (z − z₁)⋯(z − z₅) 的一个根，并且根两两不同。", "设开始时 R 输出 z₁。"],
+      code: "Definition 34.1.1：五次公式 = 系数 (a₀, …, a₅) 经有限次 +, −, ×, ÷, ⁿ√ 得到 (z₁, …, z₅)" },
+    { v: "swap", st: 3, ess: "让 z₁、z₂ 沿两条路互换位置，系数跟着连续变化。",
+      say: ["左图沿两条不相交、不经过其他根的路，连续地互换 z₁ 和 z₂；系数随根连续变化。"],
+      code: "Definition 34.1.1：五次公式 = 系数 (a₀, …, a₅) 经有限次 +, −, ×, ÷, ⁿ√ 得到 (z₁, …, z₅)" },
+    { v: "swap", st: 4, ess: "R 连续，一路跟着同一个根走到 z₂ 原来的位置。",
+      say: ["R 是系数的有理函数，所以连续；它的输出一直是 P 的某个根，根又是分开的，所以 R 一路跟着同一个根走，最后输出走到了 z₂ 原来的位置。"],
+      code: "Definition 34.1.1：五次公式 = 系数 (a₀, …, a₅) 经有限次 +, −, ×, ÷, ⁿ√ 得到 (z₁, …, z₅)" },
+    { v: "swap", st: 5, ess: "结束时系数和开始一样，输出却变了：矛盾。",
+      say: ["可是互换结束后，根的集合没变，P 的系数和开始时完全一样，R 的输出却从 z₁ 变成了 z₂：同样的输入给出不同的输出，矛盾。"],
+      code: "Definition 34.1.1：五次公式 = 系数 (a₀, …, a₅) 经有限次 +, −, ×, ÷, ⁿ√ 得到 (z₁, …, z₅)" },
+    { v: "swap", st: 6, ess: "根号能允许走一圈不回原处，下面看它怎么起作用。",
+      say: ["所以只用有理运算的公式不可能；根号的作用就是允许这种“走一圈不回到原处”。"],
+      code: "Definition 34.1.1：五次公式 = 系数 (a₀, …, a₅) 经有限次 +, −, ×, ÷, ⁿ√ 得到 (z₁, …, z₅)" },
+    { v: "quad", st: 1, ess: "本质上是，二次公式里的根号跟着两个根一起换支，所以骗不倒它。",
       pov: "加回 ⁿ√ 之后，上面的论证直接失效：交换根时，系数回到原位，但根号里的量绕原点走的路线，提升到根号上不一定回到原位。这正是第 33 章的平方根问题：绕原点一圈，平方根只走半圈，换到另一支。",
-      say: ["§34.3 Example 34.3.1：二次公式 (−b ± √(b² − 4ac))/2a 的两支给出两个根。", "Exercise 34.3.2：取 z² − 1，连续互换两个根 ±1：第 t 时刻的根是 ±eⁱᵗ（t 从 0 到 π），多项式是 (z − eⁱᵗ)(z + eⁱᵗ) = z² − e^(2it)。", "左图是两个根，t 从 0 到 π 时绕半圈互换位置。", "中图绿色是判别式 b² − 4ac = 4e^(2it)：t 从 0 到 π 时绕原点一整圈。", "紫色是它连续跟随的平方根 2eⁱᵗ：只走半圈，从 2 走到 −2。", "右表：t = π 时系数回到 z² − 1，平方根却变了号；公式的两支跟着根一起互换。", "所以二次公式不会被“互换两个根”的把戏骗到：根号正好吸收了这一圈。"],
+      say: ["§34.3 Example 34.3.1：二次公式 (−b ± √(b² − 4ac))/2a 的两支给出两个根。"],
       code: "z² − e^(2it)：b² − 4ac = 4e^(2it) 绕 0 一圈，√ = 2e^(it) 从 2 到 −2" },
-    { v: "comm", ess: "本质上是，先换 1、2 再换 2、3，再分别换回去，根号的相位正好抵消回原值，根却被转了一个三轮换，所以单层根号的公式也会被骗。",
+    { v: "quad", st: 2, ess: "取 z² − 1，让两个根 ±e^(it) 连续互换。",
+      say: ["Exercise 34.3.2：取 z² − 1，连续互换两个根 ±1：第 t 时刻的根是 ±eⁱᵗ（t 从 0 到 π），多项式是 (z − eⁱᵗ)(z + eⁱᵗ) = z² − e^(2it)。"],
+      code: "z² − e^(2it)：b² − 4ac = 4e^(2it) 绕 0 一圈，√ = 2e^(it) 从 2 到 −2" },
+    { v: "quad", st: 3, ess: "两个根各走半圈，互换位置。",
+      say: ["左图是两个根，t 从 0 到 π 时绕半圈互换位置。"],
+      code: "z² − e^(2it)：b² − 4ac = 4e^(2it) 绕 0 一圈，√ = 2e^(it) 从 2 到 −2" },
+    { v: "quad", st: 4, ess: "判别式绕原点一整圈。",
+      say: ["中图绿色是判别式 b² − 4ac = 4e^(2it)：t 从 0 到 π 时绕原点一整圈。"],
+      code: "z² − e^(2it)：b² − 4ac = 4e^(2it) 绕 0 一圈，√ = 2e^(it) 从 2 到 −2" },
+    { v: "quad", st: 5, ess: "判别式的平方根只走半圈，从 2 走到 −2。",
+      say: ["紫色是它连续跟随的平方根 2eⁱᵗ：只走半圈，从 2 走到 −2。"],
+      code: "z² − e^(2it)：b² − 4ac = 4e^(2it) 绕 0 一圈，√ = 2e^(it) 从 2 到 −2" },
+    { v: "quad", st: 6, ess: "系数回到原样，根号却变了号，正好跟着根互换。",
+      say: ["右表：t = π 时系数回到 z² − 1，平方根却变了号；公式的两支跟着根一起互换。", "所以二次公式不会被“互换两个根”的把戏骗到：根号正好吸收了这一圈。"],
+      code: "z² − e^(2it)：b² − 4ac = 4e^(2it) 绕 0 一圈，√ = 2e^(it) 从 2 到 −2" },
+    { v: "comm", st: 1, ess: "本质上是，相位的变化可以交换、置换不可以，所以换位子让根号回原样却打乱了根。",
       pov: "相位的变化是可交换的，置换却不是。交换 z₁、z₂ 时，ⁿ√R 的相位可能变了 2πa；直接换回来能抵消相位，但也什么都没做。办法是取换位子：先做 α，再做 β，再撤销 α，再撤销 β。相位加起来是 0，置换却是一个非平凡的三轮换。嵌套根式就再取换位子的换位子，一层对付一层。于是问题归结为群论：换位子能不能永远不变成平凡的。",
-      say: ["§34.3 考虑有理函数 R 的 n 次根 ⁿ√R。", "操作 α：连续交换 z₁、z₂。结束时系数不变，所以 R 不变；但 R 沿路径可能绕原点若干圈，记作 m 圈。", "由上一章，R 绕原点一圈，ⁿ√R 的辐角只变 2π/n；所以绕 m 圈后 ⁿ√R 的相位变化 2πa，a = m/n。", "操作 β：连续交换 z₂、z₃，ⁿ√R 的相位变化 2πb。", "做换位子 αβα⁻¹β⁻¹：相位变化 a + b − a − b = 0，所以 ⁿ√R 回到原值。", "根的置换是 (12)(23)(12)⁻¹(23)⁻¹。右表从右往左逐步作用，得到 1 → 3、2 → 1、3 → 2，是三轮换，不是恒等置换（Exercise 34.3.3）。", "于是有一个操作，让 ⁿ√（有理函数）保持不变，却打乱了根；和上一张卡片一样，这样的公式不可能。", "Definition 34.3.5 定义嵌套根式的次数；Example 34.3.4 的三次公式里就有根号套根号。", "次数为 2 的根式用换位子的换位子去骗，次数为 3 用再下一层，依此类推。"],
+      say: ["§34.3 考虑有理函数 R 的 n 次根 ⁿ√R。"],
       code: "αβα⁻¹β⁻¹：相位 a + b − a − b = 0，置换 (12)(23)(12)(23) = (132) ≠ id" },
-    { v: "solv", ess: "本质上是，k 层根号要用 k 层换位子去骗；S₅ 反复取换位子永远停在 A₅，不会变成平凡群，所以任意多层根号都能骗到，五次方程没有求根公式。",
+    { v: "comm", st: 2, ess: "操作 α 互换 z₁、z₂，根号的相位变 2πa。",
+      say: ["操作 α：连续交换 z₁、z₂。结束时系数不变，所以 R 不变；但 R 沿路径可能绕原点若干圈，记作 m 圈。", "由上一章，R 绕原点一圈，ⁿ√R 的辐角只变 2π/n；所以绕 m 圈后 ⁿ√R 的相位变化 2πa，a = m/n。"],
+      code: "αβα⁻¹β⁻¹：相位 a + b − a − b = 0，置换 (12)(23)(12)(23) = (132) ≠ id" },
+    { v: "comm", st: 3, ess: "操作 β 互换 z₂、z₃，相位变 2πb。",
+      say: ["操作 β：连续交换 z₂、z₃，ⁿ√R 的相位变化 2πb。"],
+      code: "αβα⁻¹β⁻¹：相位 a + b − a − b = 0，置换 (12)(23)(12)(23) = (132) ≠ id" },
+    { v: "comm", st: 4, ess: "做 αβα⁻¹β⁻¹，相位变化抵消成 0。",
+      say: ["做换位子 αβα⁻¹β⁻¹：相位变化 a + b − a − b = 0，所以 ⁿ√R 回到原值。"],
+      code: "αβα⁻¹β⁻¹：相位 a + b − a − b = 0，置换 (12)(23)(12)(23) = (132) ≠ id" },
+    { v: "comm", st: 5, ess: "但根被换成三轮换，不是恒等。",
+      say: ["根的置换是 (12)(23)(12)⁻¹(23)⁻¹。右表从右往左逐步作用，得到 1 → 3、2 → 1、3 → 2，是三轮换，不是恒等置换（Exercise 34.3.3）。"],
+      code: "αβα⁻¹β⁻¹：相位 a + b − a − b = 0，置换 (12)(23)(12)(23) = (132) ≠ id" },
+    { v: "comm", st: 6, ess: "根号不变而根被打乱，这样的公式不可能。",
+      say: ["于是有一个操作，让 ⁿ√（有理函数）保持不变，却打乱了根；和上一张卡片一样，这样的公式不可能。"],
+      code: "αβα⁻¹β⁻¹：相位 a + b − a − b = 0，置换 (12)(23)(12)(23) = (132) ≠ id" },
+    { v: "comm", st: 7, ess: "根号套几层，就用几层换位子去骗。",
+      say: ["Definition 34.3.5 定义嵌套根式的次数；Example 34.3.4 的三次公式里就有根号套根号。", "次数为 2 的根式用换位子的换位子去骗，次数为 3 用再下一层，依此类推。"],
+      code: "αβα⁻¹β⁻¹：相位 a + b − a − b = 0，置换 (12)(23)(12)(23) = (132) ≠ id" },
+    { v: "solv", st: 1, ess: "本质上是，五次方程无解的根源是 S₅ 反复取换位子群永远到不了平凡群。",
       pov: "这个证明有利有弊。缺点：没有证明任何一个具体的多项式（比如 z⁵ − z − 1）的根不能用嵌套根式表示，只证明了不存在对所有五次多项式都适用的公式。优点：很容易把 exp、sin、cos 等函数也加进来，照样证明不存在公式；它也让你大致明白，人们为什么把这个定理和“A₅ 不可解”相提并论。",
-      say: ["§34.4 把问题归结为群论。xyx⁻¹y⁻¹ 叫 x、y 的换位子；群 G 里所有换位子生成的子群叫换位子群，记作 [G, G]。", "从 G = S₅ 开始，每次取换位子群，G⁽¹⁾ = [G, G]，G⁽²⁾ = [G⁽¹⁾, G⁽¹⁾]，……，得到导出列 S₅ = G ⊇ G⁽¹⁾ ⊇ G⁽²⁾ ⊇ ⋯。", "上一张卡片说明：次数为 k 的根式，用 G⁽ᵏ⁾ 里的非恒等置换就能骗到。所以要证明导出列永远不变成平凡群。", "Exercise 34.4.1：换位子群 [G, G] 是 G 的正规子群，G/[G, G] 是阿贝尔群。", "Definition 34.4.2：导出列最终变成平凡群的群叫可解群。所以只要证明 S₅ 不可解，书里留作 Problem 34A。", "上表对比 2、4、5 次方程（这些群论事实是标准结论，书里没有列）：S₂ ⊇ 1；S₄ ⊇ A₄ ⊇ V₄ ⊇ 1，其中 V₄ 是第 1 章的 Klein 四元群（这里是 S₄ 里的 {id, (12)(34), (13)(24), (14)(23)}）。导出列最终到 1，所以四次以下方程有求根公式。", "S₅ 的换位子群是 A₅，A₅ 的换位子群还是 A₅ 自己，导出列停在 A₅ 不动，永远不到 1。", "所以 S₅ 不可解，没有五次求根公式。"],
+      say: ["§34.4 把问题归结为群论。xyx⁻¹y⁻¹ 叫 x、y 的换位子；群 G 里所有换位子生成的子群叫换位子群，记作 [G, G]。"],
+      code: "S₅ ⊋ A₅ = [A₅, A₅] = A₅ = ⋯ ≠ 1：S₅ 不可解 ⇒ 没有五次求根公式        Problem 34A：A₅ 不可解" },
+    { v: "solv", st: 2, ess: "从 S₅ 开始反复取换位子群，得到导出列。",
+      say: ["从 G = S₅ 开始，每次取换位子群，G⁽¹⁾ = [G, G]，G⁽²⁾ = [G⁽¹⁾, G⁽¹⁾]，……，得到导出列 S₅ = G ⊇ G⁽¹⁾ ⊇ G⁽²⁾ ⊇ ⋯。"],
+      code: "S₅ ⊋ A₅ = [A₅, A₅] = A₅ = ⋯ ≠ 1：S₅ 不可解 ⇒ 没有五次求根公式        Problem 34A：A₅ 不可解" },
+    { v: "solv", st: 3, ess: "导出列每一层都能骗过更深一层的根式，所以要它永远不变成平凡群。",
+      say: ["上一张卡片说明：次数为 k 的根式，用 G⁽ᵏ⁾ 里的非恒等置换就能骗到。所以要证明导出列永远不变成平凡群。", "Exercise 34.4.1：换位子群 [G, G] 是 G 的正规子群，G/[G, G] 是阿贝尔群。"],
+      code: "S₅ ⊋ A₅ = [A₅, A₅] = A₅ = ⋯ ≠ 1：S₅ 不可解 ⇒ 没有五次求根公式        Problem 34A：A₅ 不可解" },
+    { v: "solv", st: 4, ess: "导出列最终变成平凡群的群叫可解群。",
+      say: ["Definition 34.4.2：导出列最终变成平凡群的群叫可解群。所以只要证明 S₅ 不可解，书里留作 Problem 34A。"],
+      code: "S₅ ⊋ A₅ = [A₅, A₅] = A₅ = ⋯ ≠ 1：S₅ 不可解 ⇒ 没有五次求根公式        Problem 34A：A₅ 不可解" },
+    { v: "solv", st: 5, ess: "二次和四次方程的对称群可解，所以有求根公式。",
+      say: ["上表对比 2、4、5 次方程（这些群论事实是标准结论，书里没有列）：S₂ ⊇ 1；S₄ ⊇ A₄ ⊇ V₄ ⊇ 1，其中 V₄ 是第 1 章的 Klein 四元群（这里是 S₄ 里的 {id, (12)(34), (13)(24), (14)(23)}）。导出列最终到 1，所以四次以下方程有求根公式。"],
+      code: "S₅ ⊋ A₅ = [A₅, A₅] = A₅ = ⋯ ≠ 1：S₅ 不可解 ⇒ 没有五次求根公式        Problem 34A：A₅ 不可解" },
+    { v: "solv", st: 6, ess: "S₅ 的导出列停在 A₅，不可解，所以没有五次求根公式。",
+      say: ["S₅ 的换位子群是 A₅，A₅ 的换位子群还是 A₅ 自己，导出列停在 A₅ 不动，永远不到 1。", "所以 S₅ 不可解，没有五次求根公式。"],
       code: "S₅ ⊋ A₅ = [A₅, A₅] = A₅ = ⋯ ≠ 1：S₅ 不可解 ⇒ 没有五次求根公式        Problem 34A：A₅ 不可解" }
   ];
   makeView({ P: "p9d-", key: "p9-quintic", steps: STEPS, notes: {
