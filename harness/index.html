@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harness 逐步讲解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+
+
+  /* 记录里的一条 */
+  .entry rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .entry text { fill: var(--ink); font-family: var(--font-code); font-size: 12.5px; }
+  .entry.new rect { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); stroke-width: 2; animation: fadein .45s; }
+  .entry.ok rect { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); stroke: var(--accent); }
+  .entry.gone rect { fill: none; stroke-dasharray: 4 3; }
+  .entry.gone text { fill: var(--muted); }
+  .role { fill: var(--muted); font-family: var(--font-code); font-size: 12px; }
+  .fixed rect { fill: var(--bg); stroke: var(--line); stroke-dasharray: 4 3; }
+  .fixed text { fill: var(--muted); font-size: 12.5px; }
+
+  /* 上下文窗口横条 */
+  .win { fill: var(--panel); stroke: var(--ink); stroke-width: 1.5; }
+  .seg { stroke: var(--panel); stroke-width: 1.5; }
+  .seg.sys { fill: var(--line); }
+  .seg.md { fill: color-mix(in srgb, var(--purple) 40%, var(--panel)); }
+  .seg.u { fill: color-mix(in srgb, var(--good) 45%, var(--panel)); }
+  .seg.call { fill: color-mix(in srgb, var(--accent) 35%, var(--panel)); }
+  .seg.res { fill: color-mix(in srgb, var(--warm) 45%, var(--panel)); }
+  .seg.clr { fill: var(--bg); stroke: var(--muted); stroke-dasharray: 3 2; }
+  .seg.sum { fill: var(--accent); }
+  .seg.file { fill: color-mix(in srgb, var(--warm) 75%, var(--panel)); }
+  .seg.comp { fill: var(--purple); }
+  .segtext { fill: var(--ink); font-size: 12px; pointer-events: none; }
+  .segtext.inv { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .segtext.inv { fill: #0f151b; } }
+  .thr { stroke: var(--bad); stroke-width: 2; stroke-dasharray: 6 4; }
+  .thrtext { fill: var(--bad); font-size: 12.5px; font-weight: 600; }
+  .barlabel { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+  .barsub { fill: var(--muted); font-size: 12.5px; }
+  .sw.sys { background: var(--line); }
+  .sw.md { background: color-mix(in srgb, var(--purple) 40%, var(--panel)); }
+  .sw.u { background: color-mix(in srgb, var(--good) 45%, var(--panel)); }
+  .sw.call { background: color-mix(in srgb, var(--accent) 35%, var(--panel)); }
+  .sw.res { background: color-mix(in srgb, var(--warm) 45%, var(--panel)); }
+  .sw.clr { background: var(--bg); border: 1.5px dashed var(--muted); }
+  .sw.sum { background: var(--accent); }
+  .sw.file { background: color-mix(in srgb, var(--warm) 75%, var(--panel)); }
+  .sw.comp { background: var(--purple); }
+
+  /* 编号小方块 */
+  .sq rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .sq text { fill: var(--ink); font-family: var(--font-code); font-size: 13px; font-weight: 600; }
+  .sq.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .sq.new text { fill: #fff; }
+  .sq.ok rect { fill: color-mix(in srgb, var(--accent) 18%, var(--panel)); stroke: var(--accent); stroke-width: 2; }
+  .sq.ok text { fill: var(--accent); }
+  .sq.sent rect { fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); stroke: var(--accent); }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .sq.new text { fill: #0f151b; } }
+  .cross { stroke: var(--bad); stroke-width: 3; }
+  .sw.sent { background: color-mix(in srgb, var(--accent) 12%, var(--panel)); border-color: var(--accent); }
+
+  /* 三家对比表 */
+  #t-view .stage { overflow-x: auto; padding: 14px; }
+  #t-view table { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+  #t-view th { font-weight: 700; font-size: 15px; text-align: center; padding: 4px 2px 6px; }
+  #t-view th.rowhead { width: 150px; }
+  #t-view td.label { font-size: 14px; font-weight: 500; text-align: right; padding-right: 8px; line-height: 1.4; vertical-align: middle; }
+  #t-view td.cell { border: 1px solid var(--line); border-radius: 8px; padding: 9px 11px; font-size: 14px; line-height: 1.6; vertical-align: top; }
+  #t-view td.cell.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  #t-view td.cell.same { color: var(--muted); }
+  #t-view td.cell.blank { border-style: dashed; color: var(--muted); }
+  #t-view tr.new td { animation: fadein .45s; }
+  #t-view .legend .sw.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border: 1px solid var(--warm); }
+  #t-view .legend .sw.blank { background: var(--panel); border: 1.5px dashed var(--line); }
+  #t-view .caption .say { font-size: 18px; line-height: 1.7; max-width: 44em; }
+  @media (prefers-reduced-motion: reduce) { #t-view tr.new td, .entry.new rect, .sq.new rect { animation: none; } }
+</style>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">整体：一轮循环</button>
+  <button class="tab" role="tab" id="tab-compact" aria-selected="false">上下文满了怎么办</button>
+  <button class="tab" role="tab" id="tab-compare" aria-selected="false">三家对比</button>
+  <button class="tab" role="tab" id="tab-resend" aria-selected="false">Codex 为什么整份重发</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>Harness 一轮循环：在 /proj 里问“测试为什么挂了”</h1>
+  <p class="gist">本质上是，harness 把系统提示、工具清单和一份记录交给模型；模型要工具，harness 查过权限就去跑，把结果贴上同一个编号接到记录末尾，再把整份记录交回模型，直到模型只回一段话。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 420" role="group" aria-label="Harness 一轮循环：在 /proj 里问“测试为什么挂了”">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="c-view" hidden>
+  <h1>上下文满了怎么办：记录快塞满窗口时换成更短的东西</h1>
+  <p class="gist">本质上是，记录快塞满上下文窗口时，harness 把旧内容换成更短的东西：Claude Code 自己写摘要，Codex 交给服务器压，DeepSeek 的搜索 agent 直接丢掉旧的工具历史。</p>
+  <div class="legend" id="c-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="c-diagram" viewBox="0 0 1000 380" role="group" aria-label="上下文满了怎么办：记录快塞满窗口时换成更短的东西">
+      <defs><marker id="c-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="c-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="c-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="c-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="c-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="c-noteTitle"></h2>
+      <button class="note-close" id="c-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="c-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="c-say"></p>
+    <p class="code" id="c-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="c-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="c-dots"></div>
+    <span class="count" id="c-count"></span>
+    <button class="arrow-btn next" id="c-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="t-view" hidden>
+  <h1>三家对比：同一个骨架，名字和细节不同</h1>
+  <p class="gist">本质上是，三家都是“拼请求 → 模型要工具 → 查权限 → 跑工具 → 按编号接回 → 整份再发”这一圈；不同的是东西的叫法、权限怎么管、记录太长怎么压。</p>
+  <div class="legend" aria-label="图例">
+    <span><i class="sw hi"></i>这一步讲到的一行</span>
+    <span><i class="sw blank"></i>查过的资料里没有讲</span>
+  </div>
+  <div class="stage"><table id="t-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="t-say"></p>
+    <p class="code" id="t-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="t-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="t-dots"></div>
+    <span class="count" id="t-count"></span>
+    <button class="arrow-btn next" id="t-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="r-view" hidden>
+  <h1>Codex 为什么每次整份重发</h1>
+  <p class="gist">本质上是，Codex 自己保管整份记录，每次从头到尾发给服务器，服务器处理完就不留；因为开头一字不差，模型上次算过的开头能直接复用，所以整份重发并不贵。</p>
+  <div class="legend" id="r-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="r-diagram" viewBox="0 0 1000 490" role="group" aria-label="Codex 为什么每次整份重发">
+      <defs><marker id="r-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="r-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="r-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="r-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="r-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="r-noteTitle"></h2>
+      <button class="note-close" id="r-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="r-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="r-say"></p>
+    <p class="code" id="r-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="r-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="r-dots"></div>
+    <span class="count" id="r-count"></span>
+    <button class="arrow-btn next" id="r-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+</script>
+<script>
+/* 记录里的一条：role 写在左边，text 写在框里 */
+function entry(A, root, x, y, w, role, text, cls) {
+  if (role) A.mk("text", { "class": "role", x: x - 8, y: y + 20, "text-anchor": "end" }, root, role);
+  var g = A.mk("g", { "class": "entry" + (cls ? " " + cls : "") }, root);
+  A.mk("rect", { x: x, y: y, width: w, height: 32, rx: 6 }, g);
+  A.mk("text", { x: x + 10, y: y + 21 }, g, text);
+  return g;
+}
+/* 编号小方块 */
+function sq(A, root, x, y, num, cls) {
+  var g = A.mk("g", { "class": "sq" + (cls ? " " + cls : "") }, root);
+  A.mk("rect", { x: x, y: y, width: 40, height: 36, rx: 6 }, g);
+  A.mk("text", { x: x + 20, y: y + 23, "text-anchor": "middle" }, g, String(num));
+}
+
+/* ===== 第 1 页：一轮循环 ===== */
+(function () {
+  var LX = 40, LW = 320, RX = 560, RW = 420;
+  var BY = { user: 20, harness: 100, model: 180, perm: 260, tool: 340 };
+  var E = [
+    { r: "user", t: "CLAUDE.md 的内容（Claude Code 附进来）", k: 1, src: "harness" },
+    { r: "user", t: "测试为什么挂了", k: 1, src: "harness" },
+    { r: "assistant", t: "文字 + tool_use：Bash，npm test，id = toolu_01", k: 2, src: "model" },
+    { r: "user", t: "tool_result：tool_use_id = toolu_01，1 failed", k: 5, src: "harness" },
+    { r: "assistant", t: "tool_use：Read，src/add.js，id = toolu_02", k: 6, src: "model" },
+    { r: "user", t: "tool_result：tool_use_id = toolu_02，return a - b", k: 6, src: "harness" },
+    { r: "assistant", t: "文字“add 把加法写成了减法”，end_turn", k: 7, src: "model" }
+  ];
+  function ey(i) { return 76 + i * 46; }
+
+  function draw(A, root, s) {
+    var S = { on: ["user", "harness", "model", "perm", "tool"], hot: s.hot || [] };
+    A.box(root, S, "user", LX, BY.user, LW, 60, "用户", "在 /proj 里说：测试为什么挂了", { cn: true });
+    A.box(root, S, "harness", LX, BY.harness, LW, 60, "Claude Code（harness）", "拼请求、查权限、跑工具、接回结果", { cn: true, proc: true });
+    A.box(root, S, "model", LX, BY.model, LW, 60, "模型", "读整份请求，回文字或 tool_use", { cn: true });
+    A.box(root, S, "perm", LX, BY.perm, LW, 60, "权限检查", "规则 deny → ask → allow，再看模式", { cn: true });
+    A.box(root, S, "tool", LX, BY.tool, LW, 60, "工具", "Bash 跑命令，Read 读文件", { cn: true });
+
+    var fx = A.mk("g", { "class": "fixed" }, root);
+    A.mk("rect", { x: RX - 90, y: 20, width: RW + 90, height: 40, rx: 8 }, fx);
+    A.mk("text", { x: RX - 78, y: 45 }, fx, "每一圈发给模型：system（系统提示）+ tools（工具清单）+ 下面整份记录");
+
+    var nNew = 0;
+    E.forEach(function (e, i) {
+      if (e.k > s.k) return;
+      var isNew = e.k === s.k && !s.noNew;
+      entry(A, root, RX, ey(i), RW, e.r, e.t, isNew ? "new" : "");
+      if (isNew) {
+        var by = BY[e.src] + 30, vx = 400 + nNew * 16;
+        A.arrow(root, "M" + (LX + LW + 2) + " " + by + " H" + vx + " V" + (ey(i) + 16) + " H" + (RX - 84));
+        nNew++;
+      }
+    });
+    var a = s.arrows || [];
+    if (a.indexOf("h2p") >= 0) A.arrow(root, "M" + LX + " " + (BY.harness + 30) + " H24 V" + (BY.perm + 30) + " H" + (LX - 2));
+    if (a.indexOf("p2t") >= 0) A.arrow(root, "M200 " + (BY.perm + 62) + " V" + (BY.tool - 2));
+    if (a.indexOf("h2m") >= 0) A.arrow(root, "M200 " + (BY.harness + 62) + " V" + (BY.model - 2));
+    if (a.indexOf("m2u") >= 0) { A.arrow(root, "M" + (LX + LW) + " " + (BY.harness + 30) + " H384 V" + (BY.user + 30) + " H" + (LX + LW + 2), "warm"); }
+  }
+
+  var STEPS = [
+    { k: 1, hot: ["user", "harness"],
+      say: "用户在 /proj 目录里对 Claude Code 说“测试为什么挂了”。Claude Code 先拼一份请求：system 写规则，tools 列出能用的工具（Bash、Read 等），messages 是记录。记录现在有 2 条：CLAUDE.md 的内容，和用户的话。",
+      code: "r = client.messages.create(model=model, system=system, tools=tools, messages=history)" },
+    { k: 2, hot: ["model"], arrows: ["h2m"],
+      say: "模型读完整份请求，回复里有一段文字和一个 tool_use：工具名 Bash，参数 npm test，编号 toolu_01。回复的 stop_reason 是 tool_use，表示模型还要用工具。Claude Code 把这条回复原样接到记录末尾，成为第 3 条。",
+      code: "history.append({\"role\": \"assistant\", \"content\": r.content})   # r.stop_reason == \"tool_use\"" },
+    { k: 3, noNew: true, hot: ["harness", "perm"], arrows: ["h2p"],
+      say: "Claude Code 不马上跑命令，先查权限：规则按 deny → ask → allow 的顺序匹配，命中第一条就按它办；都没命中时看权限模式，Manual 模式先问用户，Auto 模式交给分类器判断有没有风险。例子设 npm test 写在 allow 里，直接放行。",
+      code: ".claude/settings.json：{\"permissions\": {\"allow\": [\"Bash(npm test)\"]}}" },
+    { k: 4, noNew: true, hot: ["tool"], arrows: ["p2t"],
+      say: "Bash 在 /proj 里跑 npm test，输出“1 failed”：有一个测试没过。",
+      code: "$ npm test   →   1 failed" },
+    { k: 5, hot: ["harness"],
+      say: "Claude Code 把输出包成 tool_result，写上 tool_use_id = toolu_01，和第 3 条里 tool_use 的编号对上，放进一条 user 消息，接到记录末尾，成为第 4 条。这条 user 消息不是用户说的话，是 Claude 的接口规定工具结果这样放。",
+      code: "history.append({\"role\": \"user\", \"content\": [{\"type\": \"tool_result\", \"tool_use_id\": \"toolu_01\", \"content\": \"1 failed\"}]})" },
+    { k: 6, hot: ["model", "perm", "tool", "harness"],
+      say: "第二圈：Claude Code 把第 1 到第 4 条整份再发给模型。模型要用 Read 读 src/add.js，编号 toolu_02。Claude Code 查权限、跑 Read，把文件内容“return a - b”包成 tool_result，按 toolu_02 接回。记录变成 6 条。",
+      code: "{\"type\": \"tool_use\", \"id\": \"toolu_02\", \"name\": \"Read\", \"input\": {\"file_path\": \"src/add.js\"}}" },
+    { k: 7, hot: ["model", "harness", "user"], arrows: ["m2u"],
+      say: "第三圈：整份 6 条再发过去。模型这次只回文字“add 把加法写成了减法”，stop_reason 是 end_turn，表示说完了。Claude Code 停止循环，把这段话显示给用户。",
+      code: "if r.stop_reason != \"tool_use\": return handle_stop(r)   # end_turn" },
+    { k: 7, noNew: true, hot: ["harness"],
+      say: "回头看这一轮：记录只往后长，每一圈多出 2 条，一条是模型的 tool_use，一条是工具的 tool_result。工具结果往往很长，几十圈以后，记录会接近上下文窗口的上限，这时 harness 要压缩记录，“上下文满了怎么办”那一页讲。",
+      code: "while True: 发整份记录 → 读 stop_reason → 查权限 → 跑工具 → 接回 tool_result" }
+  ];
+
+  var NOTES = {
+    user: n("用户", [["是什么", "在终端里给 Claude Code 下任务的人。"], ["例子", "在 /proj 目录里说“测试为什么挂了”。"]]),
+    harness: n("Claude Code（harness）", [["是什么", "包在模型外面的程序：拼请求、查权限、跑工具、把结果接回记录。"], ["每一圈", "把 system、tools 和整份记录发给模型，读回复里的 stop_reason，决定继续还是停下。"]]),
+    model: n("模型", [["读什么", "每一圈读整份请求：system、tools、全部记录。"], ["回什么", "文字，或者 tool_use（工具名、参数、编号）。stop_reason 说明为什么停下：tool_use 表示要用工具，end_turn 表示说完了。"]]),
+    perm: n("权限检查", [["规则", "写在 .claude/settings.json 的 permissions 里，按 deny → ask → allow 的顺序，命中第一条就按它办。"], ["模式", "都没命中时看权限模式：Manual 先问用户，Auto 交给分类器判断有没有风险。"], ["沙盒", "打开 Shell 沙盒后，命令能碰的文件和网络还受系统机制限制。"]]),
+    tool: n("工具", [["例子", "Bash 跑 shell 命令；Read 读文件。"], ["产出", "命令输出或文件内容，交回 Claude Code，包成 tool_result。"]])
+  };
+
+  makeView({ P: "o-", key: "overview", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hot", "这一步讲到的部分"], ["new", "这一步接进记录的条目"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 第 2 页：上下文满了怎么办 ===== */
+(function () {
+  var X0 = 60, PX = 8.8;
+  function pairs(nOld, nNew, oldRes) {
+    var a = [];
+    for (var i = 0; i < nOld; i++) { a.push(["call", 2, ""]); a.push(oldRes); }
+    for (var j = 0; j < nNew; j++) { a.push(["call", 2, ""]); a.push(["res", 11, "tool_result"]); }
+    return a;
+  }
+  var HEAD = [["sys", 6, ""], ["md", 4, ""], ["u", 2, ""]];
+  var BEFORE = HEAD.concat(pairs(0, 6));
+
+  function bar(A, root, y, segs, label, sub) {
+    A.mk("text", { "class": "barlabel", x: X0, y: y - 26 }, root, label);
+    if (sub) A.mk("text", { "class": "barsub", x: X0, y: y - 8 }, root, sub);
+    A.mk("rect", { "class": "win", x: X0, y: y, width: 100 * PX, height: 46, rx: 6 }, root);
+    var x = X0, tot = 0;
+    segs.forEach(function (sg) {
+      var w = sg[1] * PX;
+      A.mk("rect", { "class": "seg " + sg[0], x: x, y: y + 1, width: w, height: 44 }, root);
+      if (sg[2] && w >= 60) A.mk("text", { "class": "segtext" + (sg[0] === "sum" || sg[0] === "comp" ? " inv" : ""), x: x + w / 2, y: y + 28, "text-anchor": "middle" }, root, sg[2]);
+      x += w; tot += sg[1];
+    });
+    A.mk("text", { "class": "barsub", x: X0 + 100 * PX, y: y + 66, "text-anchor": "end" }, root, "占窗口 " + tot + "%（示意）");
+  }
+
+  function draw(A, root, s) {
+    bar(A, root, 80, s.b1, s.l1, s.s1);
+    if (s.b2) {
+      A.arrow(root, "M500 152 V214", "warm");
+      A.label(root, 512, 190, s.mid, "warm");
+      bar(A, root, 270, s.b2, s.l2, s.s2);
+    }
+    if (s.thr) {
+      var tx = X0 + s.thr * PX;
+      A.mk("path", { "class": "thr", d: "M" + tx + " 70 V" + (s.b2 ? 326 : 136) }, root);
+      A.mk("text", { "class": "thrtext", x: tx - 6, y: 30, "text-anchor": "end" }, root, s.thrText);
+    }
+    A.mk("text", { "class": "barsub", x: X0 + 100 * PX, y: 30, "text-anchor": "end" }, root, s.thr ? "" : "整条 = 上下文窗口");
+  }
+
+  var STEPS = [
+    { b1: BEFORE, l1: "现在的记录", s1: "每一圈多一个 tool_use 和一个 tool_result", thr: 85, thrText: "自动压缩的阈值（示意）",
+      say: "整条横条是上下文窗口，也就是模型一次最多能读的长度。记录每一圈多一个 tool_use 和一个 tool_result，工具结果最占地方。记录快塞满窗口时，harness 必须把它变短，否则下一次请求放不下。三家的做法不同。",
+      code: "Claude Code 里敲 /context，可以看到窗口被哪些东西占着" },
+    { b1: BEFORE, l1: "现在的记录", thr: 85, thrText: "自动压缩的阈值（示意）",
+      b2: HEAD.concat(pairs(4, 2, ["clr", 1, ""])), l2: "Claude Code：先清理旧的工具结果", s2: "tool_use 和 tool_result 按编号成对保留，旧结果的正文缩短，或者换成一个文件路径", mid: "清理旧的工具结果",
+      say: "Claude Code 先动最占地方、又最不再需要的东西：旧的工具结果。tool_use 和 tool_result 仍然按编号成对留在记录里，只是旧结果的正文缩短，或者换成一个文件路径，模型要时再去读。例子里最近两圈的结果没动（示意）。",
+      code: "tool_use(id=t1, name=Bash)  →  保留\ntool_result(tool_use_id=t1)  →  正文缩短，或留原文路径   # 据小红书 BigVector 的整理" },
+    { b1: BEFORE, l1: "现在的记录", thr: 85, thrText: "自动压缩的阈值（示意）",
+      b2: [["sys", 6, ""], ["sum", 8, "摘要"], ["md", 4, ""], ["file", 10, "读回的文件"]], l2: "Claude Code：自动压缩", s2: "旧对话写成一段摘要，再读回 CLAUDE.md、最近读过的文件和用过的 Skill", mid: "写成摘要",
+      say: "记录接近阈值时，Claude Code 自动压缩：把整段对话写成一段摘要，摘要保留用户的要求和关键代码，用它换掉旧记录；再把 CLAUDE.md、最近读过的文件和用过的 Skill 读回来。用户也可以自己敲 /compact，并写上要保留的重点。早期对话里的细节规则可能在摘要里丢掉，所以长期规则要写进 CLAUDE.md。",
+      code: "/compact focus on the API changes" },
+    { b1: BEFORE, l1: "Codex 的 input（记录）", thr: 85, thrText: "auto_compact_limit（示意）",
+      b2: [["sys", 6, ""], ["comp", 14, "compaction"]], l2: "Codex：交给服务器压", s2: "/responses/compact 返回一份更短的列表，其中一条是内容加密的 compaction 条目", mid: "POST /responses/compact",
+      say: "Codex 的记录超过 auto_compact_limit 时，把 input 交给 Responses API 的 /responses/compact 接口，拿回一份更短的列表，其中一条是 type = compaction 的条目，内容是加密的，Codex 自己看不懂。Codex 用这份短列表换掉原来的 input，接着往后跑。早期版本的 Codex 只有手动的 /compact 命令，让模型写摘要。",
+      code: "POST /responses/compact  →  [ …, {\"type\": \"compaction\", \"encrypted_content\": \"…\"} ]" },
+    { b1: BEFORE, l1: "DeepSeek 搜索 agent 的记录", thr: 80, thrText: "窗口的 80%",
+      b2: [["sys", 6, ""], ["u", 2, ""]], l2: "DeepSeek-V3.2：Discard-all", s2: "丢掉全部工具调用历史；BrowseComp 67.6 分（不做上下文管理是 51.4 分）", mid: "丢掉工具历史",
+      say: "DeepSeek-V3.2 论文第 4.4 节讲搜索 agent：token 用量超过窗口的 80% 时触发，比了三种做法：Summary 把溢出的记录写成摘要后重来；Discard-75% 丢掉前 75% 的工具调用历史；Discard-all 丢掉全部工具调用历史。Discard-all 在 BrowseComp 上拿到 67.6 分，不做上下文管理时是 51.4 分（第 4.1 节）。",
+      code: "if 已用 token > 0.8 × 窗口:  删掉记录里全部的工具调用和结果   # Discard-all，示意" },
+    { b1: [["sys", 6, ""], ["u", 2, ""]].concat(pairs(0, 4)), l1: "子代理的记录（新开，从空开始）", s1: "读文件、跑命令的工具调用都留在子代理这边",
+      b2: HEAD.concat([["call", 2, ""], ["sum", 4, ""]]), l2: "主记录", s2: "只多了一个派活的工具调用和子代理交回的一段总结", mid: "只交回总结",
+      say: "还有一个办法是不让主记录变长：Claude Code 把要读很多文件的活交给子代理。子代理用自己的一份新记录干活，读文件、跑命令的工具调用都留在它那边；干完只把一段总结交回主记录。主记录只多了一个派活的工具调用和这段总结。",
+      code: "子代理：自己的系统提示、工具和新记录；干完 → 一段总结回到主记录" }
+  ];
+
+  makeView({ P: "c-", key: "compact", steps: STEPS, notes: {}, draw: draw,
+    legend: [["sys", "system + tools"], ["md", "CLAUDE.md"], ["u", "用户的话"], ["call", "tool_use"], ["res", "tool_result"], ["clr", "清理后的旧结果"], ["sum", "摘要 / 总结"], ["file", "读回的文件"], ["comp", "加密的 compaction 条目"]] });
+})();
+
+/* ===== 第 3 页：三家对比 ===== */
+(function () {
+  var P = "t-";
+  var $ = function (id) { return document.getElementById(P + id); };
+  var CASES = ["Claude Code", "Codex", "DeepSeek-V3.2"];
+  var ROWS = [
+    { label: "每一圈发给模型", c: ["system + tools + messages（整份记录）", "instructions + tools + input（整份记录）", "由所用的 harness 决定；论文里 Terminal Bench 2.0 的思考模式分数用 Claude Code 框架跑"] },
+    { label: "记录开头放什么", c: ["CLAUDE.md 的内容；自动记忆 MEMORY.md 读前 200 行或前 25 KB，先到为准", "权限说明 → config.toml 里的说明 → AGENTS.md（默认上限 32 KiB）→ 环境信息 → 用户的话", null] },
+    { label: "模型要工具", c: ["tool_use：工具名、参数、编号 id", "function_call：工具名、参数、编号 call_id", "同所用的 harness；V3.2 在思考模式下也能调工具"] },
+    { label: "查权限", c: ["规则按 deny → ask → allow 匹配；没命中看权限模式（Manual 问用户，Auto 用分类器）；可开 Shell 沙盒", "沙箱和审批规则写在第一条 developer 消息里；沙箱只管 shell，MCP 工具自己负责安全", null] },
+    { label: "接回结果", c: ["tool_result 带上 tool_use_id，包在一条 user 消息里", "function_call_output 带上 call_id，单独一条；前面接上模型的 reasoning 和 function_call", "评测 MCP 时，工具结果放在 tool 角色里，不放 user 角色"] },
+    { label: "模型想过的内容", c: [null, "零数据保留时，加密后放在记录里带回去，服务器再解开", "调工具期间一直保留；新的用户消息进来才删掉"] },
+    { label: "记录太长", c: ["先清理旧的工具结果；接近阈值时写成摘要，再读回 CLAUDE.md 和最近读过的文件；也可以 /compact", "超过 auto_compact_limit 就调 /responses/compact，换成含加密 compaction 条目的短列表", "搜索 agent：超过窗口 80% 时丢掉工具调用历史（Discard-all：BrowseComp 67.6 分，不管理是 51.4 分）"] },
+    { label: "省成本", c: ["MCP 工具定义和 Skill 正文用到才加载；子代理用自己的记录，只交回总结", "记录只往后加、不改前面，开头每次命中提示缓存；中途改设置也是往末尾加新消息", null] },
+    { label: "什么时候结束", c: ["stop_reason = end_turn", "模型回一条 assistant 消息", "同所用的 harness"] }
+  ];
+  var STEPS = [
+    { say: "三家每一圈都把整份记录发给模型。Claude Code 和 Codex 的请求都分三块：规则、工具清单、记录，只是名字不同。DeepSeek 没有公开自己的编程 harness，它的模型放进别人的 harness 里用。",
+      code: "client.messages.create(system=…, tools=tools, messages=history)   ↔   client.responses.create(instructions=…, tools=tools, input=items)" },
+    { say: "记录开头放项目说明。Claude Code 读 CLAUDE.md，再读自动记忆的短索引 MEMORY.md；Codex 按固定顺序放五条，项目说明越具体的排得越靠后。DeepSeek 的论文没讲这一块。",
+      code: "Codex input 开头：developer（权限）→ developer（config）→ user（AGENTS.md）→ user（environment_context）→ user（用户的话）" },
+    { say: "模型要工具时，回复里写上工具名、参数和一个编号。Claude Code 叫 tool_use 和 id，Codex 叫 function_call 和 call_id。DeepSeek-V3.2 是 DeepSeek 第一个在思考模式下也能调工具的模型。",
+      code: "{\"type\": \"tool_use\", \"id\": \"toolu_01\", \"name\": \"Bash\", …}   ↔   {\"type\": \"function_call\", \"name\": \"shell\", \"call_id\": \"c1\", …}" },
+    { say: "工具跑之前先查权限。Claude Code 有规则、权限模式、分类器和沙盒几层；Codex 把沙箱和审批规则写在记录的第一条里，沙箱只管它自己的 shell 工具，接进来的 MCP 工具要各自负责安全。",
+      code: "{\"permissions\": {\"deny\": [\"Read(./secrets/**)\"], \"ask\": […], \"allow\": [\"Bash(npm test)\"]}}" },
+    { say: "工具跑完，结果按编号接回记录。Claude Code 把 tool_result 包在一条 user 消息里；Codex 的 function_call_output 单独一条。DeepSeek 评测 MCP 时，把工具结果放在 tool 角色里，不放 user 角色。",
+      code: "{\"type\": \"tool_result\", \"tool_use_id\": \"toolu_01\", …}   ↔   {\"type\": \"function_call_output\", \"call_id\": \"c1\", …}" },
+    { say: "模型之前想过的内容怎么处理。Codex 在零数据保留时，把它加密后放在记录里带回去，服务器再解开；DeepSeek-V3.2 在调工具期间一直保留它，新的用户消息进来才删掉，这样模型不用每调一次工具就从头再想。Claude Code 这一格，我查过的资料里没讲。",
+      code: "DeepSeek-V3.2 论文第 3.2.1 节；Roo Code、Terminus 用 user 消息模拟工具调用，吃不到这个好处，论文建议在它们里面用非思考模式" },
+    { say: "记录太长时，三家都换成更短的东西：Claude Code 自己写摘要，Codex 交给服务器压，DeepSeek 的搜索 agent 直接丢掉工具历史。“上下文满了怎么办”那一页逐步画。",
+      code: "/compact   ↔   POST /responses/compact   ↔   DeepSeek-V3.2 论文第 4.4 节" },
+    { say: "省成本。Claude Code 让 MCP 工具的完整定义和 Skill 的正文用到才加载，大活交给子代理；Codex 的记录只往后加、不改前面，开头每次都能命中提示缓存。“Codex 为什么整份重发”那一页逐步画。",
+      code: "Codex：旧记录 = 新记录开头一字不差的一段  →  提示缓存命中" },
+    { say: "什么时候结束：Claude Code 看到 stop_reason = end_turn 就停；Codex 看到模型回一条 assistant 消息就停。三家的骨架就是这一圈。",
+      code: "if r.stop_reason != \"tool_use\": return handle_stop(r)" }
+  ];
+  var cur = 0;
+  function show(i) {
+    cur = Math.max(0, Math.min(STEPS.length - 1, i));
+    var h = "<thead><tr><th class=\"rowhead\"></th>" + CASES.map(function (c) { return "<th>" + c + "</th>"; }).join("") + "</tr></thead><tbody>";
+    ROWS.forEach(function (R, r) {
+      if (r > cur) return;
+      h += "<tr" + (r === cur ? " class=\"new\"" : "") + "><td class=\"label\">" + R.label + "</td>";
+      R.c.forEach(function (v) {
+        var k = v === null ? "blank" : (r === cur ? "hi" : "");
+        h += "<td class=\"cell " + k + "\">" + (v === null ? "查过的资料里没讲" : v) + "</td>";
+      });
+      h += "</tr>";
+    });
+    $("grid").innerHTML = h + "</tbody>";
+    $("say").textContent = STEPS[cur].say;
+    $("code").textContent = STEPS[cur].code;
+    $("count").textContent = (cur + 1) + " / " + STEPS.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === STEPS.length - 1;
+    var d = $("dots").children;
+    for (var k = 0; k < d.length; k++) { d[k].classList.toggle("now", k === cur); d[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash("compare", cur + 1);
+  }
+  STEPS.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v.compare = { show: show, cur: function () { return cur; } };
+})();
+
+/* ===== 第 4 页：Codex 为什么整份重发 ===== */
+(function () {
+  var QX = 130, QS = 48;
+  var L1 = [54, 104], L2 = [236, 286, 336];
+  function row(A, root, y, label, nums, clsOf) {
+    A.mk("text", { "class": "glabel", x: QX - 12, y: y + 23, "text-anchor": "end" }, root, label);
+    nums.forEach(function (num, j) { sq(A, root, QX + j * QS, y, num, clsOf(num)); });
+    return QX + nums.length * QS;
+  }
+  function range(a, b) { var r = []; for (var i = a; i <= b; i++) r.push(i); return r; }
+
+  function draw(A, root, s) {
+    var k = s.k;
+    var S = { on: ["srv1", "srv2"], hot: s.hot || [] };
+    A.mk("text", { "class": "gtitle", x: 20, y: 34 }, root, "用法一：服务器替你保管（previous_response_id）");
+    A.mk("text", { "class": "gtitle", x: 20, y: 216 }, root, "用法二：Codex 自己保管，每次整份发（Codex 选的）");
+    A.box(root, S, "srv1", 720, 54, 260, 86, "OpenAI 服务器", k >= 5 ? "零数据保留：不能存" : (k >= 1 ? "存着第 1–5 条，回执 resp_A" : ""), { cn: true, ghost: k >= 5 });
+    A.box(root, S, "srv2", 720, 236, 260, 86, "OpenAI 服务器", "只看手上这一份，处理完不留", { cn: true });
+
+    if (k >= 1) {
+      var e1 = row(A, root, L1[0], "第 1 次发", range(1, 5), function () { return k === 1 ? "new" : "sent"; });
+      A.arrow(root, "M" + (e1 + 6) + " " + (L1[0] + 18) + " H716");
+    }
+    if (k >= 2) {
+      var e2 = row(A, root, L1[1], "第 2 次发", range(6, 8), function () { return k === 2 ? "new" : "sent"; });
+      A.label(root, e2 + 10, L1[1] + 23, "+ previous_response_id = resp_A", k === 2 ? "" : "muted");
+      A.arrow(root, "M" + (e2 + 250) + " " + (L1[1] + 18) + " H700 V" + (54 + 76) + " H716", k >= 5 ? "back" : "");
+    }
+    if (k >= 3) {
+      var e3 = row(A, root, L2[0], "第 1 次发", range(1, 5), function () { return k === 3 ? "new" : "sent"; });
+      A.arrow(root, "M" + (e3 + 6) + " " + (L2[0] + 18) + " H716");
+    }
+    if (k >= 4) {
+      var e4 = row(A, root, L2[1], "第 2 次发", range(1, 8), function (num) {
+        if (k === 4) return "new";
+        if (k === 6) return num <= 5 ? "ok" : "new";
+        return "sent";
+      });
+      A.arrow(root, "M" + (e4 + 6) + " " + (L2[1] + 18) + " H700 V" + (236 + 60) + " H716");
+      if (k === 6) A.label(root, QX, L2[1] + 58, "第 1–5 条和第 1 次发的一字不差：命中缓存；只新算第 6–8 条", "");
+    }
+    if (k >= 7) {
+      var e5 = row(A, root, L2[2], "第 3 次发", range(1, 9), function (num) { return num === 9 ? "new" : "ok"; });
+      A.label(root, QX, L2[2] + 58, "第 4 条（环境信息）不改；新目录作为第 9 条接在最后", "warm");
+    }
+    A.mk("text", { "class": "sub", x: 20, y: 440 }, root, "1 权限说明　2 config.toml 里的说明　3 AGENTS.md　4 环境信息（目录 /proj）　5 用户的话");
+    A.mk("text", { "class": "sub", x: 20, y: 466 }, root, "6 模型的想法（reasoning）　7 function_call　8 function_call_output　9 新消息：现在目录是 /proj/src");
+  }
+
+  var STEPS = [
+    { k: 1, hot: ["srv1"],
+      say: "Responses API 提供两种用法。用法一：第 1 次，Codex 发过去第 1 到第 5 条，服务器处理完，把这份记录存在自己那边，回给 Codex 一个回执号 resp_A。",
+      code: "r1 = client.responses.create(input=[第 1–5 条], store=True)   # r1.id == \"resp_A\"（示意）" },
+    { k: 2, hot: ["srv1"],
+      say: "用法一的第 2 次：Codex 只发新增的第 6 到第 8 条，外加一句“接在 resp_A 后面”，服务器找出自己存着的第 1 到第 5 条，拼在一起再处理。这句“接在 resp_A 后面”就是 previous_response_id 这个参数。",
+      code: "client.responses.create(input=[第 6–8 条], previous_response_id=\"resp_A\")" },
+    { k: 3, hot: ["srv2"],
+      say: "用法二，Codex 选的就是这个：第 1 次，Codex 发过去第 1 到第 5 条。服务器只看手上这一份，处理完就不再需要它。",
+      code: "client.responses.create(input=[第 1–5 条])" },
+    { k: 4, hot: ["srv2"],
+      say: "用法二的第 2 次：Codex 把第 1 到第 8 条整份发过去。每次请求自己就是完整的，服务器不用去找“上次存的那份”，这就是“不依赖服务器存的状态”。",
+      code: "client.responses.create(input=[第 1–8 条])   # 不带 previous_response_id" },
+    { k: 5, hot: ["srv1"],
+      say: "Codex 为什么不用用法一：有些公司要求零数据保留，OpenAI 处理完请求，不能留着这家公司的数据。服务器不能存，用法一就用不了，只能每次由 Codex 自己把整份记录带过来。模型之前想过的内容（第 6 条）这时是加密后放在记录里的，Codex 看不懂，服务器收到后再解开。",
+      code: "{\"type\": \"reasoning\", \"encrypted_content\": \"…\"}   # 零数据保留时，想法加密后跟着记录走" },
+    { k: 6, hot: ["srv2"],
+      say: "每次整份重发，会不会很贵？第 2 次发的第 1 到第 5 条，和第 1 次发的一字不差，模型那边上次算过的这一段开头可以直接复用，只需要新算第 6 到第 8 条。这叫提示缓存，只有开头完全一样才能命中。",
+      code: "旧请求 = 新请求开头一字不差的一段  →  缓存命中" },
+    { k: 7, hot: ["srv2"],
+      say: "所以 Codex 坚持只往后加、不改前面：用户中途换到 /proj/src 目录，Codex 不回去改第 4 条，而是在末尾加第 9 条“现在目录是 /proj/src”。这样第 1 到第 8 条仍然一字不差，缓存照样命中。反过来，如果中途改了工具清单或换了模型，开头就变了，缓存会失效。",
+      code: "改沙箱或审批 → 末尾加一条 developer 消息；改工作目录 → 末尾加一条 user 消息" }
+  ];
+  var NOTES = {
+    srv1: n("OpenAI 服务器（用法一）", [["做什么", "把收到的记录存起来，回一个回执号；下次请求带上回执号，它就把存着的部分拼回去。"], ["为什么 Codex 不用", "要让每次请求都不依赖服务器存的状态，也要支持零数据保留：零数据保留时服务器不能存。"]]),
+    srv2: n("OpenAI 服务器（用法二）", [["做什么", "只看这次请求里的整份记录，处理完不留。"], ["怎么不贵", "整份记录的开头和上次一字不差，提示缓存直接复用上次算好的那一段。"]])
+  };
+  makeView({ P: "r-", key: "resend", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["new", "这一步新发的条目"], ["sent", "之前发过的条目"], ["ok", "和上次一字不差：命中缓存"], ["ghost", "零数据保留时用不了"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 切换页面 ===== */
+(function () {
+  var TABS = [{ key: "overview", p: "o", title: "Harness 整体：一轮循环" }, { key: "compact", p: "c", title: "Harness 上下文满了怎么办" }, { key: "compare", p: "t", title: "Harness 三家对比" }, { key: "resend", p: "r", title: "Codex 为什么整份重发" }], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+
+</script>
+</body>
+</html>
