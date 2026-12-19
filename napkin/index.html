@@ -16122,14 +16122,37 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
   var PL = {"forms": ["Δ_K = det[σⱼ(αᵢ)]²", "Δ_K = det[Tr(αᵢαⱼ)]：(MMᵀ)ᵢⱼ = Tr(αᵢαⱼ)", "Tr(αᵢαⱼ) ∈ ℤ ⇒ Δ_K ∈ ℤ", "O_K = ℤ[θ] ⇒ Δ_K = Δ(f) = c^(2n−2) ∏_{i<j}(zᵢ − zⱼ)²", "ℚ(ζ_p)：Δ = (−1)^((p−1)/2) p^(p−2)", null, "ℚ(√5)：迹矩阵 [[2, 1], [1, 3]]，det = 5"], "props": ["K ≠ ℚ ⇒ |Δ_K| > 1", "Δ_K > 0 ⇔ r₂ 是偶数", "Δ_K ≡ 0 或 1 (mod 4)", null, "ℚ(√−5)：Δ = −20", "ℚ(∛2)：Δ = Δ(x³ − 2) = −108", "ℚ(ζ₅)：Δ = 125，r₂ = 2"]};
   function draw(A, root, s) {
     var st = s.st || 1, L = PL[s.v];
-    if (!L || L[st - 1] === null) return orig(A, root, s);
-    for (var i = 0, row = 0; i < st; i++) {
-      if (L[i] === null) continue;
-      var cur = i === st - 1;
-      if (cur) A.mk("rect", { x: 60, y: 52 + row * 36, width: 900, height: 32, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
-      T(A, root, 80, 74 + row * 36, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
-      row++;
+    if (L && L[st - 1] === null) return orig(A, root, s);
+    return fig(A, root, s.v, st);
+  }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function mat(A, root, x, y, rows, c, cw) { cw = cw || 70; var h = rows.length * 34, w = rows[0].length * cw; A.mk("path", { d: "M" + (x + 8) + " " + y + " H" + x + " V" + (y + h) + " H" + (x + 8), fill: "none", stroke: c, "stroke-width": 2 }, root); A.mk("path", { d: "M" + (x + w - 8) + " " + y + " H" + (x + w) + " V" + (y + h) + " H" + (x + w - 8), fill: "none", stroke: c, "stroke-width": 2 }, root); rows.forEach(function (r, i) { r.forEach(function (t, j) { lab(A, root, x + cw / 2 + j * cw, y + 23 + i * 34, t, c, { code: true, anchor: "middle" }); }); }); }
+  function fig(A, root, v, st) {
+    var i, j, X = function (x) { return 240 + x * 60; }, Y = function (y) { return 230 - y * 60; };
+    if (v === "forms") {
+      if (st === 1) { mat(A, root, 80, 150, [["σ₁(α₁)", "σ₂(α₁)"], ["σ₁(α₂)", "σ₂(α₂)"]], AC, 90); lab(A, root, 300, 186, "²", AC, { size: 22 }); lab(A, root, 360, 170, "每行：一个基元素在各嵌入下的值", INK); lab(A, root, 360, 200, "行列式 = 格的体积，平方 = Δ_K", GD, { code: true }); return; }
+      if (st === 2) { mat(A, root, 60, 150, [["σ₁α₁", "σ₂α₁"], ["σ₁α₂", "σ₂α₂"]], AC, 70); lab(A, root, 215, 186, "×", INK, { size: 18 }); mat(A, root, 240, 150, [["σ₁α₁", "σ₁α₂"], ["σ₂α₁", "σ₂α₂"]], WM, 70); lab(A, root, 395, 186, "=", INK, { size: 18 }); mat(A, root, 420, 150, [["Tr α₁α₁", "Tr α₁α₂"], ["Tr α₂α₁", "Tr α₂α₂"]], GD, 90); lab(A, root, 60, 280, "第 i 行乘第 j 列 = Σ_k σ_k(αᵢ)σ_k(αⱼ) = Tr(αᵢαⱼ)", INK, { code: true }); return; }
+      if (st === 3) { mat(A, root, 80, 150, [["2", "1"], ["1", "3"]], GD); lab(A, root, 280, 170, "每个元素是代数整数的迹：整数", GD); lab(A, root, 280, 200, "整数矩阵的行列式也是整数", INK); return; }
+      if (st === 4) { LINE(A, root, "M80 230 H620", MU, 1); var z = [-1.5, 0.3, 2.2]; z.forEach(function (t, k) { DOT(A, root, 350 + t * 100, 230, COL[k], false, 7); lab(A, root, 350 + t * 100, 255, "z" + "₁₂₃"[k], COL[k], { code: true, anchor: "middle" }); }); for (i = 0; i < 3; i++) for (j = i + 1; j < 3; j++) A.mk("path", { d: "M" + (350 + z[i] * 100) + " 222 Q" + (350 + (z[i] + z[j]) * 50) + " " + (170 - (j - i) * 30) + " " + (350 + z[j] * 100) + " 222", fill: "none", stroke: WM, "stroke-width": 1.5 }, root); lab(A, root, 80, 340, "Δ(f) ∝ 所有两两之差的平方积", INK); lab(A, root, 80, 370, "根挤在一起 ⇒ 判别式小", MU); return; }
+      if (st === 5) { A.mk("circle", { cx: X(0), cy: Y(0), r: 110, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); for (i = 1; i < 5; i++) { var a = i * 2 * Math.PI / 5; DOT(A, root, X(0) + 110 * Math.cos(a), Y(0) - 110 * Math.sin(a), AC, false, 6); } DOT(A, root, X(0) + 110, Y(0), MU, true, 6); lab(A, root, 450, 140, "ζ₅ 的共轭：4 个（去掉 1）", AC); lab(A, root, 450, 170, "Δ = (−1)² · 5³ = 125", INK, { code: true }); return; }
+      mat(A, root, 80, 150, [["Tr 1", "Tr ω"], ["Tr ω", "Tr ω²"]], AC, 80); lab(A, root, 260, 186, "=", INK, { size: 18 }); mat(A, root, 290, 150, [["2", "1"], ["1", "3"]], GD); lab(A, root, 80, 270, "ω = (1 + √5)/2，ω² = ω + 1", INK, { code: true }); lab(A, root, 80, 300, "det = 6 − 1 = 5", GD, { code: true }); return;
     }
+    if (st === 1) { var N = function (t) { return 100 + (t + 25) * 10; }; LINE(A, root, "M90 230 H620", INK, 1.5); [-4, -3, -7, -8, 5, 8, 12, 13, -20].forEach(function (d) { DOT(A, root, N(d), 230, AC, false, 5); }); A.mk("rect", { x: N(-1), y: 200, width: N(1) - N(-1), height: 60, fill: "var(--bad)", "fill-opacity": 0.15, stroke: BD }, root); lab(A, root, N(0), 190, "|Δ| ≤ 1：只有 ℚ", BD, { anchor: "middle" }); return; }
+    if (st === 2) { A.grid(root, 80, 110, [["K", "r₂", "Δ_K 符号"], ["ℚ(√2)", "0", "+"], ["ℚ(i)", "1", "−"], ["ℚ(∛2)", "1", "−"], ["ℚ(ζ₅)", "2", "+"]], { title: "例", cws: [90, 50, 90] }); lab(A, root, 400, 150, "每对复嵌入在行列式里贡献一个 i", INK); lab(A, root, 400, 180, "平方后贡献一个 −1", WM); return; }
+    if (st === 3) { var N = function (t) { return 80 + (t + 12) * 24; }; LINE(A, root, "M70 230 H650", INK, 1.5); for (var t = -12; t <= 12; t++) { var ok = ((t % 4) + 4) % 4 <= 1; DOT(A, root, N(t), 230, ok ? GD : MU, !ok, 5); if (t % 4 === 0) lab(A, root, N(t), 255, String(t), MU, { code: true, anchor: "middle", size: 11 }); } lab(A, root, 80, 140, "绿：≡ 0 或 1 (mod 4) 的整数", GD); lab(A, root, 80, 170, "判别式只能落在绿点上", INK); return; }
+    if (st === 5) { mat(A, root, 80, 150, [["2", "0"], ["0", "−10"]], AC); lab(A, root, 80, 260, "基 1、√−5：Tr(√−5 · √−5) = −10", INK, { code: true }); lab(A, root, 80, 290, "det = −20", GD, { code: true }); return; }
+    if (st === 6) { var r = Math.cbrt(2); A.mk("circle", { cx: X(0), cy: Y(0), r: r * 60, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); [0, 1, 2].forEach(function (k) { var a = k * 2 * Math.PI / 3; DOT(A, root, X(r * Math.cos(a)), Y(r * Math.sin(a)), COL[k], false, 7); }); lab(A, root, 450, 140, "Δ(x³ + px + q) = −4p³ − 27q²", INK, { code: true }); lab(A, root, 450, 170, "p = 0, q = −2：−27 · 4 = −108", GD, { code: true }); lab(A, root, 450, 200, "r₂ = 1 ⇒ 负", WM); return; }
+    A.mk("circle", { cx: X(0), cy: Y(0), r: 110, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); for (i = 1; i < 5; i++) { var a = i * 2 * Math.PI / 5; DOT(A, root, X(0) + 110 * Math.cos(a), Y(0) - 110 * Math.sin(a), WM, false, 6); } lab(A, root, 450, 140, "4 个根都不在实轴上：r₂ = 2", WM, { code: true }); lab(A, root, 450, 170, "r₂ 偶 ⇒ Δ = 125 > 0", GD, { code: true }); lab(A, root, 450, 200, "125 ≡ 1 (mod 4) ✓", MU, { code: true }); return;
   }
   function orig(A, root, s) {
     if (s.v === "forms") {
