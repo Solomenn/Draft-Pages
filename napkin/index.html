@@ -2122,6 +2122,35 @@ window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]], displayMath: [] }, svg: 
     <button class="arrow-btn next" id="p15e-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
   </div>
 </div>
+<div class="view" id="p16a-view" hidden data-key="p16-cons">
+  <h1 class="tex">第 64 章 一些拓扑构造（Some topological constructions）</h1>
+  <p class="gist tex">本质上是，用几种基本操作造出新空间：把一些点焊在一起（商空间）、把两个空间相乘（积空间）、并排摆放或在一点焊接（不交并、楔和）、一维一维地粘胞腔（CW 复形）；环面、Klein 瓶、ℝPⁿ、ℂPⁿ 都是这样搭出来的。</p>
+  <div class="legend" id="p16a-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="p16a-diagram" viewBox="0 0 1000 480" role="group" aria-label="第 64 章 一些拓扑构造（Some topological constructions）">
+      <defs><marker id="p16a-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="p16a-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="p16a-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="p16a-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="p16a-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="p16a-noteTitle"></h2>
+      <button class="note-close" id="p16a-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="p16a-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="pov" id="p16a-pov" hidden></p>
+    <p class="say" id="p16a-say"></p>
+    <p class="code" id="p16a-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="p16a-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="p16a-dots"></div>
+    <span class="count" id="p16a-count"></span>
+    <button class="arrow-btn next" id="p16a-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
 <div class="view" id="p17a-view" hidden data-key="p17-cats">
   <h1 class="tex">第 67 章 对象和态射（Objects and morphisms）</h1>
   <p class="gist tex">本质上是，把一类对象和对象之间的箭头放在一起，箭头首尾相接就能复合，每个对象都有一支什么都不做的恒等箭头；同构、始对象、积这些概念都只用箭头来定义，不看对象里面是什么。</p>
@@ -2397,6 +2426,7 @@ var ZONES = {
 "p15-ram": {"types": "分歧、惰性、分裂", "disc": "判别式检测分歧", "inertia": "惯性次数", "transitive": "Galois 群传递", "efg": "efg = n", "decomp": "分解群和惯性群", "examples": "例子"},
 "p15-frob": {"def": "Frobenius 元", "conj": "共轭类", "cheb": "Chebotarev 密度定理", "cyclo": "分圆域", "restrict": "限制和二次互反律", "qr": "二次互反律的证明", "pattern": "分解型", "imo": "IMO 2003"},
 "p15-artin": {"overview": "路线", "inf": "无穷素点", "ray": "模和射线类群", "lift": "提升和 Frobenius 元", "symbol": "Artin 符号", "recip": "Artin 互反律", "takagi": "Takagi 存在定理", "squares": "x² + 5y²", "kw": "Kronecker-Weber 和 Hilbert 类域"},
+"p16-cons": {"sphere": "球面和闭球", "quot": "商拓扑", "prod": "积拓扑", "wedge": "不交并和楔和", "cw": "CW 复形", "torus": "环面和 Klein 瓶", "rp": "实射影空间", "cp": "复射影空间", "prob": "习题"},
 "p17-cats": {"cat": "范畴的定义", "iso": "例子和同构", "poset": "偏序集", "group": "群、反范畴、积范畴", "special": "始对象和终对象", "product": "积", "unique": "积的唯一性", "cone": "锥和余积", "monic": "monic", "epic": "epic"}
 };
 function makeView(cfg) {
@@ -19283,6 +19313,360 @@ function LOOP(A, root, a, ang, lab, cls) {
   T(A, root, q[0], q[1] + 4, lab, { code: true, anchor: "middle", bold: true, color: cls === "warm" ? WM : cls === "back" ? MU : AC });
 }
 
+/* ===== 第 64 章 一些拓扑构造 ===== */
+(function () {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+  function disk(A, root, cx, cy, r, fc, sc, op) { A.mk("circle", { cx: cx, cy: cy, r: r, fill: fc || "var(--warm)", "fill-opacity": op == null ? 0.15 : op, stroke: sc || BD, "stroke-width": 2.5 }, root); }
+  function ring(A, root, cx, cy, r, c, w, dash) { var o = { cx: cx, cy: cy, r: r, fill: "none", stroke: c || AC, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("circle", o, root); }
+  function dt(A, root, x, y, c, t, dx, dy) { DOT(A, root, x, y, c || INK, false, 6); if (t) lab(A, root, x + (dx || 8), y + (dy || -8), t, c || INK, { code: true }); }
+  function edge(A, root, p, q, cls) { var c = cls === "warm" ? WM : cls === "back" ? MU : AC; LINE(A, root, "M" + p[0] + " " + p[1] + " L" + q[0] + " " + q[1], c, 3); var mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dx = (q[0] - p[0]), dy = (q[1] - p[1]), L = Math.sqrt(dx * dx + dy * dy); A.arrow(root, "M" + (mx - dx / L * 10) + " " + (my - dy / L * 10) + " L" + (mx + dx / L * 6) + " " + (my + dy / L * 6), cls || ""); }
+  function sq(A, root, x, y, s, E4) { A.mk("rect", { x: x, y: y, width: s, height: s, fill: "var(--warm)", "fill-opacity": 0.1 }, root); var a = [x, y], b = [x + s, y], c = [x + s, y + s], d = [x, y + s]; var P = [[a, b], [b, c], [d, c], [a, d]]; E4.forEach(function (e, j) { if (!e) { LINE(A, root, "M" + P[j][0][0] + " " + P[j][0][1] + " L" + P[j][1][0] + " " + P[j][1][1], MU, 1.5); return; } var p = P[j][0], q = P[j][1]; if (e[1] < 0) { var t = p; p = q; q = t; } edge(A, root, p, q, e[0]); }); }
+  function torus(A, root, cx, cy, s, c) { c = c || WM; A.mk("ellipse", { cx: cx, cy: cy, rx: 110 * s, ry: 60 * s, fill: c, "fill-opacity": 0.1, stroke: c, "stroke-width": 2.5 }, root); A.mk("path", { d: "M" + (cx - 50 * s) + " " + cy + " Q" + cx + " " + (cy + 26 * s) + " " + (cx + 50 * s) + " " + cy, fill: "none", stroke: c, "stroke-width": 2.5 }, root); A.mk("path", { d: "M" + (cx - 38 * s) + " " + (cy + 8 * s) + " Q" + cx + " " + (cy - 12 * s) + " " + (cx + 38 * s) + " " + (cy + 8 * s), fill: "none", stroke: c, "stroke-width": 2.5 }, root); }
+  function cyl(A, root, cx, cy, rx, h, c) { c = c || AC; A.mk("path", { d: "M" + (cx - rx) + " " + (cy - h / 2) + " V" + (cy + h / 2) + " M" + (cx + rx) + " " + (cy - h / 2) + " V" + (cy + h / 2), stroke: c, "stroke-width": 2.5, fill: "none" }, root); A.mk("ellipse", { cx: cx, cy: cy - h / 2, rx: rx, ry: rx * 0.3, fill: c, "fill-opacity": 0.1, stroke: c, "stroke-width": 2.5 }, root); A.mk("path", { d: "M" + (cx - rx) + " " + (cy + h / 2) + " A" + rx + " " + (rx * 0.3) + " 0 0 0 " + (cx + rx) + " " + (cy + h / 2), stroke: c, "stroke-width": 2.5, fill: "none" }, root); A.mk("path", { d: "M" + (cx - rx) + " " + (cy + h / 2) + " A" + rx + " " + (rx * 0.3) + " 0 0 1 " + (cx + rx) + " " + (cy + h / 2), stroke: c, "stroke-width": 1.5, fill: "none", "stroke-dasharray": "4 4" }, root); }
+  function sphere(A, root, cx, cy, r, c) { c = c || AC; A.mk("circle", { cx: cx, cy: cy, r: r, fill: c, "fill-opacity": 0.1, stroke: c, "stroke-width": 2.5 }, root); A.mk("ellipse", { cx: cx, cy: cy, rx: r, ry: r * 0.28, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); }
+  function arcd(A, root, cx, cy, r, a0, a1, c, w, cls) { var p = function (a) { return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }, P = p(a0), Q = p(a1), lg = Math.abs(a1 - a0) > Math.PI ? 1 : 0, sw = a1 > a0 ? 0 : 1; A.mk("path", { d: "M" + P[0] + " " + P[1] + " A" + r + " " + r + " 0 " + lg + " " + sw + " " + Q[0] + " " + Q[1], fill: "none", stroke: c, "stroke-width": w || 4 }, root); if (cls !== undefined) { var m = (a0 + a1) / 2, M = p(m), d = a1 > a0 ? 1 : -1, T2 = [-Math.sin(m) * d, -Math.cos(m) * d]; A.arrow(root, "M" + (M[0] - T2[0] * 10) + " " + (M[1] - T2[1] * 10) + " L" + (M[0] + T2[0] * 6) + " " + (M[1] + T2[1] * 6), cls); } }
+  function blob(A, root, cx, cy, rx, ry, c, t) { A.mk("ellipse", { cx: cx, cy: cy, rx: rx, ry: ry, fill: c, "fill-opacity": 0.1, stroke: c, "stroke-width": 2 }, root); if (t) lab(A, root, cx - rx + 10, cy - ry + 22, t, c, { code: true }); }
+  var id = function (x) { return x; };
+  function fig(A, root, v, st) {
+    var i, k;
+    if (v === "sphere") {
+      if (st === 1) { var X = function (x) { return 300 + x * 140; }, Y = function (y) { return 240 - y * 140; }; LINE(A, root, "M" + X(-1.6) + " " + Y(0) + " H" + X(1.6), MU, 1); LINE(A, root, "M" + X(0) + " " + Y(-1.6) + " V" + Y(1.6), MU, 1); ring(A, root, X(0), Y(0), 140, BD, 3); LINE(A, root, "M" + X(0) + " " + Y(0) + " L" + X(0.8) + " " + Y(0.6), INK, 2); dt(A, root, X(0.8), Y(0.6), BD, "x₀² + x₁² = 1"); lab(A, root, X(0.3), Y(0.42), "1", INK, { code: true }); lab(A, root, 560, 140, "S¹：平面里到原点距离恰好是 1 的点", BD, { code: true }); lab(A, root, 560, 170, "Sⁿ 在 ℝⁿ⁺¹ 里，同样的条件", MU, { code: true }); return; }
+      if (st === 2) { disk(A, root, 300, 240, 140); lab(A, root, 300, 246, "D²", AC, { code: true, anchor: "middle", size: 20 }); lab(A, root, 420, 120, "S¹ = 边界", BD, { code: true }); lab(A, root, 560, 140, "D²：距离 ≤ 1，连里面一起", AC, { code: true }); lab(A, root, 560, 170, "S¹：只要边上那一圈", BD, { code: true }); return; }
+      if (st === 3) { LINE(A, root, "M120 360 H460", AC, 4); A.mk("circle", { cx: 120, cy: 360, r: 6, fill: "var(--panel)", stroke: AC, "stroke-width": 2 }, root); A.mk("circle", { cx: 460, cy: 360, r: 6, fill: "var(--panel)", stroke: AC, "stroke-width": 2 }, root); lab(A, root, 120, 390, "−1", MU, { code: true, anchor: "middle" }); lab(A, root, 460, 390, "1", MU, { code: true, anchor: "middle" }); var P = function (x) { return 290 + x * 170; }, Q = function (y) { return 230 - y * 30; }; PLOT(A, root, function (x) { return x / (1 - Math.abs(x)); }, -0.86, 0.86, P, Q, { color: WM }); LINE(A, root, "M120 230 H460", MU, 1); lab(A, root, 560, 140, "开区间 (−1, 1) 拉到整条 ℝ：", INK, { code: true }); lab(A, root, 560, 170, "x ↦ x / (1 − |x|)，越靠近端点拉得越长", WM, { code: true }); return; }
+      LINE(A, root, "M80 240 H360", AC, 4); DOT(A, root, 80, 240, BD, false, 8); DOT(A, root, 360, 240, BD, false, 8); lab(A, root, 220, 225, "D¹ = [−1, 1]", AC, { code: true, anchor: "middle" }); lab(A, root, 220, 280, "S⁰ = 两个红点", BD, { code: true, anchor: "middle" }); disk(A, root, 640, 240, 120); lab(A, root, 640, 246, "D²", AC, { code: true, anchor: "middle" }); lab(A, root, 740, 130, "S¹", BD, { code: true }); return;
+    }
+    if (v === "quot") {
+      if (st === 1) { blob(A, root, 230, 240, 170, 120, AC, "X"); dt(A, root, 160, 210, WM, "x"); dt(A, root, 300, 280, WM, "y"); LINE(A, root, "M166 214 Q230 300 294 278", WM, 1.5, "5 5"); A.arrow(root, "M420 240 L540 240"); lab(A, root, 480, 225, "焊起来", INK, { anchor: "middle" }); blob(A, root, 720, 240, 150, 110, AC, "X/∼"); dt(A, root, 720, 240, WM, "[x] = [y]"); return; }
+      if (st === 2) { blob(A, root, 230, 240, 170, 120, AC, "X"); A.mk("ellipse", { cx: 180, cy: 230, rx: 45, ry: 35, fill: "var(--good)", "fill-opacity": 0.3, stroke: GD }, root); A.mk("ellipse", { cx: 300, cy: 270, rx: 40, ry: 30, fill: "var(--good)", "fill-opacity": 0.3, stroke: GD }, root); A.arrow(root, "M420 240 L540 240"); lab(A, root, 480, 225, "q", INK, { code: true, anchor: "middle" }); blob(A, root, 720, 240, 150, 110, AC, "X/∼"); A.mk("ellipse", { cx: 720, cy: 245, rx: 55, ry: 40, fill: "var(--good)", "fill-opacity": 0.3, stroke: GD }, root); lab(A, root, 720, 250, "U", GD, { code: true, anchor: "middle" }); lab(A, root, 230, 400, "原像 q⁻¹(U) 开 ⇔ U 开", GD, { code: true, anchor: "middle" }); return; }
+      if (st === 3) { LINE(A, root, "M150 240 H550", AC, 4); dt(A, root, 150, 240, BD, "−1", -10, 30); dt(A, root, 550, 240, BD, "1", -4, 30); A.mk("path", { d: "M150 225 Q350 80 550 225", fill: "none", stroke: BD, "stroke-width": 2, "stroke-dasharray": "6 5" }, root); lab(A, root, 350, 120, "−1 ∼ 1", BD, { code: true, anchor: "middle" }); lab(A, root, 650, 200, "只把两个端点等同", INK); lab(A, root, 650, 230, "其余点各自一类", MU); return; }
+      if (st === 4) { var pts = []; for (i = 0; i <= 40; i++) { var t = -Math.PI * 0.85 + i / 40 * Math.PI * 1.7; pts.push([200 + 90 * Math.sin(t), 240 - 90 * Math.cos(t)]); } pth(A, root, pts, id, id, AC, 4); dt(A, root, pts[0][0], pts[0][1], BD); dt(A, root, pts[40][0], pts[40][1], BD); A.arrow(root, "M330 240 L430 240"); lab(A, root, 380, 225, "两端合上", INK, { anchor: "middle" }); ring(A, root, 580, 240, 100, AC, 4); dt(A, root, 580, 140, BD, "−1 ∼ 1", -20, -14); lab(A, root, 720, 340, "S¹ ≈ D¹/∼", AC, { code: true }); return; }
+      if (st === 5) { ring(A, root, 240, 240, 100, AC, 4); A.mk("path", { d: "M200 148 A100 100 0 0 1 280 148", fill: "none", stroke: GD, "stroke-width": 9, "stroke-opacity": 0.6 }, root); dt(A, root, 240, 140, BD); LINE(A, root, "M450 300 H850", AC, 4); LINE(A, root, "M450 300 H510", GD, 9); LINE(A, root, "M790 300 H850", GD, 9); dt(A, root, 450, 300, BD, "−1", -10, 30); dt(A, root, 850, 300, BD, "1", -4, 30); lab(A, root, 650, 200, "商空间里一小段弧（绿）", GD, { anchor: "middle" }); lab(A, root, 650, 230, "= 原来两端的两个半开区间", GD, { anchor: "middle" }); return; }
+      if (st === 6) { disk(A, root, 220, 240, 120); for (i = 0; i < 8; i++) { var a = i * Math.PI / 4; A.arrow(root, "M" + (220 + 118 * Math.cos(a)) + " " + (240 - 118 * Math.sin(a)) + " L" + (220 + 150 * Math.cos(a)) + " " + (240 - 150 * Math.sin(a)), "warm"); } A.arrow(root, "M390 240 L480 240"); sphere(A, root, 640, 240, 120, AC); dt(A, root, 640, 120, BD, "整圈边界 → 一点", 10, -6); lab(A, root, 220, 420, "D²：边界 S¹ 捏成一点", INK, { code: true, anchor: "middle" }); return; }
+      if (st === 7) { sq(A, root, 120, 140, 200, [null, ["warm", 1], null, ["warm", 1]]); A.arrow(root, "M360 240 L460 240"); cyl(A, root, 620, 240, 80, 200, WM); lab(A, root, 220, 380, "AB 和 DC（橙）同向粘", WM, { anchor: "middle" }); lab(A, root, 620, 400, "圆柱", WM, { anchor: "middle" }); return; }
+      if (st === 8) { sq(A, root, 120, 140, 200, [["", 1], ["warm", 1], ["", 1], ["warm", 1]]); A.arrow(root, "M360 240 L460 240"); torus(A, root, 640, 240, 1.4); lab(A, root, 220, 380, "再把 BC 和 DA（蓝）也粘上", AC, { anchor: "middle" }); lab(A, root, 640, 360, "环面", WM, { anchor: "middle" }); return; }
+      if (st === 9) { var N = function (t) { return 100 + (t + 1.5) * 120; }; LINE(A, root, "M80 380 H700", INK, 2); [-1, 0, 1, 2, 3].forEach(function (n) { LINE(A, root, "M" + N(n) + " 372 V388", MU, 1.5); lab(A, root, N(n), 405, String(n), MU, { code: true, anchor: "middle" }); [0.3].forEach(function (f) { DOT(A, root, N(n + f), 380, WM, false, 6); }); }); ring(A, root, 820, 200, 80, AC, 3); DOT(A, root, 820 + 80 * Math.cos(Math.PI / 2 - 0.3 * 2 * Math.PI), 200 - 80 * Math.sin(Math.PI / 2 - 0.3 * 2 * Math.PI), WM, false, 8); A.arrow(root, "M600 340 Q720 300 760 250", "warm"); lab(A, root, 100, 330, "x、x + 1、x + 2 … 是同一个点（橙）", WM, { code: true }); lab(A, root, 760, 320, "ℝ/ℤ = S¹", AC, { code: true }); return; }
+      if (st === 10) { blob(A, root, 230, 240, 170, 120, AC, "X"); A.mk("ellipse", { cx: 260, cy: 250, rx: 70, ry: 45, fill: "var(--warm)", "fill-opacity": 0.35, stroke: WM }, root); lab(A, root, 260, 256, "A", WM, { code: true, anchor: "middle" }); A.arrow(root, "M420 240 L540 240"); blob(A, root, 720, 240, 150, 110, AC, "X/A"); DOT(A, root, 740, 250, WM, false, 9); lab(A, root, 752, 246, "A 整块成了一点", WM); return; }
+      if (st === 11) { disk(A, root, 200, 240, 110); lab(A, root, 200, 246, "Dⁿ", AC, { code: true, anchor: "middle" }); lab(A, root, 340, 246, "/", INK, { size: 26 }); ring(A, root, 440, 240, 70, BD, 3); lab(A, root, 440, 246, "Sⁿ⁻¹", BD, { code: true, anchor: "middle" }); lab(A, root, 560, 250, "≅", INK, { size: 26 }); sphere(A, root, 720, 240, 100, AC); lab(A, root, 720, 380, "Sⁿ", AC, { code: true, anchor: "middle" }); lab(A, root, 560, 300, "书里写成 =", MU, { anchor: "middle" }); return; }
+      if (st === 12) { var N = function (t) { return 140 + (t + 2) * 120; }; LINE(A, root, "M100 320 H" + N(0), INK, 3); LINE(A, root, "M" + N(1) + " 320 H760", INK, 3); LINE(A, root, "M" + N(0) + " 320 H" + N(1), WM, 3, "5 5"); dt(A, root, N(0), 320, AC, "0", -4, 30); dt(A, root, N(1), 320, INK, "1", -4, 30); DOT(A, root, (N(0) + N(1)) / 2, 220, WM, false, 9); lab(A, root, (N(0) + N(1)) / 2 + 14, 216, "A/A", WM, { code: true }); A.arrow(root, "M" + ((N(0) + N(1)) / 2) + " 310 L" + ((N(0) + N(1)) / 2) + " 236", "warm"); lab(A, root, 100, 140, "(0, 1) 是开集、不是闭集，整段捏成一点 A/A", INK, { code: true }); return; }
+      var N = function (t) { return 140 + (t + 2) * 120; }; LINE(A, root, "M100 320 H" + N(0), INK, 3); LINE(A, root, "M" + N(1) + " 320 H760", INK, 3); dt(A, root, N(0), 320, AC, "0", -4, 30); DOT(A, root, (N(0) + N(1)) / 2, 220, WM, false, 9); LINE(A, root, "M" + (N(0) - 50) + " 320 H" + (N(0) + 25), GD, 9); A.mk("path", { d: "M" + (N(0) + 25) + " 312 Q" + (N(0) + 50) + " 250 " + ((N(0) + N(1)) / 2 - 10) + " 228", fill: "none", stroke: GD, "stroke-width": 3 }, root); lab(A, root, 100, 140, "包含 0 的开集一定伸进 (0, ε)，于是也含 A/A", GD, { code: true }); lab(A, root, 100, 170, "0 和 A/A 分不开：不是 Hausdorff", BD); return;
+    }
+    if (v === "prod") {
+      var X = function (x) { return 140 + x * 300; }, Y = function (y) { return 400 - y * 300; };
+      var frame = function () { LINE(A, root, "M" + X(0) + " " + Y(0) + " H" + X(1.1), MU, 1.5); LINE(A, root, "M" + X(0) + " " + Y(0) + " V" + Y(1.1), MU, 1.5); };
+      if (st === 1) { frame(); LINE(A, root, "M" + X(0.3) + " " + Y(0) + " H" + X(0.6), GD, 5); LINE(A, root, "M" + X(0) + " " + Y(0.2) + " V" + Y(0.7), AC, 5); A.mk("rect", { x: X(0.3), y: Y(0.7), width: X(0.6) - X(0.3), height: Y(0.2) - Y(0.7), fill: "var(--bad)", "fill-opacity": 0.25, stroke: BD, "stroke-dasharray": "5 4" }, root); lab(A, root, X(0.45), Y(0) + 24, "U", GD, { code: true, anchor: "middle" }); lab(A, root, X(0) - 20, Y(0.45), "V", AC, { code: true, anchor: "end" }); lab(A, root, X(0.45), Y(0.45), "U × V", BD, { code: true, anchor: "middle" }); lab(A, root, 560, 140, "点：(x, y)", INK, { code: true }); lab(A, root, 560, 170, "基：开集 × 开集", BD, { code: true }); return; }
+      if (st === 2) { frame(); for (i = 0; i < 4; i++) for (k = 0; k < 3; k++) A.mk("rect", { x: X(0.2 + i * 0.15), y: Y(0.3 + (k + 1) * 0.15), width: 0.15 * 300 - 4, height: 0.15 * 300 - 4, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC }, root); lab(A, root, 560, 140, "U、V 只取基元素（小区间）", INK, { code: true }); lab(A, root, 560, 170, "拼出来的开集一样多", AC); return; }
+      if (st === 3) { frame(); var cx = X(0.55), cy = Y(0.5), R = 0.35 * 300; A.mk("circle", { cx: cx, cy: cy, r: R, fill: "var(--good)", "fill-opacity": 0.12, stroke: GD, "stroke-width": 2.5, "stroke-dasharray": "6 4" }, root); var s = 18; for (var gx = cx - R; gx < cx + R; gx += s) for (var gy = cy - R; gy < cy + R; gy += s) { var ex = Math.max(Math.abs(gx - cx), Math.abs(gx + s - cx)), ey = Math.max(Math.abs(gy - cy), Math.abs(gy + s - cy)); if (ex * ex + ey * ey < R * R) A.mk("rect", { x: gx, y: gy, width: s - 2, height: s - 2, fill: "var(--accent)", "fill-opacity": 0.25 }, root); } lab(A, root, 560, 140, "开圆盘不是 U × V", INK, { code: true }); lab(A, root, 560, 170, "但是很多 U × V 的并", AC, { code: true }); return; }
+      if (st === 4) { A.mk("rect", { x: X(0), y: Y(1), width: 300, height: 300, fill: "var(--accent)", "fill-opacity": 0.1, stroke: INK }, root); A.mk("rect", { x: X(0.3), y: Y(0.7), width: 90, height: 150, fill: "var(--bad)", "fill-opacity": 0.3 }, root); [[0.3, GD], [0.6, GD]].forEach(function (q) { LINE(A, root, "M" + X(q[0]) + " " + Y(0) + " V" + Y(1), q[1], 1.5, "5 4"); }); [0.2, 0.7].forEach(function (y) { LINE(A, root, "M" + X(0) + " " + Y(y) + " H" + X(1), AC, 1.5, "5 4"); }); LINE(A, root, "M" + X(0.3) + " " + Y(0) + " H" + X(0.6), GD, 4); LINE(A, root, "M" + X(0) + " " + Y(0.2) + " V" + Y(0.7), AC, 4); lab(A, root, X(0.45), Y(0.45), "U × V", WM, { code: true, anchor: "middle" }); lab(A, root, 560, 140, "[0, 1] × [0, 1]：单位正方形", INK, { code: true }); return; }
+      if (st === 5) { A.mk("rect", { x: X(0), y: Y(1), width: 300, height: 300, fill: "var(--accent)", "fill-opacity": 0.06, stroke: INK }, root); var cx = X(0.5), cy = Y(0.5); A.mk("rect", { x: cx - 80, y: cy - 80, width: 160, height: 160, fill: "var(--bad)", "fill-opacity": 0.15, stroke: BD }, root); A.mk("circle", { cx: cx, cy: cy, r: 78, fill: "var(--good)", "fill-opacity": 0.15, stroke: GD }, root); A.mk("rect", { x: cx - 54, y: cy - 54, width: 108, height: 108, fill: "var(--bad)", "fill-opacity": 0.15, stroke: BD }, root); DOT(A, root, cx, cy, INK, false, 5); lab(A, root, 560, 140, "方块里套圆，圆里再套方块", INK); lab(A, root, 560, 170, "⇒ 两种开集一样", GD); return; }
+      if (st === 6) { ring(A, root, 160, 240, 70, AC, 3); lab(A, root, 250, 246, "×", INK, { size: 24 }); LINE(A, root, "M300 170 V310", WM, 4); lab(A, root, 300, 330, "[0, 1]", WM, { code: true, anchor: "middle" }); lab(A, root, 360, 246, "=", INK, { size: 24 }); cyl(A, root, 520, 240, 70, 160, AC); lab(A, root, 700, 140, "(a) ℝ × ℝ = 平面", INK, { code: true }); lab(A, root, 700, 170, "(b) S¹ × [0, 1] = 圆柱", AC, { code: true }); return; }
+      torus(A, root, 300, 240, 1.8); A.mk("ellipse", { cx: 300, cy: 240, rx: 160, ry: 86, fill: "none", stroke: AC, "stroke-width": 3 }, root); A.mk("ellipse", { cx: 160, cy: 255, rx: 22, ry: 40, fill: "none", stroke: GD, "stroke-width": 3 }, root); lab(A, root, 300, 140, "第一个 S¹（蓝）", AC, { anchor: "middle" }); lab(A, root, 120, 320, "第二个 S¹（绿）", GD, { anchor: "middle" }); lab(A, root, 560, 160, "(c) S¹ × S¹ = 环面", INK, { code: true }); lab(A, root, 560, 190, "每点 = (蓝圈上的位置, 绿圈上的位置)", MU); return;
+    }
+    if (v === "wedge") {
+      if (st === 1) { blob(A, root, 230, 240, 150, 100, AC, "X"); blob(A, root, 640, 240, 130, 110, WM, "Y"); lab(A, root, 435, 400, "X ∐ Y：并排放，不碰到", INK, { code: true, anchor: "middle" }); return; }
+      if (st === 2) { blob(A, root, 230, 240, 150, 100, AC, "X"); blob(A, root, 640, 240, 130, 110, WM, "Y"); A.mk("ellipse", { cx: 260, cy: 250, rx: 50, ry: 35, fill: "var(--good)", "fill-opacity": 0.35, stroke: GD }, root); A.mk("ellipse", { cx: 610, cy: 230, rx: 45, ry: 40, fill: "var(--good)", "fill-opacity": 0.35, stroke: GD }, root); lab(A, root, 435, 400, "U 开 ⇔ U ∩ X 开 且 U ∩ Y 开", GD, { code: true, anchor: "middle" }); return; }
+      if (st === 3) { A.mk("ellipse", { cx: 230, cy: 240, rx: 150, ry: 100, fill: "var(--accent)", "fill-opacity": 0.3, stroke: AC, "stroke-width": 2.5 }, root); A.mk("ellipse", { cx: 640, cy: 240, rx: 130, ry: 110, fill: "var(--warm)", "fill-opacity": 0.3, stroke: WM, "stroke-width": 2.5 }, root); lab(A, root, 435, 400, "X 和 Y 本身都是开集，互为补集 ⇒ 不连通", BD, { anchor: "middle" }); return; }
+      if (st === 4) { blob(A, root, 200, 240, 130, 100, AC, "X"); blob(A, root, 520, 240, 130, 100, WM, "Y"); dt(A, root, 320, 240, AC, "x₀", -30, -12); dt(A, root, 400, 240, WM, "y₀", 8, -12); A.mk("path", { d: "M326 236 Q360 200 394 236", fill: "none", stroke: BD, "stroke-width": 2, "stroke-dasharray": "5 4" }, root); lab(A, root, 360, 190, "只令 x₀ ∼ y₀", BD, { code: true, anchor: "middle" }); lab(A, root, 760, 240, "X ∨ Y = (X ∐ Y)/∼", INK, { code: true }); return; }
+      if (st === 5) { ring(A, root, 330, 240, 100, AC, 3.5); ring(A, root, 530, 240, 100, WM, 3.5); DOT(A, root, 430, 240, BD, false, 8); lab(A, root, 430, 380, "S¹ ∨ S¹：8 字形", INK, { code: true, anchor: "middle" }); return; }
+      ring(A, root, 190, 240, 80, AC, 3); ring(A, root, 350, 240, 80, WM, 3); DOT(A, root, 270, 240, BD, false, 7); ring(A, root, 640, 170, 70, AC, 3); ring(A, root, 640, 310, 70, WM, 3); DOT(A, root, 640, 240, BD, false, 7); lab(A, root, 270, 380, "基点在这里", MU, { anchor: "middle" }); lab(A, root, 640, 420, "换个基点", MU, { anchor: "middle" }); lab(A, root, 450, 246, "≅", INK, { size: 24, anchor: "middle" }); lab(A, root, 780, 200, "都是 8 字形", INK); lab(A, root, 780, 230, "所以不写 x₀、y₀", MU, { code: true }); return;
+    }
+    if (v === "cw") {
+      var V = [[200, 140], [420, 120], [320, 320]];
+      var pts0 = function () { V.forEach(function (p) { DOT(A, root, p[0], p[1], AC, false, 8); }); };
+      var segs = function () { [[0, 1], [1, 2], [2, 0]].forEach(function (e) { LINE(A, root, "M" + V[e[0]][0] + " " + V[e[0]][1] + " L" + V[e[1]][0] + " " + V[e[1]][1], GD, 4); }); };
+      var face = function () { A.mk("path", { d: "M" + V[0].join(" ") + " L" + V[1].join(" ") + " L" + V[2].join(" ") + " Z", fill: "#f0d000", "fill-opacity": 0.3 }, root); };
+      if (st === 1) { pts0(); lab(A, root, 600, 200, "第 0 步：一组点 X⁰", AC, { code: true }); return; }
+      if (st === 2) { segs(); pts0(); lab(A, root, 600, 200, "第 1 步：线段两端焊到点上", GD); lab(A, root, 600, 230, "得到 X¹", GD, { code: true }); return; }
+      if (st === 3) { face(); segs(); pts0(); lab(A, root, 600, 200, "第 2 步：圆盘的边界焊到 X¹ 上", WM); lab(A, root, 600, 230, "得到 X²", WM, { code: true }); return; }
+      if (st === 4) { [["X⁰", 0], ["X¹", 1], ["X²", 2]].forEach(function (q, j) { var ox = 80 + j * 290, sc = 0.6; var W = V.map(function (p) { return [ox + (p[0] - 180) * sc, 150 + (p[1] - 100) * sc]; }); if (j >= 2) A.mk("path", { d: "M" + W[0].join(" ") + " L" + W[1].join(" ") + " L" + W[2].join(" ") + " Z", fill: "#f0d000", "fill-opacity": 0.3 }, root); if (j >= 1) [[0, 1], [1, 2], [2, 0]].forEach(function (e) { LINE(A, root, "M" + W[e[0]][0] + " " + W[e[0]][1] + " L" + W[e[1]][0] + " " + W[e[1]][1], GD, 3); }); W.forEach(function (p) { DOT(A, root, p[0], p[1], AC, false, 6); }); lab(A, root, ox + 90, 330, q[0], INK, { code: true, anchor: "middle" }); if (j < 2) lab(A, root, ox + 215, 230, "⊂", INK, { size: 24 }); }); lab(A, root, 80, 400, "Xᵏ：k-骨架；搭到有限的 n 停：n 维 CW 复形", INK, { code: true }); return; }
+      if (st === 5) { face(); segs(); pts0(); lab(A, root, V[0][0] - 40, V[0][1] - 10, "e⁰_a", AC, { code: true }); lab(A, root, 310, 118, "e¹_b", GD, { code: true }); lab(A, root, 310, 210, "e²", WM, { code: true }); lab(A, root, 600, 200, "每个 Dᵏ：一个 k-胞腔 eᵏ_α", INK, { code: true }); lab(A, root, 600, 230, "这里 3 + 3 + 1 个，有限", MU, { code: true }); return; }
+      if (st === 6) { arcd(A, root, 300, 240, 120, Math.PI / 2, -Math.PI / 2, GD, 4); arcd(A, root, 300, 240, 120, Math.PI / 2, 3 * Math.PI / 2, GD, 4); dt(A, root, 300, 120, AC, "e⁰_a"); dt(A, root, 300, 360, AC, "e⁰_b", 8, 22); lab(A, root, 430, 246, "e¹_c", GD, { code: true }); lab(A, root, 140, 246, "e¹_d", GD, { code: true }); lab(A, root, 600, 200, "两点 + 两条边", INK); lab(A, root, 600, 230, "X¹ ≅ S¹", GD, { code: true }); return; }
+      if (st === 7) { disk(A, root, 300, 240, 120, "#f0d000", GD, 0.3); dt(A, root, 300, 120, AC, "e⁰_a"); dt(A, root, 300, 360, AC, "e⁰_b", 8, 22); lab(A, root, 300, 246, "e²", WM, { code: true, anchor: "middle" }); lab(A, root, 600, 200, "填进一个 2-胞腔", WM); lab(A, root, 600, 230, "2 + 2 + 1 个胞腔得到 D²", INK, { code: true }); return; }
+      if (st === 8) { disk(A, root, 300, 240, 120, "#f0d000", GD, 0.3); dt(A, root, 300, 120, AC, "e⁰"); lab(A, root, 300, 384, "e¹", GD, { code: true, anchor: "middle" }); lab(A, root, 300, 246, "e²", WM, { code: true, anchor: "middle" }); A.arrow(root, "M290 120 Q160 160 190 300", ""); lab(A, root, 600, 200, "一个点、一条边（两端都焊到这个点）", INK); lab(A, root, 600, 230, "1 + 1 + 1 个胞腔也得到 D²", INK, { code: true }); return; }
+      if (st === 9) { disk(A, root, 200, 240, 110, "#f0d000", GD, 0.3); for (i = 0; i < 8; i++) { var a = i * Math.PI / 4; A.arrow(root, "M" + (200 + 108 * Math.cos(a)) + " " + (240 - 108 * Math.sin(a)) + " L" + (200 + 140 * Math.cos(a)) + " " + (240 - 140 * Math.sin(a)), "warm"); } A.arrow(root, "M370 240 L460 240"); sphere(A, root, 620, 240, 110, AC); dt(A, root, 620, 130, BD, "e⁰", 10, -6); lab(A, root, 620, 400, "Sⁿ = e⁰ + eⁿ：两个胞腔", INK, { code: true, anchor: "middle" }); return; }
+      if (st === 10) { DOT(A, root, 100, 160, AC, false, 7); DOT(A, root, 100, 320, AC, false, 7); lab(A, root, 100, 360, "S⁰", AC, { code: true, anchor: "middle" }); arcd(A, root, 300, 240, 80, Math.PI / 2, -Math.PI / 2, GD, 4); arcd(A, root, 300, 240, 80, Math.PI / 2, 3 * Math.PI / 2, WM, 4); lab(A, root, 300, 360, "S¹：两条弧", INK, { code: true, anchor: "middle" }); A.mk("path", { d: "M520 240 A120 120 0 0 1 760 240 Z", fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC }, root); A.mk("path", { d: "M520 240 A120 120 0 0 0 760 240 Z", fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM }, root); A.mk("ellipse", { cx: 640, cy: 240, rx: 120, ry: 30, fill: "none", stroke: GD, "stroke-width": 3 }, root); lab(A, root, 640, 400, "S²：两个半球，赤道是 S¹", INK, { code: true, anchor: "middle" }); return; }
+      disk(A, root, 200, 240, 110, "#f0d000", WM, 0.25); var G = [[560, 160], [720, 160], [640, 320]]; [[0, 1], [1, 2], [2, 0]].forEach(function (e) { LINE(A, root, "M" + G[e[0]][0] + " " + G[e[0]][1] + " L" + G[e[1]][0] + " " + G[e[1]][1], GD, 4); }); G.forEach(function (p) { DOT(A, root, p[0], p[1], AC, false, 7); }); [0.3, 1.5, 2.6, 3.8, 5].forEach(function (a, j) { var p = [200 + 110 * Math.cos(a), 240 - 110 * Math.sin(a)], t = G[j % 3]; A.arrow(root, "M" + p[0] + " " + p[1] + " Q" + ((p[0] + t[0]) / 2) + " " + (Math.min(p[1], t[1]) - 60) + " " + (t[0] - 6) + " " + t[1], "back"); }); lab(A, root, 200, 400, "eᵏ 的边界 Sᵏ⁻¹", WM, { code: true, anchor: "middle" }); lab(A, root, 640, 400, "Xᵏ⁻¹", GD, { code: true, anchor: "middle" }); lab(A, root, 420, 100, "粘贴映射：边界每点送到 Xᵏ⁻¹ 里", INK, { anchor: "middle" }); return;
+    }
+    if (v === "torus") {
+      if (st === 1) { sq(A, root, 200, 100, 260, [["", 1], ["warm", 1], ["", 1], ["warm", 1]]); A.arrow(root, "M380 230 L470 230", "warm"); A.arrow(root, "M200 230 L250 230", "warm"); DOT(A, root, 380, 230, BD, false, 6); lab(A, root, 560, 200, "从右边走出去", WM); lab(A, root, 560, 230, "就从左边对应的点进来", WM); return; }
+      if (st === 2) { var X = function (x) { return 120 + x * 120; }, Y = function (y) { return 400 - y * 120; }; for (i = 0; i <= 4; i++) { LINE(A, root, "M" + X(i) + " " + Y(0) + " V" + Y(3), MU, 1); } for (i = 0; i <= 3; i++) LINE(A, root, "M" + X(0) + " " + Y(i) + " H" + X(4), MU, 1); A.mk("rect", { x: X(1), y: Y(2), width: 120, height: 120, fill: "var(--warm)", "fill-opacity": 0.25, stroke: WM, "stroke-width": 2 }, root); for (i = 0; i < 4; i++) for (k = 0; k < 3; k++) DOT(A, root, X(i + 0.4), Y(k + 0.7), i === 1 && k === 1 ? BD : AC, false, 5); lab(A, root, 640, 200, "平面模掉整数格：同色点算一个", INK); lab(A, root, 640, 230, "(ℝ/ℤ)² ≅ S¹ × S¹", WM, { code: true }); return; }
+      if (st === 3) { sq(A, root, 80, 140, 180, [["", 1], ["warm", 1], ["", 1], ["warm", 1]]); [[80, 140], [260, 140], [80, 320], [260, 320]].forEach(function (p) { DOT(A, root, p[0], p[1], BD, false, 8); }); A.arrow(root, "M290 230 L340 230"); cyl(A, root, 430, 230, 60, 180, WM); A.arrow(root, "M510 230 L560 230"); torus(A, root, 720, 230, 1.2); DOT(A, root, 720, 158, BD, false, 8); lab(A, root, 80, 400, "四个角（红）成了一个点；先粘红边成圆柱，再弯过来接蓝边", INK); return; }
+      if (st === 4) { ring(A, root, 330, 240, 100, AC, 3.5); ring(A, root, 530, 240, 100, WM, 3.5); A.arrow(root, "M240 200 L245 190", ""); A.arrow(root, "M620 200 L615 190", "warm"); DOT(A, root, 430, 240, INK, false, 8); lab(A, root, 440, 230, "e⁰", INK, { code: true }); lab(A, root, 200, 246, "e¹_a", AC, { code: true }); lab(A, root, 640, 246, "e¹_b", WM, { code: true }); return; }
+      if (st === 5) { A.mk("circle", { cx: 300, cy: 240, r: 130, fill: "#f0d000", "fill-opacity": 0.2 }, root); arcd(A, root, 300, 240, 130, Math.PI / 4, 3 * Math.PI / 4, AC, 5, ""); arcd(A, root, 300, 240, 130, 3 * Math.PI / 4, 5 * Math.PI / 4, WM, 5, "warm"); arcd(A, root, 300, 240, 130, 7 * Math.PI / 4, 5 * Math.PI / 4, AC, 5, ""); arcd(A, root, 300, 240, 130, Math.PI / 4, -Math.PI / 4, WM, 5, "warm"); lab(A, root, 300, 246, "e²", INK, { code: true, anchor: "middle" }); lab(A, root, 300, 95, "a", AC, { code: true, anchor: "middle" }); lab(A, root, 150, 246, "b", WM, { code: true, anchor: "middle" }); lab(A, root, 300, 395, "a⁻¹", AC, { code: true, anchor: "middle" }); lab(A, root, 455, 246, "b⁻¹", WM, { code: true }); lab(A, root, 560, 200, "圆周分四段，依次绕 a、b、a 反向、b 反向", INK); return; }
+      if (st === 6) { ["a", "b", "a⁻¹", "b⁻¹"].forEach(function (t, j) { A.chip(root, 160 + j * 120, 200, t, j % 2 ? "new" : "found"); }); lab(A, root, 160, 300, "粘贴字：沿 e² 的边界读一圈", INK); return; }
+      if (st === 7) { sq(A, root, 200, 100, 260, [["", 1], ["warm", 1], ["", -1], ["warm", 1]]); lab(A, root, 560, 200, "上下两条（蓝）方向相反", AC); lab(A, root, 560, 230, "其余和环面一样", MU); return; }
+      if (st === 8) { cyl(A, root, 260, 240, 70, 220, WM); A.arrow(root, "M225 122 L215 120", ""); A.arrow(root, "M215 362 L225 364", ""); lab(A, root, 260, 400, "两端的圆方向相反", AC, { anchor: "middle" }); A.mk("path", { d: "M560 360 C540 200 620 120 700 140 C800 170 800 300 700 310 C640 316 620 250 660 220", fill: "none", stroke: WM, "stroke-width": 3 }, root); A.mk("path", { d: "M600 360 C590 250 640 180 700 190 C760 200 760 280 700 280", fill: "none", stroke: WM, "stroke-width": 3, "stroke-dasharray": "5 4" }, root); lab(A, root, 680, 400, "3 维里只能画成穿过自己", WM, { anchor: "middle" }); return; }
+      A.mk("circle", { cx: 300, cy: 240, r: 130, fill: "#f0d000", "fill-opacity": 0.2 }, root); arcd(A, root, 300, 240, 130, Math.PI / 4, 3 * Math.PI / 4, AC, 5, ""); arcd(A, root, 300, 240, 130, 3 * Math.PI / 4, 5 * Math.PI / 4, WM, 5, "warm"); arcd(A, root, 300, 240, 130, 5 * Math.PI / 4, 7 * Math.PI / 4, AC, 5, ""); arcd(A, root, 300, 240, 130, Math.PI / 4, -Math.PI / 4, WM, 5, "warm"); lab(A, root, 300, 95, "a", AC, { code: true, anchor: "middle" }); lab(A, root, 150, 246, "b", WM, { code: true, anchor: "middle" }); lab(A, root, 300, 395, "a", AC, { code: true, anchor: "middle" }); lab(A, root, 455, 246, "b⁻¹", WM, { code: true }); lab(A, root, 560, 200, "Klein 瓶：粘贴字 abab⁻¹", INK, { code: true }); lab(A, root, 560, 230, "第三段的 a 不再反向", AC); return;
+    }
+    if (v === "rp") {
+      var S = function (x) { return 140 + x * 220; }, H = function (z) { return 380 - z * 220; };
+      if (st === 1) { sq(A, root, 200, 100, 260, [["", 1], ["warm", -1], ["", -1], ["warm", 1]]); lab(A, root, 560, 200, "两对边都反向粘", INK); return; }
+      if (st === 2) { A.mk("circle", { cx: 300, cy: 240, r: 130, fill: "#f0d000", "fill-opacity": 0.2 }, root); arcd(A, root, 300, 240, 130, -Math.PI / 2, Math.PI / 2, "var(--purple)", 5, ""); arcd(A, root, 300, 240, 130, Math.PI / 2, 3 * Math.PI / 2, "var(--purple)", 5, ""); DOT(A, root, 300, 110, INK, false, 7); DOT(A, root, 300, 370, INK, false, 7); lab(A, root, 300, 246, "ℝP²", INK, { code: true, anchor: "middle" }); lab(A, root, 560, 200, "红 + 蓝合成一条紫边", "var(--purple)"); lab(A, root, 560, 230, "圆周一半和另一半等同", INK); return; }
+      if (st === 3) { var O = [320, 260]; [[200, -60], [150, 40], [60, 160], [-120, 150], [-200, 20]].forEach(function (d, j) { LINE(A, root, "M" + (O[0] - d[0]) + " " + (O[1] + d[1]) + " L" + (O[0] + d[0]) + " " + (O[1] - d[1]), COL[j], 2.5); }); DOT(A, root, O[0], O[1], INK, false, 6); lab(A, root, 600, 200, "ℝ³ 里每条过原点的直线", INK, { code: true }); lab(A, root, 600, 230, "= ℝP² 的一个点", AC); return; }
+      if (st === 4) { sphere(A, root, 320, 240, 130); A.mk("path", { d: "M190 240 A130 130 0 0 1 450 240 A130 36 0 0 1 190 240", fill: "var(--accent)", "fill-opacity": 0.2 }, root); var a = 2.3; var P = [320 + 130 * Math.cos(a), 240 - 130 * Math.sin(a) * 0.9]; LINE(A, root, "M" + P[0] + " " + P[1] + " L" + (640 - P[0]) + " " + (480 - P[1]), WM, 2.5); DOT(A, root, P[0], P[1], WM, false, 7); DOT(A, root, 640 - P[0], 480 - P[1], WM, false, 7); lab(A, root, 600, 200, "一条直线碰到球面两个对径点", WM); lab(A, root, 600, 230, "只留上半球：“半个球面”", AC); return; }
+      if (st === 5) { disk(A, root, 300, 240, 150, "var(--accent)", AC, 0.08); LINE(A, root, "M180 160 L420 280", GD, 2.5); LINE(A, root, "M180 220 L420 340", GD, 2.5); var q = [300 + 150 * Math.cos(-0.46), 240 - 150 * Math.sin(-0.46)]; DOT(A, root, q[0], q[1], BD, false, 8); DOT(A, root, 600 - q[0], 480 - q[1], BD, true, 8); lab(A, root, q[0] + 10, q[1] + 4, "平行线交在无穷远点", BD); lab(A, root, 600, 140, "任意两条直线都相交", INK); return; }
+      if (st === 6) { disk(A, root, 300, 240, 150, "var(--accent)", BD, 0.08); lab(A, root, 300, 246, "ℝ² ≅ D² 的内部", AC, { code: true, anchor: "middle" }); lab(A, root, 300, 75, "边界：无穷远直线", BD, { anchor: "middle" }); return; }
+      if (st === 7) { LINE(A, root, "M" + S(-1.6) + " " + H(1) + " H" + S(2.4), GD, 3); lab(A, root, S(2.4) + 8, H(1) + 4, "z = 1", GD, { code: true }); LINE(A, root, "M" + S(-1.6) + " " + H(0) + " H" + S(2.4), MU, 1); DOT(A, root, S(0), H(0), INK, false, 6); [-1, 0.5, 1.6].forEach(function (x, j) { LINE(A, root, "M" + S(0) + " " + H(0) + " L" + S(x * 1.3) + " " + H(1.3), COL[j], 2); DOT(A, root, S(x), H(1), COL[j], false, 6); }); LINE(A, root, "M" + S(-1.6) + " " + H(0) + " H" + S(2.4), BD, 2.5, "6 4"); lab(A, root, S(1.6), H(0) - 10, "水平的那条碰不到：无穷远点", BD); return; }
+      if (st === 8) { var O2 = [200, 360]; LINE(A, root, "M" + O2[0] + " " + O2[1] + " L700 110", AC, 2.5); [[1, "(1 : 2 : 1)"], [2, "(2 : 4 : 2)"], [-0.5, "(−½ : −1 : −½)"]].forEach(function (q) { var x = O2[0] + q[0] * 160, y = O2[1] - q[0] * 80; DOT(A, root, x, y, WM, false, 7); lab(A, root, x + 10, y - 8, q[1], WM, { code: true }); }); DOT(A, root, O2[0], O2[1], INK, true, 6); lab(A, root, 560, 360, "同一条直线上的点：同一个 (x : y : z)", INK, { code: true }); return; }
+      if (st === 9) { LINE(A, root, "M" + S(-1.6) + " " + H(1) + " H" + S(2.4), GD, 3); lab(A, root, S(2.4) + 8, H(1) + 4, "z = 1", GD, { code: true }); LINE(A, root, "M" + S(-1.6) + " " + H(0) + " H" + S(2.4), BD, 2.5, "6 4"); lab(A, root, S(2.4) + 8, H(0) + 4, "z = 0：无穷远", BD, { code: true }); DOT(A, root, S(0), H(0), INK, false, 6); LINE(A, root, "M" + S(0) + " " + H(0) + " L" + S(2) + " " + H(1.6), AC, 2); DOT(A, root, S(2), H(1.6), WM, false, 7); lab(A, root, S(2) + 10, H(1.6), "(x : y : z)", WM, { code: true }); DOT(A, root, S(1.25), H(1), GD, false, 7); lab(A, root, S(1.25) - 10, H(1) + 26, "(x/z : y/z : 1)", GD, { code: true, anchor: "end" }); return; }
+      if (st === 10) { ["(i) ℝⁿ⁺¹ 里过原点的直线", "(ii) n + 1 个坐标，差倍数", "(iii) ℝⁿ ∪ 无穷远处的 ℝPⁿ⁻¹"].forEach(function (t, j) { A.chip(root, 80, 110 + j * 90, t, j === 1 ? "new" : "found"); }); lab(A, root, 600, 230, "三种说法，同一个 ℝPⁿ", INK, { code: true }); return; }
+      if (st === 11) { var C = [300, 280], R = 100; ring(A, root, C[0], C[1], R, AC, 2.5); LINE(A, root, "M60 " + (C[1] - R) + " H560", BD, 3); [[0.36, WM], [-0.8, WM], [1.4, WM]].forEach(function (q) { var x = C[0] + q[0] * R; LINE(A, root, "M" + (2 * C[0] - x) + " " + (C[1] + R) + " L" + (x + (x - C[0]) * 0.2) + " " + (C[1] - R * 1.2), MU, 1.5); DOT(A, root, x, C[1] - R, BD, false, 6); }); LINE(A, root, "M" + (C[0] - 160) + " " + C[1] + " H" + (C[0] + 160), "#00a0b0", 3); DOT(A, root, C[0], C[1], INK, false, 5); lab(A, root, 580, C[1] - R + 4, "切线：一份 ℝ", BD); lab(A, root, C[0] + 170, C[1] + 4, "平行于切线：∞", "#00a0b0"); return; }
+      if (st === 12) { var N = function (t) { return 360 + t * 80; }; LINE(A, root, "M80 260 H640", BD, 3); [-3, -2, -1, 0, 1, 2, 3].forEach(function (t) { DOT(A, root, N(t), 260, BD, false, 5); lab(A, root, N(t), 285, "(" + t + " : 1)", BD, { code: true, anchor: "middle", size: 11 }); }); A.chip(root, 700, 244, "(1 : 0) = ∞", "new"); lab(A, root, 80, 160, "ℝP¹ = ℝ ∪ {∞}", INK, { code: true }); return; }
+      if (st === 13) { LINE(A, root, "M80 240 H360", BD, 3); A.arrow(root, "M80 240 L70 240", "back"); A.arrow(root, "M360 240 L370 240", "back"); lab(A, root, 220, 280, "实直线：两头都通向 ∞", BD, { anchor: "middle" }); A.arrow(root, "M400 240 L470 240"); ring(A, root, 620, 240, 100, BD, 3); dt(A, root, 620, 140, "#00a0b0", "∞", 8, -6); dt(A, root, 620, 340, BD, "0", 8, 22); lab(A, root, 620, 400, "ℝP¹ ≅ S¹，也是 ℝP² 的边界", INK, { code: true, anchor: "middle" }); return; }
+      if (st === 14) { ["0", "1", "2", "3", "⋯", "n"].forEach(function (t, j) { var x = 100 + j * 110; A.mk("rect", { x: x, y: 180, width: 80, height: 80, rx: 10, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC }, root); lab(A, root, x + 40, 226, t === "⋯" ? "⋯" : t === "n" ? "eⁿ" : "e" + "⁰¹²³"[j], AC, { code: true, anchor: "middle" }); lab(A, root, x + 40, 290, t === "⋯" ? "" : "维 " + t, MU, { anchor: "middle" }); }); lab(A, root, 100, 360, "ℝPⁿ：每一维恰好一个胞腔", INK, { code: true }); return; }
+      DOT(A, root, 120, 240, AC, false, 9); lab(A, root, 120, 300, "ℝP⁰", INK, { code: true, anchor: "middle" }); ring(A, root, 330, 240, 80, GD, 3.5); DOT(A, root, 330, 160, AC, false, 7); lab(A, root, 330, 360, "ℝP¹ = e⁰ + e¹", INK, { code: true, anchor: "middle" }); A.mk("circle", { cx: 640, cy: 240, r: 110, fill: "#f0d000", "fill-opacity": 0.2 }, root); arcd(A, root, 640, 240, 110, -Math.PI / 2, Math.PI / 2, GD, 5, ""); arcd(A, root, 640, 240, 110, Math.PI / 2, 3 * Math.PI / 2, GD, 5, ""); lab(A, root, 780, 246, "e¹", GD, { code: true }); lab(A, root, 480, 246, "e¹", GD, { code: true }); lab(A, root, 640, 400, "ℝP²：e² 的边界绕 ℝP¹ 两圈", INK, { code: true, anchor: "middle" }); return;
+    }
+    if (v === "cp") {
+      if (st === 1) { A.chip(root, 120, 180, "(z₀ : z₁ : ⋯ : zₙ)", "found"); lab(A, root, 360, 196, "=", INK, { size: 24 }); A.chip(root, 400, 180, "(λz₀ : λz₁ : ⋯ : λzₙ)", "new"); lab(A, root, 120, 300, "λ ≠ 0，这次 zᵢ、λ 都是复数", INK, { code: true }); return; }
+      if (st === 2) { DOT(A, root, 300, 240, AC, false, 10); lab(A, root, 300, 290, "ℂP⁰：一个点", INK, { code: true, anchor: "middle" }); lab(A, root, 560, 200, "ℂPⁿ = ℂⁿ ∪（无穷远处的 ℂPⁿ⁻¹）", INK, { code: true }); return; }
+      if (st === 3) { A.mk("path", { d: "M80 360 L360 360 L460 280 L180 280 Z", fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC }, root); lab(A, root, 270, 330, "ℂ", AC, { code: true, anchor: "middle" }); sphere(A, root, 270, 200, 70, AC); DOT(A, root, 270, 130, BD, false, 8); lab(A, root, 285, 125, "∞", BD, { code: true }); LINE(A, root, "M270 130 L420 330", MU, 1.5, "5 4"); DOT(A, root, 320, 196, WM, false, 6); DOT(A, root, 400, 318, WM, false, 6); lab(A, root, 560, 200, "ℂP¹ = ℂ ∪ {∞} ≅ S²", INK, { code: true }); lab(A, root, 560, 230, "Riemann 球面", AC); return; }
+      if (st === 4) { var C = [300, 240]; ring(A, root, C[0], C[1], 100, AC, 3); DOT(A, root, C[0], C[1], BD, false, 6); lab(A, root, C[0] - 10, C[1] + 22, "O ↔ ∞", BD, { code: true, anchor: "end" }); var P = [C[0] + 50, C[1] - 30], s = 10000 / (50 * 50 + 30 * 30), Q = [C[0] + 50 * s, C[1] - 30 * s]; LINE(A, root, "M" + C[0] + " " + C[1] + " L" + Q[0] + " " + Q[1], MU, 1.5); DOT(A, root, P[0], P[1], WM, false, 6); DOT(A, root, Q[0], Q[1], WM, false, 6); lab(A, root, P[0] - 6, P[1] - 10, "P", WM, { code: true, anchor: "end" }); lab(A, root, Q[0] + 8, Q[1] - 6, "P′", WM, { code: true }); lab(A, root, 600, 200, "反演：圆心和 ∞ 互换", INK); lab(A, root, 600, 230, "只有一个无穷远点：ℂP¹", AC, { code: true }); return; }
+      if (st === 5) { ["ℂⁿ", "ℝ²ⁿ", "D²ⁿ 的内部"].forEach(function (t, j) { A.chip(root, 100 + j * 220, 200, t, j ? "new" : "found"); if (j) lab(A, root, 80 + j * 220, 216, "≅", INK, { size: 22 }); }); lab(A, root, 100, 320, "复 n 维 = 实 2n 维", INK, { code: true }); return; }
+      ["0", "1", "2", "3", "4", "5", "6"].forEach(function (t, j) { var x = 80 + j * 100; [[0, AC, true], [1, WM, j % 2 === 0]].forEach(function (r) { if (!r[2]) { A.mk("rect", { x: x, y: 130 + r[0] * 120, width: 70, height: 70, rx: 10, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); return; } A.mk("rect", { x: x, y: 130 + r[0] * 120, width: 70, height: 70, rx: 10, fill: r[1], "fill-opacity": 0.25, stroke: r[1] }, root); }); lab(A, root, x + 35, 360, t, MU, { code: true, anchor: "middle" }); }); lab(A, root, 790, 170, "ℝP⁶", AC, { code: true }); lab(A, root, 790, 290, "ℂP³", WM, { code: true }); lab(A, root, 80, 410, "维数：ℂPⁿ 只在偶数维有胞腔", INK); return;
+    }
+    if (st === 1) { var X = function (x) { return 140 + x * 280; }, Y = function (y) { return 400 - y * 280; }; A.mk("rect", { x: X(0), y: Y(1), width: 280, height: 280, fill: "var(--accent)", "fill-opacity": 0.06, stroke: INK }, root); LINE(A, root, "M" + X(0) + " " + Y(0) + " L" + X(1) + " " + Y(1), BD, 3); DOT(A, root, X(0.75), Y(0.3), WM, false, 7); A.mk("rect", { x: X(0.65), y: Y(0.42), width: 56, height: 50, fill: "var(--warm)", "fill-opacity": 0.25, stroke: WM }, root); lab(A, root, X(0.75) + 14, Y(0.3) + 24, "U × V", WM, { code: true }); lab(A, root, 520, 160, "对角线 {(x, x)}（红）", BD, { code: true }); lab(A, root, 520, 190, "离开对角线的点有一块 U × V 不碰它", WM, { code: true }); lab(A, root, 520, 220, "⇔ U、V 分开 x、y：Hausdorff", INK); return; }
+    if (st === 2) { var N = function (t) { return 360 + t * 80; }; LINE(A, root, "M60 240 H660", GD, 4); for (i = -3; i <= 3; i++) { DOT(A, root, N(i), 240, AC, false, 7); lab(A, root, N(i), 270, String(i), MU, { code: true, anchor: "middle" }); } lab(A, root, 80, 150, "(b) ℝ：每个整数一个 0-胞腔，每段 [n, n + 1] 一个 1-胞腔", INK, { code: true }); lab(A, root, 80, 340, "(a) Möbius 带、(c) ℝⁿ 留作练习", MU, { code: true }); return; }
+    [0, 1, 2].forEach(function (j) { disk(A, root, 140 + j * 120, 240, 45, "var(--accent)", AC, 0.15); }); lab(A, root, 260, 330, "有限个紧的 Dᵏ", AC, { code: true, anchor: "middle" }); A.arrow(root, "M440 240 L540 240"); lab(A, root, 490, 225, "商映射", INK, { anchor: "middle" }); blob(A, root, 700, 240, 120, 90, GD, "X"); lab(A, root, 700, 360, "紧空间的商还是紧的", GD, { anchor: "middle" }); return;
+  }
+  var STEPS = [
+    { v: "sphere", st: 1, ess: "本质上是，Sⁿ 是 ℝⁿ⁺¹ 里到原点距离恰好为 1 的点，Dⁿ⁺¹ 是距离不超过 1 的点；球面就是闭球的边界。",
+      pov: "作者说，这一短章只是简要介绍拓扑里几种常见、前面还没讲过的空间和构造。",
+      say: ["§64.1 回忆：Sⁿ = {(x₀, …, xₙ) | x₀² + ⋯ + xₙ² = 1} ⊂ ℝⁿ⁺¹ 是 n 维球面。"],
+      code: "Sⁿ = {x ∈ ℝⁿ⁺¹ : |x| = 1}；  Dⁿ⁺¹ = {x ∈ ℝⁿ⁺¹ : |x| ≤ 1}；  ∂Dⁿ⁺¹ = Sⁿ" },
+    { v: "sphere", st: 2, ess: "闭球。",
+      say: ["Dⁿ⁺¹ = {(x₀, …, xₙ) | x₀² + ⋯ + xₙ² ≤ 1} ⊂ ℝⁿ⁺¹ 是对应的闭球；例如 D² 是平面上的圆盘，S¹ 是单位圆。"],
+      code: "Sⁿ = {x ∈ ℝⁿ⁺¹ : |x| = 1}；  Dⁿ⁺¹ = {x ∈ ℝⁿ⁺¹ : |x| ≤ 1}；  ∂Dⁿ⁺¹ = Sⁿ" },
+    { v: "sphere", st: 3, ess: "开球同胚于 ℝⁿ。",
+      say: ["Exercise 64.1.1：证明开球 Dⁿ \\ Sⁿ⁻¹ 同胚于 ℝⁿ。"],
+      code: "Sⁿ = {x ∈ ℝⁿ⁺¹ : |x| = 1}；  Dⁿ⁺¹ = {x ∈ ℝⁿ⁺¹ : |x| ≤ 1}；  ∂Dⁿ⁺¹ = Sⁿ" },
+    { v: "sphere", st: 4, ess: "最小的例子。",
+      say: ["特别地，S⁰ 是两个点，D¹ 可以看成区间 [−1, 1]。"],
+      code: "Sⁿ = {x ∈ ℝⁿ⁺¹ : |x| = 1}；  Dⁿ⁺¹ = {x ∈ ℝⁿ⁺¹ : |x| ≤ 1}；  ∂Dⁿ⁺¹ = Sⁿ" },
+    { v: "quot", st: 1, ess: "本质上是，商空间把等价的点焊成一点；商空间里一个集合是开集，当且仅当它在原空间里的原像是开集。",
+      say: ["§64.2 典型例子：Dⁿ/Sⁿ⁻¹ = Sⁿ，环面。", "给定空间 X，可以用任意等价关系 ∼ 把一些点等同起来；x ∈ X 的等价类记作 [x]。几何上，这就是把等价的点焊在一起得到的空间。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 2, ess: "商拓扑的定义。",
+      say: ["Definition 64.2.1：设 X 是拓扑空间，∼ 是 X 的点上的等价关系；X/∼ 的点是 X 的等价类，U ⊆ X/∼ 是开集当且仅当 {x ∈ X : [x] ∈ U} 在 X 里是开集。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 3, ess: "区间模掉端点。",
+      say: ["作者说，据他所知这个定义对直觉几乎没有帮助，所以下面给一些例子。", "Example 64.2.2（区间模掉端点）：取 D¹ = [−1, 1]，用等价关系把端点 −1 和 1 等同（形式上 x ∼ y ⇔ x = y 或 {x, y} = {−1, 1}）。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 4, ess: "得到圆。",
+      say: ["这时就得到 S¹。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 5, ess: "为什么定义是对的。",
+      say: ["注意：商空间里 −1 ∼ 1 的一个小开邻域，对应原空间 D¹ 里 −1 和 1 处的两个半开区间；这应该能让你相信上面的定义是对的。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 6, ess: "圆盘模掉边界。",
+      say: ["Example 64.2.3（更多商空间）：推广上面的例子，Dⁿ 模掉它的边界 Sⁿ⁻¹ 是 Sⁿ。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 7, ess: "粘成圆柱。",
+      say: ["给一个正方形 ABCD，把边 AB 和 DC 等同，得到圆柱（想想小学时把纸卷起来、用胶带粘成圆柱）。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 8, ess: "粘成环面。",
+      say: ["在上一个例子里再把 BC 和 DA 也等同，就得到环面（把圆柱两端的两个圆接在一起）。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 9, ess: "ℝ 模掉 ℤ。",
+      say: ["取 X = ℝ，当 y − x ∈ ℤ 时令 x ∼ y；X/∼ 同样是 S¹。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 10, ess: "把子集捏成一点。",
+      say: ["前面做过的一个特殊情形：Definition 64.2.4：设 A ⊆ X，把 A 的点全部互相等同，其余点互不等同（即 x ∼ y 当 x = y 或 x, y ∈ A），得到的商空间记作 X/A。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 11, ess: "记号和省略。",
+      say: ["用这个记号，Dⁿ/Sⁿ⁻¹ = Sⁿ。", "作者说他故意说得粗略：写“Dⁿ/Sⁿ⁻¹ = Sⁿ”或“Dⁿ/Sⁿ⁻¹ 就是 Sⁿ”，其实应该说“Dⁿ/Sⁿ⁻¹ 同胚于 Sⁿ”；这是数学里的普遍现象，同胚、同构的对象通常不仔细区分。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 12, ess: "更奇怪的商空间。",
+      say: ["Example 64.2.5（更奇怪的商空间）：如果子集 A 在 X 里不是闭集，X/A 会很奇怪。例如取 X = ℝ，A = (0, 1)，X/A 的点是 (−∞, 0] ∪ {A/A} ∪ [1, ∞)。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "quot", st: 13, ess: "不是 Hausdorff。",
+      say: ["这里点 0 和 A/A 是不同的点，但每个包含 0 的开集也包含 A/A；我们说这个空间 X/A 不是 Hausdorff 的。"],
+      code: "X/∼：点 = 等价类；  U 开 ⇔ q⁻¹(U) 开；  X/A：A 捏成一点；  Dⁿ/Sⁿ⁻¹ = Sⁿ" },
+    { v: "prod", st: 1, ess: "本质上是，积空间 X × Y 的点是成对的 (x, y)，开集由“开集乘开集”的小矩形拼出来。",
+      say: ["§64.3 典型例子：ℝ × ℝ 是 ℝ²，S¹ × S¹ 是环面。", "Definition 64.3.1：给定拓扑空间 X、Y，X × Y 上的积拓扑：点是对 (x, y)，x ∈ X，y ∈ Y；拓扑的基是 U × V，其中 U ⊆ X、V ⊆ Y 都是开集。"],
+      code: "X × Y：点 (x, y)；  基 = U × V（U、V 开）；  S¹ × [0, 1] = 圆柱；  S¹ × S¹ = 环面" },
+    { v: "prod", st: 2, ess: "只用基元素就够。",
+      say: ["Remark 64.3.2：不难证明，其实只要考虑 U、V 的基元素：{U × V | U、V 分别是 X、Y 的基元素} 也是 X × Y 的基。"],
+      code: "X × Y：点 (x, y)；  基 = U × V（U、V 开）；  S¹ × [0, 1] = 圆柱；  S¹ × S¹ = 环面" },
+    { v: "prod", st: 3, ess: "为什么要说“基”。",
+      say: ["确实需要在“基”上做文章：在 ℝ × ℝ 里，开单位圆盘最好是开集，可它并不是 U × V 的形状。"],
+      code: "X × Y：点 (x, y)；  基 = U × V（U、V 开）；  S¹ × [0, 1] = 圆柱；  S¹ × S¹ = 环面" },
+    { v: "prod", st: 4, ess: "单位正方形。",
+      say: ["这个定义正如你所想。Example 64.3.3（单位正方形）：取 X = [0, 1]，看 X × X，我们当然期望它是单位正方形；图中是 X × X 的基里的一个开集。"],
+      code: "X × Y：点 (x, y)；  基 = U × V（U、V 开）；  S¹ × [0, 1] = 圆柱；  S¹ × S¹ = 环面" },
+    { v: "prod", st: 5, ess: "和积度量一致。",
+      say: ["Exercise 64.3.4：验证这个基给出的拓扑和 X × X 上的积度量给出的拓扑相同；所以这是“对”的定义。"],
+      code: "X × Y：点 (x, y)；  基 = U × V（U、V 开）；  S¹ × [0, 1] = 圆柱；  S¹ × S¹ = 环面" },
+    { v: "prod", st: 6, ess: "平面和圆柱。",
+      say: ["Example 64.3.5（更多积空间）：(a) ℝ × ℝ 是 Euclid 平面；(b) S¹ × [0, 1] 是圆柱。"],
+      code: "X × Y：点 (x, y)；  基 = U × V（U、V 开）；  S¹ × [0, 1] = 圆柱；  S¹ × S¹ = 环面" },
+    { v: "prod", st: 7, ess: "环面。",
+      say: ["(c) S¹ × S¹ 是环面！（为什么？）"],
+      code: "X × Y：点 (x, y)；  基 = U × V（U、V 开）；  S¹ × [0, 1] = 圆柱；  S¹ × S¹ = 环面" },
+    { v: "wedge", st: 1, ess: "本质上是，不交并是把两个空间并排放；楔和是再从两个空间各挑一个点，把这两点焊在一起。",
+      say: ["§64.4 典型例子：S¹ ∨ S¹ 是 8 字形。", "两个空间的不交并在几何上正如其名：把两个空间并排摆放。为完整起见，下面是形式定义。"],
+      code: "X ∐ Y：并排；  X ∨ Y = (X ∐ Y)/(x₀ ∼ y₀)；  S¹ ∨ S¹ = 8 字形" },
+    { v: "wedge", st: 2, ess: "不交并的定义。",
+      say: ["Definition 64.4.1：设 X、Y 是拓扑空间，不交并 X ∐ Y 的点是 X 和 Y 的不交并；子集 U ⊆ X ∐ Y 是开集当且仅当 U ∩ X 和 U ∩ Y 都是开集。"],
+      code: "X ∐ Y：并排；  X ∨ Y = (X ∐ Y)/(x₀ ∼ y₀)；  S¹ ∨ S¹ = 8 字形" },
+    { v: "wedge", st: 3, ess: "不交并不连通。",
+      say: ["Exercise 64.4.2：证明两个非空空间的不交并是不连通的。"],
+      code: "X ∐ Y：并排；  X ∨ Y = (X ∐ Y)/(x₀ ∼ y₀)；  S¹ ∨ S¹ = 8 字形" },
+    { v: "wedge", st: 4, ess: "楔和的定义。",
+      say: ["更有意思的是楔和：两个拓扑空间 X、Y 只在一个基点处焊在一起。Definition 64.4.3：设 x₀ ∈ X，y₀ ∈ Y，定义等价关系 ∼，只声明 x₀ ∼ y₀；两个空间的楔和是 X ∨ Y = (X ∐ Y)/∼。"],
+      code: "X ∐ Y：并排；  X ∨ Y = (X ∐ Y)/(x₀ ∼ y₀)；  S¹ ∨ S¹ = 8 字形" },
+    { v: "wedge", st: 5, ess: "8 字形。",
+      say: ["Example 64.4.4（S¹ ∨ S¹ 是 8 字形）：取 X = Y = S¹，x₀ ∈ X、y₀ ∈ Y 任取；X ∨ Y 是“8 字形”：两个圆在一点焊在一起。"],
+      code: "X ∐ Y：并排；  X ∨ Y = (X ∐ Y)/(x₀ ∼ y₀)；  S¹ ∨ S¹ = 8 字形" },
+    { v: "wedge", st: 6, ess: "省略基点。",
+      say: ["作者说：x₀、y₀ 不言自明或无关紧要时，通常不写出来；例如以后就把 8 字形写成 S¹ ∨ S¹。", "Remark 64.4.5：恼人的是，LaTeX 里 \\wedge 给出的是 ∧ 而不是 ∨（∨ 是 \\vee），所以它其实该叫“vee 积”，但为时已晚。"],
+      code: "X ∐ Y：并排；  X ∨ Y = (X ∐ Y)/(x₀ ∼ y₀)；  S¹ ∨ S¹ = 8 字形" },
+    { v: "cw", st: 1, ess: "本质上是，CW 复形是一维一维搭起来的：先放一组点，再把线段的两端焊到点上，再把圆盘的边界焊到这些线上，依此类推。",
+      say: ["§64.5 用上面的构造可以开始搭空间；一种常用的方法叫 CW 复形。直观地，CW 复形这样搭：先取一组点 X⁰。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 2, ess: "粘线段。",
+      say: ["取一些线段（D¹ 的拷贝），把它们的端点（S⁰ 的拷贝）焊到 X⁰ 上，得到 X¹。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 3, ess: "粘圆盘。",
+      say: ["取一些圆盘 D²，把它们的边界（S¹ 的拷贝）焊到 X¹ 上，得到 X²。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 4, ess: "骨架和维数。",
+      say: ["这样归纳地一直做下去，直到某个有限的 n 为止，称 X 是 n 维的；得到的空间 X 就是 CW 复形，集合 Xᵏ 叫 X 的 k-骨架。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 5, ess: "胞腔。",
+      say: ["每个 Dᵏ 叫一个 k-胞腔，习惯上记成 eᵏ_α，α 是某个下标；只用了有限个胞腔时，称 X 是有限的。", "作者说：严格来说，多数参考书（例如 Hatcher）允许构造无限维的 CW 复形；Napkin 里不会遇到这样的空间。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 6, ess: "D² 用 2 + 2 + 1 个胞腔：先搭圆。",
+      say: ["Example 64.5.1（D² 用 2 + 2 + 1 个和 1 + 1 + 1 个胞腔）：(a) 先让 X⁰ 有两个点 e⁰_a 和 e⁰_b，再用两个 1-胞腔 D¹（绿）e¹_c、e¹_d 把它们连起来；每个 1-胞腔的两个端点（S⁰ 的拷贝）焊到 X⁰ 里不同的点上，所以 X¹ ≅ S¹。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 7, ess: "再填进圆盘。",
+      say: ["最后取一个 2-胞腔 e²（黄）焊进去，它的边界正好贴住刚画好的那份 S¹；这就是左图。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 8, ess: "D² 用 1 + 1 + 1 个胞腔。",
+      say: ["(b) 其实只用 1 + 1 + 1 = 3 个胞腔也可以：X⁰ 只有一个点 e⁰，用一个 1-胞腔 e¹，把它的两个端点都焊到这个点上；然后像前面一样填进一份 S¹，得到右图的 D²。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 9, ess: "Sⁿ 用两个胞腔。",
+      say: ["Example 64.5.2（Sⁿ 作为 CW 复形）：(a) Sⁿ（n ≥ 1）只用两个胞腔就能得到：X⁰ 取一个点 e⁰，再取 Dⁿ，把它的整个边界焊到 e⁰ 上；n = 2 的情形开头已经见过：把圆盘 D² 的边界捏在一起得到球面 S²。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 10, ess: "半球构造。",
+      say: ["(b) 也可以用“半球”构造，每一维用两个胞腔归纳地搭出 Sⁿ：S⁰ 是两个点；用两条线段（1-胞腔）把这两个点连起来得到 S¹；再把两个半球（各是一个 2-胞腔）以 S¹ 为赤道粘起来得到 S²。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "cw", st: 11, ess: "形式定义。",
+      say: ["Definition 64.5.3：形式上，对每个要加到 Xᵏ 里的 k-胞腔 eᵏ_α，取它的边界 Sᵏ⁻¹_α，通过粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹ 焊到 Xᵏ⁻¹ 上；于是 Xᵏ = (Xᵏ⁻¹ ∐ (∐_α eᵏ_α))/∼，其中 ∼ 把 eᵏ_α 的每个边界点等同于它在 Xᵏ⁻¹ 里的像。"],
+      code: "X⁰ ⊂ X¹ ⊂ ⋯ ⊂ Xⁿ = X；  Xᵏ = (Xᵏ⁻¹ ∐ ∐_α eᵏ_α)/∼；  粘贴映射 Sᵏ⁻¹_α → Xᵏ⁻¹" },
+    { v: "torus", st: 1, ess: "本质上是，环面和 Klein 瓶都是把正方形的对边按箭头方向粘起来：两对都同向是环面，有一对反向是 Klein 瓶；作为 CW 复形，它们都是一个点、两条边、一个面。",
+      say: ["§64.6 下面给出四个最重要的 CW 复形例子。§64.6.1 环面：取一个正方形，把对边按相同方向等同；从右边走出去，就从左边对应的点重新出现（想想 Atari 的 Asteroids 游戏）。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 2, ess: "环面 = (ℝ/ℤ)²。",
+      say: ["所以环面是 (ℝ/ℤ)² ≅ S¹ × S¹。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 3, ess: "在 3 维里粘出来。",
+      say: ["注意四个角全被等同成一个点。可以把正方形当成一张纸，先把左右两条（红）边粘起来得到圆柱，再把圆柱弯过来，把上下两条（蓝）边接上，在 3 维空间里得到环面。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 4, ess: "0-骨架和 1-骨架。",
+      say: ["环面可以实现成 CW 复形：0-骨架是一个点；1-骨架是两个 1-胞腔 e¹_a、e¹_b。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 5, ess: "2-骨架。",
+      say: ["2-骨架是一个 2-胞腔 e²，把它的圆周分成四段，“按 aba⁻¹b⁻¹”焊到 1-骨架上：第一段绕 e¹_a，第二段绕 e¹_b，第三段反方向绕 e¹_a，第四段反方向绕 e¹_b。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 6, ess: "粘贴字。",
+      say: ["我们把 aba⁻¹b⁻¹ 叫做粘贴字；这个简写后面会很方便。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 7, ess: "Klein 瓶。",
+      say: ["§64.6.2 Klein 瓶的定义和环面类似，只是有一对边按相反方式等同，如图。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 8, ess: "3 维里做不出来。",
+      say: ["和环面不同，Klein 瓶不自交就没法放进 3 维空间：照旧把红边粘起来得到圆柱，但要把两端的蓝色圆按相反方向接起来，在 3 维里做不到。不过我们常在 3 维空间里画它，默许圆柱穿过自己。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "torus", st: 9, ess: "Klein 瓶的胞腔。",
+      say: ["和环面一样，Klein 瓶是 CW 复形：一个 0-胞腔；两个 1-胞腔 e¹_a、e¹_b；一个 2-胞腔，这次按粘贴字 abab⁻¹ 粘上。"],
+      code: "环面：e⁰ + e¹_a + e¹_b + e²，粘贴字 aba⁻¹b⁻¹；  Klein 瓶：粘贴字 abab⁻¹" },
+    { v: "rp", st: 1, ess: "本质上是，ℝPⁿ 是 ℝⁿ⁺¹ 里过原点的直线全体，也就是 ℝⁿ 补上一层无穷远点；作为 CW 复形，它每一维恰好一个胞腔。",
+      say: ["§64.6.3 实射影空间：先看 n = 2；把前面正方形的两对边都反向，就得到 ℝP²。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 2, ess: "正方形无关紧要。",
+      say: ["这样做之后，原来是不是正方形就无关紧要了：可以把一条红边和一条蓝边合成一条紫边；等价地，把它看成一个圆盘，圆周的一半和另一半等同。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 3, ess: "第一种解释：直线。",
+      say: ["学过射影几何的人应该熟悉这个空间；它有几种几何解释。第一种：把 ℝP² 看成 ℝ³ 里过原点的直线全体，每条直线是 ℝP² 的一个点。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 4, ess: "半个球面。",
+      say: ["当然，每条直线可以对应到单位球面 S² 上的点，只是两个对径点其实对应同一条直线，所以 ℝP² 差不多可以看成“半个球面”；把它压平就是上面的图。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 5, ess: "第二种解释：无穷远点。",
+      say: ["第二种：想象 ℝ² 补上“无穷远点”，也就是在无穷远处加一些点，每个直线方向加一个；于是 ℝP² 里任意两条直线确实相交（不平行就交在一个 Euclid 点，平行就交在一个无穷远点）。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 6, ess: "无穷远直线。",
+      say: ["这给出 ℝP² 的一种解释：边界表示穿过所有无穷远点的“无穷远直线”；这里用到了 ℝ² 和 D² 的内部同胚。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 7, ess: "两种解释等价。",
+      say: ["Exercise 64.6.1：考虑 ℝ³ 里的平面 z = 1，把第一种解释里的每条直线和这个平面相交，验证这两种说法等价。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 8, ess: "齐次坐标。",
+      say: ["也可以用坐标表示 ℝP²：它是不全为零的实数三元组 (x : y : z) 在相差倍数下的全体，即对任意 λ ≠ 0 有 (x : y : z) = (λx : λy : λz)；用“ℝ³ 里过原点的直线”的解释就能看清这套坐标为什么给出正确的空间。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 9, ess: "无穷远点是 z = 0。",
+      say: ["无穷远点就是 z = 0 的点；z ≠ 0 的点给出 Cartesian 点，因为 (x : y : z) = (x/z : y/z : 1)，所以可以把它看成 Cartesian 点 (x/z, y/z)。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 10, ess: "ℝPⁿ 的三种定义。",
+      say: ["这样就可以对任意 n 定义实射影 n 维空间 ℝPⁿ：(i) ℝⁿ⁺¹ 里过原点的直线全体；(ii) 像上面那样用 n + 1 个坐标；(iii) ℝⁿ 补上无穷远点，这些无穷远点本身构成一份 ℝPⁿ⁻¹。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 11, ess: "ℝP¹ 的投影图。",
+      say: ["作为一个可能有帮助的例子，下面给出 ℝP¹ 的三种图像。Example 64.6.2（实射影 1 维空间）：ℝP¹ 可以看成 S¹ 模掉“对径点等同”这个关系；投影到一条切线上，就得到一份 ℝ，再加一个无穷远点，对应平行于切线的那条直线（下图青色）。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 12, ess: "ℝP¹ = ℝ ∪ {∞}。",
+      say: ["所以 ℝP¹ 的点有两种：(x : 1)，看成 x ∈ ℝ（图中深红）；(1 : 0)，看成 1/0 = ∞，对应青色直线。于是可以直接写 ℝP¹ = ℝ ∪ {∞}。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 13, ess: "ℝP¹ ≅ S¹。",
+      say: ["注意 ℝP¹ 也是 ℝP² 的边界；而且拓扑上 ℝP¹ ≅ S¹，因为它是“两端焊在一起的实直线”。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 14, ess: "每一维一个胞腔。",
+      say: ["ℝPⁿ 就是“以 ℝPⁿ⁻¹ 为边界的 ℝⁿ（或 Dⁿ）”，所以可以把 ℝPⁿ 归纳地搭成 CW 复形；ℝPⁿ 因此每一维恰好有一个胞腔。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "rp", st: 15, ess: "ℝP⁰、ℝP¹、ℝP²。",
+      say: ["Example 64.6.3（ℝPⁿ 作为胞腔复形）：(a) ℝP⁰ 是一个点；(b) ℝP¹ ≅ S¹ 是圆，作为 CW 复形是一个 0-胞腔加一个 1-胞腔；(c) ℝP² 由一个 2-胞腔得到，把它的周长绕一份 ℝP¹ 两圈粘上。"],
+      code: "ℝPⁿ = {(x₀ : ⋯ : xₙ)} = ℝⁿ ∪ ℝPⁿ⁻¹；  ℝP¹ = ℝ ∪ {∞} ≅ S¹；  每一维一个胞腔" },
+    { v: "cp", st: 1, ess: "本质上是，ℂPⁿ 用复坐标定义，像 ℝPⁿ 一样是 ℂⁿ 补上无穷远点；因为 ℂⁿ 是实 2n 维的，ℂPⁿ 每个偶数维恰好一个胞腔。",
+      say: ["§64.6.4 复射影空间 ℂPⁿ 和 ℝPⁿ 一样用坐标定义，即 (z₀ : z₁ : ⋯ : zₙ) 在相差倍数下视为相同；只是这次 zᵢ 是复数。"],
+      code: "ℂPⁿ = {(z₀ : ⋯ : zₙ)} = ℂⁿ ∪ ℂPⁿ⁻¹；  ℂP¹ = ℂ ∪ {∞} ≅ S²；  每个偶数维一个胞腔" },
+    { v: "cp", st: 2, ess: "ℂP⁰。",
+      say: ["和前面一样，ℂPⁿ 可以看成 ℂⁿ 补上一些无穷远点（对应 ℂPⁿ⁻¹）。Example 64.6.4（复射影空间）：(a) ℂP⁰ 是一个点。"],
+      code: "ℂPⁿ = {(z₀ : ⋯ : zₙ)} = ℂⁿ ∪ ℂPⁿ⁻¹；  ℂP¹ = ℂ ∪ {∞} ≅ S²；  每个偶数维一个胞腔" },
+    { v: "cp", st: 3, ess: "Riemann 球面。",
+      say: ["(b) ℂP¹ 是 ℂ 加上一个无穷远点（可以说是“复无穷”），所以和前面一样可以写 ℂP¹ = ℂ ∪ {∞}：想象复平面，再加一个点把整个边界包起来，结果就是球面 S²。带上坐标系的 ℂP¹ 就是 Riemann 球面。"],
+      code: "ℂPⁿ = {(z₀ : ⋯ : zₙ)} = ℂⁿ ∪ ℂPⁿ⁻¹；  ℂP¹ = ℂ ∪ {∞} ≅ S²；  每个偶数维一个胞腔" },
+    { v: "cp", st: 4, ess: "反演在 ℂP¹ 里。",
+      say: ["Remark 64.6.5（写给 Euclid 几何爱好者）：你可能注意到，ℝP² 是射影几何的舞台，而关于圆的反演却是在 ℂP¹ 里做的：反演把广义圆送到广义圆时只有一个无穷远点，所以这时用 ℂPⁿ。"],
+      code: "ℂPⁿ = {(z₀ : ⋯ : zₙ)} = ℂⁿ ∪ ℂPⁿ⁻¹；  ℂP¹ = ℂ ∪ {∞} ≅ S²；  每个偶数维一个胞腔" },
+    { v: "cp", st: 5, ess: "ℂⁿ ≅ ℝ²ⁿ。",
+      say: ["和 ℝPⁿ 一样，ℂPⁿ 是 CW 复形，归纳地取 ℂⁿ 并把它的边界焊到 ℂPⁿ⁻¹ 上；不同之处在于作为拓扑空间 ℂⁿ ≅ ℝ²ⁿ ≅ D²ⁿ（指内部）。"],
+      code: "ℂPⁿ = {(z₀ : ⋯ : zₙ)} = ℂⁿ ∪ ℂPⁿ⁻¹；  ℂP¹ = ℂ ∪ {∞} ≅ S²；  每个偶数维一个胞腔" },
+    { v: "cp", st: 6, ess: "只在偶数维有胞腔。",
+      say: ["所以归纳地粘上胞腔 D⁰、D²、D⁴ 等来构造 ℂPⁿ；于是 ℂPⁿ 每个偶数维恰好有一个胞腔。"],
+      code: "ℂPⁿ = {(z₀ : ⋯ : zₙ)} = ℂⁿ ∪ ℂPⁿ⁻¹；  ℂP¹ = ℂ ∪ {∞} ≅ S²；  每个偶数维一个胞腔" },
+    { v: "prob", st: 1, ess: "本质上是，三道习题：用积空间里的对角线刻画 Hausdorff，把几个空间写成 CW 复形，证明有限 CW 复形是紧的。",
+      say: ["Problem 64A：证明空间 X 是 Hausdorff 的，当且仅当对角线 {(x, x) | x ∈ X} 在积空间 X × X 里是闭集。"],
+      code: "64A：Hausdorff ⇔ 对角线闭；  64B：Möbius 带、ℝ、ℝⁿ 写成 CW 复形；  64C：有限 CW 复形紧" },
+    { v: "prob", st: 2, ess: "写成 CW 复形。",
+      say: ["Problem 64B：把下列空间实现为 CW 复形：(a) Möbius 带；(b) ℝ；(c) ℝⁿ。"],
+      code: "64A：Hausdorff ⇔ 对角线闭；  64B：Möbius 带、ℝ、ℝⁿ 写成 CW 复形；  64C：有限 CW 复形紧" },
+    { v: "prob", st: 3, ess: "有限 CW 复形紧。",
+      say: ["Problem 64C†：证明有限 CW 复形是紧的。提示：先证明紧空间的商仍是紧的，再用它。"],
+      code: "64A：Hausdorff ⇔ 对角线闭；  64B：Möbius 带、ℝ、ℝⁿ 写成 CW 复形；  64C：有限 CW 复形紧" }
+  ];
+  makeView({ P: "p16a-", key: "p16-cons", steps: STEPS, notes: {}, draw: draw, legend: [] });
+})();
+
 /* ===== 第 67 章 对象和态射 ===== */
 (function () {
   var PL = {"cat": ["群同构：一对互逆的同态", "空间同构：连续双射，逆也连续", "向量空间、环：一对互逆的映射", "对象 + 映射；同构 = 一对互逆的映射", "范畴 𝒜：一类对象 obj(𝒜)", "Hom_𝒜(A₁, A₂)：A₁ 到 A₂ 的箭头", "g ∘ f：复合，满足结合律", "id_A ∘ f = f，g ∘ id_A = g", null, "A ∈ 𝒜 指 A ∈ obj(𝒜)", "“类”：避免 Cantor 悖论", "局部小：Hom 是集合"], "iso": [null, "CRing：环同态", "Top：连续映射", "Top_∗：f(x₀) = y₀", "Vect_k、FDVect_k：线性映射", "Set：任意映射", "同构：f ∘ g = id_A₂，g ∘ f = id_A₁", "Grp 里是群同构，Top 里是同胚", "Set 里 X ≅ Y ⇔ |X| = |Y|", "每个对象和自己同构：f = g = id_A"], "poset": ["箭头不一定是函数", "偏序集 𝒫 ⇒ 范畴 P：对象是元素", "p ≤ q ⇒ 一支箭头 p → q", "复合：唯一的 p → r", null, "具体范畴：箭头是保持结构的映射", "不同的对象不同构：p ≤ q ≤ p ⇒ p = q"], "group": ["群 G = 只有一个对象的范畴 𝒢", null, "g ∘ g⁻¹ = id_∗：每支箭头都是同构", "一个对象 + 全是同构 = 群", "𝒜^{op}：箭头反向", "𝒜 × ℬ：(f, g)", "分量分别复合，恒等是 (id_A, id_B)"], "special": ["只用箭头刻画特殊对象", "始对象：到每个对象恰有一支箭头", null, "CRing：ℤ；Top：∅；偏序集：最小元", "始对象唯一同构", "A₁ → A₂ → A₁ 只能是 id", "“那个”实数", "终对象：从每个对象恰有一支箭头", "Set：{∗}；CRing：0；偏序集：最大元", "终对象 = 𝒜^{op} 的始对象；“余”", "只许谈箭头：元素改成箭头", "{∗}、ℤ、ℤ[x]：自由对象"], "product": ["只用映射构造 X × Y", "f: A → X × Y ↔ g: A → X，h: A → Y", "投影 π_X、π_Y", "g = π_X ∘ f，h = π_Y ∘ f", null, "积：对每个 A、g、h 恰有一个 f", "X × Y 指积对象", "积不一定存在"], "unique": [null, "由泛性质得 f: P₁ → P₂，g: P₂ → P₁", "g ∘ f 保持 P₁ 的投影", "泛性质 ⇒ g ∘ f = id_P₁", "f ∘ g = id_P₂", "唯一同构", "Set：X × Y；Grp：G × H", "Vect_k：V ⊕ W；CRing：R × S", "(ℝ, ≤)：min{x, y}", "子集：x ∩ y；整除：gcd(x, y)"], "cone": ["一族对象 (X_i)", "锥：A 加上到每个 X_i 的箭头", null, "余积 X + Y：ι_X、ι_Y", "f ∘ ι_X = g，f ∘ ι_Y = h", "Set 里的余积？", "余积 = 泛的余锥"], "monic": ["单射要用元素；改用从 A 进来的箭头", null, "具体范畴：单射 ⇒ monic", "monic ∘ monic 是 monic", "Set、Grp、CRing：monic ⇒ 单射", "取自由对象当 A", "可除群：ny = x 有解", "ℚ → ℚ/ℤ：monic 不是单射", "0、1 ↦ 0"], "epic": [null, "满射 ⇒ epic", "Set、Grp、Ab、Vect_k、Top：epic = 满射", "CRing：ℤ ↪ ℚ epic 不是满射", "同态由整数的像决定", "Hausdorff：epic ⇔ 像稠密", "67A：始对象和终对象", "Vect_k：0；特征 0 的域：ℚ 是始对象", "没有终对象：i ↦ −i", "67B：余积；67C：(X × Y) × Z ≅ X × (Y × Z)", "67D：零对象 ⇒ 投影是 epic"]};
@@ -20119,7 +20503,7 @@ if (typeof module !== "undefined") module.exports = TEX;
 
 /* ===== 合并页：目录、路由、公式排版 ===== */
 (function () {
-  var TOC = [{"num": 1, "roman": "I", "title": "Starting Out", "zh": "入门", "items": [{"key": "p1-pitch", "p": "p1a", "label": "第 0 章 推销"}, {"key": "p1-groups", "p": "p1b", "label": "第 1 章 群"}, {"key": "p1-metric", "p": "p1c", "label": "第 2 章 度量空间"}]}, {"num": 2, "roman": "II", "title": "Basic Abstract Algebra", "zh": "基础抽象代数", "items": [{"key": "p2-homo", "p": "p2a", "label": "第 3 章 同态和商群"}, {"key": "p2-rings", "p": "p2b", "label": "第 4 章 环和理想"}, {"key": "p2-flavors", "p": "p2c", "label": "第 5 章 环的种类"}]}, {"num": 3, "roman": "III", "title": "Basic Topology", "zh": "基础拓扑", "items": [{"key": "p3-props", "p": "p3a", "label": "第 6 章 度量空间的性质"}, {"key": "p3-topo", "p": "p3b", "label": "第 7 章 拓扑空间"}, {"key": "p3-compact", "p": "p3c", "label": "第 8 章 紧致性"}]}, {"num": 4, "roman": "IV", "title": "Linear Algebra", "zh": "线性代数", "items": [{"key": "p4-vec", "p": "p4a", "label": "第 9 章 向量空间"}, {"key": "p4-eigen", "p": "p4b", "label": "第 10 章 特征"}, {"key": "p4-dual", "p": "p4c", "label": "第 11 章 对偶和迹"}, {"key": "p4-det", "p": "p4d", "label": "第 12 章 行列式"}, {"key": "p4-inner", "p": "p4e", "label": "第 13 章 内积空间"}, {"key": "p4-fourier", "p": "p4f", "label": "第 14 章 Fourier 分析"}, {"key": "p4-adj", "p": "p4g", "label": "第 15 章 对偶、伴随和转置"}]}, {"num": 5, "roman": "V", "title": "More on Groups", "zh": "群论进阶", "items": [{"key": "p5-act", "p": "p5a", "label": "第 16 章 群作用"}, {"key": "p5-sylow", "p": "p5b", "label": "第 17 章 找出所有群"}, {"key": "p5-pid", "p": "p5c", "label": "第 18 章 PID 结构定理"}]}, {"num": 6, "roman": "VI", "title": "Representation Theory", "zh": "表示论", "items": [{"key": "p6-alg", "p": "p6a", "label": "第 19 章 代数的表示"}, {"key": "p6-semi", "p": "p6b", "label": "第 20 章 半单代数"}, {"key": "p6-chars", "p": "p6c", "label": "第 21 章 特征标"}, {"key": "p6-apps", "p": "p6d", "label": "第 22 章 一些应用"}]}, {"num": 7, "roman": "VII", "title": "Quantum Algorithms", "zh": "量子算法", "items": [{"key": "p7-qstate", "p": "p7a", "label": "第 23 章 量子态和测量"}, {"key": "p7-qcirc", "p": "p7b", "label": "第 24 章 量子电路"}, {"key": "p7-shor", "p": "p7c", "label": "第 25 章 Shor 算法"}]}, {"num": 8, "roman": "VIII", "title": "Calculus 101", "zh": "微积分 101", "items": [{"key": "p8-limits", "p": "p8a", "label": "第 26 章 极限与级数"}, {"key": "p8-padic", "p": "p8b", "label": "第 27 章 p 进数"}, {"key": "p8-diff", "p": "p8c", "label": "第 28 章 求导"}, {"key": "p8-power", "p": "p8d", "label": "第 29 章 幂级数"}, {"key": "p8-riemann", "p": "p8e", "label": "第 30 章 Riemann 积分"}]}, {"num": 9, "roman": "IX", "title": "Complex Analysis", "zh": "复分析", "items": [{"key": "p9-holo", "p": "p9a", "label": "第 31 章 全纯函数"}, {"key": "p9-mero", "p": "p9b", "label": "第 32 章 亚纯函数"}, {"key": "p9-log", "p": "p9c", "label": "第 33 章 平方根与对数"}, {"key": "p9-quintic", "p": "p9d", "label": "第 34 章 Abel–Ruffini"}]}, {"num": 10, "roman": "X", "title": "Measure Theory", "zh": "测度论", "items": [{"key": "p10-measure", "p": "p10a", "label": "第 35 章 测度空间"}, {"key": "p10-construct", "p": "p10b", "label": "第 36 章 构造测度"}, {"key": "p10-integral", "p": "p10c", "label": "第 37 章 Lebesgue 积分"}, {"key": "p10-swap", "p": "p10d", "label": "第 38 章 交换极限与积分"}, {"key": "p10-pontryagin", "p": "p10e", "label": "第 39 章 Pontryagin 对偶"}]}, {"num": 11, "roman": "XI", "title": "Probability", "zh": "概率论", "items": [{"key": "p11-rv", "p": "p11a", "label": "第 40 章 随机变量"}, {"key": "p11-lln", "p": "p11b", "label": "第 41 章 大数定律"}, {"key": "p11-martingale", "p": "p11c", "label": "第 42 章 鞅与停时"}]}, {"num": 12, "roman": "XII", "title": "Differential Geometry", "zh": "微分几何", "items": [{"key": "p12-deriv", "p": "p12a", "label": "第 43 章 多元微积分"}, {"key": "p12-forms", "p": "p12b", "label": "第 44 章 微分形式"}, {"key": "p12-stokes", "p": "p12c", "label": "第 45 章 积分与 Stokes"}, {"key": "p12-manifold", "p": "p12d", "label": "第 46 章 流形初步"}]}, {"num": 13, "roman": "XIII", "title": "Riemann Surfaces", "zh": "Riemann 曲面", "items": [{"key": "p13-basic", "p": "p13a", "label": "第 47 章 基本定义"}, {"key": "p13-morph", "p": "p13b", "label": "第 48 章 态射"}, {"key": "p13-curves", "p": "p13c", "label": "第 49 章 平面曲线"}, {"key": "p13-forms", "p": "p13d", "label": "第 50 章 微分形式"}, {"key": "p13-rr", "p": "p13e", "label": "第 51 章 Riemann-Roch"}, {"key": "p13-bundle", "p": "p13f", "label": "第 52 章 线丛"}]}, {"num": 14, "roman": "XIV", "title": "Algebraic NT I", "zh": "代数数论 I", "items": [{"key": "p14-algint", "p": "p14a", "label": "第 53 章 代数整数"}, {"key": "p14-ring", "p": "p14b", "label": "第 54 章 整数环"}, {"key": "p14-ufd", "p": "p14c", "label": "第 55 章 唯一分解"}, {"key": "p14-class", "p": "p14d", "label": "第 56 章 类群"}, {"key": "p14-disc", "p": "p14e", "label": "第 57 章 判别式"}, {"key": "p14-pell", "p": "p14f", "label": "第 58 章 Pell 方程"}]}, {"num": 15, "roman": "XV", "title": "Algebraic NT II", "zh": "代数数论 II", "items": [{"key": "p15-galois", "p": "p15a", "label": "第 59 章 Galois 理论"}, {"key": "p15-finite", "p": "p15b", "label": "第 60 章 有限域"}, {"key": "p15-ram", "p": "p15c", "label": "第 61 章 分歧理论"}, {"key": "p15-frob", "p": "p15d", "label": "第 62 章 Frobenius 元"}, {"key": "p15-artin", "p": "p15e", "label": "第 63 章 Artin 互反律"}]}, {"num": 17, "roman": "XVII", "title": "Category Theory", "zh": "范畴论", "items": [{"key": "p17-cats", "p": "p17a", "label": "第 67 章 对象和态射"}]}];
+  var TOC = [{"num": 1, "roman": "I", "title": "Starting Out", "zh": "入门", "items": [{"key": "p1-pitch", "p": "p1a", "label": "第 0 章 推销"}, {"key": "p1-groups", "p": "p1b", "label": "第 1 章 群"}, {"key": "p1-metric", "p": "p1c", "label": "第 2 章 度量空间"}]}, {"num": 2, "roman": "II", "title": "Basic Abstract Algebra", "zh": "基础抽象代数", "items": [{"key": "p2-homo", "p": "p2a", "label": "第 3 章 同态和商群"}, {"key": "p2-rings", "p": "p2b", "label": "第 4 章 环和理想"}, {"key": "p2-flavors", "p": "p2c", "label": "第 5 章 环的种类"}]}, {"num": 3, "roman": "III", "title": "Basic Topology", "zh": "基础拓扑", "items": [{"key": "p3-props", "p": "p3a", "label": "第 6 章 度量空间的性质"}, {"key": "p3-topo", "p": "p3b", "label": "第 7 章 拓扑空间"}, {"key": "p3-compact", "p": "p3c", "label": "第 8 章 紧致性"}]}, {"num": 4, "roman": "IV", "title": "Linear Algebra", "zh": "线性代数", "items": [{"key": "p4-vec", "p": "p4a", "label": "第 9 章 向量空间"}, {"key": "p4-eigen", "p": "p4b", "label": "第 10 章 特征"}, {"key": "p4-dual", "p": "p4c", "label": "第 11 章 对偶和迹"}, {"key": "p4-det", "p": "p4d", "label": "第 12 章 行列式"}, {"key": "p4-inner", "p": "p4e", "label": "第 13 章 内积空间"}, {"key": "p4-fourier", "p": "p4f", "label": "第 14 章 Fourier 分析"}, {"key": "p4-adj", "p": "p4g", "label": "第 15 章 对偶、伴随和转置"}]}, {"num": 5, "roman": "V", "title": "More on Groups", "zh": "群论进阶", "items": [{"key": "p5-act", "p": "p5a", "label": "第 16 章 群作用"}, {"key": "p5-sylow", "p": "p5b", "label": "第 17 章 找出所有群"}, {"key": "p5-pid", "p": "p5c", "label": "第 18 章 PID 结构定理"}]}, {"num": 6, "roman": "VI", "title": "Representation Theory", "zh": "表示论", "items": [{"key": "p6-alg", "p": "p6a", "label": "第 19 章 代数的表示"}, {"key": "p6-semi", "p": "p6b", "label": "第 20 章 半单代数"}, {"key": "p6-chars", "p": "p6c", "label": "第 21 章 特征标"}, {"key": "p6-apps", "p": "p6d", "label": "第 22 章 一些应用"}]}, {"num": 7, "roman": "VII", "title": "Quantum Algorithms", "zh": "量子算法", "items": [{"key": "p7-qstate", "p": "p7a", "label": "第 23 章 量子态和测量"}, {"key": "p7-qcirc", "p": "p7b", "label": "第 24 章 量子电路"}, {"key": "p7-shor", "p": "p7c", "label": "第 25 章 Shor 算法"}]}, {"num": 8, "roman": "VIII", "title": "Calculus 101", "zh": "微积分 101", "items": [{"key": "p8-limits", "p": "p8a", "label": "第 26 章 极限与级数"}, {"key": "p8-padic", "p": "p8b", "label": "第 27 章 p 进数"}, {"key": "p8-diff", "p": "p8c", "label": "第 28 章 求导"}, {"key": "p8-power", "p": "p8d", "label": "第 29 章 幂级数"}, {"key": "p8-riemann", "p": "p8e", "label": "第 30 章 Riemann 积分"}]}, {"num": 9, "roman": "IX", "title": "Complex Analysis", "zh": "复分析", "items": [{"key": "p9-holo", "p": "p9a", "label": "第 31 章 全纯函数"}, {"key": "p9-mero", "p": "p9b", "label": "第 32 章 亚纯函数"}, {"key": "p9-log", "p": "p9c", "label": "第 33 章 平方根与对数"}, {"key": "p9-quintic", "p": "p9d", "label": "第 34 章 Abel–Ruffini"}]}, {"num": 10, "roman": "X", "title": "Measure Theory", "zh": "测度论", "items": [{"key": "p10-measure", "p": "p10a", "label": "第 35 章 测度空间"}, {"key": "p10-construct", "p": "p10b", "label": "第 36 章 构造测度"}, {"key": "p10-integral", "p": "p10c", "label": "第 37 章 Lebesgue 积分"}, {"key": "p10-swap", "p": "p10d", "label": "第 38 章 交换极限与积分"}, {"key": "p10-pontryagin", "p": "p10e", "label": "第 39 章 Pontryagin 对偶"}]}, {"num": 11, "roman": "XI", "title": "Probability", "zh": "概率论", "items": [{"key": "p11-rv", "p": "p11a", "label": "第 40 章 随机变量"}, {"key": "p11-lln", "p": "p11b", "label": "第 41 章 大数定律"}, {"key": "p11-martingale", "p": "p11c", "label": "第 42 章 鞅与停时"}]}, {"num": 12, "roman": "XII", "title": "Differential Geometry", "zh": "微分几何", "items": [{"key": "p12-deriv", "p": "p12a", "label": "第 43 章 多元微积分"}, {"key": "p12-forms", "p": "p12b", "label": "第 44 章 微分形式"}, {"key": "p12-stokes", "p": "p12c", "label": "第 45 章 积分与 Stokes"}, {"key": "p12-manifold", "p": "p12d", "label": "第 46 章 流形初步"}]}, {"num": 13, "roman": "XIII", "title": "Riemann Surfaces", "zh": "Riemann 曲面", "items": [{"key": "p13-basic", "p": "p13a", "label": "第 47 章 基本定义"}, {"key": "p13-morph", "p": "p13b", "label": "第 48 章 态射"}, {"key": "p13-curves", "p": "p13c", "label": "第 49 章 平面曲线"}, {"key": "p13-forms", "p": "p13d", "label": "第 50 章 微分形式"}, {"key": "p13-rr", "p": "p13e", "label": "第 51 章 Riemann-Roch"}, {"key": "p13-bundle", "p": "p13f", "label": "第 52 章 线丛"}]}, {"num": 14, "roman": "XIV", "title": "Algebraic NT I", "zh": "代数数论 I", "items": [{"key": "p14-algint", "p": "p14a", "label": "第 53 章 代数整数"}, {"key": "p14-ring", "p": "p14b", "label": "第 54 章 整数环"}, {"key": "p14-ufd", "p": "p14c", "label": "第 55 章 唯一分解"}, {"key": "p14-class", "p": "p14d", "label": "第 56 章 类群"}, {"key": "p14-disc", "p": "p14e", "label": "第 57 章 判别式"}, {"key": "p14-pell", "p": "p14f", "label": "第 58 章 Pell 方程"}]}, {"num": 15, "roman": "XV", "title": "Algebraic NT II", "zh": "代数数论 II", "items": [{"key": "p15-galois", "p": "p15a", "label": "第 59 章 Galois 理论"}, {"key": "p15-finite", "p": "p15b", "label": "第 60 章 有限域"}, {"key": "p15-ram", "p": "p15c", "label": "第 61 章 分歧理论"}, {"key": "p15-frob", "p": "p15d", "label": "第 62 章 Frobenius 元"}, {"key": "p15-artin", "p": "p15e", "label": "第 63 章 Artin 互反律"}]}, {"num": 16, "roman": "XVI", "title": "Algebraic Topology I", "zh": "代数拓扑 I", "items": [{"key": "p16-cons", "p": "p16a", "label": "第 64 章 拓扑构造"}]}, {"num": 17, "roman": "XVII", "title": "Category Theory", "zh": "范畴论", "items": [{"key": "p17-cats", "p": "p17a", "label": "第 67 章 对象和态射"}]}];
   var ALL = [], BY = {};
   TOC.forEach(function (pt) { pt.items.forEach(function (it) { it.part = pt; ALL.push(it); BY[it.key] = it; }); });
   var active = null;
