@@ -14380,14 +14380,43 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
   var PL = {"dz": ["ω = f(z) dRe + g(z) dIm，f、g 光滑复值", "Re、Im 起 e₁^∨、e₂^∨ 的作用", "复值 1-form = 一对实值 1-form；dz 返回 z 变化多少", "沿 c 积分 ω：把 ω_p(v) 加起来", null, "∫_c dz = 2 + i = 0 − (−2 − i)"], "dz2": ["f 全纯 ⇒ df 应该是全纯 1-form", null, "z = 1 + i：e₁ 方向 2 + 2i，e₂ 方向 −2 + 2i", "d(z²) = 2z · dz", "ω_z(e₂) = i · ω_z(e₁)"], "conj": [null, "z̄ · dz 不全纯", "ω 全纯 ⇔ ω = f(z) dz，f 全纯", "(1, 0) 型：f(z) dz；(0, 1) 型：f(z) dz̄", "dz、2z dz 全纯；z̄ dz 是 (1, 0) 型；dz̄ 不是", "(1, 0) 型 ⇔ ω_p(e₂) = ω_p(e₁) · i", "Riemann 曲面上的 1-form：原书待写"]};
   function draw(A, root, s) {
     var st = s.st || 1, L = PL[s.v];
-    if (!L || L[st - 1] === null) return orig(A, root, s);
-    for (var i = 0, row = 0; i < st; i++) {
-      if (L[i] === null) continue;
-      var cur = i === st - 1;
-      if (cur) A.mk("rect", { x: 60, y: 52 + row * 36, width: 900, height: 32, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
-      T(A, root, 80, 74 + row * 36, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
-      row++;
+    if (L && L[st - 1] === null) return orig(A, root, s);
+    return fig(A, root, s.v, st);
+  }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function ax(A, root, X, Y, a) { LINE(A, root, "M" + X(-a) + " " + Y(0) + " H" + X(a), MU, 1); LINE(A, root, "M" + X(0) + " " + Y(-a) + " V" + Y(a), MU, 1); }
+  function arr(A, root, X, Y, p, v, c, t) { A.arrow(root, "M" + X(p[0]) + " " + Y(p[1]) + " L" + X(p[0] + v[0]) + " " + Y(p[1] + v[1]), c || ""); if (t) lab(A, root, X(p[0] + v[0]) + 6, Y(p[1] + v[1]) - 4, t, c === "warm" ? WM : AC, { code: true }); }
+  function fig(A, root, v, st) {
+    var i, k, X = function (x) { return 220 + x * 70; }, Y = function (y) { return 230 - y * 70; };
+    if (v === "dz") {
+      if (st === 1) { ax(A, root, X, Y, 2.5); DOT(A, root, X(1), Y(1), INK, false, 5); arr(A, root, X, Y, [1, 1], [1, 0], "", "e₁"); arr(A, root, X, Y, [1, 1], [0, 1], "warm", "e₂"); lab(A, root, 480, 140, "ω_p(e₁) = f(p)", AC, { code: true }); lab(A, root, 480, 170, "ω_p(e₂) = g(p)", WM, { code: true }); lab(A, root, 480, 200, "f、g 取复数值", MU); return; }
+      if (st === 2) { ax(A, root, X, Y, 2.5); arr(A, root, X, Y, [0, 0], [1.5, 1], "back", "v = 1.5 + i"); LINE(A, root, "M" + X(1.5) + " " + Y(1) + " V" + Y(0), AC, 1.5, "4 4"); LINE(A, root, "M" + X(1.5) + " " + Y(1) + " H" + X(0), WM, 1.5, "4 4"); lab(A, root, X(1.5), Y(0) + 20, "dRe(v) = 1.5", AC, { code: true, anchor: "middle" }); lab(A, root, X(0) - 8, Y(1), "dIm(v) = 1", WM, { code: true, anchor: "end" }); return; }
+      if (st === 3) { ax(A, root, X, Y, 2.5); DOT(A, root, X(0.5), Y(0.5), INK, false, 5); DOT(A, root, X(1.5), Y(1.2), INK, false, 5); arr(A, root, X, Y, [0.5, 0.5], [1, 0.7], "warm"); lab(A, root, 480, 140, "dz(v) = dRe(v) + i · dIm(v)", INK, { code: true }); lab(A, root, 480, 170, "= z 变了多少：1 + 0.7i", WM, { code: true }); return; }
+      if (st === 4) { ax(A, root, X, Y, 2.5); var pts = []; for (i = 0; i <= 40; i++) { var t = i / 40; pts.push([-2 + 2.5 * t, -1 + Math.sin(t * 3) * 1.2]); } pth(A, root, pts, X, Y, AC, 3); for (i = 1; i < 8; i++) { var a = pts[i * 5], b = pts[i * 5 + 2]; arr(A, root, X, Y, a, [(b[0] - a[0]) * 2, (b[1] - a[1]) * 2], "warm"); } lab(A, root, 480, 140, "每个小切向量喂给 ω", INK); lab(A, root, 480, 170, "∫_c ω = 把 ω_p(v) 全加起来", AC, { code: true }); return; }
+      ax(A, root, X, Y, 2.5); DOT(A, root, X(-2), Y(-1), BD, false, 6); DOT(A, root, X(0), Y(0), GD, false, 6); pth(A, root, [[-2, -1], [-1.6, 0.5], [-0.5, 0.8], [0, 0]], X, Y, AC, 3); LINE(A, root, "M" + X(-2) + " " + Y(-1) + " L" + X(0) + " " + Y(0), WM, 2, "5 5"); lab(A, root, X(-2), Y(-1) + 20, "−2 − i", BD, { code: true, anchor: "middle" }); lab(A, root, X(0) + 10, Y(0) - 8, "0", GD, { code: true }); lab(A, root, 480, 140, "dz 加起来 = 终点 − 起点", INK); lab(A, root, 480, 170, "0 − (−2 − i) = 2 + i", WM, { code: true }); lab(A, root, 480, 200, "和走哪条路无关", MU); return;
     }
+    if (v === "dz2") {
+      if (st === 1) { A.chip(root, 80, 150, "f 全纯", "found"); A.arrow(root, "M180 162 L300 162"); A.chip(root, 310, 150, "df 也该是全纯 1-form", "new"); lab(A, root, 80, 260, "先拿 f(z) = z² 试一试", INK, { code: true }); return; }
+      if (st === 3) { ax(A, root, X, Y, 2.8); DOT(A, root, X(1), Y(1), INK, false, 6); lab(A, root, X(1) + 8, Y(1) + 18, "z = 1 + i", INK, { code: true }); arr(A, root, X, Y, [1, 1], [0.5, 0], "", "e₁"); arr(A, root, X, Y, [1, 1], [0, 0.5], "", "e₂"); arr(A, root, X, Y, [0, 0], [1, 1], "warm", "2 + 2i"); arr(A, root, X, Y, [0, 0], [-1, 1], "warm", "−2 + 2i"); lab(A, root, 480, 140, "推 e₁：z² 变 2 + 2i", WM, { code: true }); lab(A, root, 480, 170, "推 e₂：z² 变 −2 + 2i", WM, { code: true }); lab(A, root, 480, 200, "（箭头按 1/2 比例画）", MU); return; }
+      if (st === 4) { ax(A, root, X, Y, 2.8); DOT(A, root, X(1), Y(1), INK, false, 6); arr(A, root, X, Y, [0, 0], [0.7, 0.2], "", "dz(v)"); arr(A, root, X, Y, [0, 0], [1, 1.8], "warm", "2z · dz(v)"); lab(A, root, 480, 140, "d(z²) = 2z · dz", INK, { code: true }); lab(A, root, 480, 170, "乘 2z：转一个角，再拉长", WM); return; }
+      ax(A, root, X, Y, 2.8); arr(A, root, X, Y, [0, 0], [1.4, 0.6], "", "ω(e₁)"); arr(A, root, X, Y, [0, 0], [-0.6, 1.4], "warm", "ω(e₂)"); A.mk("path", { d: "M" + X(0.5) + " " + Y(0.21) + " A35 35 0 0 0 " + X(-0.2) + " " + Y(0.5), fill: "none", stroke: GD, "stroke-width": 2 }, root); lab(A, root, 480, 140, "ω_z(e₂) = i · ω_z(e₁)", INK, { code: true }); lab(A, root, 480, 170, "e₂ 的结果 = e₁ 的结果转 90°", GD); return;
+    }
+    if (st === 2) { ax(A, root, X, Y, 2.8); arr(A, root, X, Y, [0, 0], [1.4, 0.6], "", "ω(e₁)"); arr(A, root, X, Y, [0, 0], [0.6, -1.4], "warm", "ω(e₂)"); lab(A, root, 480, 140, "z̄ · dz 在 z = i 处", INK, { code: true }); lab(A, root, 480, 170, "ω(e₂) 不是 ω(e₁) 转 90°", BD); lab(A, root, 480, 200, "系数 z̄ 不全纯 ⇒ 不全纯", BD, { code: true }); return; }
+    if (st === 3) { A.chip(root, 80, 150, "ω = f(z) dz", "found"); A.chip(root, 300, 150, "f 全纯", "found"); lab(A, root, 250, 166, "+", INK, { anchor: "middle", size: 20 }); lab(A, root, 80, 260, "⇔ ω 全纯", GD); return; }
+    if (st === 4) { ax(A, root, X, Y, 2.8); arr(A, root, X, Y, [0, 0], [1.4, 0.6], "", "e₁"); arr(A, root, X, Y, [0, 0], [-0.6, 1.4], "warm", "(1,0)：转 +90°"); arr(A, root, X, Y, [0, 0], [0.6, -1.4], "back", "(0,1)：转 −90°"); lab(A, root, 500, 140, "(1, 0) 型：f(z) dz", AC, { code: true }); lab(A, root, 500, 170, "(0, 1) 型：f(z) dz̄", MU, { code: true }); return; }
+    if (st === 5) { A.grid(root, 80, 100, [["形式", "(1, 0) 型", "全纯"], ["dz", "✓", "✓"], ["2z dz", "✓", "✓"], ["z̄ dz", "✓", "✗"], ["dz̄", "✗", "✗"]], { title: "逐个检查", cws: [100, 110, 80], hiRow: 3 }); lab(A, root, 450, 150, "z̄ dz：形状对，系数不全纯", WM); return; }
+    if (st === 6) { ax(A, root, X, Y, 2.8); for (k = 0; k < 3; k++) { var a = k * 2.1 + 0.3; arr(A, root, X, Y, [0, 0], [1.5 * Math.cos(a), 1.5 * Math.sin(a)], ""); arr(A, root, X, Y, [0, 0], [1.5 * Math.cos(a + Math.PI / 2), 1.5 * Math.sin(a + Math.PI / 2)], "warm"); } lab(A, root, 480, 140, "(1, 0) 型 ⇔ 每一对都差一个 i", INK); lab(A, root, 480, 170, "ω_p(e₂) = ω_p(e₁) · i", WM, { code: true }); return; }
+    A.chip(root, 80, 180, "Riemann 曲面上的 1-form：原书这一节待写", "new"); return;
   }
   function orig(A, root, s) {
     if (s.v === "dz") {
