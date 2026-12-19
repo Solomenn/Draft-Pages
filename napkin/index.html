@@ -18605,13 +18605,16 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
       X = nline(A, root, 230, -8, 8, function (t) { return t === 7 ? GD : t === -7 ? BD : t === 0 ? INK : null; }, null, function () { return true; }); lab(A, root, 80, 140, "(7) = (−7)：7 ≡ 7，−7 ≡ 1 (mod 8)", INK, { code: true }); lab(A, root, 80, 170, "同一个理想落在两类：要再看正负号（无穷素点）", WM); return;
     }
     if (v === "inf") {
-      if (st === 1) { emb(A, root, 1, 1); lab(A, root, 420, 110, "每个嵌入 K ↪ ℂ = 一个无穷素点", INK, { code: true }); return; }
-      if (st === 2) { emb(A, root, 2, 1); lab(A, root, 420, 110, "蓝：实嵌入 r = 2；橙：一对复嵌入 s = 1", INK, { code: true }); lab(A, root, 420, 135, "r + 2s = 4 = n", MU, { code: true }); return; }
-      if (st === 3) { emb(A, root, 1, 1); lab(A, root, 420, 110, "实素点：一个点；复素点：一对算一个", INK); return; }
-      if (st === 4) { emb(A, root, 3, 0); lab(A, root, 420, 110, "全实：r = n", AC, { code: true }); return; }
-      if (st === 5) { emb(A, root, 1, 0); lab(A, root, 420, 110, "ℚ：一个实素点 ∞", AC, { code: true }); return; }
-      if (st === 6) { emb(A, root, 0, 1); lab(A, root, 420, 110, "ℚ(√−5)：全复（s = 1）", WM, { code: true }); return; }
-      emb(A, root, 1, 1); lab(A, root, 420, 110, "ℚ(∛2)：(r, s) = (1, 1)", INK, { code: true }); return;
+      var CX = function (x) { return 230 + x * 70; }, CY = function (y) { return 230 - y * 70; };
+      var cpl = function () { LINE(A, root, "M" + CX(-2.4) + " " + CY(0) + " H" + CX(2.4), MU, 1); LINE(A, root, "M" + CX(0) + " " + CY(-2.4) + " V" + CY(2.4), MU, 1); };
+      var pt = function (x, y, t, c) { DOT(A, root, CX(x), CY(y), c, false, 7); if (t) lab(A, root, CX(x) + 8, CY(y) - 8, t, c, { code: true }); };
+      if (st === 1) { cpl(); A.chip(root, 470, 200, "√2 ∈ ℚ(√2)", "found"); pt(1.414, 0, "σ₁", AC); pt(-1.414, 0, "σ₂", AC); A.arrow(root, "M470 216 Q380 160 " + (CX(1.414) + 8) + " " + (CY(0) - 6)); A.arrow(root, "M470 222 Q300 300 " + (CX(-1.414) + 8) + " " + (CY(0) + 6)); lab(A, root, 470, 140, "每个嵌入 K ↪ ℂ 给一个无穷素点", INK, { code: true }); return; }
+      if (st === 2) { [0, 1, 2, 3].forEach(function (j) { var c = j < 2 ? AC : WM; A.mk("rect", { x: 80 + j * 110, y: 170, width: 96, height: 60, rx: 8, fill: c, "fill-opacity": 0.2, stroke: c }, root); lab(A, root, 128 + j * 110, 206, j < 2 ? "实" : "复", c, { anchor: "middle" }); }); A.mk("rect", { x: 300, y: 160, width: 216, height: 80, rx: 12, fill: "none", stroke: WM, "stroke-dasharray": "5 4" }, root); lab(A, root, 80, 300, "n = 4：r = 2 个实的，s = 1 对复的", INK, { code: true }); lab(A, root, 80, 330, "r + 2s = n", INK, { code: true }); return; }
+      if (st === 3) { cpl(); pt(1.26, 0, "", AC); A.mk("circle", { cx: CX(1.26), cy: CY(0), r: 16, fill: "none", stroke: AC, "stroke-width": 2 }, root); pt(-0.63, 1.09, "", WM); pt(-0.63, -1.09, "", WM); A.mk("ellipse", { cx: CX(-0.63), cy: CY(0), rx: 22, ry: 100, fill: "none", stroke: WM, "stroke-width": 2 }, root); lab(A, root, 470, 150, "实素点：一个点（蓝圈）", AC); lab(A, root, 470, 180, "复素点：共轭的一对算一个（橙圈）", WM); return; }
+      if (st === 4) { cpl(); [1.414, -1.414].forEach(function (x) { pt(x, 0, "", AC); }); lab(A, root, 470, 150, "ℚ(√2)：两个嵌入都落在实轴上", AC, { code: true }); lab(A, root, 470, 180, "全实：r = n = 2", AC, { code: true }); lab(A, root, 470, 220, "全复：s = n/2（没有一个在实轴上）", WM, { code: true }); return; }
+      if (st === 5) { var N = function (t) { return 80 + (t + 4) * 70; }; LINE(A, root, "M70 230 H650", INK, 1.5); [-3, -1.5, -0.5, 0.5, 2, 3.5].forEach(function (t) { DOT(A, root, N(t), 230, t > 0 ? GD : BD, false, 6); }); lab(A, root, 80, 140, "ℚ 只有一个嵌入：放在实轴上", INK, { code: true }); lab(A, root, 80, 170, "无穷素点 ∞：记录正负（绿正、红负）", AC, { code: true }); return; }
+      if (st === 6) { cpl(); pt(0, 2.236, "√−5", WM); pt(0, -2.236, "−√−5", WM); pt(2.236, 0, "√5", AC); pt(-2.236, 0, "−√5", AC); lab(A, root, 470, 150, "ℚ(√−5)：一对复的（橙）：全复", WM, { code: true }); lab(A, root, 470, 180, "ℚ(√5)：两个实的（蓝）：全实", AC, { code: true }); return; }
+      cpl(); pt(1.26, 0, "∛2", AC); pt(-0.63, 1.09, "ω∛2", WM); pt(-0.63, -1.09, "ω²∛2", WM); lab(A, root, 470, 150, "ℚ(∛2)：一个实的 + 一对复的", INK, { code: true }); lab(A, root, 470, 180, "(r, s) = (1, 1)", INK, { code: true }); return;
     }
     if (v === "ray") {
       if (st === 1) { [["𝔭₁²", BD], ["𝔭₂", WM], ["∞₁", AC]].forEach(function (q, j) { A.chip(root, 80 + j * 140, 160, q[0], j < 2 ? "found" : "new"); }); lab(A, root, 80, 260, "模 = 有限素点的幂 × 一些实素点", INK); return; }
