@@ -18565,16 +18565,143 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
   var PL = {"overview": ["((L/K)/𝔭) 推广 (a/p)", null, "((L/K)/𝔭) 只取决于 𝔭 mod 𝔣", "射线类：模 𝔣 的剩余类", "射线类推广类群", "射线类保持乘法", "(1) = (−1)，(1) + (1) ≠ (1) + (−1)", "固定 𝔣，射线类有限多个", "素理想也可以当作模", "模 8 分不开 7 和 −7：要无穷素点"], "inf": ["无穷素点用嵌入描述", "r 个实嵌入，s 对复嵌入，r + 2s = n", "实无穷素点、复无穷素点", "全实域、全复域", "ℚ：一个实无穷素点 ∞", "ℚ(√−5) 全复，ℚ(√5) 全实", null, "ℚ(∛2)：符号 (1, 1)"], "ray": ["𝔪 = ∏ 𝔭^ν(𝔭)", "复素点 ν = 0，实素点 ν ≤ 1；𝔪 = 𝔪₀𝔪_∞", "有限：a − b ∈ 𝔭^ν(𝔭)", "实素点 σ：σ(a)、σ(b) 同号", "a ≡ b (mod 𝔪)：每个素点幂都同余", "I_K(𝔪)：与 𝔪 互素的分式理想", "P_K(𝔪)：α ≡ 1 (mod 𝔪) 生成的主理想", "C_K(𝔪) = I_K(𝔪)/P_K(𝔪)，有限；C_K(1) 是类群", "同余子群：P_K(𝔪) ⊆ H ⊆ I_K(𝔪)", "C_ℚ(1) 平凡", "I_ℚ(8)、P_ℚ(8)", null, "C_ℚ(∞) 平凡", "P_ℚ(8∞)：7ℤ 不在里面", "C_ℚ(8∞) ≅ (ℤ/8ℤ)^×；C_ℚ(m∞) = (ℤ/mℤ)^×"], "lift": ["L/K 次数 m 的 Galois 扩张", null, "实素点 σ 上方有复的 τ ⇒ σ 分歧", "不分歧扩张", "∞ 在 ℚ(√−5) 里分歧，在 ℚ(√5) 里不分歧", "Frob_𝔓(α) ≡ α^N(𝔭) (mod 𝔓)", "N(𝔭) 代替 p", "ℚ(ζ)：Frob_𝔓 = σ_p", "L = ℚ(ω, ∛2)，K = ℚ(ω)，N((5)) = 25", "(5) = 𝔓₁𝔓₂𝔓₃，Frob = id", "Frob_𝔓 的阶 = f(𝔓 | 𝔭)", "阶 = log_N(𝔭) N(𝔓)", "Frob_σ(𝔓) = σ Frob_𝔓 σ⁻¹"], "symbol": ["交换扩张：共轭类大小 1", "Artin 符号 ((L/K)/𝔭)", "(2/p) ≡ 2^((p−1)/2)", "((ℚ(√2)/ℚ)/pℤ)(√2) = ±√2", "(√2)^p = 2^((p−1)/2) √2 ≡ (2/p) √2", "(2/p) = 1 ⇒ 恒等；−1 ⇒ √2 ↦ −√2", null, "K = ℚ(ω)，θ primary 素元", "(∛2)^N(θ) ≡ (2/θ)₃ ∛2"], "recip": ["𝔪 被每个分歧素点整除", "Artin 映射 I_K(𝔪) → Gal(L/K)", "满射；Gal(L/K) ≅ I_K(𝔪)/H(L/K, 𝔪)", "P_K(𝔪) ⊆ H(L/K, 𝔪) ⇔ 𝔣 | 𝔪", "导子 𝔣 像判别式", null, "((L/K)/𝔭) 只取决于 𝔭 mod 𝔣", "(a/p) 只取决于 p mod 𝔣", "Frob_p = σ_p “就是” p mod m", "H(ℚ(ζ)/ℚ, m∞) = P_ℚ(m∞)", "𝔣(ℚ(ζ)/ℚ) | m∞"], "takagi": ["同余子群 H ↔ 唯一的交换扩张 L/K", "L ⊆ M ⇔ H(M/K, 𝔪) ⊆ H(L/K, 𝔪)", "Artin 映射和限制交换", "核的包含关系", null, "C_ℚ(15∞) ≅ ℤ/2 × ℤ/4，8 个子群", "同余子群 ↔ 交换扩张", "ℚ(ζ₁₅) ↔ {1}，ℚ(ζ₅) ↔ {1, 11}，ℚ(√5) ↔ {1, 4, 11, 14}", "(ℤ/15)^× ↠ (ℤ/5)^×", "模 5∞：ℚ(ζ₅) ↔ {1}，ℚ(√5) ↔ {1, 4}"], "squares": ["p = x² + y² ⇔ p ≡ 1 (mod 4)", "必要性：−1 是二次剩余", "充分性：p | (a + i)(a − i)", "x + yi = gcd(p, a + i)", "x² + 7y²：(p mod 7) ∈ {1, 2, 4}", "p = 3：1² ≡ −5，但 3 ≠ x² + 5y²", "ℤ[√−5] 不是 UFD：(3) = 𝔭₁𝔭₂ 非主", "p = x² + 5y² ⇔ 分裂且 𝔭₁、𝔭₂ 主", "主理想 ⇔ 𝔭 ≡ (1) (mod 1)", "L = K(i)：交换、𝔣 = 1、H = P_K", "Artin 映射：C_K(𝔣) ≅ Gal(L/K)", "主 ⇔ Artin 符号 = id ⇔ 完全分裂", "⇔ ((L/ℚ)/(p)) = id", "𝔣(L/ℚ) = 20∞：p mod 20 ∈ {1, 9}", "p = x² + 5y² ⇔ p mod 20 ∈ {1, 9}", null], "kw": ["L/ℚ 交换 ⇒ L ⊆ ℚ(ζ)", "P_ℚ(m∞) ⊆ H(L/ℚ, m∞) ⇒ L ⊆ ℚ(ζ)", "Hilbert 类域 E：最大的处处不分歧交换扩张", "Gal(E/K) ≅ 类群；𝔭 完全分裂 ⇔ 主", "Takagi：H(E/K, 1) = P_K(1)", "M ⊆ E：E 最大", "Gal(E/K) ≅ C_K(1)", "完全分裂 ⇔ 主理想", "x² + 23y²：不是交换扩张", null]};
   function draw(A, root, s) {
     var st = s.st || 1, L = PL[s.v];
-    if (!L || L[st - 1] === null) return orig(A, root, s);
-    var nr = 0; for (var j = 0; j < L.length; j++) if (L[j] !== null) nr++;
-    var dy = Math.min(36, Math.floor(440 / nr));
-    for (var i = 0, row = 0; i < st; i++) {
-      if (L[i] === null) continue;
-      var cur = i === st - 1;
-      if (cur) A.mk("rect", { x: 60, y: 52 + row * dy, width: 900, height: dy - 4, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
-      T(A, root, 80, 52 + row * dy + dy * 0.62, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
-      row++;
+    if (L && L[st - 1] === null) return orig(A, root, s);
+    return fig(A, root, s.v, st);
+  }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+  function circ(cx, cy, r, n, k) { var a = Math.PI / 2 - k * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
+  function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+  function units(m) { var u = []; for (var k = 1; k < m; k++) if (gcd(k, m) === 1) u.push(k); return u; }
+  function uclock(A, root, cx, cy, r, m, col, mapTo) { var u = units(m); u.forEach(function (k, j) { var P = circ(cx, cy, r, u.length, j); DOT(A, root, P[0], P[1], col ? col(k) : AC, false, 8); var Q = circ(cx, cy, r + 20, u.length, j); lab(A, root, Q[0], Q[1] + 4, String(k), MU, { code: true, anchor: "middle", size: 11 }); }); if (mapTo) u.forEach(function (k, j) { var t = mapTo(k), jt = u.indexOf(t); if (jt < 0 || jt === j) return; var a = circ(cx, cy, r - 10, u.length, j), b = circ(cx, cy, r - 10, u.length, jt); A.arrow(root, "M" + a[0] + " " + a[1] + " Q" + cx + " " + cy + " " + b[0] + " " + b[1], "warm"); }); }
+  function primes(N) { var s = [], c = new Array(N + 1).fill(true); for (var i = 2; i <= N; i++) if (c[i]) { s.push(i); for (var j = i * i; j <= N; j += i) c[j] = false; } return s; }
+  function rep(p, d) { for (var y = 0; d * y * y <= p; y++) { var x = Math.round(Math.sqrt(p - d * y * y)); if (x * x + d * y * y === p) return true; } return false; }
+  function nline(A, root, y, lo, hi, col, hollow, lbl) { var X = function (t) { return 80 + (t - lo) * 560 / (hi - lo); }; LINE(A, root, "M70 " + y + " H650", MU, 1); for (var t = lo; t <= hi; t++) { if (col) { var c = col(t); if (c) DOT(A, root, X(t), y, c, hollow ? hollow(t) : false, 5); } if (lbl && lbl(t)) lab(A, root, X(t), y + 20, String(t), MU, { code: true, anchor: "middle", size: 10 }); } return X; }
+  function sp(A, root, cx, p, ps, w) { var yb = 340, yt = 140; DOT(A, root, cx, yb, INK, false, 7); lab(A, root, cx, yb + 26, p, INK, { code: true, anchor: "middle" }); var n = ps.length; ps.forEach(function (q, j) { var x = cx + (n === 1 ? 0 : -w / 2 + j * w / (n - 1)), e = q[0], f = q[1], c = e > 1 ? BD : f > 1 ? WM : GD; for (var k = 0; k < e; k++) { var off = (k - (e - 1) / 2) * 8; A.mk("path", { d: "M" + cx + " " + (yb - 8) + " Q" + ((cx + x) / 2 + off) + " 240 " + x + " " + (yt + 10 + f * 4), fill: "none", stroke: c, "stroke-width": 1.8 }, root); } A.mk("circle", { cx: x, cy: yt, r: 8 + f * 5, fill: c, "fill-opacity": 0.25, stroke: c, "stroke-width": 2 }, root); if (q[2]) lab(A, root, x, yt - 18 - f * 5, q[2], c, { code: true, anchor: "middle", size: 12 }); }); }
+  function base(A, root, tl, bl) { LINE(A, root, "M60 340 H640", MU, 1.5); LINE(A, root, "M60 140 H640", MU, 1.5, "4 4"); lab(A, root, 648, 344, bl || "K", MU, { code: true }); lab(A, root, 648, 144, tl || "L", MU, { code: true }); }
+  function nest(A, root, labels, cols) { labels.forEach(function (t, j) { var c = cols ? cols[j] : COL[j]; A.mk("rect", { x: 80 + j * 40, y: 100 + j * 40, width: 400 - j * 80, height: 280 - j * 80, rx: 12, fill: c, "fill-opacity": 0.08, stroke: c, "stroke-width": 2 }, root); lab(A, root, 95 + j * 40, 125 + j * 40, t, c, { code: true }); }); }
+  function emb(A, root, rs, cs) { LINE(A, root, "M80 230 H620", MU, 1); LINE(A, root, "M350 80 V380", MU, 1); for (var i = 0; i < rs; i++) DOT(A, root, 200 + i * 120, 230, AC, false, 8); for (i = 0; i < cs; i++) { var x = 250 + i * 150; DOT(A, root, x, 150, WM, false, 8); DOT(A, root, x, 310, WM, false, 8); LINE(A, root, "M" + x + " 158 V302", WM, 1.5, "4 4"); } }
+  function fig(A, root, v, st) {
+    var i, X;
+    if (v === "overview") {
+      if (st === 1) { A.chip(root, 80, 160, "(a/p)", "found"); A.arrow(root, "M160 176 L300 176"); A.chip(root, 310, 160, "((L/K)/𝔭)", "new"); lab(A, root, 230, 160, "推广", INK, { anchor: "middle" }); return; }
+      if (st === 3) { X = nline(A, root, 230, 0, 40, function (t) { return [1, 9, 21, 29].indexOf(t % 20) >= 0 && primes(40).indexOf(t) >= 0 ? GD : primes(40).indexOf(t) >= 0 ? MU : null; }, null, function (t) { return t % 10 === 0; }); lab(A, root, 80, 140, "符号只看 𝔭 落在哪个剩余类", INK); return; }
+      if (st === 4) { X = nline(A, root, 230, -16, 16, function (t) { return COL[((t % 4) + 4) % 4]; }, null, function (t) { return t % 4 === 0; }); lab(A, root, 80, 140, "模 4 的剩余类：四种颜色", INK, { code: true }); return; }
+      if (st === 5) { nest(A, root, ["射线类群 C_K(𝔪)", "类群 C_K(1)"]); lab(A, root, 520, 200, "𝔪 = 1 时就是类群", INK, { code: true }); return; }
+      if (st === 6) { A.chip(root, 80, 160, "[𝔞][𝔟] = [𝔞𝔟]", "found"); lab(A, root, 80, 260, "乘法可以，加法不行", INK); return; }
+      if (st === 7) { X = nline(A, root, 230, -4, 4, function (t) { return t === 1 || t === -1 ? AC : t === 2 || t === 0 ? WM : null; }, null, function () { return true; }); lab(A, root, 80, 140, "(1) = (−1) 是同一个理想", INK, { code: true }); lab(A, root, 80, 170, "但 1 + 1 = 2，1 + (−1) = 0：加法没意义", BD, { code: true }); return; }
+      if (st === 8) { uclock(A, root, 240, 230, 110, 8); lab(A, root, 440, 150, "模 8：只有 4 类", INK, { code: true }); return; }
+      if (st === 9) { A.chip(root, 80, 160, "𝔣 = 𝔭₁𝔭₂ ⋯", "found"); lab(A, root, 80, 260, "模也可以是素理想之积", INK); return; }
+      X = nline(A, root, 230, -8, 8, function (t) { return t === 7 ? GD : t === -7 ? BD : t === 0 ? INK : null; }, null, function () { return true; }); lab(A, root, 80, 140, "(7) = (−7)：7 ≡ 7，−7 ≡ 1 (mod 8)", INK, { code: true }); lab(A, root, 80, 170, "同一个理想落在两类：要再看正负号（无穷素点）", WM); return;
     }
+    if (v === "inf") {
+      if (st === 1) { emb(A, root, 1, 1); lab(A, root, 420, 110, "每个嵌入 K ↪ ℂ = 一个无穷素点", INK, { code: true }); return; }
+      if (st === 2) { emb(A, root, 2, 1); lab(A, root, 420, 110, "蓝：实嵌入 r = 2；橙：一对复嵌入 s = 1", INK, { code: true }); lab(A, root, 420, 135, "r + 2s = 4 = n", MU, { code: true }); return; }
+      if (st === 3) { emb(A, root, 1, 1); lab(A, root, 420, 110, "实素点：一个点；复素点：一对算一个", INK); return; }
+      if (st === 4) { emb(A, root, 3, 0); lab(A, root, 420, 110, "全实：r = n", AC, { code: true }); return; }
+      if (st === 5) { emb(A, root, 1, 0); lab(A, root, 420, 110, "ℚ：一个实素点 ∞", AC, { code: true }); return; }
+      if (st === 6) { emb(A, root, 0, 1); lab(A, root, 420, 110, "ℚ(√−5)：全复（s = 1）", WM, { code: true }); return; }
+      emb(A, root, 1, 1); lab(A, root, 420, 110, "ℚ(∛2)：(r, s) = (1, 1)", INK, { code: true }); return;
+    }
+    if (v === "ray") {
+      if (st === 1) { [["𝔭₁²", BD], ["𝔭₂", WM], ["∞₁", AC]].forEach(function (q, j) { A.chip(root, 80 + j * 140, 160, q[0], j < 2 ? "found" : "new"); }); lab(A, root, 80, 260, "模 = 有限素点的幂 × 一些实素点", INK); return; }
+      if (st === 2) { A.grid(root, 80, 110, [["素点", "ν 可取"], ["有限 𝔭", "0, 1, 2, …"], ["实 ∞", "0 或 1"], ["复 ∞", "0"]], { cws: [100, 100] }); return; }
+      if (st === 3) { X = nline(A, root, 230, 0, 24, function (t) { return t % 8 === 3 ? AC : MU; }, function (t) { return t % 8 !== 3; }, function (t) { return t % 4 === 0; }); lab(A, root, 80, 140, "a ≡ b (mod 2³)：差是 8 的倍数", INK, { code: true }); return; }
+      if (st === 4) { X = nline(A, root, 230, -12, 12, function (t) { return t > 0 ? GD : t < 0 ? BD : INK; }, null, function (t) { return t % 4 === 0; }); lab(A, root, 80, 140, "实素点：σ(a)、σ(b) 同号", INK, { code: true }); lab(A, root, 80, 170, "绿是一类，红是一类", MU); return; }
+      if (st === 5) { X = nline(A, root, 230, -24, 24, function (t) { return t % 8 === 3 || t % 8 === -5 ? (t > 0 ? GD : BD) : null; }, null, function (t) { return t % 8 === 0; }); lab(A, root, 80, 140, "模 8∞：mod 8 同余 且 同号", INK, { code: true }); lab(A, root, 80, 170, "3、11、19 一类（绿）；−5、−13、−21 另一类（红）", MU, { code: true }); return; }
+      if (st === 6) { X = nline(A, root, 230, 1, 30, function (t) { return gcd(t, 6) === 1 ? AC : MU; }, function (t) { return gcd(t, 6) !== 1; }, function (t) { return t % 5 === 0; }); lab(A, root, 80, 140, "I_ℚ(6)：和 6 互素的（蓝）", AC, { code: true }); return; }
+      if (st === 7) { X = nline(A, root, 230, 1, 30, function (t) { return t % 6 === 1 ? GD : gcd(t, 6) === 1 ? AC : null; }, null, function (t) { return t % 5 === 0; }); lab(A, root, 80, 140, "P_ℚ(6)：α ≡ 1 (mod 6) 生成的（绿）", GD, { code: true }); return; }
+      if (st === 8) { nest(A, root, ["I_K(𝔪)", "P_K(𝔪)"]); lab(A, root, 520, 200, "商 C_K(𝔪)：有限", INK, { code: true }); return; }
+      if (st === 9) { nest(A, root, ["I_K(𝔪)", "H", "P_K(𝔪)"]); lab(A, root, 520, 200, "夹在中间的 H", WM, { code: true }); return; }
+      if (st === 10) { X = nline(A, root, 230, -10, 10, function (t) { return t ? GD : null; }, null, function (t) { return t % 2 === 0; }); lab(A, root, 80, 140, "ℤ 里每个理想都是主理想 ⇒ C_ℚ(1) 只有一类", INK, { code: true }); return; }
+      if (st === 11) { X = nline(A, root, 230, 1, 32, function (t) { return t % 2 ? (t % 8 === 1 || t % 8 === 7 ? GD : AC) : null; }, null, function (t) { return t % 8 === 0; }); lab(A, root, 80, 140, "I_ℚ(8)：奇数（蓝）", AC, { code: true }); lab(A, root, 80, 170, "P_ℚ(8)：(n) 且 n ≡ ±1 (mod 8)（绿）", GD, { code: true }); return; }
+      if (st === 13) { X = nline(A, root, 230, -10, 10, function (t) { return t ? (t > 0 ? GD : MU) : null; }, function (t) { return t < 0; }, function (t) { return t % 2 === 0; }); lab(A, root, 80, 140, "模 ∞：生成元要正，但 (n) = (−n) 总能取正 ⇒ 仍一类", INK, { code: true }); return; }
+      if (st === 14) { X = nline(A, root, 230, -16, 16, function (t) { return t === 7 ? BD : t % 8 === 1 && t > 0 ? GD : null; }, null, function (t) { return t % 8 === 0; }); lab(A, root, 80, 140, "P_ℚ(8∞)：正的且 ≡ 1 (mod 8)", GD, { code: true }); lab(A, root, 80, 170, "(7) = (−7)：7 不 ≡ 1，−7 不是正的 ⇒ 不在里面", BD, { code: true }); return; }
+      uclock(A, root, 240, 230, 110, 8, function (k) { return COL[[1, 3, 5, 7].indexOf(k)]; }); lab(A, root, 440, 150, "C_ℚ(8∞) ≅ (ℤ/8)^×", INK, { code: true }); lab(A, root, 440, 180, "一般：C_ℚ(m∞) = (ℤ/m)^×", INK, { code: true }); return;
+    }
+    if (v === "lift") {
+      if (st === 3) { emb(A, root, 1, 0); A.arrow(root, "M200 220 Q260 140 250 160", "warm"); DOT(A, root, 260, 150, WM, false, 7); DOT(A, root, 260, 310, WM, false, 7); lab(A, root, 420, 110, "实的 σ 上方是复的 τ", INK); lab(A, root, 420, 135, "⇒ σ 分歧", BD); return; }
+      if (st === 4) { base(A, root); sp(A, root, 340, "𝔭", [[1, 1], [1, 1], [1, 1]], 300); lab(A, root, 60, 90, "不分歧：每个 e = 1（有限的、无穷的都是）", GD); return; }
+      if (st === 5) { emb(A, root, 1, 0); lab(A, root, 420, 110, "ℚ(√−5)：∞ 上方是一对复的 ⇒ 分歧", BD, { code: true }); lab(A, root, 420, 135, "ℚ(√5)：上方两个实的 ⇒ 不分歧", GD, { code: true }); return; }
+      if (st === 6) { A.chip(root, 80, 160, "Frob_𝔓(α) ≡ α^(N(𝔭))", "found"); lab(A, root, 80, 260, "K 不是 ℚ 时，指数换成 N(𝔭)", INK, { code: true }); return; }
+      if (st === 7) { X = nline(A, root, 230, 0, 30, function (t) { return t === 5 ? AC : t === 25 ? WM : null; }, null, function (t) { return t % 5 === 0; }); lab(A, root, 80, 140, "N((5)) = 25 不是 5", WM, { code: true }); return; }
+      if (st === 8) { uclock(A, root, 240, 230, 110, 7, null, function (k) { return (k * 3) % 7; }); lab(A, root, 440, 150, "ℚ(ζ₇)：Frob = σ_p（例 p = 3）", INK, { code: true }); return; }
+      if (st === 9) { A.chip(root, 80, 300, "K = ℚ(ω)", "new"); A.chip(root, 80, 160, "L = ℚ(ω, ∛2)", "found"); LINE(A, root, "M110 196 V300", MU, 2); lab(A, root, 300, 200, "N((5)) = 25", WM, { code: true }); return; }
+      if (st === 10) { base(A, root); sp(A, root, 340, "(5)", [[1, 1, "𝔓₁"], [1, 1, "𝔓₂"], [1, 1, "𝔓₃"]], 300); lab(A, root, 60, 90, "完全分裂 ⇒ Frob = id", GD, { code: true }); return; }
+      if (st === 11) { base(A, root); sp(A, root, 340, "𝔭", [[1, 3, "f = 3"]], 0); lab(A, root, 60, 90, "Frob 的阶 = f（圆的大小）", WM, { code: true }); return; }
+      if (st === 12) { A.chip(root, 80, 160, "N(𝔓) = N(𝔭)^f", "found"); lab(A, root, 80, 260, "f = log_(N(𝔭)) N(𝔓)", INK, { code: true }); return; }
+      [150, 450].forEach(function (x, j) { DOT(A, root, x, 230, COL[j], false, 12); }); A.arrow(root, "M165 230 L435 230", "warm"); lab(A, root, 300, 215, "σ", WM, { code: true, anchor: "middle" }); lab(A, root, 80, 330, "Frob_σ(𝔓) = σ Frob_𝔓 σ⁻¹", INK, { code: true }); return;
+    }
+    if (v === "symbol") {
+      if (st === 1) { [0, 1, 2, 3].forEach(function (j) { A.mk("rect", { x: 80 + j * 110, y: 180, width: 90, height: 60, rx: 10, fill: COL[j], "fill-opacity": 0.2, stroke: COL[j] }, root); }); lab(A, root, 80, 300, "交换群：每个元素自成一类 ⇒ Frob 只看 𝔭", INK); return; }
+      if (st === 2) { A.chip(root, 80, 160, "((L/K)/𝔭) := Frob_𝔓", "found"); lab(A, root, 80, 260, "不用管选哪个 𝔓", INK); return; }
+      if (st === 3) { A.grid(root, 80, 110, [["p", "2^((p−1)/2) mod p", "(2/p)"], ["3", "2", "−1"], ["5", "4", "−1"], ["7", "1", "+1"], ["17", "1", "+1"]], { cws: [40, 150, 60] }); return; }
+      if (st === 4) { X = nline(A, root, 230, -3, 3, function (t) { return null; }, null, function (t) { return true; }); DOT(A, root, X(1.414), 230, AC, false, 7); DOT(A, root, X(-1.414), 230, WM, false, 7); lab(A, root, X(1.414), 210, "√2", AC, { code: true, anchor: "middle" }); lab(A, root, X(-1.414), 210, "−√2", WM, { code: true, anchor: "middle" }); lab(A, root, 80, 140, "Artin 符号作用在 √2 上：±√2", INK, { code: true }); return; }
+      if (st === 5) { A.chip(root, 80, 160, "(√2)^p = 2^((p−1)/2) · √2", "found"); lab(A, root, 80, 260, "≡ (2/p) · √2 (mod p)", INK, { code: true }); return; }
+      if (st === 6) { X = nline(A, root, 230, -3, 3, function () { return null; }, null, function () { return true; }); DOT(A, root, X(1.414), 230, AC, false, 7); DOT(A, root, X(-1.414), 230, WM, false, 7); A.mk("path", { d: "M" + (X(1.414) + 6) + " 222 a10 10 0 1 1 0.1 0", fill: "none", stroke: GD, "stroke-width": 2 }, root); A.arrow(root, "M" + X(1.414) + " 245 Q" + X(0) + " 320 " + X(-1.414) + " 245", "warm"); lab(A, root, 80, 140, "(2/p) = 1：不动（绿圈）", GD, { code: true }); lab(A, root, 80, 170, "(2/p) = −1：翻到 −√2（橙）", WM, { code: true }); return; }
+      if (st === 8) { var R = 60; [0, 1, 2].forEach(function (k) { var P = circ(260, 230, 90, 3, k); DOT(A, root, P[0], P[1], COL[k], false, 8); }); lab(A, root, 440, 150, "K = ℚ(ω)：θ 是 primary 素元", INK, { code: true }); return; }
+      [0, 1, 2].forEach(function (k) { var P = circ(260, 230, 90, 3, k), Q = circ(260, 230, 90, 3, k + 1); DOT(A, root, P[0], P[1], COL[k], false, 8); A.arrow(root, "M" + P[0] + " " + P[1] + " L" + Q[0] + " " + Q[1], "warm"); }); lab(A, root, 440, 150, "(∛2)^N(θ) ≡ (2/θ)₃ ∛2", INK, { code: true }); lab(A, root, 440, 180, "三次剩余符号 = 转几下", WM); return;
+    }
+    if (v === "recip") {
+      if (st === 1) { base(A, root); sp(A, root, 200, "𝔭₁", [[2, 1]], 0); sp(A, root, 460, "𝔭₂", [[1, 1], [1, 1]], 120); lab(A, root, 60, 90, "𝔪 要包含所有分歧的素点（红）", BD); return; }
+      if (st === 2) { A.chip(root, 80, 160, "I_K(𝔪)", "found"); A.arrow(root, "M170 176 L300 176"); A.chip(root, 310, 160, "Gal(L/K)", "new"); lab(A, root, 235, 160, "𝔭 ↦ Frob", INK, { code: true, anchor: "middle" }); return; }
+      if (st === 3) { nest(A, root, ["I_K(𝔪)", "H(L/K, 𝔪)：核"]); lab(A, root, 520, 200, "商 ≅ Gal(L/K)", GD, { code: true }); return; }
+      if (st === 4) { nest(A, root, ["I_K(𝔪)", "H(L/K, 𝔪)", "P_K(𝔪)"]); lab(A, root, 520, 200, "包含 P_K(𝔪) ⇔ 𝔣 | 𝔪", INK, { code: true }); return; }
+      if (st === 5) { A.chip(root, 80, 160, "导子 𝔣", "found"); lab(A, root, 200, 176, "↔", INK, { size: 22 }); A.chip(root, 240, 160, "判别式", "new"); lab(A, root, 80, 260, "都只被分歧的素点整除", INK); return; }
+      if (st === 7) { uclock(A, root, 240, 230, 110, 8, function (k) { return k === 1 || k === 7 ? GD : WM; }); lab(A, root, 440, 150, "𝔭 mod 𝔣 相同 ⇒ 符号相同", INK, { code: true }); return; }
+      if (st === 8) { X = nline(A, root, 230, 1, 60, function (t) { return primes(60).indexOf(t) >= 0 ? (t % 8 === 1 || t % 8 === 7 ? GD : t > 2 ? BD : null) : null; }, null, function (t) { return t % 8 === 0; }); lab(A, root, 80, 140, "(2/p)：p ≡ ±1 (mod 8) 绿，其余红", INK, { code: true }); return; }
+      if (st === 9) { uclock(A, root, 240, 230, 110, 7, null, function (k) { return (k * 3) % 7; }); lab(A, root, 440, 150, "Frob_p = σ_p ↔ p mod m", INK, { code: true }); return; }
+      if (st === 10) { nest(A, root, ["I_ℚ(m∞)", "H = P_ℚ(m∞)"]); lab(A, root, 520, 200, "核正好是 P_ℚ(m∞)", INK, { code: true }); return; }
+      A.chip(root, 80, 160, "𝔣(ℚ(ζ_m)/ℚ) | m∞", "found"); lab(A, root, 80, 260, "导子不超过 m∞", INK); return;
+    }
+    if (v === "takagi") {
+      if (st === 1) { A.chip(root, 80, 160, "同余子群 H", "found"); lab(A, root, 230, 176, "↔", INK, { size: 22 }); A.chip(root, 270, 160, "交换扩张 L/K", "new"); lab(A, root, 80, 260, "一一对应，存在且唯一", INK); return; }
+      if (st === 2) { A.chip(root, 80, 140, "L ⊆ M", "found"); lab(A, root, 190, 156, "⇔", INK, { size: 22 }); A.chip(root, 230, 140, "H_M ⊆ H_L", "new"); lab(A, root, 80, 240, "域越大，子群越小", INK); return; }
+      if (st === 3) { A.chip(root, 80, 120, "I_K(𝔪) → Gal(M/K)", "found"); A.arrow(root, "M240 160 L240 230"); lab(A, root, 250, 200, "限制", WM); A.chip(root, 80, 240, "I_K(𝔪) → Gal(L/K)", "new"); return; }
+      if (st === 4) { nest(A, root, ["I_K(𝔪)", "ker → Gal(L/K)", "ker → Gal(M/K)"]); return; }
+      if (st === 6) { uclock(A, root, 240, 230, 110, 15); lab(A, root, 440, 150, "(ℤ/15)^×：8 个元素", INK, { code: true }); lab(A, root, 440, 180, "≅ ℤ/2 × ℤ/4", INK, { code: true }); return; }
+      if (st === 7) { var P = [[340, 80, "{1}"], [200, 200, "{1, 4}"], [340, 200, "{1, 11}"], [480, 200, "{1, 14}"], [340, 330, "{1, 4, 11, 14}"]]; [[0, 1], [0, 2], [0, 3], [1, 4], [2, 4], [3, 4]].forEach(function (e) { LINE(A, root, "M" + P[e[0]][0] + " " + (P[e[0]][1] + 16) + " L" + P[e[1]][0] + " " + (P[e[1]][1] - 16), MU, 1.5); }); P.forEach(function (q) { A.mk("rect", { x: q[0] - 60, y: q[1] - 16, width: 120, height: 32, rx: 8, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC }, root); lab(A, root, q[0], q[1] + 5, q[2], INK, { code: true, anchor: "middle", size: 12 }); }); lab(A, root, 560, 380, "（8 个子群里的一部分）", MU); return; }
+      if (st === 8) { uclock(A, root, 240, 230, 110, 15, function (k) { return k === 1 ? GD : [4, 11, 14].indexOf(k) >= 0 ? WM : MU; }); lab(A, root, 440, 140, "ℚ(ζ₁₅) ↔ {1}", GD, { code: true }); lab(A, root, 440, 170, "ℚ(ζ₅) ↔ {1, 11}", INK, { code: true }); lab(A, root, 440, 200, "ℚ(√5) ↔ {1, 4, 11, 14}", WM, { code: true }); return; }
+      if (st === 9) { uclock(A, root, 180, 230, 90, 15, function (k) { return COL[k % 5 - 1] || MU; }); A.arrow(root, "M300 230 L380 230"); uclock(A, root, 500, 230, 70, 5, function (k) { return COL[k - 1]; }); lab(A, root, 340, 400, "按 mod 5 的余数上色：同色合并", INK, { anchor: "middle" }); return; }
+      uclock(A, root, 240, 230, 110, 5, function (k) { return k === 1 ? GD : k === 4 ? WM : MU; }); lab(A, root, 440, 150, "模 5∞：ℚ(ζ₅) ↔ {1}", GD, { code: true }); lab(A, root, 440, 180, "ℚ(√5) ↔ {1, 4}", WM, { code: true }); return;
+    }
+    if (v === "squares") {
+      var ps = primes(200);
+      if (st === 1) { var Xp = function (t) { return 70 + t * 2.9; }; LINE(A, root, "M60 230 H660", INK, 1.5); ps.forEach(function (p) { var r = rep(p, 1); DOT(A, root, Xp(p), 230, r ? GD : MU, !r, 4); }); lab(A, root, 60, 140, "绿：p = x² + y²；全是 2 和 ≡ 1 (mod 4) 的", GD, { code: true }); return; }
+      if (st === 2) { uclock(A, root, 240, 230, 110, 4, function (k) { return k === 1 ? GD : BD; }); lab(A, root, 440, 150, "x² ≡ −1 (mod p) 要有解", INK, { code: true }); lab(A, root, 440, 180, "⇒ p ≡ 1 (mod 4)", GD, { code: true }); return; }
+      if (st === 3) { A.chip(root, 80, 160, "p | a² + 1 = (a + i)(a − i)", "found"); lab(A, root, 80, 260, "p 不整除任何一个因子 ⇒ p 在 ℤ[i] 里不是素数", INK, { code: true }); return; }
+      if (st === 4) { var Z = function (x) { return 240 + x * 25; }, W = function (y) { return 230 - y * 25; }; for (var a = -6; a <= 6; a++) for (var b = -4; b <= 4; b++) DOT(A, root, Z(a), W(b), MU, true, 2); A.arrow(root, "M" + Z(0) + " " + W(0) + " L" + Z(2) + " " + W(1), "warm"); lab(A, root, Z(2) + 6, W(1) - 6, "2 + i", WM, { code: true }); lab(A, root, 460, 150, "p = 5：gcd(5, 2 + i) = 2 + i", INK, { code: true }); lab(A, root, 460, 180, "5 = 2² + 1²", GD, { code: true }); return; }
+      if (st === 5) { uclock(A, root, 240, 230, 110, 7, function (k) { return [1, 2, 4].indexOf(k) >= 0 ? GD : MU; }); lab(A, root, 440, 150, "x² + 7y²：p mod 7 ∈ {1, 2, 4}", GD, { code: true }); return; }
+      if (st === 6) { A.grid(root, 80, 110, [["y", "3 − 5y²"], ["0", "3：不是平方"], ["1", "−2 < 0"]], { cws: [40, 140] }); lab(A, root, 340, 150, "1² ≡ −5 (mod 3)，但 3 ≠ x² + 5y²", BD, { code: true }); return; }
+      if (st === 7) { base(A, root, "ℚ(√−5)", "ℚ"); sp(A, root, 340, "3", [[1, 1, "𝔭₁"], [1, 1, "𝔭₂"]], 260); lab(A, root, 60, 90, "(3) 分裂，但 𝔭₁、𝔭₂ 不是主理想", BD, { code: true }); return; }
+      if (st === 8) { base(A, root, "ℚ(√−5)", "ℚ"); sp(A, root, 340, "29", [[1, 1, "主"], [1, 1, "主"]], 260); lab(A, root, 60, 90, "29 = 3² + 5 · 2²：分裂且主", GD, { code: true }); return; }
+      if (st === 9) { nest(A, root, ["I_K", "P_K"]); lab(A, root, 520, 200, "主 ⇔ 在 P_K = P_K(1) 里", INK, { code: true }); return; }
+      if (st === 10) { A.chip(root, 80, 300, "K = ℚ(√−5)", "new"); A.chip(root, 80, 160, "L = K(i)", "found"); LINE(A, root, "M110 196 V300", MU, 2); lab(A, root, 300, 200, "Hilbert 类域：H = P_K", INK, { code: true }); return; }
+      if (st === 11) { nest(A, root, ["C_K(𝔣) = I_K/P_K", "≅ Gal(L/K) ≅ ℤ/2"]); return; }
+      if (st === 12) { base(A, root, "L", "K"); sp(A, root, 200, "𝔭 主", [[1, 1], [1, 1]], 120); sp(A, root, 460, "𝔭 非主", [[1, 2]], 0); lab(A, root, 60, 90, "主 ⇔ 在 L 里完全分裂", INK); return; }
+      if (st === 13) { base(A, root, "L", "ℚ"); sp(A, root, 340, "p", [[1, 1], [1, 1], [1, 1], [1, 1]], 360); lab(A, root, 60, 90, "⇔ p 在 L/ℚ 里完全分裂", GD); return; }
+      if (st === 14) { uclock(A, root, 240, 230, 110, 20, function (k) { return k === 1 || k === 9 ? GD : MU; }); lab(A, root, 440, 150, "𝔣 = 20∞", INK, { code: true }); lab(A, root, 440, 180, "完全分裂 ⇔ p mod 20 ∈ {1, 9}", GD, { code: true }); return; }
+      var Xp = function (t) { return 70 + t * 2.9; }; LINE(A, root, "M60 230 H660", INK, 1.5); ps.forEach(function (p) { var r = rep(p, 5), m = p % 20 === 1 || p % 20 === 9; DOT(A, root, Xp(p), 230, r ? GD : m ? BD : MU, !r, 4); }); lab(A, root, 60, 140, "200 以内：绿 = x² + 5y²，正好是 p ≡ 1, 9 (mod 20)", GD, { code: true }); return;
+    }
+    if (st === 1) { A.mk("circle", { cx: 260, cy: 230, r: 120, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); for (i = 0; i < 12; i++) { var P = circ(260, 230, 120, 12, i); DOT(A, root, P[0], P[1], AC, false, 5); } lab(A, root, 440, 150, "交换扩张 ⊆ 某个 ℚ(ζ_m)", INK, { code: true }); return; }
+    if (st === 2) { nest(A, root, ["I_ℚ(m∞)", "H(L/ℚ, m∞)", "P_ℚ(m∞)"]); lab(A, root, 520, 200, "包含 ⇒ L ⊆ ℚ(ζ_m)", GD, { code: true }); return; }
+    if (st === 3) { base(A, root, "E", "K"); sp(A, root, 200, "𝔭₁", [[1, 1], [1, 1]], 120); sp(A, root, 460, "𝔭₂", [[1, 2]], 0); lab(A, root, 60, 90, "处处不分歧（没有红色）", GD); return; }
+    if (st === 4) { A.chip(root, 80, 160, "Gal(E/K) ≅ 类群", "found"); lab(A, root, 80, 260, "𝔭 完全分裂 ⇔ 𝔭 主", GD); return; }
+    if (st === 5) { nest(A, root, ["I_K", "H(E/K, 1) = P_K"]); return; }
+    if (st === 6) { A.chip(root, 80, 300, "K", "new"); A.chip(root, 80, 200, "M", "new"); A.chip(root, 80, 100, "E", "found"); LINE(A, root, "M110 236 V300", MU, 2); LINE(A, root, "M110 136 V200", MU, 2); lab(A, root, 200, 220, "任何不分歧交换 M 都在 E 里", INK); return; }
+    if (st === 7) { uclock(A, root, 240, 230, 110, 4, function (k) { return k === 1 ? GD : WM; }); lab(A, root, 440, 150, "Gal(E/K) ≅ C_K(1)", INK, { code: true }); return; }
+    if (st === 8) { base(A, root, "E", "K"); sp(A, root, 340, "𝔭 主", [[1, 1], [1, 1]], 200); lab(A, root, 60, 90, "完全分裂 ⇔ 主理想", GD); return; }
+    var ps2 = primes(200), Xq = function (t) { return 70 + t * 2.9; }; LINE(A, root, "M60 230 H660", INK, 1.5); ps2.forEach(function (p) { var r = rep(p, 23); DOT(A, root, Xq(p), 230, r ? GD : MU, !r, 4); }); lab(A, root, 60, 140, "x² + 23y² 能表示的素数（绿）", GD, { code: true }); lab(A, root, 60, 170, "没有同余规律：类域不交换", BD); return;
   }
   function orig(A, root, s) {
     if (s.v === "overview") {
