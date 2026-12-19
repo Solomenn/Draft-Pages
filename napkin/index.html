@@ -2382,7 +2382,8 @@ var ZONES = {
 "p12-manifold": {"top": "拓扑流形", "smooth": "光滑流形", "regular": "正则值定理", "orient": "微分形式和定向", "stokesM": "Stokes 和切向量"},
 "p13-basic": {"struct": "结构", "rs": "Riemann 曲面的定义", "sphere": "Riemann 球面", "torus": "复环面"},
 "p13-morph": {"def": "态射", "mero": "亚纯函数", "degree": "次数", "mult": "重数", "sum": "零点数 = 极点数"},
-"p13-curves": {"affine": "仿射平面曲线", "examples": "例子", "cp1": "ℂP¹", "cp2": "ℂP² 和射影曲线"}
+"p13-curves": {"affine": "仿射平面曲线", "examples": "例子", "cp1": "ℂP¹", "cp2": "ℂP² 和射影曲线"},
+"p13-forms": {"dz": "复值 1-form", "dz2": "d(z²)", "conj": "全纯和 (1, 0) 型"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -13784,7 +13785,19 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
       T(A, root, x + 4, y - u * 0.5, v[1], { code: true, color: WM, size: 11 });
     }); });
   }
+  var PL = {"dz": ["ω = f(z) dRe + g(z) dIm，f、g 光滑复值", "Re、Im 起 e₁^∨、e₂^∨ 的作用", "复值 1-form = 一对实值 1-form；dz 返回 z 变化多少", "沿 c 积分 ω：把 ω_p(v) 加起来", null, "∫_c dz = 2 + i = 0 − (−2 − i)"], "dz2": ["f 全纯 ⇒ df 应该是全纯 1-form", null, "z = 1 + i：e₁ 方向 2 + 2i，e₂ 方向 −2 + 2i", "d(z²) = 2z · dz", "ω_z(e₂) = i · ω_z(e₁)"], "conj": [null, "z̄ · dz 不全纯", "ω 全纯 ⇔ ω = f(z) dz，f 全纯", "(1, 0) 型：f(z) dz；(0, 1) 型：f(z) dz̄", "dz、2z dz 全纯；z̄ dz 是 (1, 0) 型；dz̄ 不是", "(1, 0) 型 ⇔ ω_p(e₂) = ω_p(e₁) · i", "Riemann 曲面上的 1-form：原书待写"]};
   function draw(A, root, s) {
+    var st = s.st || 1, L = PL[s.v];
+    if (!L || L[st - 1] === null) return orig(A, root, s);
+    for (var i = 0, row = 0; i < st; i++) {
+      if (L[i] === null) continue;
+      var cur = i === st - 1;
+      if (cur) A.mk("rect", { x: 60, y: 52 + row * 36, width: 900, height: 32, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
+      T(A, root, 80, 74 + row * 36, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
+      row++;
+    }
+  }
+  function orig(A, root, s) {
     if (s.v === "dz") {
       var cx = 330, cy = 300, u = 90;
       CAXES(A, root, cx, cy, u, 300, 262, "Re z", "Im z");
@@ -13830,17 +13843,62 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
     }
   }
   var STEPS = [
-    { v: "dz", ess: "本质上是，复平面上的 1-form 在每个点、每个方向上标一个复数，沿曲线积分就是把曲线经过的方向上的数加起来；dz 标的就是 z 的变化量，所以积分 dz 等于终点减起点。",
+    { v: "dz", st: 1, ess: "本质上是，复值 1-form 在每个点、每个方向上给一个复数；dz 给出 z 沿这个方向变化多少，沿曲线积分就是 z 的总变化。",
       pov: "这一章推广“什么东西可以做围道积分”。作者说，ℂ 上的 1-form 几乎就是 ℝ² 上的 1-form，只是 f(z)、g(z) 取复数值；按投影原理，一个复值 1-form 就是一对实值 1-form (Re ω, Im ω)，所以这点差别无关紧要。这样做纯粹是为了方便：把 z 看成函数 z ↦ z，我们希望 dz 是一个返回“z 变化多少”的 1-form。可视化的办法是画箭头图：在每个点、每个方向上标出 ω_p(v)，意思是“曲线在 p 附近沿 v 的方向走大约 v 那么长，积分大约就是这个数”。",
-      say: ["§50.1 Definition 50.1.1：开集 U ⊆ ℂ 上的 1-form ω 是形如 f(z) dRe + g(z) dIm 的表达式，f(z)、g(z) 是 U → ℂ 的光滑函数。", "光滑是指看成 ℝ² → ℝ² 的函数时无穷次可微。Re、Im 起 e₁^∨、e₂^∨ 的作用，所以这几乎就是 ℝ² 上的 1-form，只是系数取复数值。", "按投影原理，一个复值 1-form 就是一对实值 1-form (Re ω, Im ω)，所以这点差别无关紧要。这样做是为了方便：把 z 看成函数 z ↦ z，希望 dz 返回 z 变化多少。", "§50.2 可视化：在每个点 p、每个方向 v 上标出 ω_p(v)，意思是“曲线在 p 附近沿 v 走大约 v 那么长，积分大约是这个数”。沿曲线 c 积分 ω，就把 c 经过的方向上标的数加起来。", "Example 50.2.1（左图）：dz 在每个点向右的方向上值是 1，向上的方向上值是 i。", "沿图中的 c 把数加起来，得到 ∫_c dz = 2 + i，正好是 z 沿 c 的变化 0 − (−2 − i) = 2 + i。"],
+      say: ["§50.1 Definition 50.1.1：开集 U ⊆ ℂ 上的 1-form ω 是形如 f(z) dRe + g(z) dIm 的表达式，f(z)、g(z) 是 U → ℂ 的光滑函数。"],
       code: "ω = f(z) dRe + g(z) dIm        dz(e₁) = 1，dz(e₂) = i        ∫_c dz = z(终点) − z(起点) = 2 + i" },
-    { v: "dz2", ess: "本质上是，d(z²) 在每个方向上的值都是 dz 的值乘以 2z，所以写成 d(z²) = 2z · dz；而且向量逆时针转 90°，它的值乘以 i。",
+    { v: "dz", st: 2, ess: "光滑是看成 ℝ² 上的函数。",
+      say: ["光滑是指看成 ℝ² → ℝ² 的函数时无穷次可微。Re、Im 起 e₁^∨、e₂^∨ 的作用，所以这几乎就是 ℝ² 上的 1-form，只是系数取复数值。"],
+      code: "ω = f(z) dRe + g(z) dIm        dz(e₁) = 1，dz(e₂) = i        ∫_c dz = z(终点) − z(起点) = 2 + i" },
+    { v: "dz", st: 3, ess: "复值形式只是为了方便。",
+      say: ["按投影原理，一个复值 1-form 就是一对实值 1-form (Re ω, Im ω)，所以这点差别无关紧要。这样做是为了方便：把 z 看成函数 z ↦ z，希望 dz 返回 z 变化多少。"],
+      code: "ω = f(z) dRe + g(z) dIm        dz(e₁) = 1，dz(e₂) = i        ∫_c dz = z(终点) − z(起点) = 2 + i" },
+    { v: "dz", st: 4, ess: "沿曲线积分：把方向上的数加起来。",
+      say: ["§50.2 可视化：在每个点 p、每个方向 v 上标出 ω_p(v)，意思是“曲线在 p 附近沿 v 走大约 v 那么长，积分大约是这个数”。沿曲线 c 积分 ω，就把 c 经过的方向上标的数加起来。"],
+      code: "ω = f(z) dRe + g(z) dIm        dz(e₁) = 1，dz(e₂) = i        ∫_c dz = z(终点) − z(起点) = 2 + i" },
+    { v: "dz", st: 5, ess: "dz 向右是 1，向上是 i。",
+      say: ["Example 50.2.1（左图）：dz 在每个点向右的方向上值是 1，向上的方向上值是 i。"],
+      code: "ω = f(z) dRe + g(z) dIm        dz(e₁) = 1，dz(e₂) = i        ∫_c dz = z(终点) − z(起点) = 2 + i" },
+    { v: "dz", st: 6, ess: "沿 c 积分 dz 得到 2 + i。",
+      say: ["沿图中的 c 把数加起来，得到 ∫_c dz = 2 + i，正好是 z 沿 c 的变化 0 − (−2 − i) = 2 + i。"],
+      code: "ω = f(z) dRe + g(z) dIm        dz(e₁) = 1，dz(e₂) = i        ∫_c dz = z(终点) − z(起点) = 2 + i" },
+    { v: "dz2", st: 1, ess: "本质上是，z² 的变化量在每一点都是 dz 乘 2z，所以 d(z²) = 2z dz；而且转 90° 值就乘 i。",
       pov: "作者还没有定义什么是全纯 1-form，但直觉上应该有：f(z) 全纯时，df(z) 是一个全纯 1-form。图虽然越画越乱，但能看出规律：在每个点、每个方向上，d(z²) 的值都是 dz 的值乘以 2z，所以定义乘法使 d(z²) = 2z · dz 是合理的。",
-      say: ["Example 50.2.2：直觉上，f(z) 全纯时 df(z) 应该是一个全纯 1-form（全纯 1-form 还没有定义）。", "用同样的办法，计算 z² 沿各个切向量的微小变化，就得到 d(z²) 的箭头图。左图画了 9 个点：在点 z，向右的方向 e₁ 上值是 2z，向上的方向 e₂ 上值是 2z · i。", "右表列出 z = 1、z = i、z = 1 + i 三个点的值，例如 z = 1 + i 时 e₁ 方向是 2 + 2i，e₂ 方向是 (2 + 2i) · i = −2 + 2i。", "每个点、每个方向上，d(z²) 的值都是 dz 的值乘以 2z，所以定义乘法使 d(z²) = 2z · dz 是合理的。", "在 dz 和 d(z²) 两个例子里都有 ω_z(e₂) = i · ω_z(e₁)：把向量逆时针转 90°，形式的值乘以 i。"],
+      say: ["Example 50.2.2：直觉上，f(z) 全纯时 df(z) 应该是一个全纯 1-form（全纯 1-form 还没有定义）。"],
       code: "d(z²) = 2z · dz        ω_z(e₂) = i · ω_z(e₁)（dz 和 d(z²) 都满足）" },
-    { v: "conj", ess: "本质上是，不是所有 1-form 都满足“转 90° 乘 i”：dz̄ 转 90° 乘的是 −i；满足这一条的叫 (1, 0) 型，其中系数还全纯的才叫全纯 1-form。",
+    { v: "dz2", st: 2, ess: "d(z²) 的箭头图。",
+      say: ["用同样的办法，计算 z² 沿各个切向量的微小变化，就得到 d(z²) 的箭头图。左图画了 9 个点：在点 z，向右的方向 e₁ 上值是 2z，向上的方向 e₂ 上值是 2z · i。"],
+      code: "d(z²) = 2z · dz        ω_z(e₂) = i · ω_z(e₁)（dz 和 d(z²) 都满足）" },
+    { v: "dz2", st: 3, ess: "三个点上的具体值。",
+      say: ["右表列出 z = 1、z = i、z = 1 + i 三个点的值，例如 z = 1 + i 时 e₁ 方向是 2 + 2i，e₂ 方向是 (2 + 2i) · i = −2 + 2i。"],
+      code: "d(z²) = 2z · dz        ω_z(e₂) = i · ω_z(e₁)（dz 和 d(z²) 都满足）" },
+    { v: "dz2", st: 4, ess: "d(z²) = 2z dz。",
+      say: ["每个点、每个方向上，d(z²) 的值都是 dz 的值乘以 2z，所以定义乘法使 d(z²) = 2z · dz 是合理的。"],
+      code: "d(z²) = 2z · dz        ω_z(e₂) = i · ω_z(e₁)（dz 和 d(z²) 都满足）" },
+    { v: "dz2", st: 5, ess: "全纯形式：转 90° 乘 i。",
+      say: ["在 dz 和 d(z²) 两个例子里都有 ω_z(e₂) = i · ω_z(e₁)：把向量逆时针转 90°，形式的值乘以 i。"],
+      code: "d(z²) = 2z · dz        ω_z(e₂) = i · ω_z(e₁)（dz 和 d(z²) 都满足）" },
+    { v: "conj", st: 1, ess: "本质上是，全纯 1-form 就是全纯函数乘 dz；(1, 0) 型只要求转 90° 值乘 i，不要求系数全纯。",
       pov: "所有 1-form 都有“转 90° 乘 i”这个性质吗？不是。这个定义之所以有意义并不平凡：它只因为全纯函数在每个方向上缩放的倍数都一样才成立。作者给的直觉是：(1, 0) 型的形式就是满足 ω_p(e₂) = ω_p(e₁) · i 的形式。就像光滑函数 f(z) 全纯当且仅当复可微，全纯 1-form 应该定义成“能求微分 dω 的”光滑 1-form，但 2-form 和 1-form 的微分这里都还没定义。",
-      say: ["Example 50.2.3（左图）：ω = dz̄ 是 z̄ 的变化量。它在 e₁ 方向上是 1，在 e₂ 方向上是 −i，转 90° 乘的是 −i，所以不满足 ω_z(e₂) = i · ω_z(e₁)。", "Example 50.2.4：z̄ · dz 也不是全纯的。就像光滑函数全纯当且仅当复可微，全纯 1-form 应该定义成“能求微分 dω 的”光滑 1-form，但 2-form 和 1-form 的微分这里都还没定义。", "Definition 50.2.5：ω 全纯，当且仅当它能写成 f(z) · dz，f 是全纯函数。", "Definition 50.2.6：局部形如 f(z) dz（f 光滑）的 1-form 是 (1, 0) 型；局部形如 f(z) dz̄ 的是 (0, 1) 型。", "Example 50.2.7（右表）：dz、2z · dz 是全纯的，当然是 (1, 0) 型；z̄ · dz 不全纯，但仍是 (1, 0) 型；dz̄ 不是 (1, 0) 型。", "这个定义有意义并不平凡：它只因为全纯函数在每个方向上缩放的倍数都一样才成立。直觉上，(1, 0) 型就是满足 ω_p(e₂) = ω_p(e₁) · i 的形式。", "§50.2.ii“把碎片拼起来：Riemann 曲面上的 1-form”：原书只留了待写标记。"],
+      say: ["Example 50.2.3（左图）：ω = dz̄ 是 z̄ 的变化量。它在 e₁ 方向上是 1，在 e₂ 方向上是 −i，转 90° 乘的是 −i，所以不满足 ω_z(e₂) = i · ω_z(e₁)。"],
+      code: "dz̄(e₁) = 1，dz̄(e₂) = −i        全纯：f(z) dz，f 全纯        (1, 0) 型：f(z) dz，f 光滑 ⇔ ω_p(e₂) = i · ω_p(e₁)" },
+    { v: "conj", st: 2, ess: "z̄ dz 也不全纯。",
+      say: ["Example 50.2.4：z̄ · dz 也不是全纯的。就像光滑函数全纯当且仅当复可微，全纯 1-form 应该定义成“能求微分 dω 的”光滑 1-form，但 2-form 和 1-form 的微分这里都还没定义。"],
+      code: "dz̄(e₁) = 1，dz̄(e₂) = −i        全纯：f(z) dz，f 全纯        (1, 0) 型：f(z) dz，f 光滑 ⇔ ω_p(e₂) = i · ω_p(e₁)" },
+    { v: "conj", st: 3, ess: "全纯 1-form 的定义。",
+      say: ["Definition 50.2.5：ω 全纯，当且仅当它能写成 f(z) · dz，f 是全纯函数。"],
+      code: "dz̄(e₁) = 1，dz̄(e₂) = −i        全纯：f(z) dz，f 全纯        (1, 0) 型：f(z) dz，f 光滑 ⇔ ω_p(e₂) = i · ω_p(e₁)" },
+    { v: "conj", st: 4, ess: "(1, 0) 型和 (0, 1) 型。",
+      say: ["Definition 50.2.6：局部形如 f(z) dz（f 光滑）的 1-form 是 (1, 0) 型；局部形如 f(z) dz̄ 的是 (0, 1) 型。"],
+      code: "dz̄(e₁) = 1，dz̄(e₂) = −i        全纯：f(z) dz，f 全纯        (1, 0) 型：f(z) dz，f 光滑 ⇔ ω_p(e₂) = i · ω_p(e₁)" },
+    { v: "conj", st: 5, ess: "四个例子。",
+      say: ["Example 50.2.7（右表）：dz、2z · dz 是全纯的，当然是 (1, 0) 型；z̄ · dz 不全纯，但仍是 (1, 0) 型；dz̄ 不是 (1, 0) 型。"],
+      code: "dz̄(e₁) = 1，dz̄(e₂) = −i        全纯：f(z) dz，f 全纯        (1, 0) 型：f(z) dz，f 光滑 ⇔ ω_p(e₂) = i · ω_p(e₁)" },
+    { v: "conj", st: 6, ess: "定义有意义，靠的是全纯函数各方向缩放相同。",
+      say: ["这个定义有意义并不平凡：它只因为全纯函数在每个方向上缩放的倍数都一样才成立。直觉上，(1, 0) 型就是满足 ω_p(e₂) = ω_p(e₁) · i 的形式。"],
+      code: "dz̄(e₁) = 1，dz̄(e₂) = −i        全纯：f(z) dz，f 全纯        (1, 0) 型：f(z) dz，f 光滑 ⇔ ω_p(e₂) = i · ω_p(e₁)" },
+    { v: "conj", st: 7, ess: "原书待写。",
+      say: ["§50.2.ii“把碎片拼起来：Riemann 曲面上的 1-form”：原书只留了待写标记。"],
       code: "dz̄(e₁) = 1，dz̄(e₂) = −i        全纯：f(z) dz，f 全纯        (1, 0) 型：f(z) dz，f 光滑 ⇔ ω_p(e₂) = i · ω_p(e₁)" }
   ];
   makeView({ P: "p13d-", key: "p13-forms", steps: STEPS, notes: {}, draw: draw, legend: [] });
