@@ -19283,16 +19283,135 @@ function LOOP(A, root, a, ang, lab, cls) {
   var PL = {"cat": ["群同构：一对互逆的同态", "空间同构：连续双射，逆也连续", "向量空间、环：一对互逆的映射", "对象 + 映射；同构 = 一对互逆的映射", "范畴 𝒜：一类对象 obj(𝒜)", "Hom_𝒜(A₁, A₂)：A₁ 到 A₂ 的箭头", "g ∘ f：复合，满足结合律", "id_A ∘ f = f，g ∘ id_A = g", null, "A ∈ 𝒜 指 A ∈ obj(𝒜)", "“类”：避免 Cantor 悖论", "局部小：Hom 是集合"], "iso": [null, "CRing：环同态", "Top：连续映射", "Top_∗：f(x₀) = y₀", "Vect_k、FDVect_k：线性映射", "Set：任意映射", "同构：f ∘ g = id_A₂，g ∘ f = id_A₁", "Grp 里是群同构，Top 里是同胚", "Set 里 X ≅ Y ⇔ |X| = |Y|", "每个对象和自己同构：f = g = id_A"], "poset": ["箭头不一定是函数", "偏序集 𝒫 ⇒ 范畴 P：对象是元素", "p ≤ q ⇒ 一支箭头 p → q", "复合：唯一的 p → r", null, "具体范畴：箭头是保持结构的映射", "不同的对象不同构：p ≤ q ≤ p ⇒ p = q"], "group": ["群 G = 只有一个对象的范畴 𝒢", null, "g ∘ g⁻¹ = id_∗：每支箭头都是同构", "一个对象 + 全是同构 = 群", "𝒜^{op}：箭头反向", "𝒜 × ℬ：(f, g)", "分量分别复合，恒等是 (id_A, id_B)"], "special": ["只用箭头刻画特殊对象", "始对象：到每个对象恰有一支箭头", null, "CRing：ℤ；Top：∅；偏序集：最小元", "始对象唯一同构", "A₁ → A₂ → A₁ 只能是 id", "“那个”实数", "终对象：从每个对象恰有一支箭头", "Set：{∗}；CRing：0；偏序集：最大元", "终对象 = 𝒜^{op} 的始对象；“余”", "只许谈箭头：元素改成箭头", "{∗}、ℤ、ℤ[x]：自由对象"], "product": ["只用映射构造 X × Y", "f: A → X × Y ↔ g: A → X，h: A → Y", "投影 π_X、π_Y", "g = π_X ∘ f，h = π_Y ∘ f", null, "积：对每个 A、g、h 恰有一个 f", "X × Y 指积对象", "积不一定存在"], "unique": [null, "由泛性质得 f: P₁ → P₂，g: P₂ → P₁", "g ∘ f 保持 P₁ 的投影", "泛性质 ⇒ g ∘ f = id_P₁", "f ∘ g = id_P₂", "唯一同构", "Set：X × Y；Grp：G × H", "Vect_k：V ⊕ W；CRing：R × S", "(ℝ, ≤)：min{x, y}", "子集：x ∩ y；整除：gcd(x, y)"], "cone": ["一族对象 (X_i)", "锥：A 加上到每个 X_i 的箭头", null, "余积 X + Y：ι_X、ι_Y", "f ∘ ι_X = g，f ∘ ι_Y = h", "Set 里的余积？", "余积 = 泛的余锥"], "monic": ["单射要用元素；改用从 A 进来的箭头", null, "具体范畴：单射 ⇒ monic", "monic ∘ monic 是 monic", "Set、Grp、CRing：monic ⇒ 单射", "取自由对象当 A", "可除群：ny = x 有解", "ℚ → ℚ/ℤ：monic 不是单射", "0、1 ↦ 0"], "epic": [null, "满射 ⇒ epic", "Set、Grp、Ab、Vect_k、Top：epic = 满射", "CRing：ℤ ↪ ℚ epic 不是满射", "同态由整数的像决定", "Hausdorff：epic ⇔ 像稠密", "67A：始对象和终对象", "Vect_k：0；特征 0 的域：ℚ 是始对象", "没有终对象：i ↦ −i", "67B：余积；67C：(X × Y) × Z ≅ X × (Y × Z)", "67D：零对象 ⇒ 投影是 epic"]};
   function draw(A, root, s) {
     var st = s.st || 1, L = PL[s.v];
-    if (!L || L[st - 1] === null) return orig(A, root, s);
-    var nr = 0; for (var j = 0; j < L.length; j++) if (L[j] !== null) nr++;
-    var dy = Math.min(36, Math.floor(440 / nr));
-    for (var i = 0, row = 0; i < st; i++) {
-      if (L[i] === null) continue;
-      var cur = i === st - 1;
-      if (cur) A.mk("rect", { x: 60, y: 52 + row * dy, width: 900, height: dy - 4, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
-      T(A, root, 80, 52 + row * dy + dy * 0.62, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
-      row++;
+    if (L && L[st - 1] === null) return orig(A, root, s);
+    return fig(A, root, s.v, st);
+  }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+  function ob(A, root, p, t, c) { A.mk("circle", { cx: p[0], cy: p[1], r: 22, fill: c || "var(--accent)", "fill-opacity": 0.15, stroke: c || AC, "stroke-width": 2 }, root); lab(A, root, p[0], p[1] + 5, t, INK, { code: true, anchor: "middle", size: 13 }); }
+  function ar(A, root, p, q, t, bend, sty, tc) { var dx = q[0] - p[0], dy = q[1] - p[1], L = Math.sqrt(dx * dx + dy * dy), ux = dx / L, uy = dy / L, a = [p[0] + ux * 26, p[1] + uy * 26], b = [q[0] - ux * 28, q[1] - uy * 28], b2 = bend || 0, mx = (a[0] + b[0]) / 2 - uy * b2, my = (a[1] + b[1]) / 2 + ux * b2; A.arrow(root, "M" + a[0] + " " + a[1] + " Q" + mx + " " + my + " " + b[0] + " " + b[1], sty || ""); if (t) lab(A, root, mx - uy * 14, my + ux * 14 + 4, t, tc || (sty === "warm" ? WM : sty === "back" ? MU : AC), { code: true, anchor: "middle", size: 12 }); }
+  function lp(A, root, p, t, c) { A.mk("path", { d: "M" + (p[0] + 14) + " " + (p[1] - 18) + " C" + (p[0] + 50) + " " + (p[1] - 70) + " " + (p[0] - 50) + " " + (p[1] - 70) + " " + (p[0] - 14) + " " + (p[1] - 20), fill: "none", stroke: c || GD, "stroke-width": 2 }, root); if (t) lab(A, root, p[0], p[1] - 62, t, c || GD, { code: true, anchor: "middle", size: 12 }); }
+  function dashed(A, root, p, q, t) { ar(A, root, p, q, t, 0, "back"); }
+  function fig(A, root, v, st) {
+    var i, P;
+    if (v === "cat") {
+      if (st === 1) { ob(A, root, [180, 230], "G"); ob(A, root, [460, 230], "H"); ar(A, root, [180, 230], [460, 230], "φ", 40); ar(A, root, [460, 230], [180, 230], "ψ", 40, "warm"); lab(A, root, 320, 380, "ψ ∘ φ = id，φ ∘ ψ = id", INK, { code: true, anchor: "middle" }); return; }
+      if (st === 2) { ob(A, root, [180, 230], "X", WM); ob(A, root, [460, 230], "Y", WM); ar(A, root, [180, 230], [460, 230], "f 连续", 40); ar(A, root, [460, 230], [180, 230], "f⁻¹ 连续", 40, "warm"); lab(A, root, 320, 380, "只要求双射不够：逆也要连续", INK, { anchor: "middle" }); return; }
+      if (st === 3) { ob(A, root, [180, 230], "V", GD); ob(A, root, [460, 230], "W", GD); ar(A, root, [180, 230], [460, 230], "线性", 40); ar(A, root, [460, 230], [180, 230], "线性", 40, "warm"); lab(A, root, 320, 380, "每个领域都是：一对互逆的映射", INK, { anchor: "middle" }); return; }
+      if (st === 4) { ob(A, root, [140, 200], "A"); ob(A, root, [340, 120], "B"); ob(A, root, [520, 260], "C"); ar(A, root, [140, 200], [340, 120], "f"); ar(A, root, [340, 120], [520, 260], "g"); ar(A, root, [140, 200], [520, 260], "h", -30, "warm"); lab(A, root, 80, 380, "抽出来只剩：点（对象）和箭头（映射）", INK); return; }
+      if (st === 5) { [[140, 150], [280, 280], [420, 140], [560, 260], [200, 360]].forEach(function (p, j) { ob(A, root, p, "A" + "₁₂₃₄₅"[j]); }); lab(A, root, 80, 420, "obj(𝒜)：一类对象", INK, { code: true }); return; }
+      if (st === 6) { ob(A, root, [180, 230], "A₁"); ob(A, root, [480, 230], "A₂"); [-60, -20, 20, 60].forEach(function (b, j) { ar(A, root, [180, 230], [480, 230], ["f", "g", "h", "⋯"][j], b); }); lab(A, root, 80, 400, "Hom(A₁, A₂)：所有从 A₁ 到 A₂ 的箭头", INK, { code: true }); return; }
+      if (st === 7) { var Ps = [[100, 280], [260, 140], [420, 280], [580, 140]]; Ps.forEach(function (p, j) { ob(A, root, p, "ABCD"[j]); }); ar(A, root, Ps[0], Ps[1], "f"); ar(A, root, Ps[1], Ps[2], "g"); ar(A, root, Ps[2], Ps[3], "h"); ar(A, root, Ps[0], Ps[2], "g ∘ f", 50, "warm"); ar(A, root, Ps[1], Ps[3], "h ∘ g", -50, "warm"); lab(A, root, 80, 420, "h ∘ (g ∘ f) = (h ∘ g) ∘ f", INK, { code: true }); return; }
+      if (st === 8) { ob(A, root, [180, 260], "A"); ob(A, root, [460, 260], "B"); lp(A, root, [180, 260], "id_A"); ar(A, root, [180, 260], [460, 260], "f"); lab(A, root, 80, 400, "先走 id_A 再走 f：还是 f", INK, { code: true }); return; }
+      if (st === 10) { A.mk("rect", { x: 80, y: 120, width: 300, height: 220, rx: 14, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC }, root); ob(A, root, [200, 230], "A"); lab(A, root, 90, 145, "obj(𝒜)", AC, { code: true }); lab(A, root, 420, 230, "A ∈ 𝒜 是简写", INK, { code: true }); return; }
+      if (st === 11) { A.mk("rect", { x: 80, y: 100, width: 360, height: 260, rx: 14, fill: "var(--bad)", "fill-opacity": 0.05, stroke: BD, "stroke-dasharray": "6 4" }, root); lab(A, root, 260, 235, "所有集合", BD, { anchor: "middle" }); lab(A, root, 480, 200, "放不进一个集合：叫“类”", INK); return; }
+      ob(A, root, [180, 230], "A"); ob(A, root, [480, 230], "B"); A.mk("ellipse", { cx: 330, cy: 230, rx: 100, ry: 70, fill: "var(--good)", "fill-opacity": 0.1, stroke: GD }, root); [-40, 0, 40].forEach(function (b) { ar(A, root, [180, 230], [480, 230], "", b); }); lab(A, root, 330, 330, "Hom 是集合：局部小", GD, { anchor: "middle" }); return;
     }
+    if (v === "iso") {
+      var two = function (a, b, f, c) { ob(A, root, [180, 230], a, c); ob(A, root, [460, 230], b, c); ar(A, root, [180, 230], [460, 230], f); };
+      if (st === 2) { two("ℤ[x]", "ℤ", "x ↦ 0", WM); lab(A, root, 80, 380, "CRing：对象是交换环，箭头是环同态", INK); return; }
+      if (st === 3) { two("S¹", "ℝ²", "嵌入", GD); lab(A, root, 80, 380, "Top：对象是空间，箭头是连续映射", INK); return; }
+      if (st === 4) { two("(X, x₀)", "(Y, y₀)", "f", GD); lab(A, root, 80, 380, "Top_∗：基点送到基点", INK, { code: true }); return; }
+      if (st === 5) { two("ℝ²", "ℝ³", "线性", AC); lab(A, root, 80, 380, "Vect_k、FDVect_k：线性映射", INK, { code: true }); return; }
+      if (st === 6) { two("{a, b}", "{1, 2, 3}", "任意", AC); lab(A, root, 80, 380, "Set：任何函数都算", INK, { code: true }); return; }
+      if (st === 7) { ob(A, root, [180, 230], "A₁"); ob(A, root, [460, 230], "A₂"); ar(A, root, [180, 230], [460, 230], "f", 40); ar(A, root, [460, 230], [180, 230], "g", 40, "warm"); lp(A, root, [180, 230], "g ∘ f = id"); lp(A, root, [460, 230], "f ∘ g = id"); return; }
+      if (st === 8) { A.grid(root, 80, 110, [["范畴", "同构"], ["Grp", "群同构"], ["Top", "同胚"], ["Vect", "线性同构"]], { cws: [80, 110] }); lab(A, root, 360, 150, "同一个定义，各处给出熟悉的东西", INK); return; }
+      if (st === 9) { [0, 1, 2].forEach(function (j) { DOT(A, root, 180, 140 + j * 80, AC, false, 8); lab(A, root, 160, 145 + j * 80, "abc"[j], AC, { code: true, anchor: "end" }); DOT(A, root, 460, 140 + j * 80, WM, false, 8); lab(A, root, 480, 145 + j * 80, "123"[j], WM, { code: true }); A.arrow(root, "M190 " + (140 + j * 80) + " L450 " + (140 + (2 - j) * 80)); }); lab(A, root, 80, 330, "Set 里同构 ⇔ 元素一样多", INK); return; }
+      ob(A, root, [320, 260], "A"); lp(A, root, [320, 260], "id_A"); lab(A, root, 80, 380, "f = g = id_A：自己和自己同构", INK, { code: true }); return;
+    }
+    if (v === "poset") {
+      var hp = [[320, 380], [200, 260], [440, 260], [320, 140]], hl = ["∅", "{1}", "{2}", "{1, 2}"];
+      if (st === 1) { ob(A, root, [180, 230], "{1}", WM); ob(A, root, [460, 230], "{1, 2}", WM); ar(A, root, [180, 230], [460, 230], "≤"); lab(A, root, 320, 320, "这支箭头不把元素送到元素", INK, { anchor: "middle" }); lab(A, root, 320, 350, "只记录“{1} ⊆ {1, 2}”这件事", MU, { anchor: "middle" }); return; }
+      if (st === 2) { hp.forEach(function (p, j) { ob(A, root, p, hl[j], WM); }); lab(A, root, 520, 200, "对象 = 偏序集的元素", INK); return; }
+      if (st === 3) { hp.forEach(function (p, j) { ob(A, root, p, hl[j], WM); }); ar(A, root, hp[0], hp[1]); ar(A, root, hp[0], hp[2]); ar(A, root, hp[1], hp[3]); ar(A, root, hp[2], hp[3]); lab(A, root, 520, 200, "p ≤ q ⇒ 一支 p → q", INK, { code: true }); return; }
+      if (st === 4) { hp.forEach(function (p, j) { ob(A, root, p, hl[j], WM); }); ar(A, root, hp[0], hp[1]); ar(A, root, hp[1], hp[3]); ar(A, root, hp[0], hp[3], "", 0, "warm"); lab(A, root, 520, 200, "复合：传递性给出唯一的那支", INK); return; }
+      if (st === 6) { ob(A, root, [180, 230], "G", GD); ob(A, root, [460, 230], "H", GD); ar(A, root, [180, 230], [460, 230], "同态"); lab(A, root, 80, 380, "具体范畴：箭头是保持结构的函数", INK); return; }
+      ob(A, root, [200, 230], "p", WM); ob(A, root, [440, 230], "q", WM); ar(A, root, [200, 230], [440, 230], "≤", 40); ar(A, root, [440, 230], [200, 230], "≤", 40, "warm"); lab(A, root, 80, 380, "两边都 ≤ ⇒ p = q：不同的对象不同构", INK, { code: true }); return;
+    }
+    if (v === "group") {
+      if (st === 1) { ob(A, root, [320, 260], "∗"); [["g", GD], ["h", WM], ["gh", AC]].forEach(function (q, j) { A.mk("path", { d: "M334 240 C" + (380 + j * 40) + " " + (150 - j * 30) + " " + (260 - j * 40) + " " + (150 - j * 30) + " 306 240", fill: "none", stroke: q[1], "stroke-width": 2 }, root); lab(A, root, 320, 165 - j * 30, q[0], q[1], { code: true, anchor: "middle" }); }); lab(A, root, 80, 400, "一个对象，箭头 = 群元素，复合 = 乘法", INK); return; }
+      if (st === 3) { ob(A, root, [320, 260], "∗"); lp(A, root, [320, 260], "g，g⁻¹", WM); lab(A, root, 80, 400, "每支箭头都有逆：都是同构", INK); return; }
+      if (st === 4) { A.chip(root, 80, 160, "一个对象", "found"); lab(A, root, 230, 176, "+", INK, { size: 22 }); A.chip(root, 260, 160, "箭头都可逆", "found"); lab(A, root, 400, 176, "=", INK, { size: 22 }); A.chip(root, 440, 160, "群", "new"); return; }
+      if (st === 5) { ob(A, root, [180, 180], "A"); ob(A, root, [460, 180], "B"); ar(A, root, [180, 180], [460, 180], "f"); ob(A, root, [180, 330], "A", WM); ob(A, root, [460, 330], "B", WM); ar(A, root, [460, 330], [180, 330], "f^op", 0, "warm"); lab(A, root, 560, 180, "𝒜", AC, { code: true }); lab(A, root, 560, 330, "𝒜^op", WM, { code: true }); return; }
+      if (st === 6) { ob(A, root, [180, 230], "(A, B)", GD); ob(A, root, [460, 230], "(A′, B′)", GD); ar(A, root, [180, 230], [460, 230], "(f, g)"); return; }
+      ob(A, root, [120, 230], "(A, B)", GD); ob(A, root, [330, 230], "(A′, B′)", GD); ob(A, root, [540, 230], "(A″, B″)", GD); ar(A, root, [120, 230], [330, 230], "(f, g)"); ar(A, root, [330, 230], [540, 230], "(f′, g′)"); ar(A, root, [120, 230], [540, 230], "(f′f, g′g)", 60, "warm"); return;
+    }
+    if (v === "special") {
+      var ring = [[320, 380], [140, 240], [320, 200], [500, 240], [200, 100], [440, 100]];
+      var star = function (c, out) { ob(A, root, ring[0], c, GD); ring.slice(1).forEach(function (p, j) { ob(A, root, p, "X" + "₁₂₃₄₅"[j]); if (out) ar(A, root, ring[0], p); else ar(A, root, p, ring[0]); }); };
+      if (st === 1) { ring.forEach(function (p, j) { ob(A, root, p, "X" + "₀₁₂₃₄₅"[j]); }); lab(A, root, 560, 380, "只看箭头，能找出特殊的对象吗？", INK); return; }
+      if (st === 2) { star("I", true); lab(A, root, 540, 380, "到每个对象恰好一支", GD); return; }
+      if (st === 4) { A.grid(root, 80, 110, [["范畴", "始对象"], ["CRing", "ℤ"], ["Top", "∅"], ["偏序集", "最小元"]], { cws: [90, 90] }); lab(A, root, 340, 150, "ℤ → R：1 只能送到 1", INK, { code: true }); return; }
+      if (st === 5) { ob(A, root, [180, 230], "I₁", GD); ob(A, root, [460, 230], "I₂", GD); ar(A, root, [180, 230], [460, 230], "唯一", 40); ar(A, root, [460, 230], [180, 230], "唯一", 40, "warm"); lab(A, root, 80, 380, "两个始对象之间各有唯一一支：互逆", INK); return; }
+      if (st === 6) { ob(A, root, [320, 260], "A₁", GD); lp(A, root, [320, 260], "只能是 id"); lab(A, root, 80, 400, "A₁ → A₁ 只有一支，就是 id", INK, { code: true }); return; }
+      if (st === 7) { A.chip(root, 80, 160, "唯一到唯一同构", "found"); lab(A, root, 80, 260, "所以说“那个”始对象，像说“那个”实数 ℝ", INK); return; }
+      if (st === 8) { star("T", false); lab(A, root, 540, 380, "从每个对象恰好一支", GD); return; }
+      if (st === 9) { A.grid(root, 80, 110, [["范畴", "终对象"], ["Set", "{∗}"], ["CRing", "0"], ["偏序集", "最大元"]], { cws: [90, 90] }); lab(A, root, 340, 150, "X → {∗}：全送到 ∗", INK, { code: true }); return; }
+      if (st === 10) { ob(A, root, [180, 180], "I", GD); ob(A, root, [460, 180], "X"); ar(A, root, [180, 180], [460, 180]); ob(A, root, [180, 330], "I", WM); ob(A, root, [460, 330], "X"); ar(A, root, [460, 330], [180, 330], "", 0, "warm"); lab(A, root, 560, 180, "𝒜 的始对象", GD); lab(A, root, 560, 330, "𝒜^op 的终对象", WM); return; }
+      if (st === 11) { ob(A, root, [180, 230], "{∗}", GD); ob(A, root, [460, 230], "X"); ar(A, root, [180, 230], [460, 230], "∗ ↦ x"); lab(A, root, 80, 380, "元素 x ∈ X ↔ 箭头 {∗} → X", INK, { code: true }); return; }
+      [["{∗}", "Set"], ["ℤ", "Grp"], ["ℤ[x]", "CRing"]].forEach(function (q, j) { ob(A, root, [140 + j * 200, 230], q[0], GD); lab(A, root, 140 + j * 200, 290, q[1], MU, { code: true, anchor: "middle" }); }); lab(A, root, 80, 380, "箭头出去 ↔ 挑一个元素：自由对象", INK); return;
+    }
+    var Px = [160, 330], Py = [480, 330], Pp = [320, 220], Pa = [320, 80];
+    if (v === "product") {
+      if (st === 1) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, Pp, "X × Y", WM); lab(A, root, 80, 410, "不用元素 (x, y)，只用箭头描述 X × Y", INK, { code: true }); return; }
+      if (st === 2) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, Pp, "X × Y", WM); ob(A, root, Pa, "A"); ar(A, root, Pa, Pp, "f"); ar(A, root, Pa, Px, "g", 40, "warm"); ar(A, root, Pa, Py, "h", -40, "warm"); return; }
+      if (st === 3) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, Pp, "X × Y", WM); ar(A, root, Pp, Px, "π_X"); ar(A, root, Pp, Py, "π_Y"); return; }
+      if (st === 4) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, Pp, "X × Y", WM); ob(A, root, Pa, "A"); ar(A, root, Pp, Px, "π_X"); ar(A, root, Pp, Py, "π_Y"); ar(A, root, Pa, Pp, "f"); ar(A, root, Pa, Px, "g", 40, "warm"); ar(A, root, Pa, Py, "h", -40, "warm"); lab(A, root, 560, 100, "两条路走到 X 一样", GD); return; }
+      if (st === 6) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, Pp, "X × Y", WM); ob(A, root, Pa, "A"); ar(A, root, Pp, Px, "π_X"); ar(A, root, Pp, Py, "π_Y"); A.arrow(root, "M320 106 L320 194", ""); A.mk("path", { d: "M320 106 L320 194", stroke: GD, "stroke-width": 3, "stroke-dasharray": "6 4", fill: "none" }, root); lab(A, root, 340, 155, "∃! f", GD, { code: true }); ar(A, root, Pa, Px, "g", 40, "warm"); ar(A, root, Pa, Py, "h", -40, "warm"); return; }
+      if (st === 7) { A.mk("rect", { x: 110, y: 170, width: 420, height: 200, rx: 16, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-dasharray": "6 4" }, root); ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, Pp, "X × Y", WM); ar(A, root, Pp, Px, "π_X"); ar(A, root, Pp, Py, "π_Y"); lab(A, root, 80, 410, "积是这一整套：对象连同两支投影；简写成 X × Y", INK, { code: true }); return; }
+      ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, Pp, "?", BD); lab(A, root, 80, 410, "有的范畴里找不到这样的对象", BD); return;
+    }
+    if (v === "unique") {
+      var P1 = [200, 160], P2 = [440, 160];
+      if (st === 2) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, P1, "P₁", WM); ob(A, root, P2, "P₂", GD); ar(A, root, P1, P2, "f", 30); ar(A, root, P2, P1, "g", 30, "warm"); return; }
+      if (st === 3) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, P1, "P₁", WM); ob(A, root, P2, "P₂", GD); ar(A, root, P1, P2, "f", 30); ar(A, root, P2, P1, "g", 30, "warm"); ar(A, root, P1, Px, "π₁"); ar(A, root, P2, Py, "π₂′"); lab(A, root, 80, 400, "先 f 再 g 回到 P₁：投影还是 P₁ 的投影", INK); return; }
+      if (st === 4) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, P1, "P₁", WM); ar(A, root, P1, Px); ar(A, root, P1, Py); lp(A, root, P1, "g ∘ f = id（唯一）", GD); return; }
+      if (st === 5) { ob(A, root, Px, "X"); ob(A, root, Py, "Y"); ob(A, root, P2, "P₂", GD); ar(A, root, P2, Px); ar(A, root, P2, Py); lp(A, root, P2, "f ∘ g = id", GD); return; }
+      if (st === 6) { ob(A, root, P1, "P₁", WM); ob(A, root, P2, "P₂", GD); ar(A, root, P1, P2, "≅", 30); ar(A, root, P2, P1, "", 30, "warm"); lab(A, root, 80, 380, "积在唯一同构下唯一", GD); return; }
+      if (st === 7) { A.grid(root, 80, 110, [["范畴", "积"], ["Set", "X × Y"], ["Grp", "G × H"]], { cws: [80, 100] }); return; }
+      if (st === 8) { A.grid(root, 80, 110, [["范畴", "积"], ["Vect_k", "V ⊕ W"], ["CRing", "R × S"]], { cws: [80, 100] }); return; }
+      if (st === 9) { var X = function (t) { return 100 + t * 60; }; LINE(A, root, "M80 230 H620", INK, 1.5); DOT(A, root, X(2), 230, AC, false, 7); DOT(A, root, X(6), 230, AC, false, 7); DOT(A, root, X(2), 230, GD, false, 11); lab(A, root, X(2), 260, "min = 积", GD, { anchor: "middle" }); lab(A, root, X(6), 260, "y", AC, { code: true, anchor: "middle" }); return; }
+      A.mk("circle", { cx: 230, cy: 230, r: 90, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC }, root); A.mk("circle", { cx: 330, cy: 230, r: 90, fill: "var(--warm)", "fill-opacity": 0.15, stroke: WM }, root); lab(A, root, 280, 236, "x ∩ y", GD, { code: true, anchor: "middle" }); lab(A, root, 450, 150, "子集偏序：积 = 交", INK); lab(A, root, 450, 180, "整除偏序：积 = gcd", INK, { code: true }); return;
+    }
+    if (v === "cone") {
+      var Xs = [[120, 340], [260, 340], [400, 340], [540, 340]];
+      if (st === 1) { Xs.forEach(function (p, j) { ob(A, root, p, "X" + "₁₂₃₄"[j]); }); lab(A, root, 80, 200, "一族对象 (X_i)", INK, { code: true }); return; }
+      if (st === 2) { Xs.forEach(function (p, j) { ob(A, root, p, "X" + "₁₂₃₄"[j]); ar(A, root, [330, 120], p); }); ob(A, root, [330, 120], "A", WM); lab(A, root, 420, 110, "锥：顶点 A 往下一圈箭头", WM); return; }
+      if (st === 4) { ob(A, root, [160, 120], "X"); ob(A, root, [480, 120], "Y"); ob(A, root, [320, 240], "X + Y", WM); ar(A, root, [160, 120], [320, 240], "ι_X"); ar(A, root, [480, 120], [320, 240], "ι_Y"); lab(A, root, 80, 400, "积的箭头全部反过来", INK); return; }
+      if (st === 5) { ob(A, root, [160, 120], "X"); ob(A, root, [480, 120], "Y"); ob(A, root, [320, 240], "X + Y", WM); ob(A, root, [320, 380], "A"); ar(A, root, [160, 120], [320, 240], "ι_X"); ar(A, root, [480, 120], [320, 240], "ι_Y"); ar(A, root, [320, 240], [320, 380], "∃! f", 0, "", GD); ar(A, root, [160, 120], [320, 380], "g", -40, "warm"); ar(A, root, [480, 120], [320, 380], "h", 40, "warm"); return; }
+      if (st === 6) { A.mk("ellipse", { cx: 180, cy: 230, rx: 70, ry: 90, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC }, root); A.mk("ellipse", { cx: 360, cy: 230, rx: 70, ry: 90, fill: "var(--warm)", "fill-opacity": 0.15, stroke: WM }, root); lab(A, root, 180, 236, "X", AC, { code: true, anchor: "middle" }); lab(A, root, 360, 236, "Y", WM, { code: true, anchor: "middle" }); lab(A, root, 480, 220, "Set：不交并 X ⊔ Y", INK, { code: true }); return; }
+      Xs.forEach(function (p, j) { ob(A, root, [p[0], 120], "X" + "₁₂₃₄"[j]); ar(A, root, [p[0], 120], [330, 340]); }); ob(A, root, [330, 340], "∐", WM); lab(A, root, 80, 410, "余积：最好的余锥（箭头都指向它）", INK); return;
+    }
+    if (v === "monic") {
+      if (st === 1) { ob(A, root, [140, 230], "A", GD); ob(A, root, [340, 230], "X"); ob(A, root, [540, 230], "Y"); ar(A, root, [140, 230], [340, 230], "g₁", 30); ar(A, root, [140, 230], [340, 230], "g₂", -30, "warm"); ar(A, root, [340, 230], [540, 230], "f"); lab(A, root, 80, 380, "f ∘ g₁ = f ∘ g₂ ⇒ g₁ = g₂", INK, { code: true }); return; }
+      if (st === 3) { [0, 1, 2].forEach(function (j) { DOT(A, root, 160, 160 + j * 60, AC, false, 7); DOT(A, root, 440, 140 + j * 70, WM, false, 7); A.arrow(root, "M168 " + (160 + j * 60) + " L432 " + (140 + j * 70)); }); DOT(A, root, 440, 360, MU, true, 7); lab(A, root, 520, 200, "单射：不撞车", INK); lab(A, root, 520, 230, "⇒ monic", GD); return; }
+      if (st === 4) { ob(A, root, [140, 230], "X"); ob(A, root, [340, 230], "Y"); ob(A, root, [540, 230], "Z"); ar(A, root, [140, 230], [340, 230], "f monic"); ar(A, root, [340, 230], [540, 230], "g monic"); ar(A, root, [140, 230], [540, 230], "g ∘ f monic", 60, "warm"); return; }
+      if (st === 5) { A.grid(root, 80, 110, [["范畴", "monic ⇒ 单射"], ["Set", "✓"], ["Grp", "✓"], ["CRing", "✓"]], { cws: [80, 120] }); return; }
+      if (st === 6) { ob(A, root, [140, 230], "{∗}", GD); ob(A, root, [340, 230], "X"); ob(A, root, [540, 230], "Y"); ar(A, root, [140, 230], [340, 230], "x₁", 30); ar(A, root, [140, 230], [340, 230], "x₂", -30, "warm"); ar(A, root, [340, 230], [540, 230], "f"); lab(A, root, 80, 380, "A 取自由对象：箭头就是元素", INK); return; }
+      if (st === 7) { var X = function (t) { return 340 + t * 120; }; LINE(A, root, "M80 230 H640", INK, 1.5); DOT(A, root, X(1), 230, AC, false, 7); DOT(A, root, X(1 / 3), 230, WM, false, 7); A.arrow(root, "M" + X(1 / 3) + " 220 Q" + X(0.66) + " 160 " + X(1) + " 220", "warm"); lab(A, root, X(0.66), 155, "× 3", WM, { code: true, anchor: "middle" }); lab(A, root, 80, 140, "可除：3y = 1 有解 y = 1/3", INK, { code: true }); return; }
+      if (st === 8) { ob(A, root, [140, 230], "A", GD); ob(A, root, [340, 230], "ℚ"); ob(A, root, [540, 230], "ℚ/ℤ"); ar(A, root, [140, 230], [340, 230], "g₁", 30); ar(A, root, [140, 230], [340, 230], "g₂", -30, "warm"); ar(A, root, [340, 230], [540, 230], "f"); lab(A, root, 80, 360, "DivAbGrp 里 A 只能取可除群：找不到能分开 0 和 1 的 g₁、g₂", INK); lab(A, root, 80, 390, "所以 f 是 monic，但不是单射", BD); return; }
+      var C = function (k) { var a = Math.PI / 2 - k * Math.PI / 2; return [460 + 70 * Math.cos(a), 230 - 70 * Math.sin(a)]; }; LINE(A, root, "M60 230 H320", INK, 1.5); [0, 1, 2].forEach(function (t) { DOT(A, root, 80 + t * 100, 230, t < 2 ? BD : AC, false, 7); lab(A, root, 80 + t * 100, 255, String(t), MU, { code: true, anchor: "middle" }); }); A.mk("circle", { cx: 460, cy: 230, r: 70, fill: "none", stroke: MU }, root); DOT(A, root, C(0)[0], C(0)[1], BD, false, 9); A.arrow(root, "M80 220 Q270 120 " + (C(0)[0] - 10) + " " + C(0)[1], "warm"); A.arrow(root, "M180 220 Q300 150 " + (C(0)[0] - 10) + " " + (C(0)[1] + 4), "warm"); lab(A, root, 80, 380, "ℚ → ℚ/ℤ：0 和 1 都到 0，不单射（但在可除群里 monic）", INK, { code: true }); return;
+    }
+    if (st === 2) { [0, 1, 2].forEach(function (j) { DOT(A, root, 160, 140 + j * 70, AC, false, 7); }); [0, 1].forEach(function (j) { DOT(A, root, 440, 170 + j * 70, WM, false, 7); }); [[0, 0], [1, 0], [2, 1]].forEach(function (e) { A.arrow(root, "M168 " + (140 + e[0] * 70) + " L432 " + (170 + e[1] * 70)); }); lab(A, root, 520, 200, "满射：每个都被打到", INK); lab(A, root, 520, 230, "⇒ epic", GD); return; }
+    if (st === 3) { A.grid(root, 80, 110, [["范畴", "epic = 满射"], ["Set, Grp, Ab", "✓"], ["Vect_k", "✓"], ["Top", "✓"], ["CRing", "✗"]], { cws: [110, 110], hiRow: 4 }); return; }
+    if (st === 4) { ob(A, root, [140, 230], "ℤ"); ob(A, root, [340, 230], "ℚ", WM); ob(A, root, [540, 230], "R"); ar(A, root, [140, 230], [340, 230], "包含"); ar(A, root, [340, 230], [540, 230], "g₁", 30); ar(A, root, [340, 230], [540, 230], "g₂", -30, "warm"); lab(A, root, 80, 380, "g₁、g₂ 在 ℤ 上一样 ⇒ 在 ℚ 上也一样：epic，但不满", INK, { code: true }); return; }
+    if (st === 5) { A.chip(root, 80, 160, "g(1/n) = 1/g(n)", "found"); lab(A, root, 80, 260, "整数的像定了，分数的像也定了", INK); return; }
+    if (st === 6) { var X = function (t) { return 80 + t * 56; }; LINE(A, root, "M70 230 H650", INK, 1.5); for (var k = 0; k <= 10; k++) for (var j = 1; j <= 4; j++) DOT(A, root, X(k + j / 5), 230, AC, false, 2.5); lab(A, root, 80, 140, "像在稠密的地方定了 ⇒ 连续延拓也定了", INK); lab(A, root, 80, 170, "Hausdorff：epic ⇔ 像稠密", GD); return; }
+    if (st === 7) { ob(A, root, [180, 230], "I", GD); ob(A, root, [460, 230], "T", WM); lab(A, root, 80, 380, "67A：找始对象和终对象", INK); return; }
+    if (st === 8) { ob(A, root, [180, 230], "ℚ", GD); [[400, 120], [480, 230], [400, 340]].forEach(function (p, j) { ob(A, root, p, ["ℝ", "ℂ", "ℚ(i)"][j]); ar(A, root, [180, 230], p); }); lab(A, root, 80, 400, "特征 0 的域：ℚ 是始对象（Vect_k 里是 0）", INK, { code: true }); return; }
+    if (st === 9) { ob(A, root, [180, 230], "ℚ(i)"); ob(A, root, [460, 230], "T?", BD); ar(A, root, [180, 230], [460, 230], "id", 40); ar(A, root, [180, 230], [460, 230], "i ↦ −i", -40, "warm"); lab(A, root, 80, 380, "两支不同的箭头 ⇒ 不可能“恰好一支”", BD); return; }
+    if (st === 10) { ob(A, root, [140, 230], "(X × Y) × Z", AC); ob(A, root, [500, 230], "X × (Y × Z)", AC); ar(A, root, [140, 230], [500, 230], "≅", 30); ar(A, root, [500, 230], [140, 230], "", 30, "warm"); return; }
+    ob(A, root, [320, 120], "0", GD); ob(A, root, [180, 300], "X"); ob(A, root, [460, 300], "Y"); ar(A, root, [320, 120], [180, 300]); ar(A, root, [460, 300], [320, 120]); lab(A, root, 80, 400, "零对象：既是始也是终 ⇒ 投影是 epic", INK); return;
   }
   function orig(A, root, s) {
     if (s.v === "cat") {
