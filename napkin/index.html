@@ -18630,6 +18630,7 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
       uclock(A, root, 240, 230, 110, 8, function (k) { return COL[[1, 3, 5, 7].indexOf(k)]; }); lab(A, root, 440, 150, "C_ℚ(8∞) ≅ (ℤ/8)^×", INK, { code: true }); lab(A, root, 440, 180, "一般：C_ℚ(m∞) = (ℤ/m)^×", INK, { code: true }); return;
     }
     if (v === "lift") {
+      if (st === 1) { A.chip(root, 80, 300, "K", "new"); A.chip(root, 80, 120, "L", "found"); LINE(A, root, "M110 156 V300", MU, 2); lab(A, root, 130, 235, "m = [L : K]", WM, { code: true }); lab(A, root, 300, 200, "Galois 扩张：底下换成任意数域 K", INK, { code: true }); lab(A, root, 300, 230, "K 的素点往 L 里提升", MU); return; }
       if (st === 3) { emb(A, root, 1, 0); A.arrow(root, "M200 220 Q260 140 250 160", "warm"); DOT(A, root, 260, 150, WM, false, 7); DOT(A, root, 260, 310, WM, false, 7); lab(A, root, 420, 110, "实的 σ 上方是复的 τ", INK); lab(A, root, 420, 135, "⇒ σ 分歧", BD); return; }
       if (st === 4) { base(A, root); sp(A, root, 340, "𝔭", [[1, 1], [1, 1], [1, 1]], 300); lab(A, root, 60, 90, "不分歧：每个 e = 1（有限的、无穷的都是）", GD); return; }
       if (st === 5) { emb(A, root, 1, 0); lab(A, root, 420, 110, "ℚ(√−5)：∞ 上方是一对复的 ⇒ 分歧", BD, { code: true }); lab(A, root, 420, 135, "ℚ(√5)：上方两个实的 ⇒ 不分歧", GD, { code: true }); return; }
@@ -18660,7 +18661,7 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
       if (st === 5) { A.chip(root, 80, 160, "导子 𝔣", "found"); lab(A, root, 200, 176, "↔", INK, { size: 22 }); A.chip(root, 240, 160, "判别式", "new"); lab(A, root, 80, 260, "都只被分歧的素点整除", INK); return; }
       if (st === 7) { uclock(A, root, 240, 230, 110, 8, function (k) { return k === 1 || k === 7 ? GD : WM; }); lab(A, root, 440, 150, "𝔭 mod 𝔣 相同 ⇒ 符号相同", INK, { code: true }); return; }
       if (st === 8) { X = nline(A, root, 230, 1, 60, function (t) { return primes(60).indexOf(t) >= 0 ? (t % 8 === 1 || t % 8 === 7 ? GD : t > 2 ? BD : null) : null; }, null, function (t) { return t % 8 === 0; }); lab(A, root, 80, 140, "(2/p)：p ≡ ±1 (mod 8) 绿，其余红", INK, { code: true }); return; }
-      if (st === 9) { uclock(A, root, 240, 230, 110, 7, null, function (k) { return (k * 3) % 7; }); lab(A, root, 440, 150, "Frob_p = σ_p ↔ p mod m", INK, { code: true }); return; }
+      if (st === 9) { X = nline(A, root, 230, 1, 80, function (t) { return primes(80).indexOf(t) >= 0 && t !== 7 ? "hsl(" + (t % 7) * 60 + ",60%,45%)" : null; }, null, function (t) { return t % 7 === 0; }); lab(A, root, 80, 140, "ℚ(ζ₇)：Frob_p = σ_p 只看 p mod 7", INK, { code: true }); lab(A, root, 80, 170, "同色 = 同一个 Frobenius（颜色按 p mod 7）", MU); return; }
       if (st === 10) { nest(A, root, ["I_ℚ(m∞)", "H = P_ℚ(m∞)"]); lab(A, root, 520, 200, "核正好是 P_ℚ(m∞)", INK, { code: true }); return; }
       A.chip(root, 80, 160, "𝔣(ℚ(ζ_m)/ℚ) | m∞", "found"); lab(A, root, 80, 260, "导子不超过 m∞", INK); return;
     }
@@ -18699,7 +18700,7 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
     if (st === 4) { A.chip(root, 80, 160, "Gal(E/K) ≅ 类群", "found"); lab(A, root, 80, 260, "𝔭 完全分裂 ⇔ 𝔭 主", GD); return; }
     if (st === 5) { nest(A, root, ["I_K", "H(E/K, 1) = P_K"]); return; }
     if (st === 6) { A.chip(root, 80, 300, "K", "new"); A.chip(root, 80, 200, "M", "new"); A.chip(root, 80, 100, "E", "found"); LINE(A, root, "M110 236 V300", MU, 2); LINE(A, root, "M110 136 V200", MU, 2); lab(A, root, 200, 220, "任何不分歧交换 M 都在 E 里", INK); return; }
-    if (st === 7) { uclock(A, root, 240, 230, 110, 4, function (k) { return k === 1 ? GD : WM; }); lab(A, root, 440, 150, "Gal(E/K) ≅ C_K(1)", INK, { code: true }); return; }
+    if (st === 7) { A.chip(root, 80, 150, "[(1)] ↦ id", "found"); A.chip(root, 80, 230, "[𝔭 非主] ↦ σ", "new"); lab(A, root, 340, 190, "Gal(E/K) ≅ C_K(1)", INK, { code: true }); lab(A, root, 340, 220, "例 K = ℚ(√−5)：两类 ↔ 两个元素", MU, { code: true }); return; }
     if (st === 8) { base(A, root, "E", "K"); sp(A, root, 340, "𝔭 主", [[1, 1], [1, 1]], 200); lab(A, root, 60, 90, "完全分裂 ⇔ 主理想", GD); return; }
     var ps2 = primes(200), Xq = function (t) { return 70 + t * 2.9; }; LINE(A, root, "M60 230 H660", INK, 1.5); ps2.forEach(function (p) { var r = rep(p, 23); DOT(A, root, Xq(p), 230, r ? GD : MU, !r, 4); }); lab(A, root, 60, 140, "x² + 23y² 能表示的素数（绿）", GD, { code: true }); lab(A, root, 60, 170, "没有同余规律：类域不交换", BD); return;
   }
