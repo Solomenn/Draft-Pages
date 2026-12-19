@@ -2370,7 +2370,8 @@ var ZONES = {
 "p9-quintic": {"swap":"互换两个根","quad":"二次公式为什么行","comm":"换位子","solv":"可解群"},
 "p10-measure": {"worlds":"所有可能的世界","sigma":"σ-代数","measure":"测度","vitali":"不可测集","func":"可测函数","ae":"几乎处处"},
 "p10-construct": {"pre":"预测度","outer":"外测度","cara":"Carathéodory","cantor":"Lebesgue 测度","four":"Borel 测度"},
-"p10-integral": {"steps":"四步定义","abs":"绝对可积","region":"图像下方的区域","riemann":"和 Riemann 积分比较"}
+"p10-integral": {"steps":"四步定义","abs":"绝对可积","region":"图像下方的区域","riemann":"和 Riemann 积分比较"},
+"p10-swap": {"anomaly":"不能交换的例子","fatou":"Fatou 和单调收敛","dct":"控制收敛","egorov":"Egorov"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -10297,86 +10298,214 @@ function CAXES(A, root, cx, cy, u, w, h) {
 /* ===== 第 38 章 交换 Lebesgue 积分与极限 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
+    function axes(y0) { LINE(A, root, "M70 " + y0 + " H480", MU, 1.2); LINE(A, root, "M80 " + (y0 + 10) + " V50", MU, 1.2); }
+    function bars(X, Y, ks, filled) {
+      ks.forEach(function (r) { var kk = r[0]; A.mk("path", { d: "M" + X(0) + " " + Y(0) + " V" + Y(kk) + " H" + X(1 / kk) + " V" + Y(0) + (filled ? " Z" : ""), fill: filled ? r[1] : "none", "fill-opacity": 0.12, stroke: r[1], "stroke-width": 2.5 }, root); T(A, root, X(1 / kk) + 6, Y(kk) + 16, "k = " + kk, { code: true, color: r[1], bold: true }); });
+    }
+    function dotsAt(X, y, m, col) { for (var i = 0; i <= m; i++) A.mk("circle", { cx: X(i / m), cy: y, r: 3, fill: col }, root); }
+    function chain(items, hi) { items.forEach(function (t, i) { A.chip(root, 60 + i * 210, 100, t, hi === i ? "new" : "found"); if (i < items.length - 1) A.arrow(root, "M" + (60 + i * 210 + 170) + " 112 L" + (60 + (i + 1) * 210 - 10) + " 112"); }); }
+    var CK = [[1, AC], [2, WM], [4, GD]];
     if (s.v === "anomaly") {
       var X = function (x) { return 80 + x * 380; }, Y = function (y) { return 420 - y * 75; };
-      LINE(A, root, "M70 420 H480", MU, 1.2); LINE(A, root, "M80 430 V60", MU, 1.2);
-      [[1, AC], [2, WM], [4, GD]].forEach(function (r) {
-        var k = r[0];
-        A.mk("path", { d: "M" + X(0) + " " + Y(0) + " V" + Y(k) + " H" + X(1 / k) + " V" + Y(0) + " Z", fill: r[1], "fill-opacity": 0.12, stroke: r[1], "stroke-width": 2.5 }, root);
-        T(A, root, X(1 / k) + 6, Y(k) + 16, "k = " + k, { code: true, color: r[1], bold: true });
-      });
-      T(A, root, X(0) - 6, Y(4) + 4, "4", { code: true, anchor: "end" }); T(A, root, X(1), 444, "1", { code: true, anchor: "middle" });
-      T(A, root, 90, 52, "f_k = k · 1_(0,1/k)：越来越高、越来越窄，面积一直是 1", { bold: true });
-      A.grid(root, 640, 50, [["1", "0"], ["1", "0"], ["∞", "0"], ["1", "0"]],
-        { title: "Example 38.1.4：极限和积分不能交换", rows: ["k · 1_(0,1/k)", "(1/k) · 1_(0,k)", "1_(k,∞)", "g_n（n!x 是整数）"], cols: ["∫ f_k", "∫ lim f_k"], cws: [80, 90], hiCols: [1] });
-      T(A, root, 540, 230, "每个固定的 x，k 足够大时 f_k(x) = 0：逐点收敛到 0。", { color: MU });
-      T(A, root, 540, 254, "积分的极限是 1，极限的积分是 0。", { color: BD, bold: true });
-      T(A, root, 540, 300, "(1/k) · 1_(0,k) 甚至一致收敛到 0，积分仍然都是 1。", { color: MU });
-      T(A, root, 540, 336, "最后一行：g_n 逐点收敛到 1_ℚ，", { color: MU });
-      T(A, root, 540, 360, "1_ℚ 不是 Riemann 可积的，但 Lebesgue 积分是 0。", { color: MU });
+      if (st === 1 || st === 3) {
+        axes(420); LINE(A, root, "M80 " + Y(0) + " H" + X(1), WM, 3);
+        var m = st === 1 ? 6 : 24; dotsAt(X, Y(1), m, AC);
+        T(A, root, X(0), Y(1) - 34, st === 1 ? "g₃：n!x 是整数，x = 0, 1/6, …, 1 处为 1" : "g₄：x = 0, 1/24, …, 1 处为 1", { color: AC, bold: true });
+        T(A, root, X(1), 444, "1", { code: true, anchor: "middle" }); T(A, root, 72, Y(1) + 4, "1", { code: true, anchor: "end" });
+        if (st === 3) T(A, root, 540, 150, "n → ∞：每个有理数 p/q 最终都是 1，lim g_n = 1_ℚ", { color: INK, bold: true });
+        return;
+      }
+      if (st === 2) { A.grid(root, 200, 50, [["6", "7", "0"], ["24", "25", "0"], ["120", "121", "0"]], { title: "g_n 在 [0, 1] 上", rows: ["n = 3", "n = 4", "n = 5"], cols: ["n!", "非零点个数", "Riemann ∫"], cws: [60, 90, 90], hiCols: [2] }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["不存在"], ["μ([0, 1] ∩ ℚ) = 0"]], { title: "∫_[0,1] 1_ℚ", rows: ["Riemann", "Lebesgue"], cols: [""], cws: [170], hiRow: 1 }); return; }
+      if (st === 5) {
+        LINE(A, root, "M80 300 H800", MU, 1.2); LINE(A, root, "M80 200 H800", AC, 2, "6 4"); T(A, root, 810, 204, "f(ω)", { code: true, color: AC, bold: true });
+        for (var n = 1; n <= 14; n++) { var v = 200 + 90 * Math.pow(-0.7, n); A.mk("circle", { cx: 80 + n * 50, cy: v, r: 4, fill: WM }, root); T(A, root, 80 + n * 50, 320, String(n), { code: true, anchor: "middle", color: MU, size: 11 }); }
+        T(A, root, 90, 80, "固定一个 ω：数列 f₁(ω), f₂(ω), … 收敛到 f(ω)", { bold: true }); return;
+      }
+      if (st === 6) { A.chip(root, 120, 100, "lim ∫ f_n", "found"); T(A, root, 300, 116, "= ?", { code: true, bold: true, size: 18, color: BD }); A.chip(root, 380, 100, "∫ lim f_n", "found"); return; }
+      if (st === 7) {
+        axes(420); bars(X, Y, CK, true);
+        T(A, root, X(0) - 6, Y(4) + 4, "4", { code: true, anchor: "end" }); T(A, root, X(1), 444, "1", { code: true, anchor: "middle" });
+        T(A, root, 540, 150, "f_k = k · 1_(0,1/k)：面积都是 1", { code: true, bold: true });
+        T(A, root, 540, 178, "每个 x > 0：k > 1/x 后 f_k(x) = 0", { color: INK }); return;
+      }
+      if (st === 8) {
+        var X8 = function (x) { return 80 + x * 50; }, Y8 = function (y) { return 380 - y * 260; };
+        LINE(A, root, "M70 380 H500", MU, 1.2); LINE(A, root, "M80 390 V60", MU, 1.2);
+        A.mk("rect", { x: X8(0), y: Y8(0.3), width: X8(8) - X8(0), height: Y8(0) - Y8(0.3), fill: "var(--accent)", "fill-opacity": 0.1 }, root);
+        T(A, root, X8(8) + 6, Y8(0.3) + 4, "ε = 0.3", { code: true, color: AC });
+        [[2, WM], [4, GD]].forEach(function (r) { var kk = r[0]; A.mk("path", { d: "M" + X8(0) + " " + Y8(1 / kk) + " H" + X8(kk) + " V" + Y8(0), fill: "none", stroke: r[1], "stroke-width": 2.5 }, root); T(A, root, X8(kk) + 4, Y8(1 / kk) - 6, "k = " + kk, { code: true, color: r[1], bold: true }); });
+        T(A, root, 540, 150, "sup |f_k − 0| = 1/k → 0：一致收敛", { code: true, bold: true });
+        T(A, root, 540, 178, "k ≥ 4 后所有点都在 ε 带里", { color: INK }); return;
+      }
+      A.grid(root, 200, 50, [["1", "0"], ["1", "0"], ["∞", "0"]], { title: "Example 38.1.4：极限和积分不能交换", rows: ["k · 1_(0,1/k)", "(1/k) · 1_(0,k)", "1_(k,∞)"], cols: ["∫ f_k", "∫ lim f_k"], cws: [80, 90], hiCols: [1] });
+      return;
     }
     if (s.v === "fatou") {
-      var B = [["f", 40, 50, "Fatou 引理", "f_n ≥ 0 可测：∫ liminf f_n ≤ liminf ∫ f_n"], ["m", 40, 180, "单调收敛定理", "f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f"], ["d", 520, 180, "控制收敛定理", "|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ lim ∫ f_n = ∫ f"], ["fl", 520, 50, "Fatou–Lebesgue 定理", "|f_n| ≤ g 可积 ⇒ 四个量依次 ≤"]];
-      B.forEach(function (b) { A.box(root, { on: [b[0]], hot: b[0] === "f" ? ["f"] : [] }, b[0], b[1], b[2], 440, 64, b[3], b[4], { cn: true }); });
-      A.arrow(root, "M260 116 V176"); A.arrow(root, "M482 82 L516 82"); A.arrow(root, "M740 116 V176");
-      T(A, root, 40, 300, "§38.3 的观察：上一步四个例子里，积分的极限都比极限的积分大。", { color: MU });
-      T(A, root, 40, 326, "对非负函数，只可能出现这一种异常：", { bold: true });
-      T(A, root, 40, 352, "如果积分的极限 ≠ 极限的积分，那一定是前者更大。", { bold: true, color: AC });
-      T(A, root, 40, 400, "单调收敛的证明：∫ f = ∫ liminf f_n ≤ liminf ∫ f_n ≤ limsup ∫ f_n ≤ ∫ f，", { code: true });
-      T(A, root, 40, 424, "第一个 ≤ 是 Fatou，最后一个 ≤ 因为 f_n ≤ f；于是全部取等号。", { color: MU });
+      if (st === 1) { chain(["Fatou 引理（≤）", "单调收敛（=）", "控制收敛（=）"], 0); return; }
+      if (st === 2) {
+        LINE(A, root, "M80 300 H800", MU, 1.2); LINE(A, root, "M80 240 H800", AC, 2, "6 4"); T(A, root, 810, 244, "liminf", { code: true, color: AC, bold: true });
+        for (var n = 1; n <= 14; n++) { var v = n % 2 ? 240 - 120 / n : 120 + 30 / n; A.mk("circle", { cx: 80 + n * 50, cy: v, r: 4, fill: WM }, root); }
+        T(A, root, 90, 80, "在一个 ω 上：f_n(ω) 上下跳，liminf 取下面那条", { bold: true }); return;
+      }
+      if (st === 3) { A.box(root, { on: ["f"], hot: ["f"] }, "f", 120, 60, 640, 64, "Lemma 38.3.2（Fatou）", "f_n ≥ 0 可测：∫ liminf f_n ≤ liminf ∫ f_n", { cn: true }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["0", "1"]], { title: "f_k = k · 1_(0,1/k)", rows: [""], cols: ["∫ liminf f_k", "liminf ∫ f_k"], cws: [120, 120], hiCols: [1] }); T(A, root, 520, 90, "0 < 1：严格不等号", { color: BD, bold: true }); return; }
+      if (st === 5) {
+        var X = function (x) { return 80 + x * 380; }, Y = function (y) { return 420 - y * 40; };
+        axes(420);
+        [[1, GD], [2, WM], [4, AC]].forEach(function (r) { PLOT(A, root, function (x) { return Math.min(r[0] * 2, 1 / Math.sqrt(x)); }, 0.01, 1, X, Y, { color: r[1], w: 2 }); });
+        PLOT(A, root, function (x) { return 1 / Math.sqrt(x); }, 0.03, 1, X, Y, { color: BD, dash: "6 4", w: 2 });
+        T(A, root, 540, 150, "f_n = min(2n, x^(−1/2)) 一层层往上长，", { code: true });
+        T(A, root, 540, 178, "每个 f_n ≤ f = x^(−1/2)", { code: true, color: BD }); return;
+      }
+      if (st === 6) { A.grid(root, 120, 50, [["∫ f", "∫ liminf f_n", "liminf ∫ f_n", "limsup ∫ f_n", "∫ f"]], { title: "两边夹住", rows: [""], cols: ["", "= ", "≤（Fatou）", "≤", "≤（f_n ≤ f）"], cws: [70, 120, 120, 120, 120], hiCols: [0, 4] }); return; }
+      if (st === 7) { A.grid(root, 200, 50, [["0"], ["0"], ["0"], ["0"]], { title: "g_n ↑ 1_ℚ", rows: ["∫ g₃", "∫ g₄", "∫ g₅", "∫ 1_ℚ = lim"], cols: ["积分"], cws: [80], hiRow: 3 }); return; }
+      if (st === 8) { A.grid(root, 80, 50, [["∫ liminf f_n", "liminf ∫ f_n", "limsup ∫ f_n", "∫ limsup f_n"]], { title: "Fatou–Lebesgue：|f_n| ≤ g，g 可积", rows: [""], cols: ["", "≤", "≤", "≤"], cws: [150, 150, 150, 150] }); return; }
+      A.grid(root, 160, 50, [["g + f_n ≥ 0", "第一个 ≤"], ["g − f_n ≥ 0", "第三个 ≤"]], { title: "两次用 Fatou，再减去 ∫ g", rows: ["", ""], cols: ["非负函数", "得到"], cws: [160, 120] });
+      return;
     }
     if (s.v === "dct") {
       var X = function (x) { return 80 + x * 380; }, Y = function (y) { return 420 - y * 80; };
-      LINE(A, root, "M70 420 H480", MU, 1.2); LINE(A, root, "M80 430 V40", MU, 1.2);
-      PLOT(A, root, function (x) { return 1 / Math.sqrt(x); }, 0.022, 1, X, Y, { color: BD, dash: "6 4", w: 2.5 });
-      [[1, WM]].forEach(function (r) { var n = r[0]; PLOT(A, root, function (x) { return n * Math.sin(x / n) / Math.sqrt(x); }, 0.001, 1, X, Y, { color: r[1], w: 2 }); });
-      PLOT(A, root, function (x) { return Math.sqrt(x); }, 0, 1, X, Y, { color: AC, w: 3 });
-      T(A, root, X(0.06), Y(4.4), "g(x) = x^(−1/2)（控制函数）", { code: true, color: BD, bold: true });
-      T(A, root, X(0.7), Y(0.45), "n = 1", { code: true, color: WM, bold: true });
-      T(A, root, X(0.3), Y(1.05), "极限 √x", { code: true, color: AC, bold: true });
-      T(A, root, X(1), 444, "1", { code: true, anchor: "middle" });
-      A.grid(root, 700, 50, [["0.62054"], ["0.65486"], ["0.66476"], ["0.66619"], ["0.66666"], ["2/3"]],
-        { title: "∫_(0,1) n sin(x/n)/√x dx", rows: ["n = 1", "n = 2", "n = 5", "n = 10", "n = 100", "∫ √x dx"], cols: ["数值"], cws: [110], hiRows: [5] });
-      T(A, root, 560, 270, "|sin t| ≤ |t| ⇒ |n sin(x/n)/√x| ≤ x/√x ≤ x^(−1/2)；", { code: true });
-      T(A, root, 560, 296, "x^(−1/2) 在 (0, 1) 上可积（积分 2）。", { color: MU });
-      T(A, root, 560, 322, "n sin(x/n) → x，所以被积函数 → √x，", { color: MU });
-      T(A, root, 560, 346, "控制收敛给出极限 = ∫ √x dx = 2/3。", { color: GD, bold: true });
+      if (st === 1) {
+        var X1 = function (x) { return 80 + x * 80; }, Y1 = function (y) { return 260 - y * 70; };
+        LINE(A, root, "M70 260 H560", MU, 1.2);
+        var g = function (x) { return 2.5 * Math.exp(-Math.pow(x - 3, 2) / 2); };
+        PLOT(A, root, g, 0, 6, X1, Y1, { color: BD, dash: "6 4", w: 2.5 }); PLOT(A, root, function (x) { return -g(x); }, 0, 6, X1, Y1, { color: BD, dash: "6 4", w: 2.5 });
+        [[1, WM], [3, GD]].forEach(function (r) { PLOT(A, root, function (x) { return g(x) * Math.sin(r[0] * x) * 0.9; }, 0, 6, X1, Y1, { color: r[1], w: 2 }); });
+        T(A, root, 600, 120, "所有 f_n 都夹在 ±g 之间，", { color: INK }); T(A, root, 600, 148, "g 可积 ⇒ 极限和积分可以交换", { bold: true, color: AC }); return;
+      }
+      if (st === 2) { A.grid(root, 80, 50, [["∫ f", "liminf ∫ f_n", "limsup ∫ f_n", "∫ f"]], { title: "极限存在：最左和最右都是 ∫ f", rows: [""], cols: ["∫ liminf f_n", "≤", "≤", "≤ ∫ limsup f_n"], cws: [150, 150, 150, 150], hiCols: [0, 3] }); return; }
+      if (st === 3) { T(A, root, 120, 150, "lim_{n→∞} ∫_(0,1) n sin(x/n) / √x dx = ?", { code: true, bold: true, size: 16 }); return; }
+      axes(420); T(A, root, X(1), 444, "1", { code: true, anchor: "middle" });
+      if (st === 4 || st === 7) { PLOT(A, root, function (x) { return 1 / Math.sqrt(x); }, 0.022, 1, X, Y, { color: BD, dash: "6 4", w: 2.5 }); T(A, root, X(0.06), Y(4.4), "g(x) = x^(−1/2)", { code: true, color: BD, bold: true }); }
+      if (st === 6) { var d = "M" + X(0) + " " + Y(0); for (var i = 0; i <= 50; i++) d += " L" + X(i / 50).toFixed(1) + " " + Y(Math.sqrt(i / 50)).toFixed(1); d += " L" + X(1) + " " + Y(0) + " Z"; A.mk("path", { d: d, fill: "var(--accent)", "fill-opacity": 0.2 }, root); }
+      if (st !== 6) { PLOT(A, root, function (x) { return Math.sin(x) / Math.sqrt(x); }, 0.001, 1, X, Y, { color: WM, w: 2 }); T(A, root, X(0.7), Y(0.45), "n = 1", { code: true, color: WM, bold: true }); }
+      if (st >= 5) { PLOT(A, root, function (x) { return Math.sqrt(x); }, 0, 1, X, Y, { color: AC, w: 3 }); T(A, root, X(0.3), Y(1.05), "极限 √x", { code: true, color: AC, bold: true }); }
+      if (st === 4) T(A, root, 560, 150, "|n sin(x/n)/√x| ≤ √x ≤ x^(−1/2)，积分 2", { code: true, bold: true });
+      if (st === 5) T(A, root, 560, 150, "n sin(x/n) → x ⇒ 被积函数 → √x", { code: true, bold: true });
+      if (st === 6) T(A, root, 560, 150, "∫_(0,1) √x dx = 2/3", { code: true, bold: true, color: AC, size: 16 });
+      if (st === 7) A.grid(root, 640, 50, [["0.62054"], ["0.65486"], ["0.66476"], ["0.66619"], ["0.66666"], ["2/3"]], { title: "∫_(0,1) n sin(x/n)/√x dx", rows: ["n = 1", "n = 2", "n = 5", "n = 10", "n = 100", "∫ √x dx"], cols: ["数值"], cws: [110], hiRows: [5] });
+      return;
     }
     if (s.v === "egorov") {
       var X = function (x) { return 80 + x * 380; }, Y = function (y) { return 420 - y * 75; };
+      if (st === 1) { RECT(A, root, 120, 60, 500, 200, AC, "var(--panel)"); T(A, root, 140, 90, "Ω（|Ω| < ∞）", { bold: true, color: AC }); A.mk("rect", { x: 520, y: 80, width: 70, height: 50, fill: "var(--bad)", "fill-opacity": 0.2, stroke: BD }, root); T(A, root, 520, 150, "Ω \\ U：测度 < ε", { color: BD, bold: true, size: 12 }); T(A, root, 200, 190, "U 上一致收敛", { bold: true, color: AC }); return; }
+      if (st === 2) { chain(["逐点收敛", "删掉测度 < ε 的集合", "一致收敛"], 2); return; }
+      if (st === 3) { A.box(root, { on: ["u"], hot: ["u"] }, "u", 120, 60, 640, 64, "Theorem 38.4.9", "|Ω| < ∞，f_n 一致收敛到 f ⇒ lim ∫ f_n = ∫ f", { cn: true }); return; }
+      if (st === 6) { A.grid(root, 200, 50, [["0", "0"], ["1", "0"]], { title: "f_k = k · 1_(0,1/k)，k > 1/ε", rows: ["剩下的 [ε, 1)", "删掉的 (0, ε)"], cols: ["∫ f_k", "∫ lim f_k"], cws: [80, 90], hiRow: 1 }); return; }
+      if (st === 7) { LINE(A, root, "M80 200 H800", MU, 1.5); for (var q = 2; q <= 9; q++) for (var pp = 1; pp < q; pp++) A.mk("rect", { x: 80 + 720 * pp / q - 2, y: 180, width: 4, height: 40, fill: "var(--bad)", "fill-opacity": 0.5 }, root); T(A, root, 80, 260, "要删的小集合可能散在各处：例如每个有理数附近的一小段", { color: BD, bold: true }); return; }
+      if (st === 8) { T(A, root, 120, 150, "§38.5 Fubini 和 Tonelli：原书写着“待写”", { color: MU, bold: true }); return; }
       A.mk("rect", { x: X(0), y: 60, width: X(0.12) - X(0), height: 360, fill: "var(--bad)", "fill-opacity": 0.12 }, root);
-      LINE(A, root, "M70 420 H480", MU, 1.2); LINE(A, root, "M80 430 V60", MU, 1.2);
-      [[1, AC], [2, WM], [4, GD]].forEach(function (r) { var k = r[0]; A.mk("path", { d: "M" + X(0) + " " + Y(k) + " H" + X(1 / k) + " V" + Y(0), fill: "none", stroke: r[1], "stroke-width": 2.5 }, root); });
-      T(A, root, X(0.13), 80, "删掉 (0, ε)，ε = 0.12", { color: BD, bold: true });
-      T(A, root, X(0.13), 104, "k > 1/ε 时，剩下的部分上 f_k 处处是 0", { color: MU });
-      T(A, root, X(1), 444, "1", { code: true, anchor: "middle" });
-      T(A, root, 560, 70, "Theorem 38.4.8（Egorov）：|Ω| < ∞，", { bold: true });
-      T(A, root, 560, 94, "f_n → f 几乎处处且有限 ⇒ 对每个 ε > 0，", { color: MU });
-      T(A, root, 560, 118, "有 U ⊆ Ω，|Ω \\ U| < ε，在 U 上一致收敛。", { color: MU });
-      T(A, root, 560, 164, "Theorem 38.4.9：|Ω| < ∞ 时一致收敛 ⇒", { bold: true });
-      T(A, root, 560, 188, "lim ∫ f_n = ∫ f。", { code: true });
-      T(A, root, 560, 234, "所以异常只发生在一个测度很小的集合上。", { bold: true, color: AC });
-      T(A, root, 560, 280, "Remark 38.4.11：这个小集合不一定集中在", { color: MU });
-      T(A, root, 560, 304, "一个小区间里，可能必须删掉一个稠密子集。", { color: MU });
-      T(A, root, 560, 350, "§38.5 Fubini 和 Tonelli：原书写着“待写”。", { color: MU });
+      axes(420); T(A, root, X(1), 444, "1", { code: true, anchor: "middle" });
+      if (st === 4) bars(X, Y, CK, false); else bars(X, function (y) { return 420 - y * 34; }, [[10, GD]], false);
+      T(A, root, X(0.13), st === 5 ? 220 : 80, "删掉 (0, ε)，ε = 0.12", { color: BD, bold: true });
+      if (st === 5) T(A, root, X(0.13), 248, "k = 10 > 1/ε：[ε, 1) 上 f_k 处处是 0", { color: INK });
     }
   }
   var STEPS = [
-    { v: "anomaly", ess: "本质上是，函数逐点收敛时，积分不一定跟着收敛：一个越来越高、越来越窄的矩形面积始终是 1，极限却是 0。",
+    { v: "anomaly", st: 1, ess: "本质上是，一列函数的极限的积分，不一定等于它们积分的极限；面积可能挤进一个越来越窄的地方，最后消失。",
       pov: "Riemann 积分的问题之一是它和函数的收敛配合得很差，Lebesgue 积分解决了这一点，这常被当作 Lebesgue 积分更好的招牌例子。1_ℚ 就是一例：它是一列 Riemann 可积函数的逐点极限，自己却不 Riemann 可积，这是 Riemann 积分“不存在”的失败。可是即使积分存在，逐点极限和积分也不总能交换，因为逐点收敛是相当弱的收敛。后面的收敛定理就是要把所有可能的异常分类，并证明在“通常”的情况下，交换极限和积分就是对的。",
-      say: ["§38.1 Example 38.1.1：g_n(x) 在 n!x 是整数时为 1，否则为 0（x ∈ [0, 1]）。", "每个 g_n 只在有限个点非零，Riemann 积分是 0。", "n 增大时，每个有理数 p/q 在 n ≥ q 后都满足 n!·p/q 是整数，所以 lim g_n = 1_ℚ；它不是 Riemann 可积的。", "Lebesgue 积分没有这个问题：∫ 1_ℚ dμ = μ([0, 1] ∩ ℚ) = 0。", "Definition 38.1.2：对每个 ω，f₁(ω), f₂(ω), … 收敛到 f(ω)，叫逐点收敛。Proposition 38.1.3：可测函数列的 liminf、limsup 仍可测。", "问题是：lim ∫ f_n 是否等于 ∫ lim f_n？Example 38.1.4 说不一定。", "左图是 f_k = k · 1_{(0,1/k)}：高 k、宽 1/k 的矩形，积分都是 1；逐点极限是 0（每个 x > 0 在 k > 1/x 后就落在矩形外），积分是 0。", "f_k 一致收敛到 f，是指 f_k 和 f 在所有点上的最大差 sup |f_k − f| 趋于 0，比逐点收敛更强：一个 k 对所有点同时管用。", "右表还有 (1/k) · 1_{(0,k)}：最大差 1/k → 0，一致收敛到 0，积分仍都是 1；以及 1_{(k,∞)}：积分都是 ∞，极限的积分是 0。"],
+      say: ["§38.1 Example 38.1.1：g_n(x) 在 n!x 是整数时为 1，否则为 0（x ∈ [0, 1]）。"],
       code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
-    { v: "fatou", ess: "本质上是，非负函数取极限时，积分只可能变小、不会变大；函数单调增加时，积分和极限可以交换。",
+    { v: "anomaly", st: 2, ess: "每个 g_n 只在有限个点非零，Riemann 积分是 0。",
+      say: ["每个 g_n 只在有限个点非零，Riemann 积分是 0。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "anomaly", st: 3, ess: "g_n 的极限是有理数的示性函数，它不能 Riemann 积分。",
+      say: ["n 增大时，每个有理数 p/q 在 n ≥ q 后都满足 n!·p/q 是整数，所以 lim g_n = 1_ℚ；它不是 Riemann 可积的。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "anomaly", st: 4, ess: "Lebesgue 积分没有这个问题，结果是 0。",
+      say: ["Lebesgue 积分没有这个问题：∫ 1_ℚ dμ = μ([0, 1] ∩ ℚ) = 0。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "anomaly", st: 5, ess: "逐点收敛：在每个点上，函数值的数列收敛。",
+      say: ["Definition 38.1.2：对每个 ω，f₁(ω), f₂(ω), … 收敛到 f(ω)，叫逐点收敛。Proposition 38.1.3：可测函数列的 liminf、limsup 仍可测。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "anomaly", st: 6, ess: "问题：积分的极限，等不等于极限的积分？",
+      say: ["问题是：lim ∫ f_n 是否等于 ∫ lim f_n？Example 38.1.4 说不一定。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "anomaly", st: 7, ess: "越来越高、越来越窄的矩形：积分都是 1，极限的积分是 0。",
+      say: ["左图是 f_k = k · 1_{(0,1/k)}：高 k、宽 1/k 的矩形，积分都是 1；逐点极限是 0（每个 x > 0 在 k > 1/x 后就落在矩形外），积分是 0。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "anomaly", st: 8, ess: "一致收敛：所有点上的最大差趋于 0。",
+      say: ["f_k 一致收敛到 f，是指 f_k 和 f 在所有点上的最大差 sup |f_k − f| 趋于 0，比逐点收敛更强：一个 k 对所有点同时管用。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "anomaly", st: 9, ess: "即使一致收敛，在无穷长的区间上也可能不能交换。",
+      say: ["右表还有 (1/k) · 1_{(0,k)}：最大差 1/k → 0，一致收敛到 0，积分仍都是 1；以及 1_{(k,∞)}：积分都是 ∞，极限的积分是 0。"],
+      code: "f_k = k · 1_{(0,1/k)} → 0 逐点，但 ∫ f_k = 1 ≠ 0 = ∫ lim f_k        g_n → 1_ℚ，∫_{[0,1]} 1_ℚ dμ = 0" },
+    { v: "fatou", st: 1, ess: "本质上是，对非负函数，积分在取极限时只会丢失、不会凭空多出来；再加上单调或被可积函数压住，就不会丢失。",
       pov: "上面的例子里，失败都是因为函数列有太多“扭动的空间”，而且积分的极限都大于极限的积分。对非负函数，这竟然是唯一可能的异常。Fatou 引理除了非负以外没有任何额外假设，所以证明一般结论时出乎意料地好用。大惊喜是：所有有名的定理都很快从 Fatou 引理推出来。单调收敛定理里难的那一半自动由 Fatou 处理；而且它根本不需要单调性，只要 f_n ≤ f，文献里常见的 f₁ ≤ f₂ ≤ ⋯ 是多余的假设。",
-      say: ["§38.2 三个交换极限和积分的定理：Fatou 引理（最一般，任意非负可测函数，只给不等式）、单调收敛（增加的极限可以交换）、控制收敛（被一个可积函数压住的极限可以交换）。", "§38.3 函数列的 liminf f_n 是逐点取的：在每个 ω 上取数列 f₁(ω), f₂(ω), … 的 liminf。", "Lemma 38.3.2（Fatou）：f₁, f₂, … 非负可测，则 liminf f_n 可测，并且 ∫ liminf f_n ≤ liminf ∫ f_n，两边都允许 +∞。", "上一张卡片的 k · 1_{(0,1/k)} 正是严格不等号的例子：左边 0，右边 1。", "§38.4 Corollary 38.4.1（单调收敛）：f_n ≥ 0，f_n → f，并且每个 f_n ≤ f，则 lim ∫ f_n = ∫ f。", "证明：f_n ≤ f 推出 ∫ f_n ≤ ∫ f，所以 limsup ∫ f_n ≤ ∫ f；Fatou 给出 ∫ f = ∫ liminf f_n ≤ liminf ∫ f_n。两边夹住。", "Example 38.4.3：g_n ≤ 1_ℚ，g_n → 1_ℚ，用单调收敛得到 ∫ 1_ℚ = lim ∫ g_n = 0。", "Corollary 38.4.4（Fatou–Lebesgue）：|f_n| ≤ g，g 可积，则 ∫ liminf f_n ≤ liminf ∫ f_n ≤ limsup ∫ f_n ≤ ∫ limsup f_n。", "第一个 ≤ 对非负的 g + f_n 用 Fatou，第三个 ≤ 对非负的 g − f_n 用 Fatou，两边各减去 ∫ g（g 可积，可以减）。"],
+      say: ["§38.2 三个交换极限和积分的定理：Fatou 引理（最一般，任意非负可测函数，只给不等式）、单调收敛（增加的极限可以交换）、控制收敛（被一个可积函数压住的极限可以交换）。"],
       code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
-    { v: "dct", ess: "本质上是，只要所有函数都被同一个可积函数压住，就可以先取极限再积分。",
+    { v: "fatou", st: 2, ess: "函数列的 liminf 在每个点上分别取。",
+      say: ["§38.3 函数列的 liminf f_n 是逐点取的：在每个 ω 上取数列 f₁(ω), f₂(ω), … 的 liminf。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "fatou", st: 3, ess: "Fatou 引理：极限的积分不超过积分的极限。",
+      say: ["Lemma 38.3.2（Fatou）：f₁, f₂, … 非负可测，则 liminf f_n 可测，并且 ∫ liminf f_n ≤ liminf ∫ f_n，两边都允许 +∞。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "fatou", st: 4, ess: "越来越窄的矩形让 Fatou 的不等号严格成立。",
+      say: ["上一张卡片的 k · 1_{(0,1/k)} 正是严格不等号的例子：左边 0，右边 1。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "fatou", st: 5, ess: "单调收敛：从下面往上长到 f 时，积分的极限等于 f 的积分。",
+      say: ["§38.4 Corollary 38.4.1（单调收敛）：f_n ≥ 0，f_n → f，并且每个 f_n ≤ f，则 lim ∫ f_n = ∫ f。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "fatou", st: 6, ess: "证明：一边用 Fatou，一边用 f_n ≤ f，两边夹住。",
+      say: ["证明：f_n ≤ f 推出 ∫ f_n ≤ ∫ f，所以 limsup ∫ f_n ≤ ∫ f；Fatou 给出 ∫ f = ∫ liminf f_n ≤ liminf ∫ f_n。两边夹住。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "fatou", st: 7, ess: "用单调收敛，有理数的示性函数积分是 0。",
+      say: ["Example 38.4.3：g_n ≤ 1_ℚ，g_n → 1_ℚ，用单调收敛得到 ∫ 1_ℚ = lim ∫ g_n = 0。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "fatou", st: 8, ess: "被可积函数压住时，四个量依次不超过。",
+      say: ["Corollary 38.4.4（Fatou–Lebesgue）：|f_n| ≤ g，g 可积，则 ∫ liminf f_n ≤ liminf ∫ f_n ≤ limsup ∫ f_n ≤ ∫ limsup f_n。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "fatou", st: 9, ess: "证明：对 g + f_n 和 g − f_n 各用一次 Fatou。",
+      say: ["第一个 ≤ 对非负的 g + f_n 用 Fatou，第三个 ≤ 对非负的 g − f_n 用 Fatou，两边各减去 ∫ g（g 可积，可以减）。"],
+      code: "Lemma 38.3.2（Fatou）：∫ (liminf f_n) dμ ≤ liminf ∫ f_n dμ（f_n ≥ 0）        Corollary 38.4.1：f_n ≤ f，f_n → f ⇒ lim ∫ f_n = ∫ f" },
+    { v: "dct", st: 1, ess: "本质上是，所有函数都被一个面积有限的函数压在下面，面积就没地方逃走，极限和积分可以交换。",
       pov: "最有名的结果是控制收敛定理，一句话：如果函数只有有限的“空间”可以扭动，就不会出现异常。它是本科考试最爱用的套路，因为很容易出题；书里给的例题就是这类题的标准样子：先找一个可积的函数压住被积函数，再把极限移进积分里。",
-      say: ["Corollary 38.4.6（控制收敛定理）：f_n 可测，f = lim f_n 存在，g 绝对可积，|f_n| ≤ |g|，则 ∫ f dμ = lim ∫ f_n dμ。", "证明：极限存在，所以 f = liminf f_n = limsup f_n；Fatou–Lebesgue 的四个量里最左和最右都是 ∫ f，中间全部相等。", "Example 38.4.7：求 lim ∫_{(0,1)} n sin(x/n)/√x dx。", "第一步找控制函数：|sin t| ≤ |t|，所以 |n sin(x/n)/√x| ≤ n · (x/n)/√x = √x ≤ x^(−1/2)（x < 1 时），而 x^(−1/2) 在 (0, 1) 上可积（左图红色虚线）。", "第二步求逐点极限：n sin(x/n) → x，所以被积函数趋于 x/√x = √x。", "第三步交换：极限等于 ∫_{(0,1)} √x dx = 2/3。", "左图画出 n = 1 的被积函数（橙色）和极限 √x（蓝色），右表的数值积分趋于 2/3。"],
+      say: ["Corollary 38.4.6（控制收敛定理）：f_n 可测，f = lim f_n 存在，g 绝对可积，|f_n| ≤ |g|，则 ∫ f dμ = lim ∫ f_n dμ。"],
       code: "Corollary 38.4.6：|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ ∫ f = lim ∫ f_n        lim ∫_{(0,1)} n sin(x/n)/√x dx = ∫_{(0,1)} √x dx = 2/3" },
-    { v: "egorov", ess: "本质上是，在有限测度空间上，逐点收敛只要删掉一个任意小的集合，就变成一致收敛。",
+    { v: "dct", st: 2, ess: "证明：极限存在时，四个量最左和最右相等，中间全部相等。",
+      say: ["证明：极限存在，所以 f = liminf f_n = limsup f_n；Fatou–Lebesgue 的四个量里最左和最右都是 ∫ f，中间全部相等。"],
+      code: "Corollary 38.4.6：|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ ∫ f = lim ∫ f_n        lim ∫_{(0,1)} n sin(x/n)/√x dx = ∫_{(0,1)} √x dx = 2/3" },
+    { v: "dct", st: 3, ess: "例子：求这一列积分的极限。",
+      say: ["Example 38.4.7：求 lim ∫_{(0,1)} n sin(x/n)/√x dx。"],
+      code: "Corollary 38.4.6：|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ ∫ f = lim ∫ f_n        lim ∫_{(0,1)} n sin(x/n)/√x dx = ∫_{(0,1)} √x dx = 2/3" },
+    { v: "dct", st: 4, ess: "第一步：找一个可积的函数压住所有被积函数。",
+      say: ["第一步找控制函数：|sin t| ≤ |t|，所以 |n sin(x/n)/√x| ≤ n · (x/n)/√x = √x ≤ x^(−1/2)（x < 1 时），而 x^(−1/2) 在 (0, 1) 上可积（左图红色虚线）。"],
+      code: "Corollary 38.4.6：|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ ∫ f = lim ∫ f_n        lim ∫_{(0,1)} n sin(x/n)/√x dx = ∫_{(0,1)} √x dx = 2/3" },
+    { v: "dct", st: 5, ess: "第二步：被积函数逐点趋于 √x。",
+      say: ["第二步求逐点极限：n sin(x/n) → x，所以被积函数趋于 x/√x = √x。"],
+      code: "Corollary 38.4.6：|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ ∫ f = lim ∫ f_n        lim ∫_{(0,1)} n sin(x/n)/√x dx = ∫_{(0,1)} √x dx = 2/3" },
+    { v: "dct", st: 6, ess: "第三步：交换极限和积分，得 2/3。",
+      say: ["第三步交换：极限等于 ∫_{(0,1)} √x dx = 2/3。"],
+      code: "Corollary 38.4.6：|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ ∫ f = lim ∫ f_n        lim ∫_{(0,1)} n sin(x/n)/√x dx = ∫_{(0,1)} √x dx = 2/3" },
+    { v: "dct", st: 7, ess: "数值积分也趋于 2/3。",
+      say: ["左图画出 n = 1 的被积函数（橙色）和极限 √x（蓝色），右表的数值积分趋于 2/3。"],
+      code: "Corollary 38.4.6：|f_n| ≤ g，∫ |g| < ∞，f_n → f ⇒ ∫ f = lim ∫ f_n        lim ∫_{(0,1)} n sin(x/n)/√x dx = ∫_{(0,1)} √x dx = 2/3" },
+    { v: "egorov", st: 1, ess: "本质上是，逐点收敛只要删掉一块任意小的集合，剩下的部分就是一致收敛；出问题的面积只藏在那一小块里。",
       pov: "关于异常还能多说一点：|Ω| < ∞ 时，异常只发生在一个测度很小的集合上。积分的极限不等于极限的积分，完全是由那个小集合上的积分造成的。删掉一个测度很小的集合，剩下的部分上收敛就是一致的，而一致收敛时极限和积分可以交换。",
-      say: ["Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f 几乎处处并且有限，则对每个 ε > 0，有 U ⊆ Ω 使 |Ω \\ U| < ε，并且在 U 上 f_n 一致收敛到 f。", "读法：逐点收敛在删掉一个任意小的集合后，就变成一致收敛。", "Theorem 38.4.9：|Ω| < ∞，f_n 可积并一致收敛到 f，则 f 可积，lim ∫ f_n = ∫ f。", "Example 38.4.10：f_k = k · 1_{(0,1/k)}。对任意 ε > 0 删掉 (0, ε)（左图红色区域）。", "在剩下的 [ε, 1) 上，k > 1/ε 时矩形 (0, 1/k) 已经整个落在删掉的部分里，f_k 恒为 0，所以一致收敛到 0。", "在剩下的部分上 lim ∫ f_k = ∫ f = 0；积分的差额全在删掉的那一小块里。", "Remark 38.4.11：要删的集合不一定集中在一个小区间里，有时必须删掉一个稠密子集（提示：取处处不连续的非负 f，令 f_k = min(k, f)）。", "§38.5 Fubini 和 Tonelli 在原书里还没写。"],
+      say: ["Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f 几乎处处并且有限，则对每个 ε > 0，有 U ⊆ Ω 使 |Ω \\ U| < ε，并且在 U 上 f_n 一致收敛到 f。"],
+      code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" },
+    { v: "egorov", st: 2, ess: "删掉一小块，逐点收敛就变成一致收敛。",
+      say: ["读法：逐点收敛在删掉一个任意小的集合后，就变成一致收敛。"],
+      code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" },
+    { v: "egorov", st: 3, ess: "测度有限时，一致收敛就能交换极限和积分。",
+      say: ["Theorem 38.4.9：|Ω| < ∞，f_n 可积并一致收敛到 f，则 f 可积，lim ∫ f_n = ∫ f。"],
+      code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" },
+    { v: "egorov", st: 4, ess: "例子：删掉 (0, ε)。",
+      say: ["Example 38.4.10：f_k = k · 1_{(0,1/k)}。对任意 ε > 0 删掉 (0, ε)（左图红色区域）。"],
+      code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" },
+    { v: "egorov", st: 5, ess: "k 足够大时，矩形整个落进删掉的部分，剩下的部分上函数为 0。",
+      say: ["在剩下的 [ε, 1) 上，k > 1/ε 时矩形 (0, 1/k) 已经整个落在删掉的部分里，f_k 恒为 0，所以一致收敛到 0。"],
+      code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" },
+    { v: "egorov", st: 6, ess: "积分的差额全在删掉的那一小块里。",
+      say: ["在剩下的部分上 lim ∫ f_k = ∫ f = 0；积分的差额全在删掉的那一小块里。"],
+      code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" },
+    { v: "egorov", st: 7, ess: "要删的集合有时必须散在各处。",
+      say: ["Remark 38.4.11：要删的集合不一定集中在一个小区间里，有时必须删掉一个稠密子集（提示：取处处不连续的非负 f，令 f_k = min(k, f)）。"],
+      code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" },
+    { v: "egorov", st: 8, ess: "Fubini 和 Tonelli 原书还没写。",
+      say: ["§38.5 Fubini 和 Tonelli 在原书里还没写。"],
       code: "Theorem 38.4.8（Egorov）：|Ω| < ∞，f_n → f a.e. ⇒ ∀ε ∃U：|Ω \\ U| < ε，f_n|_U ⇉ f|_U" }
   ];
   makeView({ P: "p10d-", key: "p10-swap", steps: STEPS, notes: {
