@@ -2369,7 +2369,8 @@ var ZONES = {
 "p9-log": {"motiv":"平方根的问题","loop":"绕一圈回不来","cover":"什么时候有根","log":"对数"},
 "p9-quintic": {"swap":"互换两个根","quad":"二次公式为什么行","comm":"换位子","solv":"可解群"},
 "p10-measure": {"worlds":"所有可能的世界","sigma":"σ-代数","measure":"测度","vitali":"不可测集","func":"可测函数","ae":"几乎处处"},
-"p10-construct": {"pre":"预测度","outer":"外测度","cara":"Carathéodory","cantor":"Lebesgue 测度","four":"Borel 测度"}
+"p10-construct": {"pre":"预测度","outer":"外测度","cara":"Carathéodory","cantor":"Lebesgue 测度","four":"Borel 测度"},
+"p10-integral": {"steps":"四步定义","abs":"绝对可积","region":"图像下方的区域","riemann":"和 Riemann 积分比较"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -10032,95 +10033,262 @@ function CAXES(A, root, cx, cy, u, w, h) {
 /* ===== 第 37 章 Lebesgue 积分 ===== */
 (function () {
   function draw(A, root, s) {
-    if (s.v === "steps") {
-      var X = function (x) { return 80 + (x - 1) * 130; }, Y = function (y) { return 420 - y * 21; };
-      LINE(A, root, "M70 420 H500", MU, 1.2); LINE(A, root, "M80 430 V60", MU, 1.2);
-      var k = s.k;
+    var st = s.st || 1;
+    function axes(x0, x1, y0, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + (x0 + 10) + " " + (y0 + 10) + " V" + y1, MU, 1.2); }
+    function slabs(X, Y, k) {
       for (var m = k; m < 16 * k; m++) {
-        var a = Math.max(1, Math.sqrt(m / k)), b = Math.min(4, Math.sqrt((m + 1) / k));
-        if (b > a) A.mk("rect", { x: X(a), y: Y(m / k), width: X(b) - X(a), height: Y(0) - Y(m / k), fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 1 }, root);
+        var a0 = Math.max(1, Math.sqrt(m / k)), b0 = Math.min(4, Math.sqrt((m + 1) / k));
+        if (b0 > a0) A.mk("rect", { x: X(a0), y: Y(m / k), width: X(b0) - X(a0), height: Y(0) - Y(m / k), fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 1 }, root);
       }
-      PLOT(A, root, function (x) { return x * x; }, 1, 4, X, Y);
-      for (var lv = 1; lv <= 16; lv += (k === 1 ? 1 : 3)) T(A, root, 72, Y(lv) + 4, String(lv), { code: true, anchor: "end", color: MU, size: 10 });
+      A.mk("rect", { x: X(1), y: Y(1), width: X(4) - X(1), height: Y(0) - Y(1), fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 1 }, root);
+    }
+    function sq(x) { return x * x; }
+    function fillUnder(f, a0, b0, X, Y, n, colPos, colNeg) {
+      for (var i = 0; i < n; i++) { var x = a0 + (b0 - a0) * (i + 0.5) / n, v = f(x), w = (X(b0) - X(a0)) / n; A.mk("rect", { x: X(a0) + i * w, y: Math.min(Y(v), Y(0)), width: w + 0.3, height: Math.abs(Y(v) - Y(0)), fill: v >= 0 ? colPos : colNeg, "fill-opacity": 0.22 }, root); }
+    }
+    if (s.v === "steps") {
+      if (st <= 3) {
+        var X = function (x) { return 90 + x * 80; }, Y = function (y) { return 380 - y * 80; };
+        axes(80, 520, 380, 60);
+        for (var t = 1; t <= 5; t++) T(A, root, X(t), 402, String(t), { code: true, anchor: "middle", color: MU });
+        for (var u = 1; u <= 3; u++) T(A, root, 80, Y(u) + 4, String(u), { code: true, anchor: "end", color: MU });
+        if (st === 1) {
+          A.mk("rect", { x: X(2), y: Y(1), width: X(3) - X(2), height: Y(0) - Y(1), fill: "var(--accent)", "fill-opacity": 0.2 }, root);
+          LINE(A, root, "M" + X(0) + " " + Y(0) + " H" + X(2), AC, 3); LINE(A, root, "M" + X(2) + " " + Y(1) + " H" + X(3), AC, 3); LINE(A, root, "M" + X(3) + " " + Y(0) + " H" + X(5), AC, 3);
+          T(A, root, X(2.5), Y(1) - 12, "A = [2, 3]", { code: true, anchor: "middle", color: AC, bold: true });
+          T(A, root, 580, 150, "∫ 1_A dμ = μ(A) = 1", { code: true, bold: true, color: AC, size: 15 });
+          return;
+        }
+        var P = [[0, 1, 1], [1, 2, 3], [2, 4, 2]];
+        P.forEach(function (q) {
+          A.mk("rect", { x: X(q[0]), y: Y(q[2]), width: X(q[1]) - X(q[0]), height: Y(0) - Y(q[2]), fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2 }, root);
+          if (st === 3) T(A, root, (X(q[0]) + X(q[1])) / 2, Y(q[2] / 2) + 4, q[2] + " × " + (q[1] - q[0]), { code: true, anchor: "middle", bold: true });
+        });
+        T(A, root, 580, 120, "s = 1 · 1_[0,1) + 3 · 1_[1,2) + 2 · 1_[2,4)", { code: true, color: WM, bold: true });
+        if (st === 3) T(A, root, 580, 160, "∫ s dμ = 1 · 1 + 3 · 1 + 2 · 2 = 8", { code: true, bold: true, color: AC, size: 15 });
+        return;
+      }
+      if (st === 7) {
+        var XL = function (x) { return 70 + (x - 1) * 100; }, XR = function (x) { return 520 + (x - 1) * 100; }, Y7 = function (y) { return 400 - y * 18; };
+        axes(60, 400, 400, 90); axes(510, 850, 400, 90);
+        for (var i = 0; i < 6; i++) { var x0 = 1 + i * 0.5; A.mk("rect", { x: XL(x0), y: Y7(x0 * x0), width: 50, height: Y7(0) - Y7(x0 * x0), fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 1 }, root); }
+        slabs(XR, Y7, 1);
+        PLOT(A, root, sq, 1, 4, XL, Y7); PLOT(A, root, sq, 1, 4, XR, Y7);
+        T(A, root, 80, 80, "Riemann：切定义域（竖条）", { bold: true, color: AC });
+        T(A, root, 530, 80, "Lebesgue：切值域（横层）", { bold: true, color: WM });
+        return;
+      }
+      var X = function (x) { return 80 + (x - 1) * 130; }, Y = function (y) { return 420 - y * 21; };
+      axes(70, 500, 420, 60);
+      if (st >= 5) slabs(X, Y, st === 5 ? 1 : 4);
+      PLOT(A, root, sq, 1, 4, X, Y);
+      for (var lv = 1; lv <= 16; lv += 3) T(A, root, 72, Y(lv) + 4, String(lv), { code: true, anchor: "end", color: MU, size: 10 });
       T(A, root, X(1), 444, "1", { code: true, anchor: "middle" }); T(A, root, X(4), 444, "4", { code: true, anchor: "middle" });
       T(A, root, X(1.6), Y(14), "f(x) = x²", { code: true, color: AC, bold: true });
-      T(A, root, 90, 76, "简单函数 s ≤ f：值域按 1/" + k + " 切层，每层取下沿", { color: WM, bold: true });
-      A.grid(root, 700, 50, [["19.531"], ["20.258"], ["20.627"], ["20.813"], ["20.977"]],
-        { title: "∫ s dμ（s 每层取下沿）", rows: ["层高 1", "层高 1/2", "层高 1/4", "层高 1/8", "层高 1/64"], cols: ["积分"], cws: [110], hiRows: [s.hi] });
-      T(A, root, 560, 254, "第 1 步：∫ 1_A dμ = μ(A)", { code: true });
-      T(A, root, 560, 280, "第 2 步：∫ ∑ cᵢ 1_(Aᵢ) dμ = ∑ cᵢ μ(Aᵢ)", { code: true });
-      T(A, root, 560, 306, "第 3 步：∫ f dμ = sup{∫ s dμ：0 ≤ s ≤ f，s 简单}", { code: true, bold: true, color: AC });
-      T(A, root, 560, 332, "第 4 步：∫ f = ∫ f⁺ − ∫ |f⁻|（要求 ∫ |f| < ∞）", { code: true });
-      T(A, root, 560, 374, "右表的值从下面逼近 ∫₁⁴ x² dx = 21。", { color: MU });
-      T(A, root, 560, 398, "每一层是集合 {x：f(x) ≥ 层高}，", { color: MU });
-      T(A, root, 560, 422, "它的测度由 μ 给出，不需要是区间。", { color: MU });
+      if (st === 4) T(A, root, 560, 150, "∫ f dμ = sup{∫ s dμ：0 ≤ s ≤ f，s 简单}", { code: true, bold: true, color: AC });
+      if (st === 5) T(A, root, 560, 150, "层高 1：每层取下沿，得到 s ≤ f", { color: WM, bold: true });
+      if (st === 6) A.grid(root, 640, 50, [["19.531"], ["20.258"], ["20.627"], ["20.813"], ["20.977"]], { title: "∫ s dμ（每层取下沿）", rows: ["层高 1", "层高 1/2", "层高 1/4", "层高 1/8", "层高 1/64"], cols: ["积分"], cws: [110], hiRows: [2] });
+      return;
     }
     if (s.v === "abs") {
-      A.grid(root, 200, 50, [["+∞", "不是"], ["1", "是"], ["2", "是"], ["不存在（反常积分 0.6247）", "不是"]],
-        { title: "“absolutely integrable” = 积分有限", rows: ["1 在 ℝ 上", "x⁻² 在 (1, ∞)", "x^(−1/2) 在 (0, 1)", "sin x / x 在 (1, ∞)"], cols: ["积分", "绝对可积"], cws: [170, 80], hiRows: [0, 3] });
-      T(A, root, 60, 220, "Example 37.1.3：常数 1 在 ℝ 上的积分是 μ(ℝ) = +∞，所以常数函数也可能不可积。", { color: MU });
-      T(A, root, 60, 246, "Remark 37.1.4：x⁻² 在 (1, ∞) 上可积，但每个 ≥ f 的简单函数积分都是 ∞：所以只能从下面逼近。", { color: MU });
-      A.grid(root, 200, 290, [["0.712", "1.613"], ["0.616", "3.101"], ["0.624", "4.564"]],
-        { title: "Problem 37B：∫₁ᴺ sin x / x dx 收敛，∫₁ᴺ |sin x| / x dx 发散", rows: ["N = 10", "N = 100", "N = 1000"], cols: ["∫ sin x / x", "∫ |sin x| / x"], cws: [120, 130], hiCols: [1] });
-      T(A, root, 600, 300, "f⁺ = max(f, 0)，f⁻ = min(f, 0)；", { color: MU });
-      T(A, root, 600, 324, "∫ |f| < ∞ ⇔ ∫ f⁺ < ∞ 且 ∫ |f⁻| < ∞。", { color: MU });
-      T(A, root, 600, 360, "sin x / x 的正部和负部积分都是 +∞，", { color: BD });
-      T(A, root, 600, 384, "∞ − ∞ 没有意义，所以不是 Lebesgue 可积。", { color: BD });
+      if (st === 1) { A.chip(root, 120, 100, "f ≥ 0 可测", "found"); A.arrow(root, "M240 112 L330 112"); A.chip(root, 350, 100, "∫ f dμ < ∞：绝对可积", "new"); return; }
+      if (st === 2) {
+        LINE(A, root, "M60 300 H840", MU, 1.2); A.mk("rect", { x: 60, y: 220, width: 780, height: 80, fill: "var(--accent)", "fill-opacity": 0.15 }, root); LINE(A, root, "M60 220 H840", AC, 3);
+        T(A, root, 40, 266, "⋯", { color: MU, size: 20 }); T(A, root, 850, 266, "⋯", { color: MU, size: 20 });
+        T(A, root, 450, 200, "∫ 1 dμ = μ(ℝ) = +∞", { code: true, anchor: "middle", bold: true, color: AC, size: 15 }); return;
+      }
+      if (st === 3) {
+        var X = function (x) { return 90 + (x - 1) * 70; }, Y = function (y) { return 400 - y * 300; };
+        axes(80, 860, 400, 60);
+        fillUnder(function (x) { return 1 / (x * x); }, 1, 11.5, X, Y, 200, "var(--accent)", "var(--warm)");
+        PLOT(A, root, function (x) { return 1 / (x * x); }, 1, 11.5, X, Y);
+        LINE(A, root, "M" + X(7) + " " + Y(0.12) + " H" + X(11.5), WM, 2.5, "6 4");
+        T(A, root, X(7), Y(0.12) - 10, "≥ f 的简单函数：这里至少是常数 c > 0，积分 = ∞", { color: WM, bold: true });
+        T(A, root, X(2.2), Y(0.6), "x⁻²：∫₁^∞ x⁻² dx = 1", { code: true, color: AC, bold: true }); return;
+      }
+      if (st === 4) {
+        var X = function (x) { return 90 + x * 420; }, Y = function (y) { return 400 - y * 32; };
+        axes(80, 540, 400, 40);
+        fillUnder(function (x) { return 1 / Math.sqrt(x); }, 0.0075, 1, X, Y, 200, "var(--accent)", "var(--warm)");
+        PLOT(A, root, function (x) { return 1 / Math.sqrt(x); }, 0.0075, 1, X, Y, { n: 400 });
+        T(A, root, X(0.3), Y(5), "x^(−1/2)：在 0 附近无界", { code: true, color: AC, bold: true });
+        T(A, root, 580, 150, "∫_(0,1) x^(−1/2) dμ = 2", { code: true, bold: true });
+        T(A, root, 580, 180, "但没有几乎处处有限的简单函数 ≥ f", { color: BD }); return;
+      }
+      if (st === 5) {
+        var X = function (x) { return 90 + (x - 1) * 38; }, Y = function (y) { return 240 - y * 220; };
+        axes(80, 860, 240, 40);
+        var f = function (x) { return Math.sin(x) / x; };
+        fillUnder(f, 1, 21, X, Y, 400, "var(--accent)", "var(--warm)");
+        PLOT(A, root, f, 1, 21, X, Y, { n: 400 });
+        T(A, root, X(1.3), Y(0.75), "f⁺ = max(f, 0)", { code: true, color: AC, bold: true });
+        T(A, root, X(4.3), 300, "f⁻ = min(f, 0)", { code: true, color: WM, bold: true });
+        T(A, root, 90, 400, "∫ f = ∫ f⁺ − ∫ |f⁻|（要求 ∫ |f| < ∞）", { code: true, bold: true }); return;
+      }
+      if (st === 6) { A.grid(root, 200, 50, [["0.712", "1.613"], ["0.616", "3.101"], ["0.624", "4.564"]], { title: "Problem 37B：sin x / x，x > 1", rows: ["N = 10", "N = 100", "N = 1000"], cols: ["∫₁ᴺ sin x / x", "∫₁ᴺ |sin x| / x"], cws: [130, 140], hiCols: [1] }); T(A, root, 640, 110, "右列无限增长 ⇒ 不是 Lebesgue 可积", { color: BD, bold: true }); return; }
+      A.grid(root, 200, 50, [["f = g 几乎处处 ⇒ ∫ f = ∫ g"], ["∫ (f + g) = ∫ f + ∫ g"], ["∫ c f = c ∫ f"], ["f ≤ g ⇒ ∫ f ≤ ∫ g"]], { title: "积分的性质", rows: ["几乎处处", "可加", "数乘", "单调"], cws: [260] });
+      return;
     }
     if (s.v === "region") {
-      var X = function (x) { return 80 + (x - 1) * 130; }, Y = function (y) { return 420 - y * 21; };
-      var d = "M" + X(1) + " " + Y(0);
-      for (var i = 0; i <= 60; i++) { var x = 1 + 3 * i / 60; d += " L" + X(x).toFixed(1) + " " + Y(x * x).toFixed(1); }
-      d += " L" + X(4) + " " + Y(0) + " Z";
-      A.mk("path", { d: d, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2.5 }, root);
-      LINE(A, root, "M70 420 H500", MU, 1.2); LINE(A, root, "M80 430 V60", MU, 1.2);
-      T(A, root, X(2.6), Y(3), "R(f)", { code: true, bold: true, color: AC, size: 18 });
-      T(A, root, X(1), 444, "1", { code: true, anchor: "middle" }); T(A, root, X(4), 444, "4", { code: true, anchor: "middle" });
-      T(A, root, 90, 76, "R(f) = {(x, y)：0 ≤ y ≤ f(x)}", { code: true, bold: true });
-      T(A, root, 560, 80, "§37.2 等价定义：", { bold: true });
-      T(A, root, 560, 110, "第 1 步：非负 f 的图像下方区域 R(f)。", { color: MU });
-      T(A, root, 560, 136, "第 2 步：Ω × ℝ 上令 |X × Y| = |X| · |Y|，", { color: MU });
-      T(A, root, 560, 160, "像上一章一样延拓成测度。", { color: MU });
-      T(A, root, 560, 186, "第 3 步：∫ f dμ := |R(f)|。", { code: true, bold: true, color: AC });
-      T(A, root, 560, 212, "第 4 步：和前面一样，∫ f = ∫ f⁺ − ∫ |f⁻|。", { color: MU });
-      T(A, root, 560, 260, "非负的 f 可测 ⇔ R(f) 可测，", { bold: true });
-      T(A, root, 560, 284, "也就是“能测图像下方的体积”。", { bold: true });
-      T(A, root, 560, 330, "图：f = x²，[1, 4] 上 |R(f)| = 21。", { color: MU });
+      if (st === 2) {
+        var X = function (x) { return 120 + x * 70; }, Y = function (y) { return 380 - y * 70; };
+        axes(110, 520, 380, 60);
+        A.mk("rect", { x: X(1), y: Y(4), width: X(3) - X(1), height: Y(1) - Y(4), fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root);
+        LINE(A, root, "M" + X(1) + " 392 H" + X(3), WM, 4); LINE(A, root, "M108 " + Y(1) + " V" + Y(4), GD, 4);
+        T(A, root, X(2), 412, "X，|X| = 2", { code: true, anchor: "middle", color: WM, bold: true });
+        T(A, root, 100, Y(2.5), "Y，|Y| = 3", { code: true, anchor: "end", color: GD, bold: true });
+        T(A, root, X(2), Y(2.5), "|X × Y| = 2 × 3 = 6", { code: true, anchor: "middle", bold: true });
+        return;
+      }
+      if (st === 4) {
+        var X = function (x) { return 90 + x * 100; }, Y = function (y) { return 240 - y * 140; };
+        axes(80, 760, 240, 60);
+        fillUnder(Math.sin, 0, 2 * Math.PI, X, Y, 300, "var(--accent)", "var(--warm)");
+        PLOT(A, root, Math.sin, 0, 2 * Math.PI, X, Y, { n: 300 });
+        T(A, root, X(1.3), Y(0.4), "R⁺(f)", { code: true, bold: true, color: AC, size: 16 });
+        T(A, root, X(4.4), Y(-0.4), "R⁻(f)", { code: true, bold: true, color: WM, size: 16 });
+        T(A, root, 90, 420, "f = sin x，[0, 2π]：∫ f = |R⁺| − |R⁻| = 2 − 2 = 0", { code: true, bold: true });
+        return;
+      }
+      if (st === 5) {
+        var X = function (x) { return 80 + (x - 1) * 130; }, Y = function (y) { return 420 - y * 21; };
+        fillUnder(sq, 1, 4, X, Y, 200, "var(--accent)", "var(--warm)");
+        axes(70, 500, 420, 60); PLOT(A, root, sq, 1, 4, X, Y);
+        T(A, root, X(2.6), Y(3), "R(f)", { code: true, bold: true, color: AC, size: 18 });
+        T(A, root, X(1), 444, "1", { code: true, anchor: "middle" }); T(A, root, X(4), 444, "4", { code: true, anchor: "middle" });
+        T(A, root, 560, 150, "f = x²：|R(f)| = 64/3 − 1/3 = 21", { code: true, bold: true, color: AC });
+        return;
+      }
+      var X = function (x) { return 90 + x * 80; }, Y = function (y) { return 400 - y * 80; };
+      var g = function (x) { return 1 + 2 * Math.exp(-Math.pow(x - 2.5, 2)) + 0.3 * Math.sin(2 * x); };
+      if (st === 3) { for (var i = 0; i < 20; i++) for (var j = 0; j < 16; j++) { var x0 = i * 0.25, y0 = j * 0.25; if (y0 + 0.25 <= g(x0) && y0 + 0.25 <= g(x0 + 0.25)) A.mk("rect", { x: X(x0), y: Y(y0 + 0.25), width: 20, height: 20, fill: "var(--accent)", "fill-opacity": 0.18, stroke: AC, "stroke-width": 0.6 }, root); } }
+      else fillUnder(g, 0, 5, X, Y, 200, "var(--accent)", "var(--warm)");
+      axes(80, 520, 400, 60); PLOT(A, root, g, 0, 5, X, Y);
+      T(A, root, X(2.2), Y(0.6), "R(f)", { code: true, bold: true, color: AC, size: 18 });
+      if (st === 1) T(A, root, 560, 150, "R(f) = {(x, y)：0 ≤ y ≤ f(x)}", { code: true, bold: true });
+      if (st === 3) TEXTS(A, root, 560, 140, ["用 X × Y 小块去量 R(f)：", "∫ f dμ := |R(f)|"], INK);
+      return;
     }
     if (s.v === "riemann") {
+      if (st === 1) { A.chip(root, 120, 100, "Riemann 可积", "found"); A.arrow(root, "M250 112 L340 112"); A.chip(root, 360, 100, "Lebesgue 可积，积分相等", "new"); return; }
+      if (st === 4) { A.chip(root, 80, 100, "f ≥ 0 在 (a, b) 上连续", "found"); A.arrow(root, "M300 112 L380 112"); A.chip(root, 400, 100, "Lebesgue 积分 = 反常 Riemann 积分", "new"); return; }
+      if (st === 2) {
+        var X = function (x) { return 80 + (x - 1) * 130; }, Y = function (y) { return 420 - y * 21; };
+        for (var i = 0; i < 12; i++) { var x0 = 1 + i * 0.25; A.mk("rect", { x: X(x0), y: Y(x0 * x0), width: X(x0 + 0.25) - X(x0), height: Y(0) - Y(x0 * x0), fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 1 }, root); }
+        axes(70, 500, 420, 60); PLOT(A, root, sq, 1, 4, X, Y);
+        T(A, root, X(1), 444, "1", { code: true, anchor: "middle" }); T(A, root, X(4), 444, "4", { code: true, anchor: "middle" });
+        T(A, root, 560, 150, "∫₁⁴ x² dx = 64/3 − 1/3 = 21", { code: true, bold: true, color: AC });
+        T(A, root, 560, 180, "所以 ∫_[1,4] x² dμ = 21", { code: true }); return;
+      }
+      if (st === 3) {
+        var X = function (x) { return 90 + x * 700; }, Y = function (y) { return 240 - y * 14; };
+        axes(80, 820, 240, 40);
+        PLOT(A, root, function (x) { var v = Math.sin(1 / x) / x; return Math.max(-9, Math.min(9, v)); }, 0.05, 1, X, Y, { n: 3000 });
+        T(A, root, 90, 410, "sin(1/x)/x 在 0 附近无界（图里截到 ±9）", { code: true, color: AC, bold: true });
+        T(A, root, 90, 438, "无界 ⇒ 不是 Riemann 可积，只有反常积分", { color: BD }); return;
+      }
       var X = function (x) { return 80 + x * 400; }, Y = function (y) { return 420 - y * 36; };
-      LINE(A, root, "M70 420 H500", MU, 1.2); LINE(A, root, "M80 430 V40", MU, 1.2);
+      if (st === 6) fillUnder(function (x) { return 1 / Math.sqrt(x); }, 0.0075, 1, X, Y, 300, "var(--accent)", "var(--warm)");
+      if (st === 7) {
+        axes(70, 500, 300, 80);
+        for (var q = 1; q <= 12; q++) for (var pp = 0; pp <= q; pp++) A.mk("circle", { cx: X(pp / q), cy: 140, r: 2.5, fill: AC }, root);
+        LINE(A, root, "M80 300 H480", WM, 3, "2 3");
+        T(A, root, 90, 120, "有理数处 1_ℚ = 1", { color: AC, bold: true }); T(A, root, 90, 330, "无理数处 1_ℚ = 0", { color: WM, bold: true });
+        A.grid(root, 600, 50, [["不存在"], ["μ(ℚ) = 0"]], { title: "∫_[0,1] 1_ℚ", rows: ["Riemann", "Lebesgue"], cols: [""], cws: [110], hiRow: 1 });
+        return;
+      }
+      axes(70, 500, 420, 40);
       PLOT(A, root, function (x) { return 1 / Math.sqrt(x); }, 0.0075, 1, X, Y, { n: 400 });
-      [0.1, 0.01].forEach(function (e) { LINE(A, root, "M" + X(e) + " 420 V" + Y(1 / Math.sqrt(e)), WM, 1.5, "4 4"); T(A, root, X(e) + 4, e === 0.1 ? 440 : 458, "ε = " + e, { code: true, color: WM, size: 11 }); });
-      T(A, root, X(0.35), Y(2.4), "1/√x", { code: true, color: AC, bold: true });
-      T(A, root, X(1), 440, "1", { code: true, anchor: "middle" });
-      A.grid(root, 700, 50, [["1.3675"], ["1.8"], ["1.98"], ["2"]],
-        { title: "∫_ε^1 x^(−1/2) dx = 2 − 2√ε", rows: ["ε = 0.1", "ε = 0.01", "ε = 0.0001", "Lebesgue ∫_(0,1)"], cols: ["积分"], cws: [100], hiRows: [3] });
-      T(A, root, 560, 230, "Theorem 37.3.1：Riemann 可积 ⇒ Lebesgue 可积，值相同。", { color: MU });
-      T(A, root, 560, 254, "例：∫_[1,4] x² dμ = 64/3 − 1/3 = 21。", { code: true });
-      T(A, root, 560, 290, "Theorem 37.3.3：f ≥ 0 连续时，", { color: MU });
-      T(A, root, 560, 314, "反常积分 = (a, b) 上的 Lebesgue 积分。", { color: MU });
-      T(A, root, 560, 350, "Riemann 要先在 [ε, 1] 上积再取极限；", { color: MU });
-      T(A, root, 560, 374, "Lebesgue 直接在 (0, 1) 上积，得 2。", { color: MU });
-      T(A, root, 560, 410, "f 有正有负时就不保证了：例如 sin x / x。", { color: BD });
+      T(A, root, X(0.35), Y(2.4), "1/√x", { code: true, color: AC, bold: true }); T(A, root, X(1), 440, "1", { code: true, anchor: "middle" });
+      if (st === 5) {
+        [0.1, 0.01].forEach(function (e) { LINE(A, root, "M" + X(e) + " 420 V" + Y(1 / Math.sqrt(e)), WM, 1.5, "4 4"); T(A, root, X(e) + 4, e === 0.1 ? 440 : 458, "ε = " + e, { code: true, color: WM, size: 11 }); });
+        A.grid(root, 640, 50, [["1.3675"], ["1.8"], ["1.98"]], { title: "∫_ε^1 x^(−1/2) dx = 2 − 2√ε", rows: ["ε = 0.1", "ε = 0.01", "ε = 0.0001"], cols: ["积分"], cws: [100] });
+      }
+      if (st === 6) T(A, root, 560, 150, "∫_(0,1) x^(−1/2) dμ = 2，不取极限", { code: true, bold: true, color: AC });
     }
   }
   var STEPS = [
-    { v: "steps", ess: "本质上是，积分分四步搭起来：先算示性函数，再算简单函数，然后用从下面逼近的简单函数取上确界，最后把正负两部分相减。", k: 1, hi: 0,
+    { v: "steps", k: 1, hi: 0, st: 1, ess: "本质上是，先规定示性函数的积分就是集合的测度，再一步步推广：简单函数、非负可测函数，最后是有正有负的函数。",
       pov: "构造的细节以后用不到，所以本章只陈述定义，跳过全部证明，再列出真正关心的性质。核心一句话：用简单函数从下面逼近积分，而简单函数的积分我们会算。作者还说，我们真的很喜欢非负函数：对它们，有了测度就能积分，甚至到处塞 +∞ 也没关系；一旦函数有正有负，就得加有限性的限制，本质上是把函数拆成正部和负部，要求两部分都有限，再相减。",
-      say: ["§37.1 分四步定义积分。第 1 步：可测集 A 的示性函数 1_A（ω ∈ A 时为 1，否则为 0）的积分定义为 μ(A)，可以是无穷。", "第 2 步：简单函数是有限和 ∑ cᵢ 1_(Aᵢ)，Aᵢ 可测，cᵢ 是非负常数（可以是 +∞）。", "它的积分定义为 ∑ cᵢ μ(Aᵢ)，约定 ∞ · 0 = 0；同一个函数有不同写法时，算出的积分一样。", "第 3 步：可测函数 f: Ω → [0, +∞] 的积分定义为所有满足 0 ≤ s ≤ f 的简单函数 s 的积分的上确界。", "左图为了演示取 f = x²（区间 [1, 4]）：把值域按层高切开，每一层取下沿，得到一个 ≤ f 的简单函数。", "这个简单函数的积分就是图里矩形面积之和；右表显示层越薄，积分越接近 21。", "和 Riemann 积分的区别：Riemann 切的是定义域，这里切的是值域。"],
+      say: ["§37.1 分四步定义积分。第 1 步：可测集 A 的示性函数 1_A（ω ∈ A 时为 1，否则为 0）的积分定义为 μ(A)，可以是无穷。"],
       code: "∫ 1_A dμ := μ(A)        ∫ (∑ cᵢ 1_(Aᵢ)) dμ := ∑ cᵢ μ(Aᵢ)        ∫ f dμ := sup_(0 ≤ s ≤ f，s 简单) ∫ s dμ" },
-    { v: "abs", ess: "本质上是，函数的正部和负部的积分都有限时才可积；sin x / x 的正负部分各自是无穷，只靠抵消得到一个数，Lebesgue 不承认。",
+    { v: "steps", k: 1, hi: 0, st: 2, ess: "简单函数是有限个示性函数乘常数再相加。",
+      say: ["第 2 步：简单函数是有限和 ∑ cᵢ 1_(Aᵢ)，Aᵢ 可测，cᵢ 是非负常数（可以是 +∞）。"],
+      code: "∫ 1_A dμ := μ(A)        ∫ (∑ cᵢ 1_(Aᵢ)) dμ := ∑ cᵢ μ(Aᵢ)        ∫ f dμ := sup_(0 ≤ s ≤ f，s 简单) ∫ s dμ" },
+    { v: "steps", k: 1, hi: 0, st: 3, ess: "简单函数的积分：每块的高乘测度，再相加。",
+      say: ["它的积分定义为 ∑ cᵢ μ(Aᵢ)，约定 ∞ · 0 = 0；同一个函数有不同写法时，算出的积分一样。"],
+      code: "∫ 1_A dμ := μ(A)        ∫ (∑ cᵢ 1_(Aᵢ)) dμ := ∑ cᵢ μ(Aᵢ)        ∫ f dμ := sup_(0 ≤ s ≤ f，s 简单) ∫ s dμ" },
+    { v: "steps", k: 1, hi: 0, st: 4, ess: "非负可测函数的积分，是它下面所有简单函数积分的上确界。",
+      say: ["第 3 步：可测函数 f: Ω → [0, +∞] 的积分定义为所有满足 0 ≤ s ≤ f 的简单函数 s 的积分的上确界。"],
+      code: "∫ 1_A dμ := μ(A)        ∫ (∑ cᵢ 1_(Aᵢ)) dμ := ∑ cᵢ μ(Aᵢ)        ∫ f dμ := sup_(0 ≤ s ≤ f，s 简单) ∫ s dμ" },
+    { v: "steps", k: 1, hi: 0, st: 5, ess: "把值域切成层，每层取下沿，得到一个在 f 下面的简单函数。",
+      say: ["左图为了演示取 f = x²（区间 [1, 4]）：把值域按层高切开，每一层取下沿，得到一个 ≤ f 的简单函数。"],
+      code: "∫ 1_A dμ := μ(A)        ∫ (∑ cᵢ 1_(Aᵢ)) dμ := ∑ cᵢ μ(Aᵢ)        ∫ f dμ := sup_(0 ≤ s ≤ f，s 简单) ∫ s dμ" },
+    { v: "steps", k: 1, hi: 0, st: 6, ess: "层越薄，简单函数的积分越接近 21。",
+      say: ["这个简单函数的积分就是图里矩形面积之和；右表显示层越薄，积分越接近 21。"],
+      code: "∫ 1_A dμ := μ(A)        ∫ (∑ cᵢ 1_(Aᵢ)) dμ := ∑ cᵢ μ(Aᵢ)        ∫ f dμ := sup_(0 ≤ s ≤ f，s 简单) ∫ s dμ" },
+    { v: "steps", k: 1, hi: 0, st: 7, ess: "Riemann 切定义域，Lebesgue 切值域。",
+      say: ["和 Riemann 积分的区别：Riemann 切的是定义域，这里切的是值域。"],
+      code: "∫ 1_A dμ := μ(A)        ∫ (∑ cᵢ 1_(Aᵢ)) dμ := ∑ cᵢ μ(Aᵢ)        ∫ f dμ := sup_(0 ≤ s ≤ f，s 简单) ∫ s dμ" },
+    { v: "abs", st: 1, ess: "本质上是，积分有限才叫可积；有正有负的函数，正部和负部各自积分再相减。",
       pov: "作者觉得“可积（integrable）”这个术语非常容易误导：每个从 Ω 到 [0, +∞] 的可测函数都有 Lebesgue 积分，只是这个积分可能是 +∞，所以这个定义比名字暗示的严格得多，连常数函数都可能不可积。他更喜欢说“绝对可积”，这样容易记住要取绝对值；如果由他决定，他会叫它“有限可积”，私下也常这么叫。",
-      say: ["Definition 37.1.2：非负可测函数 f 满足 ∫ f dμ < ∞，叫绝对可积（或可积）。", "Example 37.1.3：常数 1 在 ℝ 上不可积，积分是 μ(ℝ) = +∞。", "Remark 37.1.4：为什么用下面的简单函数逼近，而不从上面逼近？", "例：x⁻² 在 (1, ∞) 上可积，但 ≥ f 的简单函数在无穷长的区间上至少是某个正常数，积分都是 ∞。", "x^(−1/2) 在 (0, 1) 上可积，却没有几乎处处有限的简单函数 ≥ f，因为它在 0 附近无界。", "Definition 37.1.5：一般的 f 在 |f| 可积时叫绝对可积。", "第 4 步：令 f⁺ = max(f, 0)、f⁻ = min(f, 0)，于是 f = f⁺ + f⁻，定义 ∫ f = ∫ f⁺ − ∫ |f⁻|。", "下表是 Problem 37B 的 sin x / x（x > 1）：带符号的积分收敛到约 0.6247，但 |sin x|/x 的积分随上限无限增长，所以它不是 Lebesgue 可积的。", "之后列出的性质：几乎处处相等的函数积分相同；积分可加、可数乘、单调。"],
+      say: ["Definition 37.1.2：非负可测函数 f 满足 ∫ f dμ < ∞，叫绝对可积（或可积）。"],
       code: "绝对可积 ⇔ ∫ |f| dμ < ∞        ∫ f dμ := ∫ f⁺ dμ − ∫ |f⁻| dμ        ∫_{(1,∞)} |sin x|/x dx = +∞" },
-    { v: "region", ess: "本质上是，非负函数的积分就是它图像下方那块区域的面积，用乘积空间上的测度直接量出来。",
+    { v: "abs", st: 2, ess: "常数 1 在 ℝ 上积分是无穷，不可积。",
+      say: ["Example 37.1.3：常数 1 在 ℝ 上不可积，积分是 μ(ℝ) = +∞。"],
+      code: "绝对可积 ⇔ ∫ |f| dμ < ∞        ∫ f dμ := ∫ f⁺ dμ − ∫ |f⁻| dμ        ∫_{(1,∞)} |sin x|/x dx = +∞" },
+    { v: "abs", st: 3, ess: "从上面逼近不行：无穷长的尾巴上，上面的简单函数积分都是无穷。",
+      say: ["Remark 37.1.4：为什么用下面的简单函数逼近，而不从上面逼近？", "例：x⁻² 在 (1, ∞) 上可积，但 ≥ f 的简单函数在无穷长的区间上至少是某个正常数，积分都是 ∞。"],
+      code: "绝对可积 ⇔ ∫ |f| dμ < ∞        ∫ f dμ := ∫ f⁺ dμ − ∫ |f⁻| dμ        ∫_{(1,∞)} |sin x|/x dx = +∞" },
+    { v: "abs", st: 4, ess: "无界的函数也没有有限的简单函数盖在上面。",
+      say: ["x^(−1/2) 在 (0, 1) 上可积，却没有几乎处处有限的简单函数 ≥ f，因为它在 0 附近无界。"],
+      code: "绝对可积 ⇔ ∫ |f| dμ < ∞        ∫ f dμ := ∫ f⁺ dμ − ∫ |f⁻| dμ        ∫_{(1,∞)} |sin x|/x dx = +∞" },
+    { v: "abs", st: 5, ess: "一般的函数拆成正部和负部，分别积分再相减。",
+      say: ["Definition 37.1.5：一般的 f 在 |f| 可积时叫绝对可积。", "第 4 步：令 f⁺ = max(f, 0)、f⁻ = min(f, 0)，于是 f = f⁺ + f⁻，定义 ∫ f = ∫ f⁺ − ∫ |f⁻|。"],
+      code: "绝对可积 ⇔ ∫ |f| dμ < ∞        ∫ f dμ := ∫ f⁺ dμ − ∫ |f⁻| dμ        ∫_{(1,∞)} |sin x|/x dx = +∞" },
+    { v: "abs", st: 6, ess: "sin x / x 的绝对值积分发散，所以它不是 Lebesgue 可积的。",
+      say: ["下表是 Problem 37B 的 sin x / x（x > 1）：带符号的积分收敛到约 0.6247，但 |sin x|/x 的积分随上限无限增长，所以它不是 Lebesgue 可积的。"],
+      code: "绝对可积 ⇔ ∫ |f| dμ < ∞        ∫ f dμ := ∫ f⁺ dμ − ∫ |f⁻| dμ        ∫_{(1,∞)} |sin x|/x dx = +∞" },
+    { v: "abs", st: 7, ess: "积分可加、可数乘、单调，几乎处处相等的函数积分相同。",
+      say: ["之后列出的性质：几乎处处相等的函数积分相同；积分可加、可数乘、单调。"],
+      code: "绝对可积 ⇔ ∫ |f| dμ < ∞        ∫ f dμ := ∫ f⁺ dμ − ∫ |f⁻| dμ        ∫_{(1,∞)} |sin x|/x dx = +∞" },
+    { v: "region", st: 1, ess: "本质上是，积分就是图像下方那块区域的面积，用乘积空间上的测度去量。",
       pov: "这个等价定义更直观，能说明前面各步为什么那样选：积分就是图像下方区域的体积。它也兑现了第 35.7 节的承诺：非负函数 f 可测，当且仅当能“测量”它图像下方的区域。先只对非负函数定义也有原因：对一般的 f，唯一合理的办法是分成正部区域和负部区域，而它们正是 f⁺ 和 f⁻ 的图像下方区域。",
-      say: ["§37.2 等价定义也分四步。第 1 步：非负 f 的图像下方区域 R(f) = {(x, y) ∈ Ω × ℝ：0 ≤ y ≤ f(x)}。", "第 2 步：在 Ω × ℝ 上，对可测集 X ⊆ Ω、Y ⊆ ℝ 规定 |X × Y| = |X| × |Y|（底乘高）。", "这是一个预测度，像上一章那样延拓成 Ω × ℝ 上的测度。", "第 3 步：∫ f dμ := |R(f)|，在 R(f) 可测时有定义；f ≥ 0 可测当且仅当 R(f) 可测。", "第 4 步：和上一节一样，一般的 f 拆成 f⁺ 和 f⁻。", "Remark 37.2.1：一般的 f 只能拆成 R⁺(f) 和 R⁻(f) 两块，分别是 f⁺ 和 |f⁻| 的图像下方区域；积分是两者测度之差。", "左图是 f = x² 在 [1, 4] 上的 R(f)，它的测度（面积）是 21。"],
+      say: ["§37.2 等价定义也分四步。第 1 步：非负 f 的图像下方区域 R(f) = {(x, y) ∈ Ω × ℝ：0 ≤ y ≤ f(x)}。"],
       code: "R(f) = {(x, y) ∈ Ω × ℝ：0 ≤ y ≤ f(x)}        ∫_Ω f dμ := |R(f)|        f ≥ 0 可测 ⇔ R(f) 可测" },
-    { v: "riemann", ess: "本质上是，Riemann 能积的函数 Lebesgue 都能积，而且结果一样；Lebesgue 还能直接处理无界函数和无穷区间，不必先取极限。",
+    { v: "region", st: 2, ess: "乘积空间上，长方块的测度是底乘高。",
+      say: ["第 2 步：在 Ω × ℝ 上，对可测集 X ⊆ Ω、Y ⊆ ℝ 规定 |X × Y| = |X| × |Y|（底乘高）。", "这是一个预测度，像上一章那样延拓成 Ω × ℝ 上的测度。"],
+      code: "R(f) = {(x, y) ∈ Ω × ℝ：0 ≤ y ≤ f(x)}        ∫_Ω f dμ := |R(f)|        f ≥ 0 可测 ⇔ R(f) 可测" },
+    { v: "region", st: 3, ess: "积分定义为图像下方区域的测度。",
+      say: ["第 3 步：∫ f dμ := |R(f)|，在 R(f) 可测时有定义；f ≥ 0 可测当且仅当 R(f) 可测。"],
+      code: "R(f) = {(x, y) ∈ Ω × ℝ：0 ≤ y ≤ f(x)}        ∫_Ω f dμ := |R(f)|        f ≥ 0 可测 ⇔ R(f) 可测" },
+    { v: "region", st: 4, ess: "有正有负时，上下两块区域的测度相减。",
+      say: ["第 4 步：和上一节一样，一般的 f 拆成 f⁺ 和 f⁻。", "Remark 37.2.1：一般的 f 只能拆成 R⁺(f) 和 R⁻(f) 两块，分别是 f⁺ 和 |f⁻| 的图像下方区域；积分是两者测度之差。"],
+      code: "R(f) = {(x, y) ∈ Ω × ℝ：0 ≤ y ≤ f(x)}        ∫_Ω f dμ := |R(f)|        f ≥ 0 可测 ⇔ R(f) 可测" },
+    { v: "region", st: 5, ess: "x² 在 [1, 4] 上，图像下方区域的面积是 21。",
+      say: ["左图是 f = x² 在 [1, 4] 上的 R(f)，它的测度（面积）是 21。"],
+      code: "R(f) = {(x, y) ∈ Ω × ℝ：0 ≤ y ≤ f(x)}        ∫_Ω f dμ := |R(f)|        f ≥ 0 可测 ⇔ R(f) 可测" },
+    { v: "riemann", st: 1, ess: "本质上是，Riemann 能积的，Lebesgue 都能积，而且值一样；反过来不一定。",
       pov: "实际中，所有理论都用 Lebesgue 积分做，因为它更好；但真要计算 ∫_{[1,4]} x² dμ 时，就回到老办法，用微积分基本定理。对非负函数，反常 Riemann 积分可以直接看成开区间上的 Lebesgue 积分；函数有正有负时，一切都不保证了。",
-      say: ["§37.3 Theorem 37.3.1：f: [a, b] → ℝ Riemann 可积，则它也 Lebesgue 可积，两个积分相等。", "Example 37.3.2：所以 ∫_{[1,4]} x² dμ = ∫₁⁴ x² dx = 21。", "反过来不行：Riemann 可积的函数必须有界，所以 sin(1/x)/x 在 [0, 1] 上不是 Riemann 可积的，只有反常积分存在。", "Theorem 37.3.3：f ≥ 0 在 (a, b) 上连续（a 可以是 −∞，b 可以是 ∞），则 (a, b) 上的 Lebesgue 积分等于反常 Riemann 积分的极限，两边都允许是 +∞。", "Example 37.3.4：1/√x 在 (0, 1) 上。Riemann 的做法：先算 ∫_ε^1 x^(−1/2) dx = 2 − 2√ε，再令 ε → 0 得 2（右表）。", "Lebesgue 的做法：它是 (0, 1) → [0, +∞] 的非负可测函数，积分直接是 2，不需要取极限。", "§37.4 习题：37A 有理数的示性函数 1_ℚ 不是 Riemann 可积的，但 Lebesgue 积分存在，等于 0；37B 是上一张卡片的 sin x / x。"],
+      say: ["§37.3 Theorem 37.3.1：f: [a, b] → ℝ Riemann 可积，则它也 Lebesgue 可积，两个积分相等。"],
+      code: "Theorem 37.3.1：Riemann 可积 ⇒ ∫ₐᵇ f dx = ∫_{[a,b]} f dμ        ∫_{(0,1)} x^(−1/2) dμ = lim_(ε→0⁺) (2 − 2√ε) = 2" },
+    { v: "riemann", st: 2, ess: "所以 x² 在 [1, 4] 上的 Lebesgue 积分也是 21。",
+      say: ["Example 37.3.2：所以 ∫_{[1,4]} x² dμ = ∫₁⁴ x² dx = 21。"],
+      code: "Theorem 37.3.1：Riemann 可积 ⇒ ∫ₐᵇ f dx = ∫_{[a,b]} f dμ        ∫_{(0,1)} x^(−1/2) dμ = lim_(ε→0⁺) (2 − 2√ε) = 2" },
+    { v: "riemann", st: 3, ess: "无界的函数不能 Riemann 积分。",
+      say: ["反过来不行：Riemann 可积的函数必须有界，所以 sin(1/x)/x 在 [0, 1] 上不是 Riemann 可积的，只有反常积分存在。"],
+      code: "Theorem 37.3.1：Riemann 可积 ⇒ ∫ₐᵇ f dx = ∫_{[a,b]} f dμ        ∫_{(0,1)} x^(−1/2) dμ = lim_(ε→0⁺) (2 − 2√ε) = 2" },
+    { v: "riemann", st: 4, ess: "非负连续函数的反常积分，等于 Lebesgue 积分。",
+      say: ["Theorem 37.3.3：f ≥ 0 在 (a, b) 上连续（a 可以是 −∞，b 可以是 ∞），则 (a, b) 上的 Lebesgue 积分等于反常 Riemann 积分的极限，两边都允许是 +∞。"],
+      code: "Theorem 37.3.1：Riemann 可积 ⇒ ∫ₐᵇ f dx = ∫_{[a,b]} f dμ        ∫_{(0,1)} x^(−1/2) dμ = lim_(ε→0⁺) (2 − 2√ε) = 2" },
+    { v: "riemann", st: 5, ess: "Riemann 先在 [ε, 1] 上积分，再让 ε 趋于 0，得 2。",
+      say: ["Example 37.3.4：1/√x 在 (0, 1) 上。Riemann 的做法：先算 ∫_ε^1 x^(−1/2) dx = 2 − 2√ε，再令 ε → 0 得 2（右表）。"],
+      code: "Theorem 37.3.1：Riemann 可积 ⇒ ∫ₐᵇ f dx = ∫_{[a,b]} f dμ        ∫_{(0,1)} x^(−1/2) dμ = lim_(ε→0⁺) (2 − 2√ε) = 2" },
+    { v: "riemann", st: 6, ess: "Lebesgue 直接在 (0, 1) 上积分，得 2。",
+      say: ["Lebesgue 的做法：它是 (0, 1) → [0, +∞] 的非负可测函数，积分直接是 2，不需要取极限。"],
+      code: "Theorem 37.3.1：Riemann 可积 ⇒ ∫ₐᵇ f dx = ∫_{[a,b]} f dμ        ∫_{(0,1)} x^(−1/2) dμ = lim_(ε→0⁺) (2 − 2√ε) = 2" },
+    { v: "riemann", st: 7, ess: "有理数的示性函数不能 Riemann 积分，Lebesgue 积分是 0。",
+      say: ["§37.4 习题：37A 有理数的示性函数 1_ℚ 不是 Riemann 可积的，但 Lebesgue 积分存在，等于 0；37B 是上一张卡片的 sin x / x。"],
       code: "Theorem 37.3.1：Riemann 可积 ⇒ ∫ₐᵇ f dx = ∫_{[a,b]} f dμ        ∫_{(0,1)} x^(−1/2) dμ = lim_(ε→0⁺) (2 − 2√ε) = 2" }
   ];
   makeView({ P: "p10c-", key: "p10-integral", steps: STEPS, notes: {}, draw: draw, legend: [] });
