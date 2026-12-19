@@ -17007,14 +17007,96 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
   var PL = {"f9": ["要证明的结论", "|F| = pⁿ，特征 p", "同样大小的有限域都同构：𝔽_(pⁿ)", "Gal(F/𝔽_p) ≅ ℤ/n，生成元 x ↦ x^p", "𝔽_p：p 个元素，特征 p", null, "(3) 在 ℤ[i] 里是素理想 ⇒ 9 元的域", "3x = 0：特征是 3，不是 9"], "order": ["特征不是 0 ⇒ 特征是素数", "n = ab ⇒ AB = 0，A、B ≠ 0：矛盾", "有限域：1, 1 + 1, … 重复 ⇒ 特征 p", "{0, 1, …, p − 1} ≅ 𝔽_p ⊆ F", "F 是 n 维 𝔽_p-向量空间 ⇒ |F| = pⁿ", "另证：Cauchy 定理", "F 是 𝔽_p 的域扩张", "整数 n 看成 n 个 1_F 之和", "(a + b)^p = a^p + b^p", "p | C(p, i)（0 < i < p）", null], "classify": ["x^(pⁿ) = x 对每个 x ∈ F", "x ≠ 0：x^(pⁿ − 1) = 1（Lagrange）", "|F| = pⁿ ⇔ F 是 x^(pⁿ) − x 的分裂域", "F 的 pⁿ 个元素都是根", "根两两不同 ⇒ F 就是分裂域", "导数 = −1 ⇒ 没有重根", "记作 𝔽_(pⁿ)", null, "𝔽₉ = {0, 1, 2, ±i, 1 ± i, 2 ± i}", "黑色的 0、1、2 就是 𝔽₃"], "frob": ["𝔽_(pⁿ)/𝔽_p 是 Galois 扩张", "σ_p(x) = x^p 是自同构，固定 𝔽_p", "(xy)^p = x^p y^p，(x + y)^p = x^p + y^p", "x^p = y^p ⇔ (x − y)^p = 0 ⇔ x = y", "a^p = a 对 a ∈ 𝔽_p", "Gal ≅ ℤ/n，只要证 σ_p 阶 n", "σ_pⁿ: x ↦ x^(pⁿ) = x", "k < n：x^(p^k) − x 只有 p^k 个根", null, "Gal(𝔽₉/𝔽₃) = {id, σ₃} ≅ ℤ/2"], "cyclic": ["17 元的域：几个二次剩余？−1 是平方吗？", "F^× 是循环群", null, "gᵏ ↦ g^(2k)：8 个二次剩余", "g⁸ = −1", "13² ≡ 4² ≡ −1 (mod 17)", "x^d = 1 至多 d 个根", "F^× ≅ ℤ/q₁ ⊕ ⋯ ⊕ ℤ/q_m", "不循环 ⇒ x^L = 1 有 q − 1 > L 个根：矛盾", "𝔽_(17²)：144 个非零二次剩余"], "fib": ["Fibonacci 模 127 的周期？", "F_n = (αⁿ − βⁿ)/(α − β)", "(5/127) = −1", "X² − X − 1 在 𝔽₁₂₇ 上不可约", "在 𝔽_(127²) 里计算", "α^p = β，β^p = α", "F_p = −1，F_(p+1) = 0", "F_(2p+1) = 1，F_(2p+2) = 0", "周期整除 2p + 2，不整除 p + 1", "周期 = 256", null]};
   function draw(A, root, s) {
     var st = s.st || 1, L = PL[s.v];
-    if (!L || L[st - 1] === null) return orig(A, root, s);
-    for (var i = 0, row = 0; i < st; i++) {
-      if (L[i] === null) continue;
-      var cur = i === st - 1;
-      if (cur) A.mk("rect", { x: 60, y: 52 + row * 36, width: 900, height: 32, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
-      T(A, root, 80, 74 + row * 36, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
-      row++;
+    if (L && L[st - 1] === null) return orig(A, root, s);
+    return fig(A, root, s.v, st);
+  }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+  function g9(A, root, x0, y0, s, colorFn, labFn) { for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) { var x = x0 + a * s, y = y0 - b * s, c = colorFn ? colorFn(a, b) : AC; A.mk("circle", { cx: x, cy: y, r: 20, fill: c, "fill-opacity": 0.2, stroke: c, "stroke-width": 2 }, root); lab(A, root, x, y + 5, labFn ? labFn(a, b) : nm(a, b), INK, { code: true, anchor: "middle", size: 12 }); } }
+  function nm(a, b) { var bs = b === 0 ? "" : b === 1 ? "i" : "2i"; if (!a) return b ? bs : "0"; return a + (b ? "+" + bs : ""); }
+  function g9p(x0, y0, s, a, b) { return [x0 + a * s, y0 - b * s]; }
+  function clock(A, root, cx, cy, r, n, c, labs) { A.mk("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); for (var k = 0; k < n; k++) { var a = Math.PI / 2 - k * 2 * Math.PI / n, x = cx + r * Math.cos(a), y = cy - r * Math.sin(a); DOT(A, root, x, y, c ? c(k) : AC, false, n > 12 ? 4 : 6); if (labs !== false) lab(A, root, cx + (r + 16) * Math.cos(a), cy - (r + 16) * Math.sin(a) + 4, labs ? labs(k) : String(k), MU, { code: true, anchor: "middle", size: 11 }); } }
+  function cp(cx, cy, r, n, k) { var a = Math.PI / 2 - k * 2 * Math.PI / n; return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; }
+  var P17 = [1, 3, 9, 10, 13, 5, 15, 11, 16, 14, 8, 7, 4, 12, 2, 6];
+  function fibs(N, m) { var f = [0, 1]; for (var i = 2; i <= N; i++) f.push((f[i - 1] + f[i - 2]) % m); return f; }
+  function fig(A, root, v, st) {
+    var i, k;
+    if (v === "f9") {
+      if (st === 1) { ["|F| = pⁿ", "同大小 ⇒ 同构", "Gal ≅ ℤ/n"].forEach(function (t, j) { A.chip(root, 80, 110 + j * 80, t, "found"); }); lab(A, root, 360, 200, "有限域的全部故事", INK); return; }
+      if (st === 2) { clock(A, root, 200, 230, 100, 5); lab(A, root, 380, 150, "1 一直加下去会回到 0", INK); lab(A, root, 380, 180, "回来时加了 p 次：特征 p", AC, { code: true }); return; }
+      if (st === 3) { g9(A, root, 110, 300, 70); A.arrow(root, "M330 230 L410 230"); g9(A, root, 450, 300, 70, function () { return "var(--warm)"; }); lab(A, root, 370, 215, "≅", INK, { anchor: "middle", size: 20 }); lab(A, root, 360, 400, "两个 9 元的域：一样", INK, { anchor: "middle" }); return; }
+      if (st === 4) { g9(A, root, 160, 300, 80, function (a, b) { return b ? "var(--warm)" : "var(--accent)"; }); [[1, 1], [2, 1], [0, 1]].forEach(function (q) { var p = g9p(160, 300, 80, q[0], q[1]), r = g9p(160, 300, 80, q[0], 3 - q[1] === 3 ? 0 : 3 - q[1]); A.arrow(root, "M" + (p[0] + 22) + " " + p[1] + " Q" + (p[0] + 50) + " " + ((p[1] + r[1]) / 2) + " " + (r[0] + 22) + " " + r[1], "warm"); }); lab(A, root, 450, 150, "x ↦ x³：a + bi ↦ a − bi", INK, { code: true }); lab(A, root, 450, 180, "Gal(𝔽₉/𝔽₃) ≅ ℤ/2", WM, { code: true }); return; }
+      if (st === 5) { clock(A, root, 200, 230, 100, 7); lab(A, root, 380, 150, "𝔽₇ = ℤ/7：钟面上 7 格", INK, { code: true }); return; }
+      if (st === 7) { for (var a = -4; a <= 4; a++) for (var b = -3; b <= 3; b++) { var h = ((a % 3 + 3) % 3) * 3 + ((b % 3 + 3) % 3); DOT(A, root, 220 + a * 38, 230 - b * 38, "hsl(" + h * 40 + ",60%,45%)", false, 6); } lab(A, root, 450, 210, "ℤ[i] 按 mod 3 涂色：9 种颜色", INK, { code: true }); lab(A, root, 450, 150, "ℤ[i]/(3)：a + bi，a、b ∈ {0, 1, 2}", INK, { code: true }); lab(A, root, 450, 180, "9 个元素，是域", GD); return; }
+      g9(A, root, 160, 300, 80, function (a, b) { return a || b ? "var(--accent)" : "var(--good)"; }); lab(A, root, 450, 150, "每个 x：x + x + x = 0", INK, { code: true }); lab(A, root, 450, 180, "所以特征 3，不是 9", WM); return;
     }
+    if (v === "order") {
+      if (st === 1) { clock(A, root, 200, 230, 100, 6); lab(A, root, 380, 150, "若特征 6：2 · 3 = 0", BD, { code: true }); lab(A, root, 380, 180, "域里不能有零因子：特征只能是素数", INK); return; }
+      if (st === 2) { A.chip(root, 80, 130, "A = a · 1，B = b · 1", "found"); A.arrow(root, "M200 170 L200 210"); A.chip(root, 80, 220, "AB = n · 1 = 0", "new"); A.arrow(root, "M200 260 L200 300"); A.chip(root, 80, 310, "A = 0 或 B = 0：比 n 小，矛盾", "found"); return; }
+      if (st === 3) { var x = 80; for (k = 0; k < 8; k++) { var c = k < 5 ? AC : WM; A.mk("rect", { x: x + k * 70, y: 200, width: 56, height: 50, rx: 8, fill: c, "fill-opacity": 0.15, stroke: c }, root); lab(A, root, x + k * 70 + 28, 230, k + "·1", c, { code: true, anchor: "middle", size: 12 }); } A.arrow(root, "M" + (x + 5 * 70 + 28) + " 270 Q" + (x + 2.5 * 70) + " 330 " + (x + 28) + " 270", "warm"); lab(A, root, 80, 140, "有限 ⇒ 迟早重复 ⇒ 特征 p", INK); return; }
+      if (st === 4) { A.mk("rect", { x: 80, y: 100, width: 360, height: 260, rx: 14, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC }, root); A.mk("rect", { x: 110, y: 230, width: 200, height: 100, rx: 10, fill: "var(--good)", "fill-opacity": 0.15, stroke: GD }, root); lab(A, root, 210, 285, "0, 1, …, p − 1", GD, { code: true, anchor: "middle" }); lab(A, root, 260, 130, "F", AC, { code: true }); lab(A, root, 470, 200, "F 里藏着一份 𝔽_p", INK, { code: true }); return; }
+      if (st === 5) { g9(A, root, 160, 300, 80); LINE(A, root, "M160 300 H380", GD, 3); LINE(A, root, "M160 300 V100", WM, 3); lab(A, root, 450, 150, "𝔽₃ 上 2 维：3² = 9", INK, { code: true }); lab(A, root, 450, 180, "基 1（绿）、i（橙）", MU, { code: true }); return; }
+      if (st === 6) { A.chip(root, 80, 150, "q | |F| ⇒ 有阶为 q 的元素", "found"); lab(A, root, 80, 250, "加法群里每个非零元阶为 p ⇒ |F| 只有素因子 p", INK, { code: true }); return; }
+      if (st === 7) { var X = 80; ["𝔽_p", "F"].forEach(function (t, j) { A.chip(root, X, 300 - j * 140, t, j ? "found" : "new"); }); LINE(A, root, "M110 196 V300", MU, 2); lab(A, root, 140, 250, "n", WM, { code: true }); return; }
+      if (st === 8) { A.chip(root, 80, 150, "5 · x = x + x + x + x + x", "found"); lab(A, root, 80, 250, "整数乘元素：重复相加", INK); return; }
+      if (st === 9) { A.grid(root, 80, 110, [["i", "C(3, i)", "mod 3"], ["0", "1", "1"], ["1", "3", "0"], ["2", "3", "0"], ["3", "1", "1"]], { title: "(a + b)³", cws: [40, 80, 70], hiRows: [2, 3] }); lab(A, root, 400, 150, "中间项都消失", GD); lab(A, root, 400, 180, "(a + b)³ = a³ + b³", INK, { code: true }); return; }
+      A.grid(root, 80, 90, [["i", "C(7, i)"], ["1", "7"], ["2", "21"], ["3", "35"], ["4", "35"], ["5", "21"], ["6", "7"]], { title: "p = 7", cws: [40, 80] }); lab(A, root, 340, 150, "分子有 7，分母没有 7", INK); lab(A, root, 340, 180, "⇒ 都是 7 的倍数", GD); return;
+    }
+    if (v === "classify") {
+      if (st === 1) { g9(A, root, 160, 300, 80); for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) { var p = g9p(160, 300, 80, a, b); A.mk("path", { d: "M" + (p[0] + 14) + " " + (p[1] - 14) + " a10 10 0 1 1 6 6", fill: "none", stroke: GD, "stroke-width": 2 }, root); } lab(A, root, 450, 150, "x ↦ x⁹：每个都回到自己", GD, { code: true }); lab(A, root, 450, 180, "x⁹ = x", INK, { code: true }); return; }
+      if (st === 2) { clock(A, root, 200, 230, 100, 8, function (k) { return k ? AC : GD; }, function (k) { return k ? "g" + k : "1"; }); lab(A, root, 380, 150, "F^× 有 pⁿ − 1 = 8 个元素", INK, { code: true }); lab(A, root, 380, 180, "Lagrange：x⁸ = 1", GD, { code: true }); return; }
+      if (st === 3) { A.chip(root, 80, 150, "|F| = pⁿ", "found"); lab(A, root, 200, 166, "⇔", INK, { size: 22 }); A.chip(root, 240, 150, "F = x^(pⁿ) − x 的分裂域", "found"); return; }
+      if (st === 4) { var P = function (x) { return 100 + x * 50; }; LINE(A, root, "M80 230 H600", MU, 1); for (k = 0; k < 9; k++) { DOT(A, root, P(k + 1), 230, GD, false, 6); } lab(A, root, 100, 150, "x⁹ − x 是 9 次：9 个根", INK, { code: true }); lab(A, root, 100, 180, "F 的 9 个元素正好是它们", GD); return; }
+      if (st === 5) { A.mk("rect", { x: 80, y: 120, width: 300, height: 220, rx: 14, fill: "var(--good)", "fill-opacity": 0.08, stroke: GD }, root); for (k = 0; k < 9; k++) DOT(A, root, 120 + (k % 3) * 100, 170 + Math.floor(k / 3) * 60, GD, false, 6); lab(A, root, 420, 200, "根已经全在 F 里，也不能更小", INK); lab(A, root, 420, 230, "F 就是分裂域", GD); return; }
+      if (st === 6) { A.chip(root, 80, 150, "(x^(pⁿ) − x)′ = pⁿ x^(pⁿ−1) − 1 = −1", "found"); lab(A, root, 80, 250, "导数没有根 ⇒ 没有重根", GD); return; }
+      if (st === 7) { [2, 3, 4, 5, 7, 8, 9].forEach(function (q, j) { A.chip(root, 60 + j * 90, 160, "𝔽" + String(q).replace(/./g, function (c) { return "₀₁₂₃₄₅₆₇₈₉"[c]; }), "found"); }); lab(A, root, 60, 260, "每个素数幂恰好一个", INK); return; }
+      if (st === 9) { g9(A, root, 160, 300, 80, function (a, b) { return a === 0 && b ? "var(--warm)" : "var(--accent)"; }); lab(A, root, 450, 150, "𝔽₉ = 𝔽₃[i]", INK, { code: true }); lab(A, root, 450, 180, "i² = −1 = 2（橙：i、2i）", WM, { code: true }); return; }
+      g9(A, root, 160, 300, 80, function (a, b) { return b ? "var(--accent)" : INK; }); lab(A, root, 450, 150, "最下面一行 0、1、2 = 𝔽₃", INK, { code: true }); return;
+    }
+    if (v === "frob") {
+      if (st === 1) { A.chip(root, 80, 150, "𝔽_(pⁿ) 是 x^(pⁿ) − x 的分裂域，可分", "found"); lab(A, root, 80, 250, "⇒ Galois", GD); return; }
+      if (st === 2) { clock(A, root, 200, 230, 100, 5, function () { return GD; }); for (k = 0; k < 5; k++) { var p = cp(200, 230, 100, 5, k); A.mk("path", { d: "M" + (p[0] + 6) + " " + p[1] + " a8 8 0 1 1 0.1 0", fill: "none", stroke: GD }, root); } lab(A, root, 380, 150, "σ_p 不动 𝔽_p 的每个元素", GD, { code: true }); return; }
+      if (st === 3) { A.chip(root, 80, 130, "(xy)^p = x^p y^p", "found"); A.chip(root, 80, 210, "(x + y)^p = x^p + y^p", "new"); lab(A, root, 80, 300, "第二条靠 Freshman’s dream", MU); return; }
+      if (st === 4) { A.chip(root, 80, 150, "x^p = y^p", "found"); A.arrow(root, "M200 190 L200 230"); A.chip(root, 80, 240, "(x − y)^p = 0 ⇒ x = y", "new"); lab(A, root, 80, 330, "单射 + 有限 ⇒ 双射", GD); return; }
+      if (st === 5) { clock(A, root, 200, 230, 100, 7, function () { return GD; }); lab(A, root, 380, 150, "Fermat 小定理：a^p = a", INK, { code: true }); return; }
+      if (st === 6) { clock(A, root, 200, 230, 100, 3, function (k) { return COL[k]; }, function (k) { return "σ" + "⁰¹²"[k]; }); lab(A, root, 380, 150, "|Gal| = n：只要 σ_p 转 n 次才回来", INK, { code: true }); return; }
+      if (st === 7) { A.chip(root, 80, 150, "σ_pⁿ(x) = x^(pⁿ) = x", "found"); lab(A, root, 80, 250, "转 n 次一定回来", GD); return; }
+      if (st === 8) { var P = function (x) { return 100 + x * 50; }; LINE(A, root, "M80 230 H600", MU, 1); for (k = 0; k < 9; k++) DOT(A, root, P(k + 1), 230, k < 3 ? WM : MU, k >= 3, 6); lab(A, root, 100, 150, "k = 1 < 2：x³ = x 只有 3 个根", WM, { code: true }); lab(A, root, 100, 180, "其余 6 个元素被 σ 动了", INK); return; }
+      g9(A, root, 160, 300, 80, function (a, b) { return b ? "var(--warm)" : "var(--good)"; }); lab(A, root, 450, 150, "σ₃：上下翻（a + bi ↦ a − bi）", WM, { code: true }); lab(A, root, 450, 180, "{id, σ₃} ≅ ℤ/2", INK, { code: true }); return;
+    }
+    if (v === "cyclic") {
+      if (st === 1) { clock(A, root, 220, 230, 120, 17); lab(A, root, 420, 150, "𝔽₁₇：哪些是平方？", INK, { code: true }); return; }
+      if (st === 2) { clock(A, root, 220, 230, 120, 16, function () { return AC; }, function (k) { return String(P17[k]); }); for (k = 0; k < 16; k++) { var p = cp(220, 230, 120, 16, k), q = cp(220, 230, 120, 16, k + 1); LINE(A, root, "M" + p[0] + " " + p[1] + " L" + q[0] + " " + q[1], WM, 1); } lab(A, root, 420, 150, "g = 3：一直乘 3，走遍 16 个非零元", INK, { code: true }); return; }
+      if (st === 4) { clock(A, root, 220, 230, 120, 16, function (k) { return k % 2 ? MU : GD; }, function (k) { return String(P17[k]); }); lab(A, root, 420, 150, "偶数次幂（绿）：二次剩余", GD); lab(A, root, 420, 180, "正好 8 个", INK); return; }
+      if (st === 5) { clock(A, root, 220, 230, 120, 16, function (k) { return k === 8 ? BD : k === 0 ? GD : MU; }, function (k) { return String(P17[k]); }); lab(A, root, 420, 150, "g⁸ 在正对面：16 ≡ −1", BD, { code: true }); lab(A, root, 420, 180, "8 是偶数 ⇒ −1 是平方", GD); return; }
+      if (st === 6) { A.grid(root, 80, 110, [["x", "x²", "mod 17"], ["4", "16", "−1"], ["13", "169", "−1"]], { cws: [50, 60, 70] }); lab(A, root, 340, 150, "−1 的两个平方根：±4", INK, { code: true }); return; }
+      if (st === 7) { var P = function (x) { return 100 + x * 80; }, Q = function (y) { return 230 - y * 50; }; LINE(A, root, "M80 230 H600", MU, 1); PLOT(A, root, function (x) { return (x - 1) * (x - 3) * (x - 5) * 0.3; }, 0.3, 5.7, P, Q, { color: AC }); [1, 3, 5].forEach(function (r) { DOT(A, root, P(r), 230, GD, false, 6); }); lab(A, root, 100, 90, "d 次多项式最多 d 个根", INK); return; }
+      if (st === 8) { ["ℤ/2", "ℤ/4", "ℤ/2"].forEach(function (t, j) { A.chip(root, 80 + j * 140, 160, t, "found"); if (j) lab(A, root, 65 + j * 140, 176, "⊕", INK, { size: 18 }); }); lab(A, root, 80, 260, "有限阿贝尔群拆成循环群", INK); return; }
+      if (st === 9) { A.chip(root, 80, 130, "不循环 ⇒ 每个元素阶 | L < q − 1", "found"); A.arrow(root, "M200 170 L200 210"); A.chip(root, 80, 220, "x^L = 1 有 q − 1 个根 > L", "new"); A.arrow(root, "M200 260 L200 300"); A.chip(root, 80, 310, "和“至多 L 个根”矛盾", "found"); return; }
+      clock(A, root, 220, 230, 120, 48, function (k) { return k % 2 ? MU : GD; }, false); lab(A, root, 420, 150, "𝔽_(17²)^× 有 288 个元素", INK, { code: true }); lab(A, root, 420, 180, "一半是平方：144 个", GD); lab(A, root, 420, 210, "（图里每点代表 6 个）", MU); return;
+    }
+    var F = fibs(300, 127), Xn = function (n) { return 60 + n * 2; }, Yv = function (v) { return 380 - v * 2.2; };
+    function fplot(hi) { LINE(A, root, "M60 380 H660", MU, 1); for (var n = 0; n <= 300; n++) DOT(A, root, Xn(n), Yv(F[n]), hi && hi(n) ? BD : AC, false, hi && hi(n) ? 4 : 1.8); }
+    if (st === 1) { fplot(); lab(A, root, 60, 90, "F_n mod 127，n = 0 … 300", INK, { code: true }); lab(A, root, 60, 115, "看起来乱，但会重复", MU); return; }
+    if (st === 2) { var X = function (x) { return 260 + x * 80; }; LINE(A, root, "M60 230 H660", MU, 1); DOT(A, root, X(1.618), 230, AC, false, 6); DOT(A, root, X(-0.618), 230, WM, false, 6); lab(A, root, X(1.618), 255, "α", AC, { code: true, anchor: "middle" }); lab(A, root, X(-0.618), 255, "β", WM, { code: true, anchor: "middle" }); lab(A, root, 60, 130, "α, β = X² − X − 1 的两根", INK, { code: true }); lab(A, root, 60, 160, "F_n = (αⁿ − βⁿ)/(α − β)", INK, { code: true }); return; }
+    if (st === 3) { A.chip(root, 80, 150, "(5/127) = (127/5) = (2/5) = −1", "found"); lab(A, root, 80, 250, "5 不是模 127 的平方", BD); return; }
+    if (st === 4) { A.chip(root, 80, 150, "判别式 5 不是平方", "found"); A.arrow(root, "M200 190 L200 230"); A.chip(root, 80, 240, "X² − X − 1 在 𝔽₁₂₇ 上不可约", "new"); return; }
+    if (st === 5) { A.chip(root, 80, 280, "𝔽₁₂₇", "new"); LINE(A, root, "M110 196 V280", MU, 2); A.chip(root, 80, 160, "𝔽_(127²) ∋ α, β", "found"); lab(A, root, 130, 245, "2", WM, { code: true }); return; }
+    if (st === 6) { var X = function (x) { return 260 + x * 80; }; LINE(A, root, "M60 230 H660", MU, 1); DOT(A, root, X(1.618), 230, AC, false, 6); DOT(A, root, X(-0.618), 230, WM, false, 6); A.arrow(root, "M" + X(1.618) + " 220 Q" + X(0.5) + " 140 " + X(-0.618) + " 220", "warm"); A.arrow(root, "M" + X(-0.618) + " 240 Q" + X(0.5) + " 320 " + X(1.618) + " 240", "warm"); lab(A, root, X(0.5), 130, "Frobenius x ↦ x^p 交换两根", WM, { anchor: "middle" }); return; }
+    if (st === 7) { fplot(function (n) { return n === 127 || n === 128; }); lab(A, root, 60, 90, "F₁₂₇ = −1，F₁₂₈ = 0", BD, { code: true }); return; }
+    if (st === 8) { fplot(function (n) { return n === 255 || n === 256; }); lab(A, root, 60, 90, "F₂₅₅ = 1，F₂₅₆ = 0", BD, { code: true }); return; }
+    if (st === 9) { fplot(function (n) { return n === 128 || n === 256; }); lab(A, root, 60, 90, "256 = 2p + 2 回到起点；128 = p + 1 只是 0", INK, { code: true }); return; }
+    fplot(function (n) { return n >= 256 && n <= 300; }); LINE(A, root, "M" + Xn(256) + " 60 V390", BD, 2, "5 5"); lab(A, root, Xn(256), 55, "n = 256：从头再来", BD, { anchor: "middle" }); return;
   }
   function orig(A, root, s) {
     if (s.v === "f9") {
