@@ -2372,7 +2372,8 @@ var ZONES = {
 "p10-construct": {"pre":"预测度","outer":"外测度","cara":"Carathéodory","cantor":"Lebesgue 测度","four":"Borel 测度"},
 "p10-integral": {"steps":"四步定义","abs":"绝对可积","region":"图像下方的区域","riemann":"和 Riemann 积分比较"},
 "p10-swap": {"anomaly":"不能交换的例子","fatou":"Fatou 和单调收敛","dct":"控制收敛","egorov":"Egorov"},
-"p10-pontryagin": {"lca":"LCA 群","dual":"对偶群","fourier":"Fourier 分析","summary":"总结"}
+"p10-pontryagin": {"lca":"LCA 群","dual":"对偶群","fourier":"Fourier 分析","summary":"总结"},
+"p11-rv": {"rv":"随机变量","dist":"分布函数","examples":"常见分布","charfn":"特征函数","indep":"独立","equi":"习题"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -10758,6 +10759,118 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
 /* ===== 第 40 章 随机变量 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1, last = { rv: 7, dist: 10, examples: 11, charfn: 10, indep: 9 };
+    if (s.v === "equi") { if (st === 3 || st === 5) return orig(A, root, s, st); return extra(A, root, s, st); }
+    if (st === last[s.v]) return orig(A, root, s, st);
+    return extra(A, root, s, st);
+  }
+  function chain(A, root, items, hi, w) { w = w || 230; items.forEach(function (t, i) { A.chip(root, 50 + i * w, 100, t, hi === i ? "new" : "found"); if (i < items.length - 1) A.arrow(root, "M" + (50 + i * w + w - 50) + " 112 L" + (50 + (i + 1) * w - 10) + " 112"); }); }
+  function rnd(seed) { var i = seed; return function () { i++; var v = Math.sin(i * 12.9898) * 43758.5453; return v - Math.floor(v); }; }
+  function nrm(x) { return Math.exp(-x * x / 2) / Math.sqrt(2 * Math.PI); }
+  function dieBars(A, root, devs) {
+    var X = function (v) { return 60 + (v - 1) * 70; }, Y = function (p) { return 380 - p * 1200; };
+    LINE(A, root, "M40 380 H480", MU, 1.2);
+    for (var v = 1; v <= 6; v++) { A.mk("rect", { x: X(v) - 22, y: Y(1 / 6), width: 44, height: Y(0) - Y(1 / 6), fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); T(A, root, X(v), 404, String(v), { code: true, anchor: "middle", bold: true }); T(A, root, X(v), Y(1 / 6) - 8, devs ? ((v - 3.5) * (v - 3.5)).toString() : "1/6", { code: true, anchor: "middle", color: devs ? WM : MU }); }
+    LINE(A, root, "M" + X(3.5) + " 120 V390", WM, 2.5, "6 4"); T(A, root, X(3.5), 110, "E[X] = 3.5", { code: true, anchor: "middle", color: WM, bold: true });
+  }
+  function dieCdf(A, root, X, Y, marks) {
+    AXES(A, root, 50, 400, 470, 110);
+    for (var k = 0; k <= 6; k++) { var a = k === 0 ? -0.3 : k, b = k === 6 ? 7.2 : k + 1; LINE(A, root, "M" + X(a) + " " + Y(k / 6) + " H" + X(b), AC, 3); if (k >= 1) DOT(A, root, X(k), Y(k / 6), AC, false, 5); if (k <= 5) DOT(A, root, X(k + 1), Y(k / 6), AC, true, 5); if (k >= 1) T(A, root, X(k), 422, String(k), { code: true, anchor: "middle" }); }
+    [[0, "0"], [1, "1"]].forEach(function (q) { T(A, root, 42, Y(q[0]) + 4, q[1], { code: true, anchor: "end" }); });
+  }
+  function dens(A, root, fn, a, b, ymax, color, ticks, shade) {
+    var X = function (x) { return 80 + (x - a) / (b - a) * 400; }, Y = function (y) { return 380 - y / ymax * 280; };
+    LINE(A, root, "M70 380 H490", MU, 1.2);
+    if (shade) { for (var i = 0; i < 120; i++) { var x0 = shade[0] + (shade[1] - shade[0]) * i / 120, w = (shade[1] - shade[0]) / 120; A.mk("rect", { x: X(x0), y: Y(fn(x0 + w / 2)), width: X(x0 + w) - X(x0) + 0.4, height: Y(0) - Y(fn(x0 + w / 2)), fill: color, "fill-opacity": 0.25 }, root); } }
+    PLOT(A, root, fn, a, b, X, Y, { color: color, n: 300 });
+    ticks.forEach(function (t) { T(A, root, X(t), 400, String(t), { code: true, anchor: "middle" }); });
+    return { X: X, Y: Y };
+  }
+  function circle(A, root, cx, cy, R) { CAXES(A, root, cx, cy, R, R + 40, R + 50); A.mk("circle", { cx: cx, cy: cy, r: R, fill: "none", stroke: MU, "stroke-width": 1.5 }, root); }
+  function extra(A, root, s, st) {
+    if (s.v === "rv") {
+      if (st === 1) {
+        A.mk("ellipse", { cx: 160, cy: 230, rx: 120, ry: 150, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 2 }, root); T(A, root, 40, 60, "Ω（所有可能的世界）", { bold: true, color: AC });
+        LINE(A, root, "M520 230 H900", MU, 1.5);
+        for (var v = 1; v <= 6; v++) { var py = 120 + (v - 1) * 42; DOT(A, root, 160, py, INK, false, 5); T(A, root, 176, py + 4, "ω" + "₁₂₃₄₅₆"[v - 1], { code: true }); var qx = 520 + v * 55; DOT(A, root, qx, 230, AC, false, 5); T(A, root, qx, 254, String(v), { code: true, anchor: "middle" }); A.arrow(root, "M200 " + py + " L" + (qx - 6) + " 222"); }
+        T(A, root, 700, 300, "X: Ω → ℝ", { code: true, bold: true, color: AC, anchor: "middle" }); return;
+      }
+      if (st === 2) { A.grid(root, 200, 50, [["2", "1", "3"], ["5", "4", "9"], ["3", "6", "9"]], { title: "逐个世界相加", rows: ["ω₁", "ω₂", "ω₃"], cols: ["X(ω)", "Y(ω)", "(X + Y)(ω)"], cws: [70, 70, 100], hiCols: [2] }); return; }
+      if (st === 3) { dieBars(A, root, false); T(A, root, 540, 150, "E[X] = ∫ X dμ = (1 + 2 + ⋯ + 6)/6 = 3.5", { code: true, bold: true }); return; }
+      if (st === 4) { dieBars(A, root, true); T(A, root, 540, 150, "柱顶数字是 (k − 3.5)²", { color: WM }); T(A, root, 540, 178, "Var(X) = 17.5/6 = 35/12 ≈ 2.92", { code: true, bold: true }); return; }
+      if (st === 5) { var X5 = function (x) { return 80 + x * 400; }, Y5 = function (y) { return 300 - y * 160; }; LINE(A, root, "M70 300 H500", MU, 1.2); LINE(A, root, "M" + X5(0) + " " + Y5(0) + " H" + X5(0.3) + " M" + X5(0.3) + " " + Y5(1) + " H" + X5(0.7) + " M" + X5(0.7) + " " + Y5(0) + " H" + X5(1), AC, 3); A.mk("rect", { x: X5(0.3), y: Y5(1), width: X5(0.7) - X5(0.3), height: 160, fill: "var(--accent)", "fill-opacity": 0.15 }, root); T(A, root, X5(0.5), Y5(1) - 12, "A", { code: true, anchor: "middle", bold: true, color: AC }); [0, 0.3, 0.7, 1].forEach(function (t) { T(A, root, X5(t), 322, String(t), { code: true, anchor: "middle" }); }); T(A, root, 560, 150, "Ω = [0, 1]：E[1_A] = μ(A) = 0.4", { code: true, bold: true }); return; }
+      A.grid(root, 120, 50, [["∫ (X + Y) dμ", "∫ X dμ + ∫ Y dμ", "E[X] + E[Y]"]], { title: "E[X + Y] 的计算", rows: [""], cols: ["E[X + Y] =", "=", "="], cws: [180, 200, 160], hiCols: [2] }); return;
+    }
+    if (s.v === "dist") {
+      var Xc = function (x) { return 70 + x * 55; }, Yc = function (p) { return 400 - p * 270; };
+      if (st === 1 || st === 2) {
+        A.mk("ellipse", { cx: 180, cy: 230, rx: 140, ry: 150, fill: "none", stroke: AC, "stroke-width": 2 }, root); T(A, root, 70, 90, "Ω", { code: true, bold: true, color: AC });
+        LINE(A, root, "M520 230 H900", MU, 1.5);
+        var B = st === 1 ? [[620, 720, WM, "B", 170, 200, 60, 50]] : [[580, 640, WM, "B₁", 130, 160, 50, 40], [760, 840, GD, "B₂", 220, 300, 60, 40]];
+        B.forEach(function (q) { LINE(A, root, "M" + q[0] + " 230 H" + q[1], q[2], 6); T(A, root, (q[0] + q[1]) / 2, 214, q[3], { code: true, anchor: "middle", bold: true, color: q[2] }); A.mk("ellipse", { cx: q[4], cy: q[5], rx: q[6], ry: q[7], fill: q[2], "fill-opacity": 0.2, stroke: q[2] }, root); A.arrow(root, "M" + (q[4] + q[6]) + " " + q[5] + " L" + (q[0] - 6) + " 226", "warm"); });
+        T(A, root, 520, 320, st === 1 ? "μ_X(B) = μ({ω：X(ω) ∈ B})" : "B₁、B₂ 不交 ⇒ 原像不交；μ_X(ℝ) = μ(Ω) = 1", { code: true, bold: true }); return;
+      }
+      if (st === 3) { dieCdf(A, root, Xc, Yc); T(A, root, 540, 150, "骰子：F_X(x) = μ(X ≤ x)", { code: true, bold: true }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["F(1) = 1/6 ≤ F(2) = 2/6"], ["F(3) = F(3.0001) = 3/6"], ["F(0) = 0，F(7) = 1"]], { title: "骰子的 F_X 满足三条", rows: ["单调不减", "右连续", "两端"], cws: [240] }); return; }
+      if (st === 5) { for (var i = 0; i < 5; i++) { var w = 600 - i * 100; A.mk("rect", { x: 80, y: 90 + i * 50, width: w, height: 30, fill: "var(--accent)", "fill-opacity": 0.1 + i * 0.12, stroke: AC }, root); } T(A, root, 720, 150, "一串越来越小的集合", { color: INK }); T(A, root, 720, 178, "测度趋于交集的测度", { bold: true, color: AC }); return; }
+      if (st === 6) { dieCdf(A, root, Xc, Yc); [4, 3.5, 3.2, 3.05].forEach(function (x, j) { DOT(A, root, Xc(x), Yc(0.5), WM, false, 4); T(A, root, Xc(x), Yc(0.5) - 12 - (j % 2) * 14, "x" + "₁₂₃₄"[j], { code: true, anchor: "middle", color: WM, size: 11 }); }); T(A, root, 540, 150, "xₙ 从右边减小到 3：F_X(xₙ) = 1/2 = F_X(3)", { code: true, bold: true }); return; }
+      if (st === 7) { var X7 = function (x) { return 80 + x * 100; }, Y7 = function (y) { return 380 - y * 260; }; AXES(A, root, 80, 380, 500, 100); PLOT(A, root, function (x) { return 1 - Math.exp(-x); }, 0, 4, X7, Y7, { color: AC }); var w0 = 0.6, x0 = -Math.log(1 - w0); LINE(A, root, "M" + X7(0) + " " + Y7(w0) + " H" + X7(x0) + " V" + Y7(0), WM, 2, "5 4"); T(A, root, 72, Y7(w0) + 4, "ω = 0.6", { code: true, anchor: "end", color: WM }); T(A, root, X7(x0), 402, "X(ω) ≈ 0.916", { code: true, anchor: "middle", color: WM, bold: true }); T(A, root, 540, 150, "F(x) = 1 − e^(−x)：X(ω) = inf{x：F(x) ≥ ω}", { code: true, bold: true }); return; }
+      if (st === 8) { chain(A, root, ["区间 (−∞, x] 对交封闭", "生成 Borel σ-代数", "F_X 决定 μ_X"], 2, 280); return; }
+      chain(A, root, ["g = 1_B", "g 简单函数", "g 非负可测"], 2); T(A, root, 50, 190, "E[g(X)] = ∫_ℝ g(x) dμ_X(x)：线性性 → 单调收敛", { code: true, bold: true }); return;
+    }
+    if (s.v === "examples") {
+      function pmf(vals, ps, label) { var X = function (v) { return 100 + v * 36; }; LINE(A, root, "M80 380 H520", MU, 1.2); vals.forEach(function (v, i) { var h = ps[i] * 500; A.mk("rect", { x: X(v) - 12, y: 380 - h, width: 24, height: h, fill: "var(--accent)", "fill-opacity": 0.3, stroke: AC, "stroke-width": 1.5 }, root); T(A, root, X(v), 400, String(v), { code: true, anchor: "middle" }); }); T(A, root, 560, 150, label, { code: true, bold: true }); }
+      if (st === 1) { pmf([0, 1, 3], [0.2, 0.5, 0.3], "E[X] = 0 · 0.2 + 1 · 0.5 + 3 · 0.3 = 1.4"); return; }
+      if (st === 2) { pmf([0, 1], [0.7, 0.3], "p = 0.3：E[X] = 0.3，Var(X) = 0.3 · 0.7 = 0.21"); return; }
+      if (st === 3) { var v3 = [], p3 = []; for (var kk = 0; kk <= 10; kk++) { v3.push(kk); p3.push(BINP(10, kk, 0.3) * 1.6); } pmf(v3, p3, "Bin(10, 0.3)：E[X] = 10 · 0.3 = 3"); return; }
+      if (st === 4) { dens(A, root, nrm, -3.5, 3.5, 0.46, AC, [-3, -1, 0, 1, 3], [-1, 1]); T(A, root, 560, 150, "μ_X([−1, 1]) = ∫_(−1)^1 f(x) dx ≈ 0.683", { code: true, bold: true }); return; }
+      if (st === 5) { var g = dens(A, root, nrm, -3.5, 3.5, 0.46, AC, [-3, 0, 3], [0.9, 1.1]); T(A, root, g.X(1), g.Y(nrm(1)) - 12, "f(1) ≈ 0.242", { code: true, anchor: "middle", color: AC }); T(A, root, 560, 150, "[0.9, 1.1] 上的概率 ≈ 0.242 × 0.2", { code: true, bold: true }); return; }
+      if (st === 6) { LINE(A, root, "M80 380 H500", MU, 1.2); A.mk("rect", { x: 285, y: 130, width: 10, height: 250, fill: BD, "fill-opacity": 0.6 }, root); T(A, root, 290, 120, "μ_X({0}) = 0.5", { code: true, anchor: "middle", color: BD, bold: true }); T(A, root, 560, 150, "{0} 长度为 0，概率却是 0.5 ⇒ 没有密度", { color: BD, bold: true }); return; }
+      if (st === 7) { dens(A, root, function (x) { return x >= 2 && x <= 5 ? 1 / 3 : 0; }, 0.5, 6.5, 0.5, GD, [2, 5], [2, 5]); T(A, root, 560, 150, "U[2, 5]：f = 1/3，E[X] = 3.5，Var(X) = 9/12 = 0.75", { code: true, bold: true }); return; }
+      if (st === 8) { dens(A, root, function (x) { return x < 0 ? 0 : Math.exp(-x); }, -0.5, 4.5, 1.15, WM, [0, 1, 2, 4], [1, 4.5]); T(A, root, 560, 150, "Exp(1)：μ(X > 1) = e^(−1) ≈ 0.368", { code: true, bold: true }); return; }
+      if (st === 9) { var X9 = function (x) { return 80 + (x + 4) * 50; }, Y9 = function (y) { return 380 - y * 600; }; LINE(A, root, "M70 380 H500", MU, 1.2); PLOT(A, root, nrm, -4, 4, X9, Y9, { color: AC }); PLOT(A, root, function (x) { return nrm((x - 1) / 2) / 2; }, -4, 4, X9, Y9, { color: WM }); T(A, root, 560, 150, "N(0, 1)（蓝）；1 + 2X 服从 N(1, 4)（橙）", { code: true, bold: true }); return; }
+      var X10 = function (x) { return 80 + x * 400; }, Y10 = function (y) { return 380 - y * 280; };
+      function cant(x, d) { if (d === 0) return x; if (x < 1 / 3) return cant(3 * x, d - 1) / 2; if (x > 2 / 3) return 0.5 + cant(3 * x - 2, d - 1) / 2; return 0.5; }
+      AXES(A, root, 80, 380, 500, 90); PLOT(A, root, function (x) { return cant(x, 8); }, 0, 1, X10, Y10, { color: AC, n: 800 });
+      T(A, root, 560, 150, "Cantor 函数：连续，只在 Cantor 集上往上涨", { bold: true }); return;
+    }
+    if (s.v === "charfn") {
+      var cx = 230, cy = 250, R = 150;
+      if (st === 1) { circle(A, root, cx, cy, R); var th = 1; DOT(A, root, cx + R * Math.cos(th), cy - R * Math.sin(th), AC, false, 7); LINE(A, root, "M" + cx + " " + cy + " L" + (cx + R * Math.cos(th)).toFixed(1) + " " + (cy - R * Math.sin(th)).toFixed(1), AC, 2); T(A, root, 540, 150, "X = 2，t = 0.5：e^(itX) = e^(i · 1)，在单位圆上", { code: true, bold: true }); return; }
+      if (st === 2) { chain(A, root, ["分布 μ_X", "Fourier 变换", "φ_X"], 2); return; }
+      if (st === 3) { A.grid(root, 200, 50, [["φ_X(0) = 1"], ["|φ_X(t)| ≤ 1"], ["φ_(aX+b)(t) = e^(itb) φ_X(at)"]], { title: "直接看出的性质", rows: ["(1)", "(2)", "(3)"], cws: [280] }); return; }
+      if (st === 4) { circle(A, root, cx, cy, R); [1, -1].forEach(function (sg) { DOT(A, root, cx + R * Math.cos(sg), cy - R * Math.sin(sg), AC, false, 6); }); DOT(A, root, cx + R * Math.cos(1), cy, WM, false, 7); T(A, root, cx + R * Math.cos(1), cy + 24, "cos 1", { code: true, anchor: "middle", color: WM, bold: true }); T(A, root, 540, 150, "X = ±1，t = 1：两点平均 = cos 1 ≈ 0.540", { code: true, bold: true }); return; }
+      var Xd = function (x) { return 80 + (x + 4) * 50; }, Yd = function (y) { return 260 - y * 400; };
+      if (st === 5 || st === 6) { LINE(A, root, "M70 260 H500", MU, 1.2); PLOT(A, root, nrm, -4, 4, Xd, Yd, { color: AC }); if (st === 6) PLOT(A, root, function (x) { return -x * nrm(x); }, -4, 4, Xd, Yd, { color: WM }); T(A, root, 540, 150, st === 5 ? "f(x) = e^(−x²/2)/√(2π)" : "f′(x) = −x f(x)（橙）", { code: true, bold: true }); return; }
+      if (st === 9) { chain(A, root, ["φ_X = φ_Y", "X、Y 同分布"], 1); return; }
+      var Xt = function (u) { return 80 + (u + 4) * 50; }, Yt = function (v) { return 330 - v * 220; };
+      LINE(A, root, "M70 330 H500", MU, 1.2); PLOT(A, root, function (u) { return Math.exp(-u * u / 2); }, -4, 4, Xt, Yt, { color: WM });
+      if (st === 7) { T(A, root, 540, 150, "φ(t) = e^(−t²/2)", { code: true, bold: true, color: WM }); return; }
+      if (st === 8) { PLOT(A, root, function (u) { return 1 - u * u / 2; }, -1.6, 1.6, Xt, Yt, { color: AC, dash: "6 4" }); T(A, root, 540, 150, "t = 0 附近：φ(t) ≈ 1 − t²/2（虚线）", { code: true, bold: true }); return; }
+      chain(A, root, ["φ_X = φ_Y", "X、Y 同分布"], 1); return;
+    }
+    if (s.v === "indep") {
+      if (st === 1) { RECT(A, root, 100, 80, 300, 300, MU, "none"); A.mk("rect", { x: 100, y: 80, width: 120, height: 300, fill: "var(--accent)", "fill-opacity": 0.2 }, root); A.mk("rect", { x: 100, y: 230, width: 300, height: 150, fill: "var(--warm)", "fill-opacity": 0.2 }, root); T(A, root, 110, 100, "A：0.4", { color: AC, bold: true }); T(A, root, 300, 250, "B：0.5", { color: WM, bold: true }); T(A, root, 540, 150, "μ(A ∩ B) = 0.4 × 0.5 = 0.2", { code: true, bold: true }); return; }
+      if (st === 2) { A.grid(root, 200, 50, [["0.1", "0.25", "0.15"], ["0.1", "0.25", "0.15"]], { title: "μ(X = x, Y = y)", rows: ["X = −1", "X = 1"], cols: ["Y = 0", "Y = 1", "Y = 2"], cws: [70, 70, 70] }); T(A, root, 520, 90, "每格 = 行概率 × 列概率", { color: AC, bold: true }); return; }
+      if (st === 3) { A.grid(root, 200, 50, [["{2, 4, 6}"], ["{1, 2}"], ["{1, …, 6}"]], { title: "骰子 X：σ(X) 里的几个事件", rows: ["X 是偶数", "X ≤ 2", "X ∈ ℝ"], cols: ["对应的点数"], cws: [140] }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["1", "1", "1"], ["1", "−1", "−1"], ["−1", "1", "−1"], ["−1", "−1", "1"]], { title: "Z = XY：两两独立，三个不独立", rows: ["ω₁", "ω₂", "ω₃", "ω₄"], cols: ["X", "Y", "Z"], cws: [60, 60, 60], hiCols: [2] }); T(A, root, 520, 90, "μ(X = 1, Y = 1, Z = −1) = 0 ≠ 1/8", { code: true, color: BD, bold: true }); return; }
+      if (st === 5) { AXES(A, root, 100, 380, 480, 80); A.mk("rect", { x: 200, y: 160, width: 160, height: 120, fill: "var(--accent)", "fill-opacity": 0.25, stroke: AC, "stroke-width": 2 }, root); LINE(A, root, "M200 390 H360", WM, 5); LINE(A, root, "M90 160 V280", GD, 5); T(A, root, 280, 412, "B₁", { code: true, anchor: "middle", color: WM, bold: true }); T(A, root, 80, 224, "B₂", { code: true, anchor: "end", color: GD, bold: true }); T(A, root, 540, 150, "μ_(X,Y)(B₁ × B₂) = μ_X(B₁) μ_Y(B₂)", { code: true, bold: true }); return; }
+      if (st === 6) { A.grid(root, 200, 50, [["0"], ["0 · 0.2 + 1 · 0.5 + 2 · 0.3 = 1.1"], ["0 × 1.1 = 0"]], { title: "μ(X = ±1) = 1/2，μ(Y = 0, 1, 2) = 0.2, 0.5, 0.3", rows: ["E[X]", "E[Y]", "E[XY] = E[X]E[Y]"], cols: ["值"], cws: [260], hiRow: 2 }); return; }
+      if (st === 7) { A.grid(root, 200, 50, [["1"], ["0.49"], ["1.49"]], { title: "方差相加", rows: ["Var(X)", "Var(Y)", "Var(X + Y)"], cols: ["值"], cws: [100], hiRow: 2 }); return; }
+      if (st === 8) { var Xp = function (u) { return 80 + (u + 6) * 33; }, Yp = function (v) { return 250 - v * 130; }; LINE(A, root, "M70 250 H490", MU, 1.2); PLOT(A, root, Math.cos, -6, 6, Xp, Yp, { color: AC, n: 240 }); PLOT(A, root, function (u) { return Math.cos(u) * Math.cos(u); }, -6, 6, Xp, Yp, { color: WM, n: 240 }); T(A, root, 540, 150, "X、Y 独立取 ±1：φ_X = cos t，φ_(X+Y) = cos² t", { code: true, bold: true }); return; }
+      chain(A, root, ["给定一列分布", "Kolmogorov 扩张定理", "独立的 X₁, X₂, …"], 2); return;
+    }
+    if (s.v === "equi") {
+      if (st === 1) { var r = rnd(7), X1 = function (x) { return 80 + x * 700; }; A.mk("rect", { x: X1(0.2), y: 150, width: X1(0.5) - X1(0.2), height: 100, fill: "var(--good)", "fill-opacity": 0.15 }, root); LINE(A, root, "M80 200 H780", MU, 1.5); var c = 0; for (var i = 0; i < 40; i++) { var v = r(); if (v >= 0.2 && v <= 0.5) c++; DOT(A, root, X1(v), 200, v >= 0.2 && v <= 0.5 ? GD : AC, false, 4); } [0, 0.2, 0.5, 1].forEach(function (t) { T(A, root, X1(t), 280, String(t), { code: true, anchor: "middle" }); }); T(A, root, 80, 330, "前 40 个点里有 " + c + " 个落在 [0.2, 0.5]：比例 " + (c / 40).toFixed(3), { code: true, bold: true }); return; }
+      if (st === 2) { chain(A, root, ["固定 (a, b)：强大数定律", "可数个有理数对", "有理数夹住一般的 a、b"], 2, 280); return; }
+      var P = { A: [200, 100], B: [100, 380], C: [440, 340] }, M = [(P.B[0] + P.C[0]) / 2, (P.B[1] + P.C[1]) / 2];
+      A.mk("path", { d: "M" + P.A + " L" + P.B + " L" + P.C + " Z", fill: "none", stroke: MU, "stroke-width": 1.5 }, root);
+      LINE(A, root, "M" + P.B + " L" + P.C, AC, 4); LINE(A, root, "M" + P.A + " L" + M, WM, 4);
+      Object.keys(P).forEach(function (n) { DOT(A, root, P[n][0], P[n][1], INK, false, 5); T(A, root, P[n][0] - 10, P[n][1] - 10, n, { code: true, bold: true }); });
+      T(A, root, 540, 150, "BC 的长度（蓝）和 A 处中线的长度（橙）独立", { bold: true });
+    }
+  }
+  function orig(A, root, s, st) {
     if (s.v === "rv") {
       var X = function (v) { return 60 + (v - 1) * 70; }, Y = function (p) { return 380 - p * 1200; };
       LINE(A, root, "M40 380 H480", MU, 1.2);
@@ -10780,6 +10893,11 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       T(A, root, 560, 340, "Question 40.1.3：1_A 是随机变量，E[1_A] = μ(A)。", { color: MU });
       T(A, root, 560, 376, "（骰子和 Y = 7 − X 是为了演示，书里没有。）", { color: MU });
     }
+    if (s.v === "equi" && st === 5) {
+      A.grid(root, 200, 50, [["写了"], ["只有标题，本页补写"], ["只有标题，本页补写"], ["只有标题，本页补写"], ["只有标题，本页补写"], ["两道题"]],
+        { title: "第 40 章原书的完成情况", rows: ["§40.1 随机变量", "§40.2 分布函数", "§40.3 随机变量的例子", "§40.4 特征函数", "§40.5 独立随机变量", "§40.6 习题"], cols: ["状态"], cws: [170], hiRows: [0] });
+      return;
+    }
     if (s.v === "equi") {
       var X = function (n) { return 80 + Math.log10(n) * 80; }, Y = function (y) { return 400 - (y - 0.2) * 1600; };
       A.mk("rect", { x: 80, y: Y(0.31), width: 400, height: Y(0.29) - Y(0.31), fill: "var(--good)", "fill-opacity": 0.12 }, root);
@@ -10791,15 +10909,9 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       T(A, root, 72, Y(0.3) + 4, "0.3", { code: true, anchor: "end", color: GD, bold: true });
       T(A, root, 280, 452, "N（前 N 个 Xᵢ）", { anchor: "middle", color: MU });
       T(A, root, 90, 70, "落在 [0.2, 0.5] 里的比例 → b − a = 0.3", { bold: true });
-      A.grid(root, 700, 50, [["写了"], ["只有标题，本页补写"], ["只有标题，本页补写"], ["只有标题，本页补写"], ["只有标题，本页补写"], ["两道题"]],
-        { title: "第 40 章原书的完成情况", rows: ["§40.1 随机变量", "§40.2 分布函数", "§40.3 随机变量的例子", "§40.4 特征函数", "§40.5 独立随机变量", "§40.6 习题"], cols: ["状态"], cws: [170], hiRows: [0] });
-      T(A, root, 560, 270, "Problem 40A（等分布）：X₁, X₂, … 独立同分布于 [0, 1]，", { color: MU });
-      T(A, root, 560, 294, "几乎必然地，每个 [a, b] 里的比例 → b − a。", { color: MU });
-      T(A, root, 560, 330, "Problem 40B：A、B、C 的坐标是六个独立标准正态，", { color: MU });
-      T(A, root, 560, 354, "则 BC 的长度和 A 处中线的长度独立。", { color: MU });
-      T(A, root, 560, 390, "左图是一个世界里的模拟（固定随机种子）。", { color: MU });
+      T(A, root, 560, 150, "N = 10⁵ 时比例 0.29969", { code: true, bold: true });
     }
-      if (s.v === "dist") {
+    if (s.v === "dist") {
       var X = function (x) { return 70 + x * 55; }, Y = function (p) { return 400 - p * 270; };
       AXES(A, root, 50, 400, 470, 110);
       for (var k = 0; k <= 6; k++) {
@@ -10884,29 +10996,170 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
     }
   }
   var STEPS = [
-    { v: "rv", ess: "本质上是，随机变量就是给每个世界标上一个实数，期望就是把这些数按每个世界的测度加权加起来；X + Y 的加权和就是两份加权和相加，所以不需要独立。",
+    { v: "rv", st: 1, ess: "本质上是，随机变量就是给每个可能的世界配一个数；期望就是这个函数对概率测度的积分。",
       pov: "前面花了那么多工夫建立 Lebesgue 测度和积分，随机变量的定义就来得很快：它只是概率空间上的可测函数。于是随机变量可以直接相加，期望就是 Lebesgue 积分。期望的线性性你大概早就知道，这里证明只有一行（拆开积分），而且 X 和 Y 不需要独立。",
-      say: ["§40.1 Definition 40.1.1：概率空间 Ω = (Ω, A, μ) 上的（实）随机变量 X 是一个可测函数 X: Ω → ℝ，ℝ 带 Borel σ-代数。", "X 只是一个函数，所以两个随机变量可以逐个世界相加：(X + Y)(ω) = X(ω) + Y(ω)。", "Definition 40.1.2：X 的期望是 Lebesgue 积分 E[X] = ∫_Ω X(ω) dμ。容易混淆的是，字母 μ 也常用来记期望。", "X 的 k 阶矩是 E[Xᵏ]（k ≥ 1）；方差是 Var(X) = E[(X − E[X])²]。", "Question 40.1.3：指示函数 1_A 是随机变量（检查它 Borel 可测即可），期望是 μ(A)。", "Theorem 40.1.4（期望的线性性）：E[X + Y] = E[X] + E[Y]。证明：E[X + Y] = ∫_Ω (X(ω) + Y(ω)) dμ = ∫_Ω X(ω) dμ + ∫_Ω Y(ω) dμ。", "X 和 Y 不需要独立。左图取一颗骰子：E[X] = (1 + 2 + ⋯ + 6)/6 = 3.5，Var(X) = 35/12。右表取 Y = 7 − X，它完全由 X 决定，E[X + Y] = 7 = 3.5 + 3.5 照样成立（骰子这个例子是本页加的）。"],
+      say: ["§40.1 Definition 40.1.1：概率空间 Ω = (Ω, A, μ) 上的（实）随机变量 X 是一个可测函数 X: Ω → ℝ，ℝ 带 Borel σ-代数。"],
       code: "E[X] = ∫_Ω X(ω) dμ        Var(X) = E[(X − E[X])²]        E[X + Y] = E[X] + E[Y]（不需要独立）" },
-    { v: "dist", ess: "本质上是，把 X 在所有世界里取的值倒到数轴上堆起来，每一段上堆了多少概率就是 X 的分布；从左往右累计堆了多少，得到一条从 0 爬到 1 的曲线，叫分布函数。",
+    { v: "rv", st: 2, ess: "两个随机变量逐个世界相加。",
+      say: ["X 只是一个函数，所以两个随机变量可以逐个世界相加：(X + Y)(ω) = X(ω) + Y(ω)。"],
+      code: "E[X] = ∫_Ω X(ω) dμ        Var(X) = E[(X − E[X])²]        E[X + Y] = E[X] + E[Y]（不需要独立）" },
+    { v: "rv", st: 3, ess: "期望是随机变量对概率测度的积分。",
+      say: ["Definition 40.1.2：X 的期望是 Lebesgue 积分 E[X] = ∫_Ω X(ω) dμ。容易混淆的是，字母 μ 也常用来记期望。"],
+      code: "E[X] = ∫_Ω X(ω) dμ        Var(X) = E[(X − E[X])²]        E[X + Y] = E[X] + E[Y]（不需要独立）" },
+    { v: "rv", st: 4, ess: "方差是离期望的平方偏差的期望。",
+      say: ["X 的 k 阶矩是 E[Xᵏ]（k ≥ 1）；方差是 Var(X) = E[(X − E[X])²]。"],
+      code: "E[X] = ∫_Ω X(ω) dμ        Var(X) = E[(X − E[X])²]        E[X + Y] = E[X] + E[Y]（不需要独立）" },
+    { v: "rv", st: 5, ess: "指示函数的期望就是集合的测度。",
+      say: ["Question 40.1.3：指示函数 1_A 是随机变量（检查它 Borel 可测即可），期望是 μ(A)。"],
+      code: "E[X] = ∫_Ω X(ω) dμ        Var(X) = E[(X − E[X])²]        E[X + Y] = E[X] + E[Y]（不需要独立）" },
+    { v: "rv", st: 6, ess: "积分可加，所以期望可加。",
+      say: ["Theorem 40.1.4（期望的线性性）：E[X + Y] = E[X] + E[Y]。证明：E[X + Y] = ∫_Ω (X(ω) + Y(ω)) dμ = ∫_Ω X(ω) dμ + ∫_Ω Y(ω) dμ。"],
+      code: "E[X] = ∫_Ω X(ω) dμ        Var(X) = E[(X − E[X])²]        E[X + Y] = E[X] + E[Y]（不需要独立）" },
+    { v: "rv", st: 7, ess: "期望可加不要求独立。",
+      say: ["X 和 Y 不需要独立。左图取一颗骰子：E[X] = (1 + 2 + ⋯ + 6)/6 = 3.5，Var(X) = 35/12。右表取 Y = 7 − X，它完全由 X 决定，E[X + Y] = 7 = 3.5 + 3.5 照样成立（骰子这个例子是本页加的）。"],
+      code: "E[X] = ∫_Ω X(ω) dμ        Var(X) = E[(X − E[X])²]        E[X + Y] = E[X] + E[Y]（不需要独立）" },
+    { v: "dist", st: 1, ess: "本质上是，只看随机变量落在哪里的概率，就得到实数轴上的一个概率测度；它由分布函数完全决定。",
       pov: "原书这一节只有标题，下面按作者的写法补写。Ω 往往又大又抽象，而我们根本不在乎它长什么样：关于 X 的问题几乎都只问“X 落在某一段里的概率是多少”。所以可以把 Ω 扔掉，只留下 X 在 ℝ 上留下的痕迹。从此“同分布”成了一个有用的概念：两个随机变量可以住在完全不同的 Ω 上，却对所有概率问题给出一样的回答。",
-      say: ["§40.2（补写）给定随机变量 X: Ω → ℝ。对 ℝ 的每个 Borel 集 B，令 μ_X(B) = μ(X^pre(B)) = μ({ω：X(ω) ∈ B})。", "μ_X 是 ℝ 上的概率测度：X^pre 把两两不交的集合变成两两不交的集合，所以 μ_X 可数可加；并且 μ_X(ℝ) = μ(Ω) = 1。μ_X 叫 X 的分布。", "X 的分布函数是 F_X(x) = μ_X((−∞, x]) = μ({ω：X(ω) ≤ x})。", "F_X 有三条性质：单调不减；右连续；x → −∞ 时 F_X(x) → 0，x → +∞ 时 F_X(x) → 1。", "三条都来自测度的连续性：一串集合越来越小、交成 A 时（测度有限），它们的测度趋于 μ(A)；越来越大、并成 A 时，测度也趋于 μ(A)。它由可数可加推出。", "例如右连续：xₙ 从右边减小到 x 时，集合 (−∞, xₙ] 递减地交成 (−∞, x]，所以 F_X(xₙ) → F_X(x)。", "反过来，满足这三条的任何函数 F 都是某个随机变量的分布函数：取 Ω = [0, 1] 带 Lebesgue 测度，令 X(ω) = inf{x：F(x) ≥ ω}。由右连续，X(ω) ≤ x 当且仅当 ω ≤ F(x)，所以 μ(X ≤ x) = F(x)。", "F_X 决定整个分布：F_X = F_Y 时，每个 Borel 集 B 都满足 μ_X(B) = μ_Y(B)。原因：区间 (−∞, x] 组成的集合族对交封闭，并且生成 Borel σ-代数；在这样的族上相等的两个概率测度处处相等（Dynkin 的 π-λ 定理，这里不证）。", "期望只依赖分布：E[g(X)] = ∫_ℝ g(x) dμ_X(x)。g = 1_B 时两边都是 μ_X(B)；对简单函数用线性性；对非负可测的 g 用单调收敛定理取极限。", "左图：骰子 X 的分布函数是 6 级台阶，每一级高 1/6，台阶的高度就是 μ_X({k})。右图：[0, 1] 上均匀分布的分布函数，在 [0, 1] 上是斜线 F(x) = x。"],
+      say: ["§40.2（补写）给定随机变量 X: Ω → ℝ。对 ℝ 的每个 Borel 集 B，令 μ_X(B) = μ(X^pre(B)) = μ({ω：X(ω) ∈ B})。"],
       code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
-    { v: "examples", ess: "本质上是，常见的分布只有两种长相：概率一粒一粒堆在一些点上（离散），或者像沙子一样摊在数轴上、每处的厚度由密度给出（连续）。",
+    { v: "dist", st: 2, ess: "分布是实数轴上的概率测度。",
+      say: ["μ_X 是 ℝ 上的概率测度：X^pre 把两两不交的集合变成两两不交的集合，所以 μ_X 可数可加；并且 μ_X(ℝ) = μ(Ω) = 1。μ_X 叫 X 的分布。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 3, ess: "分布函数是随机变量不超过 x 的概率。",
+      say: ["X 的分布函数是 F_X(x) = μ_X((−∞, x]) = μ({ω：X(ω) ≤ x})。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 4, ess: "分布函数单调、右连续、两端趋于 0 和 1。",
+      say: ["F_X 有三条性质：单调不减；右连续；x → −∞ 时 F_X(x) → 0，x → +∞ 时 F_X(x) → 1。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 5, ess: "三条都来自测度的连续性。",
+      say: ["三条都来自测度的连续性：一串集合越来越小、交成 A 时（测度有限），它们的测度趋于 μ(A)；越来越大、并成 A 时，测度也趋于 μ(A)。它由可数可加推出。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 6, ess: "例：右连续来自递减交集。",
+      say: ["例如右连续：xₙ 从右边减小到 x 时，集合 (−∞, xₙ] 递减地交成 (−∞, x]，所以 F_X(xₙ) → F_X(x)。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 7, ess: "满足三条的函数都是某个随机变量的分布函数。",
+      say: ["反过来，满足这三条的任何函数 F 都是某个随机变量的分布函数：取 Ω = [0, 1] 带 Lebesgue 测度，令 X(ω) = inf{x：F(x) ≥ ω}。由右连续，X(ω) ≤ x 当且仅当 ω ≤ F(x)，所以 μ(X ≤ x) = F(x)。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 8, ess: "分布函数决定整个分布。",
+      say: ["F_X 决定整个分布：F_X = F_Y 时，每个 Borel 集 B 都满足 μ_X(B) = μ_Y(B)。原因：区间 (−∞, x] 组成的集合族对交封闭，并且生成 Borel σ-代数；在这样的族上相等的两个概率测度处处相等（Dynkin 的 π-λ 定理，这里不证）。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 9, ess: "期望只依赖分布。",
+      say: ["期望只依赖分布：E[g(X)] = ∫_ℝ g(x) dμ_X(x)。g = 1_B 时两边都是 μ_X(B)；对简单函数用线性性；对非负可测的 g 用单调收敛定理取极限。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "dist", st: 10, ess: "骰子的分布函数是台阶，均匀分布的是斜线。",
+      say: ["左图：骰子 X 的分布函数是 6 级台阶，每一级高 1/6，台阶的高度就是 μ_X({k})。右图：[0, 1] 上均匀分布的分布函数，在 [0, 1] 上是斜线 F(x) = x。"],
+      code: "μ_X(B) = μ(X^pre(B))        F_X(x) = μ(X ≤ x)：单调不减、右连续、从 0 到 1        E[g(X)] = ∫_ℝ g dμ_X" },
+    { v: "examples", st: 1, ess: "本质上是，概率要么一粒一粒堆在可数个点上（离散），要么按密度摊开（连续），也可能两者都不是。",
       pov: "原书这一节只有标题，下面按作者的写法补写。下面每个例子都只给分布，不说 Ω 是什么，这正是只看分布的好处。值得记住的是：离散分布的期望是加权求和，有密度的分布的期望是 ∫ x f(x) dx；以前这是两套公式，Lebesgue 积分把它们统一成了一件事。",
-      say: ["§40.3（补写）离散：X 只取可数个值 x₁, x₂, …，分布由 p_k = μ(X = x_k) 决定，E[X] = ∑ x_k p_k。", "Bernoulli 分布：X = 1 的概率是 p，X = 0 的概率是 1 − p。E[X] = p，E[X²] = p，所以 Var(X) = p − p² = p(1 − p)。指示函数 1_A 就是 p = μ(A) 的 Bernoulli 随机变量。", "二项分布 Bin(n, p)：n 个独立的 Bernoulli(p) 相加，μ(X = k) = ⟦\\binom{n}{k}⟧ pᵏ(1 − p)^(n−k)，k = 0, 1, …, n。由期望的线性性，E[X] = np。", "连续：如果有非负函数 f，使每个 Borel 集 B 都满足 μ_X(B) = ∫_B f(x) dx，就说 X 有密度 f。这时 F_X(x) = ∫_(−∞)^x f(t) dt，E[g(X)] = ∫_ℝ g(x) f(x) dx。", "密度可以理解成“在 x 附近每单位长度分到多少概率”；这个说法的严格版本叫 Radon–Nikodym 导数。", "它存在当且仅当 Lebesgue 测度为 0 的集合在 μ_X 下测度也为 0：长度为 0 的地方不能堆着正的概率。", "均匀分布 U[a, b]：在 [a, b] 上 f(x) = 1/(b − a)，其他地方为 0。E[X] = (a + b)/2，Var(X) = (b − a)²/12。", "指数分布 Exp(λ)：x ≥ 0 时 f(x) = λe^(−λx)，μ(X > t) = e^(−λt)，E[X] = 1/λ。它没有记忆：μ(X > s + t)/μ(X > s) = e^(−λt) = μ(X > t)。", "标准正态分布 N(0, 1)：f(x) = e^(−x²/2)/√(2π)，E[X] = 0，Var(X) = 1。N(m, σ²) 是 m + σX 的分布。", "既不离散也不连续的例子：Cantor 函数是一个分布函数，它处处连续（没有一粒一粒的点），却只在 Lebesgue 测度为 0 的 Cantor 集上往上涨，所以没有密度。", "上图四个分布从左到右是 Bin(10, 0.3)、U[0, 1]、Exp(1)、N(0, 1)。"],
+      say: ["§40.3（补写）离散：X 只取可数个值 x₁, x₂, …，分布由 p_k = μ(X = x_k) 决定，E[X] = ∑ x_k p_k。"],
       code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
-    { v: "charfn", ess: "本质上是，把 X 的值当成转角，在单位圆上取点 e^(itX)，再对所有世界取平均位置；对每个 t 记下这个平均位置，这串数完整记住了分布，而且独立的随机变量相加时它们相乘。",
+    { v: "examples", st: 2, ess: "Bernoulli：取 1 的概率是 p。",
+      say: ["Bernoulli 分布：X = 1 的概率是 p，X = 0 的概率是 1 − p。E[X] = p，E[X²] = p，所以 Var(X) = p − p² = p(1 − p)。指示函数 1_A 就是 p = μ(A) 的 Bernoulli 随机变量。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 3, ess: "二项分布：n 个独立 Bernoulli 相加。",
+      say: ["二项分布 Bin(n, p)：n 个独立的 Bernoulli(p) 相加，μ(X = k) = ⟦\\binom{n}{k}⟧ pᵏ(1 − p)^(n−k)，k = 0, 1, …, n。由期望的线性性，E[X] = np。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 4, ess: "有密度时，一段上的概率是密度曲线下的面积。",
+      say: ["连续：如果有非负函数 f，使每个 Borel 集 B 都满足 μ_X(B) = ∫_B f(x) dx，就说 X 有密度 f。这时 F_X(x) = ∫_(−∞)^x f(t) dt，E[g(X)] = ∫_ℝ g(x) f(x) dx。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 5, ess: "密度是每单位长度分到的概率。",
+      say: ["密度可以理解成“在 x 附近每单位长度分到多少概率”；这个说法的严格版本叫 Radon–Nikodym 导数。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 6, ess: "长度为 0 的地方堆着正概率，就没有密度。",
+      say: ["它存在当且仅当 Lebesgue 测度为 0 的集合在 μ_X 下测度也为 0：长度为 0 的地方不能堆着正的概率。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 7, ess: "均匀分布的密度是常数。",
+      say: ["均匀分布 U[a, b]：在 [a, b] 上 f(x) = 1/(b − a)，其他地方为 0。E[X] = (a + b)/2，Var(X) = (b − a)²/12。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 8, ess: "指数分布没有记忆。",
+      say: ["指数分布 Exp(λ)：x ≥ 0 时 f(x) = λe^(−λx)，μ(X > t) = e^(−λt)，E[X] = 1/λ。它没有记忆：μ(X > s + t)/μ(X > s) = e^(−λt) = μ(X > t)。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 9, ess: "标准正态分布，平移伸缩得到一般正态。",
+      say: ["标准正态分布 N(0, 1)：f(x) = e^(−x²/2)/√(2π)，E[X] = 0，Var(X) = 1。N(m, σ²) 是 m + σX 的分布。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 10, ess: "Cantor 函数：既不离散也没有密度。",
+      say: ["既不离散也不连续的例子：Cantor 函数是一个分布函数，它处处连续（没有一粒一粒的点），却只在 Lebesgue 测度为 0 的 Cantor 集上往上涨，所以没有密度。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "examples", st: 11, ess: "四种分布并排。",
+      say: ["上图四个分布从左到右是 Bin(10, 0.3)、U[0, 1]、Exp(1)、N(0, 1)。"],
+      code: "离散：E[X] = ∑ x_k p_k        有密度：μ_X(B) = ∫_B f dx，E[X] = ∫ x f(x) dx        Bin(n, p)、U[a, b]、Exp(λ)、N(0, 1)" },
+    { v: "charfn", st: 1, ess: "本质上是，把随机变量当转角，在单位圆上转一转再取平均；这个平均作为 t 的函数，记住了整个分布。",
       pov: "原书这一节只有标题，下面按作者的写法补写。为什么要引入这么奇怪的东西？概率里最常做的事是把独立的随机变量加起来，而独立相加时分布要做卷积，卷积很难算。第 39 章说过 ℝ 的对偶群还是 ℝ；特征函数正是分布在 ℝ 上的 Fourier 变换，而 Fourier 变换把卷积变成乘法。中心极限定理就是这样证的。",
-      say: ["§40.4（补写）X 的特征函数是 φ_X(t) = E[e^(itX)] = E[cos tX] + i E[sin tX]，t ∈ ℝ。因为 |e^(itX)| = 1，这个期望总是存在。", "φ_X 只依赖分布：φ_X(t) = ∫_ℝ e^(itx) dμ_X(x)，也就是 μ_X 的 Fourier 变换（和第 39 章的写法差一个符号和 2π）。", "直接看出的性质：φ_X(0) = 1；|φ_X(t)| ≤ 1；φ_(aX+b)(t) = e^(itb) φ_X(at)。", "例：X 等概率取 ±1，φ_X(t) = (e^(it) + e^(−it))/2 = cos t。", "例：X 服从 N(0, 1)，密度 f(x) = e^(−x²/2)/√(2π)。对 t 求导：φ′(t) = ∫ ix e^(itx) f(x) dx。", "密度满足 x f(x) = −f′(x)，代入得 φ′(t) = −i ∫ e^(itx) f′(x) dx。分部积分（边界项为 0）：∫ e^(itx) f′(x) dx = −it ∫ e^(itx) f(x) dx = −it φ(t)。", "所以 φ′(t) = −i · (−it) φ(t) = −t φ(t)；又 φ(0) = 1，解出 φ(t) = e^(−t²/2)。", "矩藏在 0 处的导数里：E|X|ᵏ < ∞ 时，φ_X 的 k 阶导数在 0 处等于 iᵏ E[Xᵏ]。所以 E[X] = 0、E[X²] = 1 时，φ_X(t) = 1 − t²/2 + o(t²)。", "唯一性定理：φ_X = φ_Y ⇒ X 和 Y 同分布。证明要用反演公式从 φ_X 把 μ_X((a, b)) 算回来，这里不证，想学可看 Durrett《Probability: Theory and Examples》第 5 版 §3.3.1。", "左图：骰子 X，t = 0.5 时六个点 e^(0.5ik)（k = 1, …, 6）落在单位圆上，它们的平均位置就是 φ_X(0.5)。右图：cos t 和 e^(−t²/2)。"],
+      say: ["§40.4（补写）X 的特征函数是 φ_X(t) = E[e^(itX)] = E[cos tX] + i E[sin tX]，t ∈ ℝ。因为 |e^(itX)| = 1，这个期望总是存在。"],
       code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
-    { v: "indep", ess: "本质上是，X 和 Y 独立，就是知道 X 落在哪里，对 Y 落在哪里的概率毫无影响；于是 (X, Y) 一起的分布正好是两个分布相乘。",
+    { v: "charfn", st: 2, ess: "特征函数就是分布的 Fourier 变换。",
+      say: ["φ_X 只依赖分布：φ_X(t) = ∫_ℝ e^(itx) dμ_X(x)，也就是 μ_X 的 Fourier 变换（和第 39 章的写法差一个符号和 2π）。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 3, ess: "特征函数在 0 处是 1，绝对值不超过 1。",
+      say: ["直接看出的性质：φ_X(0) = 1；|φ_X(t)| ≤ 1；φ_(aX+b)(t) = e^(itb) φ_X(at)。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 4, ess: "等概率取 ±1 时，特征函数是 cos t。",
+      say: ["例：X 等概率取 ±1，φ_X(t) = (e^(it) + e^(−it))/2 = cos t。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 5, ess: "标准正态：先对 t 求导。",
+      say: ["例：X 服从 N(0, 1)，密度 f(x) = e^(−x²/2)/√(2π)。对 t 求导：φ′(t) = ∫ ix e^(itx) f(x) dx。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 6, ess: "用密度满足的方程和分部积分。",
+      say: ["密度满足 x f(x) = −f′(x)，代入得 φ′(t) = −i ∫ e^(itx) f′(x) dx。分部积分（边界项为 0）：∫ e^(itx) f′(x) dx = −it ∫ e^(itx) f(x) dx = −it φ(t)。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 7, ess: "解出标准正态的特征函数 e^(−t²/2)。",
+      say: ["所以 φ′(t) = −i · (−it) φ(t) = −t φ(t)；又 φ(0) = 1，解出 φ(t) = e^(−t²/2)。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 8, ess: "0 处的导数给出矩。",
+      say: ["矩藏在 0 处的导数里：E|X|ᵏ < ∞ 时，φ_X 的 k 阶导数在 0 处等于 iᵏ E[Xᵏ]。所以 E[X] = 0、E[X²] = 1 时，φ_X(t) = 1 − t²/2 + o(t²)。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 9, ess: "特征函数相同，分布就相同。",
+      say: ["唯一性定理：φ_X = φ_Y ⇒ X 和 Y 同分布。证明要用反演公式从 φ_X 把 μ_X((a, b)) 算回来，这里不证，想学可看 Durrett《Probability: Theory and Examples》第 5 版 §3.3.1。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "charfn", st: 10, ess: "骰子在圆上的平均位置；两条特征函数曲线。",
+      say: ["左图：骰子 X，t = 0.5 时六个点 e^(0.5ik)（k = 1, …, 6）落在单位圆上，它们的平均位置就是 φ_X(0.5)。右图：cos t 和 e^(−t²/2)。"],
+      code: "φ_X(t) = E[e^(itX)]        ±1：φ(t) = cos t        N(0, 1)：φ(t) = e^(−t²/2)        φ_X = φ_Y ⇒ X、Y 同分布" },
+    { v: "indep", st: 1, ess: "本质上是，独立就是联合概率等于各自概率相乘，于是联合分布是乘积测度，期望、方差和特征函数都能拆开相乘或相加。",
       pov: "原书这一节只有标题，下面按作者的写法补写。期望的线性性不需要独立；这里讲的是需要独立的那些事：乘积的期望、方差的可加性、特征函数相乘。它们都来自同一个事实：独立时联合分布是乘积测度，于是 Fubini 定理能把一个二重积分拆成两个单积分相乘。",
-      say: ["§40.5（补写）事件 A、B 独立是指 μ(A ∩ B) = μ(A)μ(B)。", "随机变量 X、Y 独立是指：对 ℝ 的任意 Borel 集 B₁、B₂，μ(X ∈ B₁ 且 Y ∈ B₂) = μ(X ∈ B₁) · μ(Y ∈ B₂)。", "记 σ(X) 为所有形如 {X ∈ B} 的事件，也就是“只看 X 的值就能判断是否发生”的事件。上面的定义换句话说：σ(X) 里的每个事件都和 σ(Y) 里的每个事件独立。", "X₁, …, Xₙ 独立是指 μ(X₁ ∈ B₁, …, Xₙ ∈ Bₙ) = μ(X₁ ∈ B₁)⋯μ(Xₙ ∈ Bₙ) 对所有 Borel 集成立；只要求两两独立是不够的。例：X、Y 独立、等概率取 ±1，Z = XY。三个两两独立，但 Z 由 X、Y 决定。", "把 (X, Y) 看成可测函数 Ω → ℝ²，它的分布 μ_(X,Y) 是 ℝ² 上的测度。X、Y 独立当且仅当 μ_(X,Y) = μ_X × μ_Y（乘积测度）：两边在每个矩形 B₁ × B₂ 上相等，而矩形组成的族对交封闭、生成 ℝ² 的 Borel σ-代数。", "推论 1：X、Y 独立，E|X| 和 E|Y| 有限 ⇒ E[XY] = E[X]E[Y]。证明：E[XY] = ∫_(ℝ²) xy d(μ_X × μ_Y)，用 Fubini 定理拆成 (∫ x dμ_X)(∫ y dμ_Y)。", "推论 2：X、Y 独立，方差有限 ⇒ Var(X + Y) = Var(X) + Var(Y)。先各减去均值（方差不变），设 E[X] = E[Y] = 0；展开 Var(X + Y) = E[X²] + 2E[XY] + E[Y²]；由推论 1，E[XY] = E[X]E[Y] = 0。", "推论 3：X、Y 独立 ⇒ φ_(X+Y)(t) = E[e^(itX) e^(itY)] = φ_X(t)φ_Y(t)，因为 e^(itX) 和 e^(itY) 也独立，推论 1 对复值同样成立。", "推论 1 反过来不对：X 等概率取 −1、0、1，Y = X²。E[XY] = E[X³] = 0 = E[X]E[Y]，可 Y 完全由 X 决定（右表）。", "独立同分布的序列总是存在：给定任意一列分布，可以在某个概率空间上造出独立的 X₁, X₂, …，分布依次是给定的那些（Kolmogorov 扩张定理，这里不证）。第 41 章的大数定律就建立在这上面。"],
+      say: ["§40.5（补写）事件 A、B 独立是指 μ(A ∩ B) = μ(A)μ(B)。"],
       code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
-    { v: "equi", ess: "本质上是，在 [0, 1] 上独立地撒下无穷多个均匀随机点，几乎在每个世界里，点最终均匀铺满整个区间：任何一段 [a, b] 分到的比例都趋于它的长度。",
+    { v: "indep", st: 2, ess: "随机变量独立：任意两个事件的概率都相乘。",
+      say: ["随机变量 X、Y 独立是指：对 ℝ 的任意 Borel 集 B₁、B₂，μ(X ∈ B₁ 且 Y ∈ B₂) = μ(X ∈ B₁) · μ(Y ∈ B₂)。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 3, ess: "σ(X) 是只看 X 就能判断的事件。",
+      say: ["记 σ(X) 为所有形如 {X ∈ B} 的事件，也就是“只看 X 的值就能判断是否发生”的事件。上面的定义换句话说：σ(X) 里的每个事件都和 σ(Y) 里的每个事件独立。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 4, ess: "多个独立要求整体相乘，两两独立不够。",
+      say: ["X₁, …, Xₙ 独立是指 μ(X₁ ∈ B₁, …, Xₙ ∈ Bₙ) = μ(X₁ ∈ B₁)⋯μ(Xₙ ∈ Bₙ) 对所有 Borel 集成立；只要求两两独立是不够的。例：X、Y 独立、等概率取 ±1，Z = XY。三个两两独立，但 Z 由 X、Y 决定。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 5, ess: "独立等价于联合分布是乘积测度。",
+      say: ["把 (X, Y) 看成可测函数 Ω → ℝ²，它的分布 μ_(X,Y) 是 ℝ² 上的测度。X、Y 独立当且仅当 μ_(X,Y) = μ_X × μ_Y（乘积测度）：两边在每个矩形 B₁ × B₂ 上相等，而矩形组成的族对交封闭、生成 ℝ² 的 Borel σ-代数。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 6, ess: "独立时乘积的期望等于期望的乘积。",
+      say: ["推论 1：X、Y 独立，E|X| 和 E|Y| 有限 ⇒ E[XY] = E[X]E[Y]。证明：E[XY] = ∫_(ℝ²) xy d(μ_X × μ_Y)，用 Fubini 定理拆成 (∫ x dμ_X)(∫ y dμ_Y)。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 7, ess: "独立时方差相加。",
+      say: ["推论 2：X、Y 独立，方差有限 ⇒ Var(X + Y) = Var(X) + Var(Y)。先各减去均值（方差不变），设 E[X] = E[Y] = 0；展开 Var(X + Y) = E[X²] + 2E[XY] + E[Y²]；由推论 1，E[XY] = E[X]E[Y] = 0。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 8, ess: "独立时特征函数相乘。",
+      say: ["推论 3：X、Y 独立 ⇒ φ_(X+Y)(t) = E[e^(itX) e^(itY)] = φ_X(t)φ_Y(t)，因为 e^(itX) 和 e^(itY) 也独立，推论 1 对复值同样成立。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 9, ess: "乘积的期望对得上，不等于独立。",
+      say: ["推论 1 反过来不对：X 等概率取 −1、0、1，Y = X²。E[XY] = E[X³] = 0 = E[X]E[Y]，可 Y 完全由 X 决定（右表）。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "indep", st: 10, ess: "独立的随机变量序列总能造出来。",
+      say: ["独立同分布的序列总是存在：给定任意一列分布，可以在某个概率空间上造出独立的 X₁, X₂, …，分布依次是给定的那些（Kolmogorov 扩张定理，这里不证）。第 41 章的大数定律就建立在这上面。"],
+      code: "独立 ⇔ μ_(X,Y) = μ_X × μ_Y        E[XY] = E[X]E[Y]        Var(X + Y) = Var(X) + Var(Y)        φ_(X+Y) = φ_X φ_Y" },
+    { v: "equi", st: 1, ess: "本质上是，独立均匀地往 [0, 1] 撒点，落在每个小区间里的比例最终等于区间长度。",
       pov: "原书第 40 章大部分没写，开头留了“写这一章”的标记，§40.2 到 §40.5 只有标题（本页前面四张已经补写）。§40.6 的两道习题在原书里是完整的。",
-      say: ["§40.6 Problem 40A（等分布）：X₁, X₂, … 是 [0, 1] 上独立同分布的均匀随机变量。证明几乎必然地，对所有 0 ≤ a < b ≤ 1，前 N 个里落在 [a, b] 的比例 #{i ≤ N：a ≤ Xᵢ(ω) ≤ b}/N 趋于 b − a。", "思路（本页补）：对一对固定的 a < b，1_(a≤Xᵢ≤b) 独立同分布、均值 b − a，用第 41 章的强大数定律；有理数对 (a, b) 只有可数个，每对的坏世界测度为 0，它们的并测度也为 0；一般的 a、b 用有理数从里外两边夹住。", "左图在一个世界里模拟（固定随机种子）：落在 [0.2, 0.5] 的比例从 0.3、0.31、0.293 走到 0.29969，目标是 b − a = 0.3。", "Problem 40B：A = (X₁, Y₁)、B = (X₂, Y₂)、C = (X₃, Y₃)，六个坐标是独立的标准正态。证明 BC 的边长和 A 处中线的长度独立。", "右表是原书第 40 章各节的完成情况。"],
+      say: ["§40.6 Problem 40A（等分布）：X₁, X₂, … 是 [0, 1] 上独立同分布的均匀随机变量。证明几乎必然地，对所有 0 ≤ a < b ≤ 1，前 N 个里落在 [a, b] 的比例 #{i ≤ N：a ≤ Xᵢ(ω) ≤ b}/N 趋于 b − a。"],
+      code: "Problem 40A：#{i ≤ N：a ≤ Xᵢ(ω) ≤ b}/N → b − a 对几乎所有 ω        Problem 40B：|BC| 与 A 处中线长独立" },
+    { v: "equi", st: 2, ess: "思路：每个区间用强大数定律，再取可数并。",
+      say: ["思路（本页补）：对一对固定的 a < b，1_(a≤Xᵢ≤b) 独立同分布、均值 b − a，用第 41 章的强大数定律；有理数对 (a, b) 只有可数个，每对的坏世界测度为 0，它们的并测度也为 0；一般的 a、b 用有理数从里外两边夹住。"],
+      code: "Problem 40A：#{i ≤ N：a ≤ Xᵢ(ω) ≤ b}/N → b − a 对几乎所有 ω        Problem 40B：|BC| 与 A 处中线长独立" },
+    { v: "equi", st: 3, ess: "模拟：比例趋于 0.3。",
+      say: ["左图在一个世界里模拟（固定随机种子）：落在 [0.2, 0.5] 的比例从 0.3、0.31、0.293 走到 0.29969，目标是 b − a = 0.3。"],
+      code: "Problem 40A：#{i ≤ N：a ≤ Xᵢ(ω) ≤ b}/N → b − a 对几乎所有 ω        Problem 40B：|BC| 与 A 处中线长独立" },
+    { v: "equi", st: 4, ess: "习题 40B：边长和中线长独立。",
+      say: ["Problem 40B：A = (X₁, Y₁)、B = (X₂, Y₂)、C = (X₃, Y₃)，六个坐标是独立的标准正态。证明 BC 的边长和 A 处中线的长度独立。"],
+      code: "Problem 40A：#{i ≤ N：a ≤ Xᵢ(ω) ≤ b}/N → b − a 对几乎所有 ω        Problem 40B：|BC| 与 A 处中线长独立" },
+    { v: "equi", st: 5, ess: "原书第 40 章的完成情况。",
+      say: ["右表是原书第 40 章各节的完成情况。"],
       code: "Problem 40A：#{i ≤ N：a ≤ Xᵢ(ω) ≤ b}/N → b − a 对几乎所有 ω        Problem 40B：|BC| 与 A 处中线长独立" }
   ];
   makeView({ P: "p11a-", key: "p11-rv", steps: STEPS, notes: {}, draw: draw, legend: [] });
