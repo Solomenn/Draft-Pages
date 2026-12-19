@@ -2375,7 +2375,8 @@ var ZONES = {
 "p10-pontryagin": {"lca":"LCA 群","dual":"对偶群","fourier":"Fourier 分析","summary":"总结"},
 "p11-rv": {"rv":"随机变量","dist":"分布函数","examples":"常见分布","charfn":"特征函数","indep":"独立","equi":"习题"},
 "p11-lln": {"as":"几乎必然收敛","prob":"依概率收敛","law":"依分布收敛","wlln":"弱大数定律","weier":"Weierstrass 逼近","walk":"随机游走","slln":"强大数定律","proof":"方差有限的证明","general":"一般情形"},
-"p11-martingale": {"casino":"赌局","filtration":"滤子","condexp":"条件期望","condprops":"条件期望的性质","super":"鞅","stop":"停时","stopproof":"停时定理的证明","ballot":"选票问题","abra":"ABRACADABRA","tst":"USA TST 2018"}
+"p11-martingale": {"casino":"赌局","filtration":"滤子","condexp":"条件期望","condprops":"条件期望的性质","super":"鞅","stop":"停时","stopproof":"停时定理的证明","ballot":"选票问题","abra":"ABRACADABRA","tst":"USA TST 2018"},
+"p12-deriv": {"total": "全导数", "partial": "偏导数", "higher": "高阶导数"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -12125,7 +12126,19 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
 
 /* ===== 第 43 章 正确地做多元微积分 ===== */
 (function () {
+  var PL = {"total": ["V、W：有范数的有限维实空间，可以谈开集", "f(p + ε) ≈ f(p) + 1.5ε：用线性函数逼近 f", "f(p + v) ≈ f(p) + T(v)", "‖f(p + v) − f(p) − T(v)‖/‖v‖ → 0 ⇒ (Df)_p = T", "V = W = ℝ：T = 乘一个数，回到 f′(p)", "f = x² + y²，p = ae₁ + be₂：(Df)_p = 2a e₁^∨ + 2b e₂^∨", "|f(p + v) − f(p) − T(v)|/‖v‖ = √(x² + y²) → 0", null, "p ∈ U 是点，v ∈ V 是小位移"], "partial": ["f = f₁w₁ + ⋯ + fₘwₘ：逐个坐标研究", "最常关心 f: U → ℝ，导数在 V^∨ 里", "Df: U → V^∨，p ↦ (Df)_p", "Df = ψ₁e₁^∨ + ⋯ + ψₙeₙ^∨", "∂f/∂eᵢ(p) = lim_(t→0) (f(p + teᵢ) − f(p))/t", "ψᵢ = ∂f/∂eᵢ：Df = ∑ (∂f/∂eᵢ) eᵢ^∨", "f = x² + y²：∂f/∂x = 2x，∂f/∂y = 2y", "偏导数存在且连续 ⇒ f 可微", "f = xy/(x² + y²)：偏导数存在，Df(0) 不存在", null], "higher": ["f = x sin y + x²y⁴：∂f/∂x = sin y + 2xy⁴，∂f/∂y = x cos y + 4x²y³", "两个偏导数连续 ⇒ Df = (∂f/∂x)e₁^∨ + (∂f/∂y)e₂^∨", null, "D²f = D(Df): U → Hom(V, Hom(V, W))", "Dᵏf 取值在 (V^∨)^⊗k ⊗ W；k = 2、W = ℝ：Hessian", "(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)", "∂/∂eᵢ ∂/∂eⱼ f = ∂/∂eⱼ ∂/∂eᵢ f（Clairaut）", "Df 是映射 U → V^∨", "43A：(D(g ∘ f))_p = (Dg)_(f(p)) ∘ (Df)_p；43B：Dᵏf 对称"]};
   function draw(A, root, s) {
+    var st = s.st || 1, L = PL[s.v];
+    if (!L || L[st - 1] === null) return orig(A, root, s);
+    for (var i = 0, row = 0; i < st; i++) {
+      if (L[i] === null) continue;
+      var cur = i === st - 1;
+      if (cur) A.mk("rect", { x: 60, y: 52 + row * 36, width: 900, height: 32, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
+      T(A, root, 80, 74 + row * 36, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
+      row++;
+    }
+  }
+  function orig(A, root, s) {
     if (s.v === "total") {
       var cx = 230, cy = 250, u = 60;
       CAXES(A, root, cx, cy, u, 200, 200, "x", "y");
@@ -12183,17 +12196,92 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
     }
   }
   var STEPS = [
-    { v: "total", ess: "本质上是，导数不是一个数，而是一个线性映射：在点 p 附近把 f 换成一个线性函数，告诉你从 p 走一小步 v，f 大约变多少。",
+    { v: "total", st: 1, ess: "本质上是，全导数是一个线性映射：把小位移 v 变成 f 的变化量的最好线性近似。",
       pov: "作者重申他的老观点：线性代数被大量使用矩阵教坏了，矩阵遮住了线性映射的结构；多元微积分也有同样的问题。导数更好的理解是一个线性映射，也就是一个函数：f′(p) = 1.5 的意思是，从 p 移动 ε，f 大约变化 1.5ε。“导数在一点附近用线性函数逼近 f”。只是因为巧合，ℝ → ℝ 的线性映射可以用一个斜率数表示，为了把一切都变成能考 AP 的数字，人们就忘了初衷，把导数定义成了数而不是函数。他引用 Dieudonné：微积分的基本思想是用线性函数局部逼近函数，传统教学一开始就被“一维空间上线性形式和数一一对应”这个偶然事实遮住了。",
-      say: ["§43.1 本章的向量空间都是有范数的有限维实空间，所以也是度量空间，可以谈开集。", "一元时 f′(p) = 1.5 的意思是：从 p 移动 ε，f 大约变化 1.5ε。所以导数在 p 附近用一个线性函数逼近 f。", "多元时要找线性映射 T，使小位移 v 满足 f(p + v) ≈ f(p) + T(v)。", "Definition 43.1.1：U ⊆ V 是开集，f: U → W 连续，p ∈ U。如果有线性映射 T: V → W 使 ‖v‖_V → 0 时 ‖f(p + v) − f(p) − T(v)‖_W / ‖v‖_V → 0，T 就叫 f 在 p 的全导数，记作 (Df)_p。", "Question 43.1.2：V = W = ℝ 时，ℝ → ℝ 的线性映射就是“乘一个数”，这个定义回到一元的导数。", "Example 43.1.3：f(x, y) = x² + y²，p = ae₁ + be₂，断言 (Df)_p = 2a e₁^∨ + 2b e₂^∨。它是 V^∨ 的元素：吃进一个向量，给出一个数。", "检查：取 v = xe₁ + ye₂，分子 |(a + x)² + (b + y)² − (a² + b²) − (2ax + 2by)| = x² + y²，除以 ‖v‖ = √(x² + y²) 得 √(x² + y²) → 0。", "左图取 p = (1, 2)：(Df)_p = 2e₁^∨ + 4e₂^∨，沿 e₁ 给 2，沿 e₂ 给 4；右表把上面的比值算出来，确实趋于 0。", "Remark 43.1.5：U 里的向量是“输入点”，V 里的向量是“小位移”，作者故意用 p ∈ U、v ∈ V 区分。"],
+      say: ["§43.1 本章的向量空间都是有范数的有限维实空间，所以也是度量空间，可以谈开集。"],
       code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
-    { v: "partial", ess: "本质上是，值域多几维只是多几个坐标分开算，真正的新东西在定义域；而 Df 在每一点的值，可以由沿各个坐标方向的偏导数拼出来。",
+    { v: "total", st: 2, ess: "一元的导数：用线性函数逼近。",
+      say: ["一元时 f′(p) = 1.5 的意思是：从 p 移动 ε，f 大约变化 1.5ε。所以导数在 p 附近用一个线性函数逼近 f。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "total", st: 3, ess: "多元：找一个线性映射 T。",
+      say: ["多元时要找线性映射 T，使小位移 v 满足 f(p + v) ≈ f(p) + T(v)。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "total", st: 4, ess: "全导数的定义：误差比位移小得多。",
+      say: ["Definition 43.1.1：U ⊆ V 是开集，f: U → W 连续，p ∈ U。如果有线性映射 T: V → W 使 ‖v‖_V → 0 时 ‖f(p + v) − f(p) − T(v)‖_W / ‖v‖_V → 0，T 就叫 f 在 p 的全导数，记作 (Df)_p。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "total", st: 5, ess: "一元时回到普通的导数。",
+      say: ["Question 43.1.2：V = W = ℝ 时，ℝ → ℝ 的线性映射就是“乘一个数”，这个定义回到一元的导数。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "total", st: 6, ess: "例：x² + y² 的全导数。",
+      say: ["Example 43.1.3：f(x, y) = x² + y²，p = ae₁ + be₂，断言 (Df)_p = 2a e₁^∨ + 2b e₂^∨。它是 V^∨ 的元素：吃进一个向量，给出一个数。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "total", st: 7, ess: "检查：误差除以位移趋于 0。",
+      say: ["检查：取 v = xe₁ + ye₂，分子 |(a + x)² + (b + y)² − (a² + b²) − (2ax + 2by)| = x² + y²，除以 ‖v‖ = √(x² + y²) 得 √(x² + y²) → 0。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "total", st: 8, ess: "p = (1, 2) 时沿两个方向分别给 2 和 4。",
+      say: ["左图取 p = (1, 2)：(Df)_p = 2e₁^∨ + 4e₂^∨，沿 e₁ 给 2，沿 e₂ 给 4；右表把上面的比值算出来，确实趋于 0。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "total", st: 9, ess: "点和小位移分开记。",
+      say: ["Remark 43.1.5：U 里的向量是“输入点”，V 里的向量是“小位移”，作者故意用 p ∈ U、v ∈ V 区分。"],
+      code: "Definition 43.1.1：‖f(p + v) − f(p) − (Df)_p(v)‖ / ‖v‖ → 0        f = x² + y² ⇒ (Df)_{(a,b)} = 2a e₁^∨ + 2b e₂^∨" },
+    { v: "partial", st: 1, ess: "本质上是，全导数在对偶基下的系数就是偏导数；偏导数连续时，全导数就由它们拼出来。",
       pov: "从 ℝ → ℝ 到 ℝⁿ → ℝᵐ 是两次升级：定义域从 ℝ 变成 ℝⁿ，值域从 ℝ 变成 ℝᵐ。值域的升级非常容易，基本不需要新东西，因为每个坐标分开考虑就行；所有有趣的事都来自定义域的升级。所以我们最常关心 f: U → ℝ，这也是对偶空间 V^∨ 这么重要的原因。把 Df 看成一个函数有点疯狂：U 的每个点都对应 V^∨ 里的一个函数。好在实际计算只需要你在 AP 微积分里学过的偏导数，对大多数合理的函数这就够了。",
-      say: ["§43.2 Theorem 43.2.1（投影原理）：W 有基 w₁, …, wₘ，则连续函数 f: U → W 和 m 个连续函数 fᵢ: U → ℝ 一一对应，f(v) = f₁(v)w₁ + ⋯ + fₘ(v)wₘ；“连续”换成“可微”“光滑”也成立。", "所以研究 f: U → ℝᵐ 只要逐个坐标研究，最常关心的是 f: U → ℝ，它的导数在 V^∨ 里。", "§43.3 f 处处可微时，Df 本身是一个函数 Df: U → V^∨，p ↦ (Df)_p：每个点对应一个函数。", "对 Df 用投影原理：取 V 的基 e₁, …, eₙ 和对偶基 e₁^∨, …, eₙ^∨，可以写 Df = ψ₁e₁^∨ + ⋯ + ψₙeₙ^∨。", "Definition 43.3.1：第 i 个偏导数 ∂f/∂eᵢ(p) = lim_(t→0) (f(p + teᵢ) − f(p))/t，也就是“沿 eᵢ 的 f′”。", "Question 43.3.2：(Df)_p(eᵢ) = ∂f/∂eᵢ(p)，所以 ψᵢ = ∂f/∂eᵢ，Df = ∑ (∂f/∂eᵢ) eᵢ^∨。", "Example 43.3.5：f = x² + y² 时 ∂f/∂x = 2x，∂f/∂y = 2y。", "Theorem 43.3.6：偏导数都存在并且连续，则 f 可微，Df = ∑ (∂f/∂eᵢ) eᵢ^∨。证明的想法：从 p 沿 e₁ 走到 p + t₁e₁，再沿 e₂ 走，……一路收集偏导数。", "Remark 43.3.7：“连续”不能去掉。经典反例是 f(x, y) = xy/(x² + y²)（原点处定义为 0）：两个偏导数在原点都存在，Df 在原点却不存在。", "左图：沿不同直线 y = kx 趋于原点，f 的值是常数 k/(1 + k²)，各条直线的值不同，所以 f 在原点甚至不连续。"],
+      say: ["§43.2 Theorem 43.2.1（投影原理）：W 有基 w₁, …, wₘ，则连续函数 f: U → W 和 m 个连续函数 fᵢ: U → ℝ 一一对应，f(v) = f₁(v)w₁ + ⋯ + fₘ(v)wₘ；“连续”换成“可微”“光滑”也成立。"],
       code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
-    { v: "higher", ess: "本质上是，实际算导数只要按 AP 微积分求偏导；再求一次导，导数的类型越叠越深，但二阶导数总是对称的，先对 x 后对 y 和先对 y 后对 x 一样。",
+    { v: "partial", st: 2, ess: "最常见的是实值函数。",
+      say: ["所以研究 f: U → ℝᵐ 只要逐个坐标研究，最常关心的是 f: U → ℝ，它的导数在 V^∨ 里。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 3, ess: "全导数本身是一个函数。",
+      say: ["§43.3 f 处处可微时，Df 本身是一个函数 Df: U → V^∨，p ↦ (Df)_p：每个点对应一个函数。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 4, ess: "把它按对偶基展开。",
+      say: ["对 Df 用投影原理：取 V 的基 e₁, …, eₙ 和对偶基 e₁^∨, …, eₙ^∨，可以写 Df = ψ₁e₁^∨ + ⋯ + ψₙeₙ^∨。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 5, ess: "偏导数：沿一个坐标方向的导数。",
+      say: ["Definition 43.3.1：第 i 个偏导数 ∂f/∂eᵢ(p) = lim_(t→0) (f(p + teᵢ) − f(p))/t，也就是“沿 eᵢ 的 f′”。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 6, ess: "系数就是偏导数。",
+      say: ["Question 43.3.2：(Df)_p(eᵢ) = ∂f/∂eᵢ(p)，所以 ψᵢ = ∂f/∂eᵢ，Df = ∑ (∂f/∂eᵢ) eᵢ^∨。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 7, ess: "例：x² + y² 的偏导数。",
+      say: ["Example 43.3.5：f = x² + y² 时 ∂f/∂x = 2x，∂f/∂y = 2y。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 8, ess: "偏导数连续推出可微。",
+      say: ["Theorem 43.3.6：偏导数都存在并且连续，则 f 可微，Df = ∑ (∂f/∂eᵢ) eᵢ^∨。证明的想法：从 p 沿 e₁ 走到 p + t₁e₁，再沿 e₂ 走，……一路收集偏导数。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 9, ess: "连续不能去掉：反例。",
+      say: ["Remark 43.3.7：“连续”不能去掉。经典反例是 f(x, y) = xy/(x² + y²)（原点处定义为 0）：两个偏导数在原点都存在，Df 在原点却不存在。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "partial", st: 10, ess: "沿不同直线趋于原点，值不同。",
+      say: ["左图：沿不同直线 y = kx 趋于原点，f 的值是常数 k/(1 + k²)，各条直线的值不同，所以 f 在原点甚至不连续。"],
+      code: "Theorem 43.2.1：f = f₁w₁ + ⋯ + fₘwₘ        Df = ∑ᵢ (∂f/∂eᵢ) eᵢ^∨        Theorem 43.3.6：偏导数连续 ⇒ 可微" },
+    { v: "higher", st: 1, ess: "本质上是，导数还可以再求导，二阶导数是一个对称的双线性型，所以混合偏导与顺序无关。",
       pov: "作者说二阶导数让他头晕，所以对称性的定理只引用不证明。他还吐槽：谁在乎 x sin y + x²y⁴ 这种函数。本章要传达的关键想法是：Df 应该看成一个映射 U → V^∨。下一步自然是谈积分，正确的方式是微分形式，你终于会知道那些 dx、dy 到底是什么意思，它们不只是装饰。",
-      say: ["Example 43.3.8：f(x, y) = x sin y + x²y⁴，∂f/∂x = sin y + 2xy⁴，∂f/∂y = x cos y + 4x²y³。", "两个偏导数都连续，由 Theorem 43.3.6，Df = (∂f/∂x)e₁^∨ + (∂f/∂y)e₂^∨。作者吐槽：谁在乎 x sin y + x²y⁴ 这种函数。", "上表还算了混合二阶偏导（本页加的检查）：∂/∂y(sin y + 2xy⁴) = cos y + 8xy³，∂/∂x(x cos y + 4x²y³) = cos y + 8xy³，两种顺序相同。", "§43.4（选读）f: U → W 时 Df: U → Hom(V, W)。Hom(V, W) 用算子范数 ‖T‖ = sup ‖T(v)‖/‖v‖ 也成了赋范空间，所以可以再求导：D²f = D(Df): U → Hom(V, Hom(V, W))。", "利用 Hom(V, W) ≅ V^∨ ⊗ W，可以缩写成 Dᵏf 取值在 (V^∨)^⊗k ⊗ W。Remark 43.4.1：k = 2、W = ℝ 时它是 n × n 矩阵，叫 Hessian。", "Theorem 43.4.2：(D²f)_p 存在时是对称的，(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)。作者说二阶导数让他头晕，只引用不证。", "Corollary 43.4.3（Clairaut）：混合偏导对称，∂/∂eᵢ ∂/∂eⱼ f = ∂/∂eⱼ ∂/∂eᵢ f。", "§43.5 本章的关键：Df 应该看成映射 U → V^∨。下一步是积分，正确的方式是微分形式。", "§43.6 习题：Problem 43A 链式法则 (D(g ∘ f))_p = (Dg)_(f(p)) ∘ (Df)_p；Problem 43B 证明 Dᵏf 对 k 个参数对称（对 k 归纳）。"],
+      say: ["Example 43.3.8：f(x, y) = x sin y + x²y⁴，∂f/∂x = sin y + 2xy⁴，∂f/∂y = x cos y + 4x²y³。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 2, ess: "两个偏导数都连续，全导数就是它们。",
+      say: ["两个偏导数都连续，由 Theorem 43.3.6，Df = (∂f/∂x)e₁^∨ + (∂f/∂y)e₂^∨。作者吐槽：谁在乎 x sin y + x²y⁴ 这种函数。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 3, ess: "混合二阶偏导两种顺序相同。",
+      say: ["上表还算了混合二阶偏导（本页加的检查）：∂/∂y(sin y + 2xy⁴) = cos y + 8xy³，∂/∂x(x cos y + 4x²y³) = cos y + 8xy³，两种顺序相同。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 4, ess: "导数的导数。",
+      say: ["§43.4（选读）f: U → W 时 Df: U → Hom(V, W)。Hom(V, W) 用算子范数 ‖T‖ = sup ‖T(v)‖/‖v‖ 也成了赋范空间，所以可以再求导：D²f = D(Df): U → Hom(V, Hom(V, W))。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 5, ess: "二阶导数是 Hessian 矩阵。",
+      say: ["利用 Hom(V, W) ≅ V^∨ ⊗ W，可以缩写成 Dᵏf 取值在 (V^∨)^⊗k ⊗ W。Remark 43.4.1：k = 2、W = ℝ 时它是 n × n 矩阵，叫 Hessian。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 6, ess: "二阶导数对称。",
+      say: ["Theorem 43.4.2：(D²f)_p 存在时是对称的，(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)。作者说二阶导数让他头晕，只引用不证。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 7, ess: "Clairaut：混合偏导对称。",
+      say: ["Corollary 43.4.3（Clairaut）：混合偏导对称，∂/∂eᵢ ∂/∂eⱼ f = ∂/∂eⱼ ∂/∂eᵢ f。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 8, ess: "本章的关键：导数是映射到对偶空间。",
+      say: ["§43.5 本章的关键：Df 应该看成映射 U → V^∨。下一步是积分，正确的方式是微分形式。"],
+      code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" },
+    { v: "higher", st: 9, ess: "习题：链式法则和高阶对称性。",
+      say: ["§43.6 习题：Problem 43A 链式法则 (D(g ∘ f))_p = (Dg)_(f(p)) ∘ (Df)_p；Problem 43B 证明 Dᵏf 对 k 个参数对称（对 k 归纳）。"],
       code: "Theorem 43.4.2：(D²f)_p(v₁, v₂) = (D²f)_p(v₂, v₁)        Corollary 43.4.3：∂²f/∂eᵢ∂eⱼ = ∂²f/∂eⱼ∂eᵢ        43A：(D(g∘f))_p = (Dg)_(f(p)) ∘ (Df)_p" }
   ];
   makeView({ P: "p12a-", key: "p12-deriv", steps: STEPS, notes: {}, draw: draw, legend: [] });
