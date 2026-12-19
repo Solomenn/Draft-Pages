@@ -2371,7 +2371,8 @@ var ZONES = {
 "p10-measure": {"worlds":"所有可能的世界","sigma":"σ-代数","measure":"测度","vitali":"不可测集","func":"可测函数","ae":"几乎处处"},
 "p10-construct": {"pre":"预测度","outer":"外测度","cara":"Carathéodory","cantor":"Lebesgue 测度","four":"Borel 测度"},
 "p10-integral": {"steps":"四步定义","abs":"绝对可积","region":"图像下方的区域","riemann":"和 Riemann 积分比较"},
-"p10-swap": {"anomaly":"不能交换的例子","fatou":"Fatou 和单调收敛","dct":"控制收敛","egorov":"Egorov"}
+"p10-swap": {"anomaly":"不能交换的例子","fatou":"Fatou 和单调收敛","dct":"控制收敛","egorov":"Egorov"},
+"p10-pontryagin": {"lca":"LCA 群","dual":"对偶群","fourier":"Fourier 分析","summary":"总结"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -10519,78 +10520,177 @@ function CAXES(A, root, cx, cy, u, w, h) {
 /* ===== 第 39 章 附加章：Pontryagin 对偶初探 ===== */
 (function () {
   function draw(A, root, s) {
+    var st = s.st || 1;
+    function chain(items, hi, w) { w = w || 210; items.forEach(function (t, i) { A.chip(root, 60 + i * w, 100, t, hi === i ? "new" : "found"); if (i < items.length - 1) A.arrow(root, "M" + (60 + i * w + w - 50) + " 112 L" + (60 + (i + 1) * w - 10) + " 112"); }); }
+    function circ(cx, cy, r, col) { A.mk("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: col || MU, "stroke-width": 2 }, root); }
+    var SUM = [["{±1}ⁿ", "S ⊆ {1, …, n}", "∏_(s∈S) x_s"], ["有限阿贝尔群 Z", "ξ ∈ Ẑ ≅ Z", "e(ξ · x)"], ["ℤ/nℤ", "ξ ∈ ℤ/nℤ", "e(ξx/n)"], ["𝕋 ≅ [−π, π]", "n ∈ ℤ", "exp(inx)"], ["ℝ", "ξ ∈ ℝ", "e(ξx)"], ["ℤ", "ξ ∈ 𝕋 ≅ [−π, π]", "exp(iξn)"]];
+    var NAMES = ["二进制 Fourier 分析", "有限群上的 Fourier 变换", "离散 Fourier 变换", "Fourier 级数", "连续 Fourier 变换", "离散时间 Fourier 变换"];
     if (s.v === "lca") {
-      var cx = 150, cy = 230, r = 90;
-      A.mk("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: AC, "stroke-width": 3 }, root);
-      T(A, root, cx, cy - r - 16, "𝕋 = ℝ/ℤ：紧", { anchor: "middle", bold: true, color: AC });
-      for (var k = 0; k < 6; k++) { var t = k * Math.PI / 3; DOT(A, root, 360 + 50 * Math.cos(t) + 0, cy - 50 * Math.sin(t), WM, false, 5); }
-      T(A, root, 360, cy - 76, "ℤ/6ℤ：离散、有限", { anchor: "middle", bold: true, color: WM });
-      LINE(A, root, "M60 400 H480", GD, 3);
-      T(A, root, 270, 386, "ℝ：局部紧，不紧", { anchor: "middle", bold: true, color: GD });
-      A.grid(root, 700, 50, [["有限", "计数测度（或归一化）"], ["紧", "弧长，μ(𝕋) = 1"], ["不紧", "Lebesgue 测度"]],
-        { title: "LCA 群和它的 Haar 测度", rows: ["ℤ/nℤ", "𝕋", "ℝ"], cols: ["紧吗", "Haar 测度"], cws: [60, 170] });
-      T(A, root, 560, 200, "Definition 39.1.1：拓扑群：Hausdorff 空间，", { color: MU });
-      T(A, root, 560, 224, "乘法和取逆都连续。", { color: MU });
-      T(A, root, 560, 260, "Definition 39.1.2：LCA = 局部紧 + 阿贝尔。", { color: MU });
-      T(A, root, 560, 304, "Theorem 39.1.4（Haar 测度）：μ(gS) = μ(S)，", { bold: true });
-      T(A, root, 560, 328, "紧集测度有限；在差一个正常数倍的意义下唯一。", { bold: true });
-      T(A, root, 560, 364, "G 紧时通常归一化成 μ(G) = 1。", { color: MU });
+      if (st === 1) { chain(["(x, y) ↦ xy 连续", "x ↦ x⁻¹ 连续", "拓扑群"], 2); return; }
+      if (st === 2) {
+        A.mk("ellipse", { cx: 300, cy: 230, rx: 180, ry: 120, fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2.5 }, root);
+        A.mk("circle", { cx: 300, cy: 230, r: 60, fill: "var(--warm)", "fill-opacity": 0.15, stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4" }, root);
+        DOT(A, root, 300, 230, INK, false, 5); T(A, root, 310, 226, "p", { code: true, bold: true });
+        T(A, root, 300, 150, "开邻域", { anchor: "middle", color: WM, bold: true }); T(A, root, 140, 140, "紧集 K", { color: AC, bold: true });
+        T(A, root, 540, 150, "局部紧：每个 p 都有这样的 K", { color: INK }); return;
+      }
+      if (st === 3) {
+        circ(150, 230, 90, AC); T(A, root, 150, 124, "𝕋 = ℝ/ℤ：紧", { anchor: "middle", bold: true, color: AC });
+        for (var kk = 0; kk < 6; kk++) { var t = kk * Math.PI / 3; DOT(A, root, 380 + 50 * Math.cos(t), 230 - 50 * Math.sin(t), WM, false, 5); }
+        T(A, root, 380, 154, "ℤ/6ℤ：有限、离散", { anchor: "middle", bold: true, color: WM });
+        LINE(A, root, "M520 230 H860", GD, 3); T(A, root, 690, 214, "ℝ：不紧", { anchor: "middle", bold: true, color: GD }); return;
+      }
+      if (st === 4) {
+        var X = function (x) { return 80 + x * 70; };
+        LINE(A, root, "M70 260 H860", MU, 1.5);
+        for (var i = 0; i <= 11; i++) T(A, root, X(i), 284, String(i), { code: true, anchor: "middle", color: MU, size: 11 });
+        A.mk("rect", { x: X(1), y: 236, width: X(3) - X(1), height: 24, fill: AC, "fill-opacity": 0.3, stroke: AC }, root);
+        A.mk("rect", { x: X(6), y: 236, width: X(8) - X(6), height: 24, fill: WM, "fill-opacity": 0.3, stroke: WM }, root);
+        T(A, root, X(2), 226, "S = [1, 3]", { code: true, anchor: "middle", color: AC, bold: true }); T(A, root, X(7), 226, "5 + S = [6, 8]", { code: true, anchor: "middle", color: WM, bold: true });
+        A.arrow(root, "M" + X(3.2) + " 220 C" + X(4) + " 180 " + X(5) + " 180 " + X(5.8) + " 220", "warm");
+        T(A, root, 80, 340, "μ(5 + S) = μ(S) = 2：平移不变", { code: true, bold: true }); return;
+      }
+      if (st === 5) { circ(200, 230, 90, AC); T(A, root, 200, 236, "μ(𝕋) = 1", { anchor: "middle", code: true, bold: true, color: AC }); T(A, root, 360, 200, "μ 只能差一个正常数倍：c · μ 也满足", { color: INK }); T(A, root, 360, 228, "G 紧时取 c 使 μ(G) = 1", { color: INK, bold: true }); return; }
+      A.grid(root, 200, 50, [["有限", "计数测度"], ["紧", "弧长，μ(𝕋) = 1"], ["不紧", "Lebesgue 测度"]], { title: "LCA 群和它的 Haar 测度", rows: ["ℤ/nℤ", "𝕋", "ℝ"], cols: ["紧吗", "Haar 测度"], cws: [60, 170] });
+      return;
     }
     if (s.v === "dual") {
-      var cx = 150, cy = 220, r = 100;
-      A.mk("circle", { cx: cx, cy: cy, r: r, fill: "none", stroke: MU, "stroke-width": 1.5 }, root);
-      PCURVE(A, root, function (t) { return [(1 + 0.12 * Math.cos(3 * t)) * Math.cos(t), (1 + 0.12 * Math.cos(3 * t)) * Math.sin(t)]; }, 0, 2 * Math.PI, function (x) { return cx + x * r; }, function (y) { return cy - y * r; }, { color: WM, w: 2 });
-      T(A, root, 40, 360, "特征 θ ↦ nθ：𝕋 绕一圈，像绕 n 圈", { color: MU });
-      T(A, root, 40, 384, "（橙线示意 n = 3 时 e(3θ) 的三次起伏）", { color: WM });
-      A.grid(root, 520, 40, [["𝕋", "ξ(1) ∈ 𝕋 决定 ξ"], ["ℤ", "θ ↦ nθ"], ["ℝ", "由 S¹ 上 1 的纤维决定"], ["ℤ/nℤ", "ξ(1) ∈ 𝕋 决定 ξ"], ["Ĝ × Ĥ", "分量分别取"]],
-        { title: "Example 39.2.2：Pontryagin 对偶 Ĝ", rows: ["G = ℤ", "G = 𝕋", "G = ℝ", "G = ℤ/nℤ", "G × H"], cols: ["Ĝ ≅", "特征"], cws: [80, 210] });
-      T(A, root, 400, 250, "Definition 39.2.1：Ĝ = {连续同态 ξ: G → 𝕋}，元素叫特征。", { bold: true });
-      T(A, root, 400, 290, "Theorem 39.2.4（对偶定理）：G ≅ Ĝ̂，x ↦ (ξ ↦ ξ(x))。", { bold: true, color: AC });
-      T(A, root, 400, 314, "类比有限维向量空间：(V^∨)^∨ ≅ V。", { color: MU });
-      T(A, root, 400, 350, "Proposition 39.2.5：G 紧 ⇔ Ĝ 离散。", { color: MU });
-      T(A, root, 400, 374, "例：𝕋 紧，𝕋̂ = ℤ 离散；ℝ 不紧，ℝ̂ = ℝ 不离散。", { color: MU });
+      if (st === 1) { chain(["G", "𝕋"], -1, 260); T(A, root, 290, 90, "连续群同态 ξ", { color: AC, bold: true }); T(A, root, 60, 190, "Ĝ = 所有这样的 ξ（特征）", { bold: true }); return; }
+      if (st === 2) {
+        var X = function (x) { return 80 + x * 70; };
+        LINE(A, root, "M70 230 H400", MU, 1.5);
+        for (var n = 0; n <= 4; n++) { DOT(A, root, X(n), 230, n === 1 ? AC : INK, false, 5); T(A, root, X(n), 254, String(n), { code: true, anchor: "middle" }); }
+        circ(640, 230, 100);
+        var a0 = 0.15; for (var m = 0; m <= 4; m++) { var t = 2 * Math.PI * a0 * m; DOT(A, root, 640 + 100 * Math.cos(t), 230 - 100 * Math.sin(t), m === 1 ? AC : WM, false, 5); T(A, root, 640 + 122 * Math.cos(t), 234 - 122 * Math.sin(t), "ξ(" + m + ")", { code: true, anchor: "middle", size: 11, color: m === 1 ? AC : WM }); }
+        T(A, root, 80, 340, "选定 ξ(1) = 0.15，ξ(m) = m · ξ(1)：一个点决定整个 ξ", { bold: true }); return;
+      }
+      if (st === 3) {
+        var cx = 200, cy = 230, r = 100; circ(cx, cy, r);
+        PCURVE(A, root, function (t) { return [(1 + 0.12 * Math.cos(3 * t)) * Math.cos(t), (1 + 0.12 * Math.cos(3 * t)) * Math.sin(t)]; }, 0, 2 * Math.PI, function (x) { return cx + x * r; }, function (y) { return cy - y * r; }, { color: WM, w: 2 });
+        T(A, root, 380, 200, "θ ↦ 3θ：θ 绕一圈，像绕 3 圈", { code: true, color: WM, bold: true }); T(A, root, 380, 228, "n ∈ ℤ 给出所有特征", { color: INK }); return;
+      }
+      if (st === 4) {
+        var X = function (x) { return 80 + x * 160; }, Y = function (y) { return 380 - y * 240; };
+        LINE(A, root, "M70 380 H820", MU, 1.2); LINE(A, root, "M80 390 V120", MU, 1.2);
+        [[0.5, AC], [1.5, WM]].forEach(function (q) { for (var j = 0; j < Math.ceil(4.5 * q[0]); j++) { var x0 = j / q[0], x1 = Math.min(4.5, (j + 1) / q[0]); LINE(A, root, "M" + X(x0) + " " + Y(0) + " L" + X(x1) + " " + Y((x1 - x0) * q[0]), q[1], 2.5); } });
+        T(A, root, 90, 100, "x ↦ ξx mod 1：ξ = 0.5（蓝），ξ = 1.5（橙）", { bold: true }); return;
+      }
+      if (st === 5) { circ(200, 230, 100); for (var j2 = 0; j2 < 4; j2++) { var t2 = j2 * Math.PI / 2; DOT(A, root, 200 + 100 * Math.cos(t2), 230 - 100 * Math.sin(t2), AC, false, 6); } T(A, root, 380, 200, "ℤ/4ℤ：4 · ξ(1) = 0", { code: true, bold: true }); T(A, root, 380, 228, "ξ(1) ∈ {0, 1/4, 1/2, 3/4}：4 个特征", { color: AC }); return; }
+      if (st === 6) { chain(["G", "Ĝ", "Ĝ̂ ≅ G"], 2); T(A, root, 60, 190, "x ↦ (ξ ↦ ξ(x))", { code: true, bold: true, color: AC }); return; }
+      A.grid(root, 200, 50, [["紧", "ℤ", "离散"], ["不紧", "ℝ", "不离散"]], { title: "G 紧 ⇔ Ĝ 离散", rows: ["𝕋", "ℝ"], cols: ["G", "Ĝ", "Ĝ"], cws: [60, 60, 80] });
+      return;
     }
     if (s.v === "fourier") {
       var X = function (x) { return 70 + x * 400; }, Y = function (y) { return 230 - y * 80; };
-      LINE(A, root, "M60 230 H480", MU, 1.2);
-      [[1, AC], [2, WM], [3, GD]].forEach(function (r) { PLOT(A, root, function (x) { return Math.cos(2 * Math.PI * r[0] * x); }, 0, 1, X, Y, { color: r[1], w: 2 }); });
-      T(A, root, 70, 70, "e_ξ 的实部 cos(2πξx)，ξ = 1, 2, 3", { bold: true });
-      T(A, root, X(1), 250, "1", { code: true, anchor: "middle" }); T(A, root, X(0), 250, "0", { code: true, anchor: "middle" });
-      T(A, root, 60, 360, "G 紧（Theorem 39.3.1）：e_ξ(x) = exp(2πi ξ(x))，ξ ∈ Ĝ，", { color: MU });
-      T(A, root, 60, 384, "组成 L²(G) 的标准正交基：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ。", { code: true, bold: true, color: AC });
-      T(A, root, 60, 408, "f̂(ξ) = ⟨f, e_ξ⟩ = ∫_G f(x) exp(−2πi ξ(x)) dμ；Ĝ 离散，所以求和有意义。", { color: MU });
-      T(A, root, 560, 70, "G 不紧（§39.4）：没有标准正交基，", { bold: true });
-      T(A, root, 560, 94, "但仍可定义 f̂(ξ) = ∫_G f · ē_ξ dμ。", { code: true });
-      T(A, root, 560, 140, "Theorem 39.4.1（反演公式）：", { bold: true });
-      T(A, root, 560, 164, "Ĝ 上有唯一的对偶 Haar 测度 ν，使得", { color: MU });
-      T(A, root, 560, 188, "f ∈ L¹(G)、f̂ ∈ L¹(Ĝ) 时", { color: MU });
-      T(A, root, 560, 212, "f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν", { code: true, bold: true, color: AC });
-      T(A, root, 560, 236, "对几乎所有 x 成立；f 连续时对所有 x 成立。", { color: MU });
+      if (st === 1) { T(A, root, 100, 140, "L²(G) = {f: G → ℂ：∫ |f|² dμ < ∞}", { code: true, bold: true, size: 15 }); T(A, root, 100, 180, "⟨f, g⟩ = ∫ f · ḡ dμ", { code: true, bold: true, color: AC, size: 15 }); return; }
+      if (st <= 3) {
+        LINE(A, root, "M60 230 H480", MU, 1.2);
+        (st === 2 ? [[1, AC]] : [[1, AC], [2, WM], [3, GD]]).forEach(function (r) { PLOT(A, root, function (x) { return Math.cos(2 * Math.PI * r[0] * x); }, 0, 1, X, Y, { color: r[1], w: 2 }); });
+        T(A, root, X(1), 250, "1", { code: true, anchor: "middle" }); T(A, root, X(0), 250, "0", { code: true, anchor: "middle" });
+        T(A, root, 540, 140, st === 2 ? "Re e_ξ(x) = cos(2πx)，ξ = 1" : "ξ = 1, 2, 3：两两正交", { code: true, bold: true });
+        if (st === 3) T(A, root, 540, 170, "f = ∑ f̂(ξ) e_ξ", { code: true, color: AC, bold: true });
+        return;
+      }
+      if (st === 4) { LINE(A, root, "M80 230 H820", MU, 1.2); for (var n = -5; n <= 5; n++) { DOT(A, root, 450 + n * 70, 230, AC, false, 6); T(A, root, 450 + n * 70, 258, String(n), { code: true, anchor: "middle" }); } T(A, root, 80, 160, "𝕋̂ = ℤ：一个个分开的点，所以 ∑", { bold: true }); return; }
+      if (st === 5) { A.grid(root, 200, 50, [["有限群上的 Fourier 变换"], ["离散 Fourier 变换"], ["Fourier 级数"]], { title: "G 紧：求和", rows: ["有限群", "ℤ/nℤ", "𝕋"], cols: ["得到"], cws: [220] }); return; }
+      if (st === 6) { var X6 = function (x) { return 450 + x * 100; }, Y6 = function (y) { return 300 - y * 180; }; LINE(A, root, "M80 300 H820", MU, 1.2); PLOT(A, root, function (x) { return Math.exp(-x * x); }, -3.6, 3.6, X6, Y6, { color: AC, w: 2.5 }); T(A, root, 90, 100, "e^(−x²) ∈ L¹(ℝ)：∫ |f| dμ < ∞", { code: true, bold: true }); return; }
+      if (st === 7) { A.box(root, { on: ["i"], hot: ["i"] }, "i", 120, 60, 640, 64, "Theorem 39.4.1（反演公式）", "f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν（几乎所有 x）", { cn: true }); return; }
+      A.grid(root, 200, 50, [["连续 Fourier 变换"], ["离散时间 Fourier 变换"]], { title: "G 不紧：积分", rows: ["ℝ", "ℤ"], cols: ["得到"], cws: [220] });
+      return;
     }
     if (s.v === "summary") {
-      A.grid(root, 280, 40, [["{±1}ⁿ", "S ⊆ {1, …, n}", "∏_(s∈S) x_s"], ["有限阿贝尔群 Z", "ξ ∈ Ẑ ≅ Z", "e(ξ · x)"], ["ℤ/nℤ", "ξ ∈ ℤ/nℤ", "e(ξx/n)"], ["𝕋 ≅ [−π, π]", "n ∈ ℤ", "exp(inx)"], ["ℝ", "ξ ∈ ℝ", "e(ξx)"], ["ℤ", "ξ ∈ 𝕋 ≅ [−π, π]", "exp(iξn)"]],
-        { title: "§39.5 总结：上面四行 G 紧，下面两行 G 不紧", rows: ["二进制 Fourier 分析", "有限群上的 Fourier 变换", "离散 Fourier 变换", "Fourier 级数", "连续 Fourier 变换", "离散时间 Fourier 变换"], cols: ["定义域 G", "对偶 Ĝ", "特征"], cws: [150, 150, 130], hiRows: [4, 5] });
-      T(A, root, 60, 300, "六种名字不同的 Fourier 分析，其实是同一个构造：", { bold: true });
-      T(A, root, 60, 326, "选一个 LCA 群 G，用 Haar 测度积分，用 Ĝ 的特征展开。", { bold: true, color: AC });
-      T(A, root, 60, 370, "§39.6 习题：39A G 紧时描述对偶测度 ν；39B G 紧 ⇔ Ĝ 离散（要用紧开拓扑）。", { color: MU });
+      if (st === 1) { A.grid(root, 200, 40, SUM.map(function (r) { return [r[0]]; }), { title: "六种 Fourier 分析，只是 G 不同", rows: NAMES, cols: ["G"], cws: [170] }); return; }
+      if (st === 2) { chain(["用 G 的 Haar 测度积分", "用 Ĝ 的特征展开"], -1, 300); T(A, root, 60, 190, "f̂(ξ) = ∫_G f · ē_ξ dμ", { code: true, bold: true, color: AC }); return; }
+      if (st === 3 || st === 4) { A.grid(root, 200, 40, SUM, { title: st === 3 ? "上面四行：G 紧，求和" : "下面两行：G 不紧，积分", rows: NAMES, cols: ["定义域 G", "对偶 Ĝ", "特征"], cws: [150, 150, 130], hiRows: st === 3 ? [0, 1, 2, 3] : [4, 5] }); return; }
+      if (st === 5) { T(A, root, 100, 140, "39A：G 紧时，对偶测度 ν 是什么？", { bold: true }); T(A, root, 100, 170, "（这时 Ĝ 离散）", { color: MU }); return; }
+      chain(["G 紧", "Ĝ 离散"], -1, 240); T(A, root, 268, 96, "⇔", { code: true, bold: true, anchor: "middle" }); T(A, root, 60, 190, "39B：证明要用紧开拓扑", { color: MU });
     }
   }
   var STEPS = [
-    { v: "lca", ess: "本质上是，LCA 群就是可以做平移、又局部紧的交换群，它上面总有唯一一个平移不变的测度，可以拿来积分。",
+    { v: "lca", st: 1, ess: "本质上是，挑出一类既能做加法、又能量体积的群（LCA 群），它们上面有一把平移不动的尺子（Haar 测度）。",
       pov: "这一章只给出陈述，说明怎样把第 14 章的 Fourier 分析推广到更大的一类群 G。ℝ 好用，是因为它既是拓扑空间，又是加法下的阿贝尔群；这种既是群又是空间的对象有名字，再加上“局部紧”和“阿贝尔”，就足以在上面定义测度。总之：有了 LCA 群，就有了它上面的测度 μ。这也推广了上一章在 B(ℝⁿ) 上构造的测度，因为 ℝⁿ 本身就是 LCA 群。",
-      say: ["§39.1 Definition 39.1.1：拓扑群 G 是一个 Hausdorff 拓扑空间，配一个群运算，使乘法 (x, y) ↦ xy 和取逆 x ↦ x⁻¹ 都连续（有些作者不要求 Hausdorff）。", "Definition 39.1.2：群运算是阿贝尔的、拓扑是局部紧的拓扑群叫 LCA 群；局部紧是指每个点 p 有一个紧集 K 包含 p 的某个开邻域。", "Example 39.1.3：带离散拓扑的有限群；圆周群 𝕋 = ℝ/ℤ，它还是紧的；ℝ，它不紧。", "Theorem 39.1.4（Haar 测度）：LCA 群的 Borel σ-代数上有一个测度 μ，满足平移不变 μ(gS) = μ(S)、紧集测度有限，以及两条正则性。", "这个测度在差一个正常数倍的意义下唯一；G 紧时通常归一化为 μ(G) = 1。", "例：ℝ 上的 Haar 测度就是 Lebesgue 测度；有限群上是计数测度。本章只用平移不变和紧集测度有限这两条。"],
+      say: ["§39.1 Definition 39.1.1：拓扑群 G 是一个 Hausdorff 拓扑空间，配一个群运算，使乘法 (x, y) ↦ xy 和取逆 x ↦ x⁻¹ 都连续（有些作者不要求 Hausdorff）。"],
       code: "Theorem 39.1.4：μ(gS) = μ(S)，μ(K) < ∞（K 紧），在差一个正常数倍的意义下唯一        G 紧 ⇒ 归一化 μ(G) = 1" },
-    { v: "dual", ess: "本质上是，把 G 映到圆周的所有连续同态本身又组成一个群，叫对偶群；ℤ 和圆周互为对偶，ℝ 和自己对偶，对偶两次又回到 G。",
+    { v: "lca", st: 2, ess: "LCA 群：交换，并且每个点附近都有一个紧集。",
+      say: ["Definition 39.1.2：群运算是阿贝尔的、拓扑是局部紧的拓扑群叫 LCA 群；局部紧是指每个点 p 有一个紧集 K 包含 p 的某个开邻域。"],
+      code: "Theorem 39.1.4：μ(gS) = μ(S)，μ(K) < ∞（K 紧），在差一个正常数倍的意义下唯一        G 紧 ⇒ 归一化 μ(G) = 1" },
+    { v: "lca", st: 3, ess: "例子：有限群、圆周、实数直线。",
+      say: ["Example 39.1.3：带离散拓扑的有限群；圆周群 𝕋 = ℝ/ℤ，它还是紧的；ℝ，它不紧。"],
+      code: "Theorem 39.1.4：μ(gS) = μ(S)，μ(K) < ∞（K 紧），在差一个正常数倍的意义下唯一        G 紧 ⇒ 归一化 μ(G) = 1" },
+    { v: "lca", st: 4, ess: "Haar 测度：集合平移以后，测度不变。",
+      say: ["Theorem 39.1.4（Haar 测度）：LCA 群的 Borel σ-代数上有一个测度 μ，满足平移不变 μ(gS) = μ(S)、紧集测度有限，以及两条正则性。"],
+      code: "Theorem 39.1.4：μ(gS) = μ(S)，μ(K) < ∞（K 紧），在差一个正常数倍的意义下唯一        G 紧 ⇒ 归一化 μ(G) = 1" },
+    { v: "lca", st: 5, ess: "Haar 测度只能差一个正常数倍；紧群上取总测度为 1。",
+      say: ["这个测度在差一个正常数倍的意义下唯一；G 紧时通常归一化为 μ(G) = 1。"],
+      code: "Theorem 39.1.4：μ(gS) = μ(S)，μ(K) < ∞（K 紧），在差一个正常数倍的意义下唯一        G 紧 ⇒ 归一化 μ(G) = 1" },
+    { v: "lca", st: 6, ess: "实数上是 Lebesgue 测度，有限群上是计数测度。",
+      say: ["例：ℝ 上的 Haar 测度就是 Lebesgue 测度；有限群上是计数测度。本章只用平移不变和紧集测度有限这两条。"],
+      code: "Theorem 39.1.4：μ(gS) = μ(S)，μ(K) < ∞（K 紧），在差一个正常数倍的意义下唯一        G 紧 ⇒ 归一化 μ(G) = 1" },
+    { v: "dual", st: 1, ess: "本质上是，把群 G 到圆周的所有连续同态收集起来，又得到一个群；再做一次，就回到 G。",
       pov: "关键的定义是 Pontryagin 对偶：所有连续同态 G → 𝕋。它名副其实是“对偶”：和有限维向量空间 (V^∨)^∨ ≅ V 类比，对偶的对偶回到原来的群。紧的情况特别好：G 紧当且仅当对偶群离散。学过代数拓扑的读者在 ℝ̂ ≅ ℝ 的理由里会看到覆叠映射。",
-      say: ["§39.2 Definition 39.2.1：Ĝ = {连续群同态 ξ: G → 𝕋}，其中的 ξ 叫特征；Ĝ 本身也能做成 LCA 群（用紧开拓扑，本书不用）。", "Example 39.2.2（右表）：ℤ → 𝕋 的同态由 1 的像决定，像可以是 𝕋 里任意一点，所以 ℤ̂ ≅ 𝕋。", "𝕋 的连续特征是 θ ↦ nθ（n ∈ ℤ），所以 𝕋̂ ≅ ℤ。左图示意其中一个：θ 绕一圈时 nθ 绕 n 圈。", "ℝ → 𝕋 的连续同态是 x ↦ ξx（ξ ∈ ℝ），所以 ℝ̂ ≅ ℝ。", "ℤ/nℤ 的特征由 ξ(1) 决定，ξ(1) 必须满足 n · ξ(1) = 0，所以 (ℤ/nℤ)^ ≅ ℤ/nℤ；乘积的对偶是对偶的乘积。", "Theorem 39.2.4（Pontryagin 对偶定理）：G ≅ Ĝ̂，同构是 x ↦ (ξ ↦ ξ(x))：把 G 的元素看成“在特征上取值”。", "Proposition 39.2.5：G 紧当且仅当 Ĝ 离散（Problem 39B），例如 𝕋 紧、ℤ 离散。"],
+      say: ["§39.2 Definition 39.2.1：Ĝ = {连续群同态 ξ: G → 𝕋}，其中的 ξ 叫特征；Ĝ 本身也能做成 LCA 群（用紧开拓扑，本书不用）。"],
       code: "Ĝ = {连续同态 ξ: G → 𝕋}        ℤ̂ ≅ 𝕋，𝕋̂ ≅ ℤ，ℝ̂ ≅ ℝ        Theorem 39.2.4：G ≅ Ĝ̂        G 紧 ⇔ Ĝ 离散" },
-    { v: "fourier", ess: "本质上是，紧群上的函数都能拆成对偶群特征的和，非紧群上换成积分；选不同的群，就得到各种 Fourier 变换。",
+    { v: "dual", st: 2, ess: "ℤ 的特征由 1 的像决定，所以 ℤ 的对偶是圆周。",
+      say: ["Example 39.2.2（右表）：ℤ → 𝕋 的同态由 1 的像决定，像可以是 𝕋 里任意一点，所以 ℤ̂ ≅ 𝕋。"],
+      code: "Ĝ = {连续同态 ξ: G → 𝕋}        ℤ̂ ≅ 𝕋，𝕋̂ ≅ ℤ，ℝ̂ ≅ ℝ        Theorem 39.2.4：G ≅ Ĝ̂        G 紧 ⇔ Ĝ 离散" },
+    { v: "dual", st: 3, ess: "圆周的特征是绕 n 圈，所以圆周的对偶是 ℤ。",
+      say: ["𝕋 的连续特征是 θ ↦ nθ（n ∈ ℤ），所以 𝕋̂ ≅ ℤ。左图示意其中一个：θ 绕一圈时 nθ 绕 n 圈。"],
+      code: "Ĝ = {连续同态 ξ: G → 𝕋}        ℤ̂ ≅ 𝕋，𝕋̂ ≅ ℤ，ℝ̂ ≅ ℝ        Theorem 39.2.4：G ≅ Ĝ̂        G 紧 ⇔ Ĝ 离散" },
+    { v: "dual", st: 4, ess: "实数的特征是乘一个实数，所以实数的对偶还是实数。",
+      say: ["ℝ → 𝕋 的连续同态是 x ↦ ξx（ξ ∈ ℝ），所以 ℝ̂ ≅ ℝ。"],
+      code: "Ĝ = {连续同态 ξ: G → 𝕋}        ℤ̂ ≅ 𝕋，𝕋̂ ≅ ℤ，ℝ̂ ≅ ℝ        Theorem 39.2.4：G ≅ Ĝ̂        G 紧 ⇔ Ĝ 离散" },
+    { v: "dual", st: 5, ess: "ℤ/nℤ 的特征有 n 个，对偶还是 ℤ/nℤ。",
+      say: ["ℤ/nℤ 的特征由 ξ(1) 决定，ξ(1) 必须满足 n · ξ(1) = 0，所以 (ℤ/nℤ)^ ≅ ℤ/nℤ；乘积的对偶是对偶的乘积。"],
+      code: "Ĝ = {连续同态 ξ: G → 𝕋}        ℤ̂ ≅ 𝕋，𝕋̂ ≅ ℤ，ℝ̂ ≅ ℝ        Theorem 39.2.4：G ≅ Ĝ̂        G 紧 ⇔ Ĝ 离散" },
+    { v: "dual", st: 6, ess: "对偶再取对偶，回到原来的群。",
+      say: ["Theorem 39.2.4（Pontryagin 对偶定理）：G ≅ Ĝ̂，同构是 x ↦ (ξ ↦ ξ(x))：把 G 的元素看成“在特征上取值”。"],
+      code: "Ĝ = {连续同态 ξ: G → 𝕋}        ℤ̂ ≅ 𝕋，𝕋̂ ≅ ℤ，ℝ̂ ≅ ℝ        Theorem 39.2.4：G ≅ Ĝ̂        G 紧 ⇔ Ĝ 离散" },
+    { v: "dual", st: 7, ess: "群紧，当且仅当对偶离散。",
+      say: ["Proposition 39.2.5：G 紧当且仅当 Ĝ 离散（Problem 39B），例如 𝕋 紧、ℤ 离散。"],
+      code: "Ĝ = {连续同态 ξ: G → 𝕋}        ℤ̂ ≅ 𝕋，𝕋̂ ≅ ℤ，ℝ̂ ≅ ℝ        Theorem 39.2.4：G ≅ Ĝ̂        G 紧 ⇔ Ĝ 离散" },
+    { v: "fourier", st: 1, ess: "本质上是，用对偶群里的特征当基，把 G 上的函数拆开；G 紧时是求和，不紧时是积分。",
       pov: "G 紧时，之前想要的结果全都回来了：特征组成平方可积函数空间的标准正交基，每个函数都能展开成特征的和。G 不紧时这个定理不再成立，结果“没那么好玩”，但仍然可以像以前那样，把 f 写成某种积分。",
-      say: ["§39.3 G 是紧 LCA 群，用归一化的 Haar 测度 μ。L²(G) 是满足 ∫ |f|² < ∞ 的 f: G → ℂ，内积 ⟨f, g⟩ = ∫ f · ḡ dμ。", "每个特征 ξ ∈ Ĝ 给出函数 e_ξ(x) = exp(2πi ξ(x))。", "Theorem 39.3.1：这些 e_ξ 组成 L²(G) 的标准正交基，所以 f = ∑ f̂(ξ) e_ξ，系数 f̂(ξ) = ⟨f, e_ξ⟩ = ∫_G f(x) exp(−2πi ξ(x)) dμ。", "G 紧时 Ĝ 离散，所以这里是求和。", "G 取有限群，得到有限群上的 Fourier 变换；取 ℤ/nℤ，得到离散 Fourier 变换；取 𝕋，得到 Fourier 级数。左图画出 𝕋 上三个特征的实部。", "§39.4 G 不紧时，Ĝ 不离散，求和换成积分。L¹(G) 记满足 ∫ |f| dμ < ∞ 的函数，也就是第 37 章的绝对可积函数。", "Theorem 39.4.1（反演公式）：Ĝ 上有唯一的对偶 Haar 测度 ν，使 f ∈ L¹(G) 且 f̂ ∈ L¹(Ĝ) 时，对几乎所有 x 有 f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν。", "G = ℝ 得到连续 Fourier 变换，G = ℤ 得到离散时间 Fourier 变换。"],
+      say: ["§39.3 G 是紧 LCA 群，用归一化的 Haar 测度 μ。L²(G) 是满足 ∫ |f|² < ∞ 的 f: G → ℂ，内积 ⟨f, g⟩ = ∫ f · ḡ dμ。"],
       code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
-    { v: "summary", ess: "本质上是，Fourier 级数、离散 Fourier 变换、连续 Fourier 变换都是同一个做法，只是选了不同的群。",
+    { v: "fourier", st: 2, ess: "每个特征给出一个复值函数。",
+      say: ["每个特征 ξ ∈ Ĝ 给出函数 e_ξ(x) = exp(2πi ξ(x))。"],
+      code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
+    { v: "fourier", st: 3, ess: "这些函数组成标准正交基，函数按它们展开。",
+      say: ["Theorem 39.3.1：这些 e_ξ 组成 L²(G) 的标准正交基，所以 f = ∑ f̂(ξ) e_ξ，系数 f̂(ξ) = ⟨f, e_ξ⟩ = ∫_G f(x) exp(−2πi ξ(x)) dμ。"],
+      code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
+    { v: "fourier", st: 4, ess: "紧群的对偶离散，所以展开是求和。",
+      say: ["G 紧时 Ĝ 离散，所以这里是求和。"],
+      code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
+    { v: "fourier", st: 5, ess: "选不同的紧群，得到不同名字的 Fourier 展开。",
+      say: ["G 取有限群，得到有限群上的 Fourier 变换；取 ℤ/nℤ，得到离散 Fourier 变换；取 𝕋，得到 Fourier 级数。左图画出 𝕋 上三个特征的实部。"],
+      code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
+    { v: "fourier", st: 6, ess: "群不紧时，求和换成积分，函数要绝对可积。",
+      say: ["§39.4 G 不紧时，Ĝ 不离散，求和换成积分。L¹(G) 记满足 ∫ |f| dμ < ∞ 的函数，也就是第 37 章的绝对可积函数。"],
+      code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
+    { v: "fourier", st: 7, ess: "反演公式：用对偶测度积分，把函数还原回来。",
+      say: ["Theorem 39.4.1（反演公式）：Ĝ 上有唯一的对偶 Haar 测度 ν，使 f ∈ L¹(G) 且 f̂ ∈ L¹(Ĝ) 时，对几乎所有 x 有 f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν。"],
+      code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
+    { v: "fourier", st: 8, ess: "实数和整数上得到连续和离散时间 Fourier 变换。",
+      say: ["G = ℝ 得到连续 Fourier 变换，G = ℤ 得到离散时间 Fourier 变换。"],
+      code: "Theorem 39.3.1：f = ∑_(ξ∈Ĝ) f̂(ξ) e_ξ，f̂(ξ) = ∫_G f(x) e^(−2πiξ(x)) dμ        Theorem 39.4.1：f(x) = ∫_Ĝ f̂(ξ) ξ(x) dν" },
+    { v: "summary", st: 1, ess: "本质上是，六种名字不同的 Fourier 分析，只是选了不同的 LCA 群。",
       pov: "你可能注意到这些名字都很糟糕。作者说这正是他高中时搞糊涂的原因之一：上表每一种 Fourier 分析都有自己的维基百科条目。如果由他决定，就统一叫“G-Fourier 变换”，大家都会轻松很多。",
-      say: ["§39.5 总结各种 Fourier 分析：每一行只是选了不同的 LCA 群 G。", "做法都一样：用 G 的 Haar 测度积分，用 Ĝ 的特征展开，f̂(ξ) = ∫_G f · ē_ξ dμ。", "上面四行 G 紧（{±1}ⁿ、有限阿贝尔群、ℤ/nℤ、𝕋），对偶离散，函数展开成求和。", "下面两行 G 不紧（ℝ、ℤ），展开成积分。", "§39.6 习题 39A：G 紧（Ĝ 离散）时，描述对偶测度 ν。", "39B：证明 LCA 群 G 紧当且仅当 Ĝ 离散，要用到紧开拓扑。"],
+      say: ["§39.5 总结各种 Fourier 分析：每一行只是选了不同的 LCA 群 G。"],
+      code: "G-Fourier 变换：选 LCA 群 G → Haar 测度 μ → 特征 ξ ∈ Ĝ → f̂(ξ) = ∫_G f · ē_ξ dμ" },
+    { v: "summary", st: 2, ess: "做法都一样：Haar 测度积分，特征展开。",
+      say: ["做法都一样：用 G 的 Haar 测度积分，用 Ĝ 的特征展开，f̂(ξ) = ∫_G f · ē_ξ dμ。"],
+      code: "G-Fourier 变换：选 LCA 群 G → Haar 测度 μ → 特征 ξ ∈ Ĝ → f̂(ξ) = ∫_G f · ē_ξ dμ" },
+    { v: "summary", st: 3, ess: "上面四行群紧，展开是求和。",
+      say: ["上面四行 G 紧（{±1}ⁿ、有限阿贝尔群、ℤ/nℤ、𝕋），对偶离散，函数展开成求和。"],
+      code: "G-Fourier 变换：选 LCA 群 G → Haar 测度 μ → 特征 ξ ∈ Ĝ → f̂(ξ) = ∫_G f · ē_ξ dμ" },
+    { v: "summary", st: 4, ess: "下面两行群不紧，展开是积分。",
+      say: ["下面两行 G 不紧（ℝ、ℤ），展开成积分。"],
+      code: "G-Fourier 变换：选 LCA 群 G → Haar 测度 μ → 特征 ξ ∈ Ĝ → f̂(ξ) = ∫_G f · ē_ξ dμ" },
+    { v: "summary", st: 5, ess: "习题：紧群时对偶测度是什么。",
+      say: ["§39.6 习题 39A：G 紧（Ĝ 离散）时，描述对偶测度 ν。"],
+      code: "G-Fourier 变换：选 LCA 群 G → Haar 测度 μ → 特征 ξ ∈ Ĝ → f̂(ξ) = ∫_G f · ē_ξ dμ" },
+    { v: "summary", st: 6, ess: "习题：紧当且仅当对偶离散。",
+      say: ["39B：证明 LCA 群 G 紧当且仅当 Ĝ 离散，要用到紧开拓扑。"],
       code: "G-Fourier 变换：选 LCA 群 G → Haar 测度 μ → 特征 ξ ∈ Ĝ → f̂(ξ) = ∫_G f · ē_ξ dμ" }
   ];
   makeView({ P: "p10e-", key: "p10-pontryagin", steps: STEPS, notes: {}, draw: draw, legend: [] });
