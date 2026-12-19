@@ -2368,7 +2368,8 @@ var ZONES = {
 "p9-mero": {"laurent":"亚纯函数","orders":"阶和留数","residue":"留数定理","argument":"辐角原理","why":"为什么这么好"},
 "p9-log": {"motiv":"平方根的问题","loop":"绕一圈回不来","cover":"什么时候有根","log":"对数"},
 "p9-quintic": {"swap":"互换两个根","quad":"二次公式为什么行","comm":"换位子","solv":"可解群"},
-"p10-measure": {"worlds":"所有可能的世界","sigma":"σ-代数","measure":"测度","vitali":"不可测集","func":"可测函数","ae":"几乎处处"}
+"p10-measure": {"worlds":"所有可能的世界","sigma":"σ-代数","measure":"测度","vitali":"不可测集","func":"可测函数","ae":"几乎处处"},
+"p10-construct": {"pre":"预测度","outer":"外测度","cara":"Carathéodory","cantor":"Lebesgue 测度","four":"Borel 测度"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -9846,107 +9847,183 @@ function CAXES(A, root, cx, cy, u, w, h) {
     A.grid(root, x, y, rows, { title: "从下往上：限制；构造顺序见“第几步”", cols: ["集合族", "函数", "构造顺序", "说明"], cws: [60, 50, 70, 250], hiRows: [hiRow] });
   }
   function draw(A, root, s) {
-    if (s.v === "pre") {
-      var X = function (x) { return 80 + x * 70; }, Y = function (y) { return 400 - y * 70; };
-      LINE(A, root, "M70 400 H500", MU, 1.2); LINE(A, root, "M80 410 V60", MU, 1.2);
-      var R = [[0.5, 0.5, 3, 2.5, AC], [2.5, 1.5, 5.5, 4, WM], [4, 0.3, 5, 1, GD]];
-      R.forEach(function (r) { A.mk("rect", { x: X(r[0]), y: Y(r[3]), width: X(r[2]) - X(r[0]), height: Y(r[1]) - Y(r[3]), fill: r[4], "fill-opacity": 0.18, stroke: r[4], "stroke-width": 2 }, root); });
-      T(A, root, X(0.6), Y(0.8), "[0.5, 3] × [0.5, 2.5]", { code: true, color: AC });
-      T(A, root, X(3.1), Y(3.6), "[2.5, 5.5] × [1.5, 4]", { code: true, color: WM });
-      T(A, root, X(3.95), Y(0.15), "[4, 5] × [0.3, 1]", { code: true, color: GD, size: 11, anchor: "end" });
-      T(A, root, 70, 450, "L₀ 的元素：有限个矩形和它们的补集拼出来的集合", { color: MU });
-      A.grid(root, 700, 50, [["2.5 × 2 = 5"], ["3 × 2.5 = 7.5"], ["1 × 0.7 = 0.7"], ["0.5 × 1 = 0.5"], ["5 + 7.5 + 0.7 − 0.5 = 12.7"]],
-        { title: "λ₀ = 面积", rows: ["蓝", "橙", "绿", "蓝橙重叠", "三块的并"], cols: ["面积"], cws: [210], hiRows: [4] });
-      T(A, root, 560, 250, "Definition 36.1.1：代数 = 对补集和有限并封闭。", { color: MU });
-      T(A, root, 560, 274, "Definition 36.1.3：预测度 μ₀ 在代数上满足", { color: MU });
-      T(A, root, 560, 298, "μ₀(∅) = 0 和可数可加（并仍在代数里时）。", { color: MU });
-      T(A, root, 560, 340, "Proposition 36.1.5：ℝⁿ 上能定义预测度 λ₀。", { bold: true });
-      T(A, root, 560, 364, "这是整个构造里唯一的几何检查。", { bold: true, color: BD });
-    }
-    if (s.v === "outer") {
-      var cx = 240, cy = 250, u = 170, sz = 0.25;
-      for (var i = -5; i < 5; i++) for (var j = -5; j < 5; j++) {
+    var st = s.st || 1;
+    function cover(sz, cx, cy, u) {
+      var m = Math.round(1 / sz), c = 0;
+      for (var i = -m; i < m; i++) for (var j = -m; j < m; j++) {
         var x0 = i * sz, x1 = (i + 1) * sz, y0 = j * sz, y1 = (j + 1) * sz;
         var dx = (x0 <= 0 && 0 <= x1) ? 0 : Math.min(Math.abs(x0), Math.abs(x1)), dy = (y0 <= 0 && 0 <= y1) ? 0 : Math.min(Math.abs(y0), Math.abs(y1));
-        if (dx * dx + dy * dy < 1) A.mk("rect", { x: cx + x0 * u, y: cy - y1 * u, width: sz * u, height: sz * u, fill: "var(--warm)", "fill-opacity": 0.18, stroke: WM, "stroke-width": 1 }, root);
+        if (dx * dx + dy * dy < 1) { c++; A.mk("rect", { x: cx + x0 * u, y: cy - y1 * u, width: sz * u, height: sz * u, fill: "var(--warm)", "fill-opacity": 0.18, stroke: WM, "stroke-width": 1 }, root); }
       }
       A.mk("circle", { cx: cx, cy: cy, r: u, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 3 }, root);
-      T(A, root, 30, 470, "边长 0.25 的方格，碰到单位圆盘的共 60 个，总面积 3.75", { color: WM });
-      A.grid(root, 700, 50, [["16", "4.0"], ["60", "3.75"], ["344", "3.44"], ["31796", "3.1796"]],
-        { title: "用方格覆盖单位圆盘", rows: ["边长 0.5", "边长 0.25", "边长 0.1", "边长 0.01"], cols: ["方格数", "总面积"], cws: [80, 80], hiRows: [1] });
-      T(A, root, 520, 230, "λ*(A) = inf{∑ λ₀(Aₙ)：A ⊆ ∪ Aₙ，Aₙ ∈ L₀}", { code: true, bold: true, color: AC });
-      T(A, root, 520, 258, "格子越细，浪费的面积越少，λ*(圆盘) ≤ π；", { color: MU });
-      T(A, root, 520, 282, "不会更小，靠的是 Proposition 36.1.5。", { color: MU });
-      T(A, root, 520, 326, "Definition 36.2.1：外测度 μ* 定义在全部子集上，", { color: MU });
-      T(A, root, 520, 350, "μ*(∅) = 0，单调，可数次可加：", { color: MU });
-      T(A, root, 520, 374, "μ*(∪ Eₙ) ≤ ∑ μ*(Eₙ)（只有 ≤）。", { code: true });
-      T(A, root, 520, 414, "Theorem 36.2.2：μ* 在 A₀ 上和 μ₀ 一致。", { bold: true });
+      return c;
+    }
+    if (s.v === "pre") {
+      if (st === 1) { A.chip(root, 120, 100, "容易量的集合（长方体）", "found"); A.arrow(root, "M320 112 L420 112"); A.chip(root, 440, 100, "ℝⁿ 上的体积测度", "new"); return; }
+      if (st === 2) { A.grid(root, 200, 50, [["对补集、有限并封闭", "对补集、可数并封闭"]], { rows: [""], cols: ["代数 A₀", "σ-代数"], cws: [200, 200] }); return; }
+      var X = function (x) { return 80 + x * 70; }, Y = function (y) { return 400 - y * 70; };
+      LINE(A, root, "M70 400 H500", MU, 1.2); LINE(A, root, "M80 410 V60", MU, 1.2);
+      var R = [[0.5, 0.5, 3, 2.5, AC], [2.5, 1.5, 5.5, 4, WM], [4, 0.3, 5, 1, GD]].slice(0, st === 5 ? 1 : 3);
+      R.forEach(function (r) { A.mk("rect", { x: X(r[0]), y: Y(r[3]), width: X(r[2]) - X(r[0]), height: Y(r[1]) - Y(r[3]), fill: r[4], "fill-opacity": 0.18, stroke: r[4], "stroke-width": 2 }, root); });
+      if (st === 3) T(A, root, 560, 150, "L₀：有限个矩形和补集拼出来的集合", { color: INK });
+      if (st === 4) TEXTS(A, root, 560, 120, ["预测度 μ₀：μ₀(∅) = 0", "可数可加只在不交并还在 A₀ 里时要求"], INK);
+      if (st === 5) T(A, root, 560, 150, "λ₀([0.5, 3] × [0.5, 2.5]) = 2.5 × 2 = 5", { code: true, color: AC, bold: true });
+      if (st === 6) A.grid(root, 640, 50, [["5"], ["7.5"], ["0.7"], ["0.5"], ["5 + 7.5 + 0.7 − 0.5 = 12.7"]], { title: "λ₀ = 面积", rows: ["蓝", "橙", "绿", "蓝橙重叠", "三块的并"], cols: ["面积"], cws: [210], hiRows: [4] });
+      return;
+    }
+    if (s.v === "outer") {
+      if (st === 1) { A.grid(root, 200, 50, [["μ*(∅) = 0"], ["E ⊆ F ⇒ μ*(E) ≤ μ*(F)"], ["μ*(∪ Eₙ) ≤ ∑ μ*(Eₙ)（只要 ≤）"]], { title: "外测度：所有子集上都有定义", cws: [320] }); return; }
+      if (st === 3) { TEXTS(A, root, 120, 70, ["μ*(A) ≤ μ₀(A)：", "用 A 自己覆盖 A，总量就是 μ₀(A)"], INK); return; }
+      if (st === 4) { TEXTS(A, root, 120, 70, ["μ*(A) ≥ μ₀(A)：", "把覆盖改成不交的 B₁ = A ∩ A₁，B₂ = (A ∩ A₂) \\ B₁，……", "μ₀(A) = ∑ μ₀(Bₙ) ≤ ∑ μ₀(Aₙ)"], INK); return; }
+      if (st === 6) { A.grid(root, 200, 50, [["16", "4.0"], ["60", "3.75"], ["344", "3.44"], ["31796", "3.1796"]], { title: "用方格覆盖单位圆盘", rows: ["边长 0.5", "边长 0.25", "边长 0.1", "边长 0.01"], cols: ["方格数", "总面积"], cws: [80, 80], hiRows: [3] }); T(A, root, 500, 120, "越来越接近 π ≈ 3.1416", { color: WM, bold: true }); return; }
+      var n = cover(st === 2 ? 0.5 : 0.25, 240, 250, 170);
+      T(A, root, 480, 150, "边长 " + (st === 2 ? "0.5" : "0.25") + "：" + n + " 个方格，总面积 " + (st === 2 ? "4.0" : "3.75"), { color: WM, bold: true });
+      T(A, root, 480, 180, "λ*(圆盘) = 覆盖总面积的下确界", { color: INK });
+      return;
     }
     if (s.v === "cara") {
-      A.mk("rect", { x: 60, y: 80, width: 380, height: 260, rx: 12, fill: "none", stroke: MU, "stroke-width": 1.5 }, root);
-      A.mk("circle", { cx: 220, cy: 210, r: 110, fill: "var(--accent)", "fill-opacity": 0.14, stroke: AC, "stroke-width": 2.5 }, root);
-      A.mk("rect", { x: 250, y: 130, width: 160, height: 160, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2.5 }, root);
-      T(A, root, 120, 214, "E \\ A", { code: true, color: AC, bold: true });
-      T(A, root, 275, 214, "E ∩ A", { code: true, bold: true });
-      T(A, root, 350, 150, "A", { code: true, color: WM, bold: true });
-      T(A, root, 140, 120, "E（任意测试集）", { color: AC, bold: true });
-      T(A, root, 70, 104, "Ω", { code: true, color: MU });
-      T(A, root, 60, 390, "A 是 μ*-可测的 ⇔ 对每个 E：", { bold: true });
-      T(A, root, 60, 418, "μ*(E) = μ*(E ∩ A) + μ*(E \\ A)", { code: true, bold: true, color: AC, size: 15 });
-      table(A, root, 560, 50, [["2^Ω", "μ*", "第 2 步", "μ₀ 给出的外测度"], ["A^cm", "μ^cm", "第 3 步", "μ*-可测集，完备"], ["A₀", "μ₀", "第 1 步", "预测度"]], 1);
-      T(A, root, 480, 210, "Theorem 36.3.4（Carathéodory）：A^cm 是 σ-代数，", { color: MU });
-      T(A, root, 480, 234, "μ* 限制到 A^cm 上是完备测度。", { color: MU });
-      T(A, root, 480, 270, "Proposition 36.3.2：A₀ 里的集合都 μ*-可测，", { color: MU });
-      T(A, root, 480, 294, "所以 A^cm ⊇ A₀，μ^cm 和 μ₀ 一致。", { color: MU });
-      T(A, root, 480, 330, "完备：测度 0 集合的每个子集都可测（测度 0）。", { color: MU });
-      T(A, root, 480, 354, "“已经算作零重量的灰尘，吹走一些，剩下的仍是零重量。”", { color: MU });
+      if (st <= 2) {
+        A.mk("rect", { x: 60, y: 80, width: 380, height: 260, rx: 12, fill: "none", stroke: MU, "stroke-width": 1.5 }, root);
+        A.mk("circle", { cx: 220, cy: 210, r: 110, fill: "var(--accent)", "fill-opacity": 0.14, stroke: AC, "stroke-width": 2.5 }, root);
+        A.mk("rect", { x: 250, y: 130, width: 160, height: 160, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2.5 }, root);
+        T(A, root, 350, 150, "A", { code: true, color: WM, bold: true }); T(A, root, 140, 120, "E", { color: AC, bold: true, code: true });
+        if (st === 1) { T(A, root, 480, 150, "外测度对所有集合都有定义，但不一定可加", { color: INK }); return; }
+        T(A, root, 120, 214, "E \\ A", { code: true, color: AC, bold: true }); T(A, root, 275, 214, "E ∩ A", { code: true, bold: true });
+        T(A, root, 480, 150, "μ*(E) = μ*(E ∩ A) + μ*(E \\ A)", { code: true, bold: true, color: AC, size: 15 }); T(A, root, 480, 180, "对每个 E 都成立：A 切得干净", { color: INK });
+        return;
+      }
+      if (st === 3) { A.chip(root, 120, 100, "A ∈ A₀", "found"); A.arrow(root, "M200 112 L290 112"); A.chip(root, 310, 100, "A 是 μ*-可测的", "new"); return; }
+      if (st === 4) { RECT(A, root, 120, 60, 360, 200, MU, "none"); T(A, root, 140, 90, "零测集 N", { bold: true }); RECT(A, root, 180, 120, 160, 100, GD, "none"); T(A, root, 200, 170, "N 的子集也可测", { color: GD, bold: true }); T(A, root, 520, 150, "这样的测度空间叫完备的", { color: INK }); return; }
+      if (st === 5) { A.box(root, { on: ["t"], hot: ["t"] }, "t", 120, 60, 640, 64, "Theorem 36.3.4（Carathéodory）", "μ*-可测集组成 σ-代数 A^cm，μ* 限制上去是完备测度", { cn: true }); return; }
+      A.grid(root, 160, 50, [["A₀", "μ₀", "第 1 步", "预测度"], ["2^Ω", "μ*", "第 2 步", "外测度"], ["A^cm", "μ^cm", "第 3 步", "μ*-可测集，完备测度"]], { title: "构造顺序", cols: ["集合族", "函数", "", "说明"], cws: [60, 50, 70, 200], hiRows: [2] });
+      return;
     }
     if (s.v === "cantor") {
-      var X = function (x) { return 60 + x * 420; };
-      function segs(n) { var a = [[0, 1]]; for (var k = 0; k < n; k++) { var b = []; a.forEach(function (p) { var d = (p[1] - p[0]) / 3; b.push([p[0], p[0] + d]); b.push([p[1] - d, p[1]]); }); a = b; } return a; }
-      for (var n = 0; n <= 5; n++) {
-        var y = 60 + n * 52;
-        segs(n).forEach(function (p) { A.mk("rect", { x: X(p[0]), y: y, width: Math.max(0.6, X(p[1]) - X(p[0])), height: 16, fill: AC }, root); });
-        T(A, root, 50, y + 13, "n = " + n, { code: true, anchor: "end", color: MU });
+      if (st === 1) { ["L₀, λ₀", "λ*", "L(ℝⁿ), λ"].forEach(function (t, i) { A.chip(root, 120 + i * 220, 100, t, i === 2 ? "new" : "found"); if (i < 2) A.arrow(root, "M" + (220 + i * 220) + " 112 L" + (330 + i * 220) + " 112"); }); T(A, root, 120, 190, "Lebesgue 测度", { color: INK }); return; }
+      if (st <= 3) {
+        var X = function (x) { return 60 + x * 420; };
+        function segs(n) { var a0 = [[0, 1]]; for (var kk = 0; kk < n; kk++) { var b0 = []; a0.forEach(function (q) { var d = (q[1] - q[0]) / 3; b0.push([q[0], q[0] + d]); b0.push([q[1] - d, q[1]]); }); a0 = b0; } return a0; }
+        var N = st === 2 ? 2 : 5;
+        for (var n = 0; n <= N; n++) { var y = 60 + n * 52; segs(n).forEach(function (q) { A.mk("rect", { x: X(q[0]), y: y, width: Math.max(0.6, X(q[1]) - X(q[0])), height: 16, fill: AC }, root); }); T(A, root, 50, y + 13, "n = " + n, { code: true, anchor: "end", color: MU }); }
+        if (st === 3) A.grid(root, 640, 50, [["1", "1"], ["2", "2/3"], ["4", "4/9"], ["8", "0.296"], ["16", "0.198"], ["32", "0.132"]], { title: "第 n 步", rows: ["n = 0", "n = 1", "n = 2", "n = 3", "n = 4", "n = 5"], cols: ["区间数", "总长度 (2/3)ⁿ"], cws: [70, 120], hiCols: [1] });
+        return;
       }
-      T(A, root, X(1 / 3) + 4, 128, "删掉 (1/3, 2/3)", { color: BD, size: 11 });
-      A.grid(root, 700, 50, [["1", "1"], ["2", "2/3"], ["4", "4/9"], ["8", "0.296"], ["16", "0.198"], ["32", "0.132"]],
-        { title: "第 n 步剩下的部分", rows: ["n = 0", "n = 1", "n = 2", "n = 3", "n = 4", "n = 5"], cols: ["区间数", "总长度 (2/3)ⁿ"], cws: [70, 120], hiCols: [1] });
-      T(A, root, 60, 400, "Example 36.4.2：C ⊆ 每一步剩下的部分，所以 μ(C) ≤ (2/3)ⁿ 对每个 n 成立，μ(C) = 0。", { bold: true });
-      T(A, root, 60, 426, "但 C 不可数：它是不含数字 1 的三进制小数。不可数集也可以测度为 0。", { color: MU });
-      T(A, root, 560, 280, "Proposition 36.4.3：A Lebesgue 可测 ⇔", { color: MU });
-      T(A, root, 560, 304, "∀ε > 0 有开集 U ⊇ A，λ*(U \\ A) < ε。", { code: true });
-      T(A, root, 560, 340, "Theorem 36.4.7：Lebesgue 测度是 Borel 测度的完备化。", { color: MU });
+      if (st === 4) { TEXTS(A, root, 120, 70, ["λ(C) ≤ (2/3)ⁿ 对每个 n ⇒ λ(C) = 0", "但 C 不可数（三进制里只用 0、2 的数）"], INK); return; }
+      if (st === 5) { RECT(A, root, 120, 60, 400, 200, AC, "var(--panel)"); T(A, root, 140, 90, "L(ℝⁿ)", { bold: true, color: AC }); RECT(A, root, 160, 110, 220, 120, GD, "none"); T(A, root, 180, 140, "B(ℝⁿ)", { bold: true, color: GD }); T(A, root, 560, 150, "开集都 Lebesgue 可测 ⇒ L ⊇ B", { color: INK }); return; }
+      if (st === 6 || st === 7) { A.grid(root, 200, 50, [["2^𝔠", "都可测"], ["𝔠", ""]], { title: "数集合的个数（𝔠 = ℝ 的元素个数）", rows: ["C 的子集", "Borel 集"], cols: ["个数", "Lebesgue"], cws: [80, 100], hiRow: st - 6 }); if (st === 7) T(A, root, 520, 110, "𝔠 < 2^𝔠：C 有非 Borel 的子集", { color: BD, bold: true }); return; }
+      A.chip(root, 120, 100, "Borel 测度", "found"); A.arrow(root, "M240 112 L340 112"); T(A, root, 290, 100, "完备化", { anchor: "middle", color: AC }); A.chip(root, 360, 100, "Lebesgue 测度", "new");
+      return;
     }
     if (s.v === "four") {
-      table(A, root, 160, 50, [["2^(ℝⁿ)", "λ*", "第 2 步", "Lebesgue 外测度"], ["L(ℝⁿ)", "λ", "第 3 步", "Lebesgue σ-代数，Borel 的完备化"], ["B(ℝⁿ)", "μ", "第 4 步", "Borel σ-代数，由 L₀ 生成"], ["L₀", "λ₀", "第 1 步", "矩形上的预测度"]], 2);
-      T(A, root, 60, 230, "Theorem 36.5.5（预测度版 Carathéodory）：μ₀ σ-有限时，μ₀ → μ → μ^cm 每一步都是唯一的延拓。", { bold: true });
-      T(A, root, 60, 256, "σ-有限：Ω = ∪ Aₙ，每个 μ(Aₙ) < ∞。例：ℝ = ∪ [−n, n]。", { color: MU });
-      T(A, root, 60, 300, "§36.6 为什么从此用 Borel 测度：", { bold: true });
-      [["B(Ω) 只依赖拓扑；L(ℝⁿ) 要先造出 λ 才能写下。", 326], ["后面很多空间（例如 Pontryagin 对偶）有拓扑，没有 Lebesgue 测度。", 350], ["Borel 可测函数的复合仍 Borel 可测；Lebesgue 可测的不一定。", 374], ["Lebesgue 可测集和某个 Borel 集只差一个零测集的子集，积分值不变。", 398]].forEach(function (r) { T(A, root, 60, r[1], "· " + r[0], { color: MU }); });
-      T(A, root, 60, 440, "Problem 36B：疯狂科学家令每个矩形面积都是 1，结果没有一个矩形是 μ*-可测的。", { color: BD });
+      var rows = [["L₀", "λ₀", "第 1 步", "矩形上的预测度"], ["2^(ℝⁿ)", "λ*", "第 2 步", "Lebesgue 外测度"], ["L(ℝⁿ)", "λ", "第 3 步", "Borel 的完备化"], ["B(ℝⁿ)", "μ", "第 4 步", "由 L₀ 生成"]];
+      if (st === 1) { RECT(A, root, 120, 60, 400, 200, AC, "var(--panel)"); T(A, root, 140, 90, "A^cm（太大）", { bold: true, color: AC }); RECT(A, root, 160, 110, 220, 120, GD, "none"); T(A, root, 180, 140, "A₀ 生成的 σ-代数", { bold: true, color: GD }); return; }
+      if (st === 2 || st === 5) { A.grid(root, 160, 50, rows, { title: "ℝⁿ 的构造", cols: ["集合族", "函数", "", "说明"], cws: [70, 50, 70, 200], hiRows: [3] }); return; }
+      if (st === 3) { var X = function (x) { return 480 + x * 40; }; LINE(A, root, "M" + X(-10) + " 180 H" + X(10), MU, 1.5); [1, 2, 3, 4].forEach(function (n) { A.mk("rect", { x: X(-n * 2), y: 180 - n * 22, width: X(n * 2) - X(-n * 2), height: 14, fill: AC, "fill-opacity": 0.15 + 0.1 * n }, root); T(A, root, X(n * 2) + 6, 180 - n * 22 + 12, "[−" + (n * 2) + ", " + (n * 2) + "]", { code: true }); }); T(A, root, 120, 260, "ℝ 是可数个有限长区间的并：σ-有限", { color: INK }); return; }
+      if (st === 4) { A.grid(root, 200, 50, [["μ^cm 限制到 A 上延拓了 μ₀"], ["σ-有限时延拓唯一"], ["μ^cm 是 μ 的完备化"]], { title: "Theorem 36.5.5", rows: ["(a)", "(b)", "(c)"], cws: [260] }); return; }
+      A.grid(root, 160, 50, [["每个矩形面积都是 1"], ["没有一个矩形是 μ*-可测的"]], { title: "Problem 36B", rows: ["规定", "结果"], cws: [240], hiRow: 1 });
     }
   }
   var STEPS = [
-    { v: "pre", ess: "本质上是，先在长方体拼成的集合上定义体积，这些集合简单到体积显而易见，但还不够多。",
+    { v: "pre", st: 1, ess: "本质上是，先给长方体定好体积，再一步步推广到更多的集合上，最后得到 ℝⁿ 上的体积测度。",
       pov: "一口气在 B(ℝⁿ) 上定义测度很难，先定义两个弱一点的概念：预测度满足测度的公理，但只定义在更少的集合（一个代数）上；外测度定义在全部子集上，但公理更弱。预测度给出外测度，外测度给出测度。从这里开始，构造几乎不再用几何，只用集合论扩展测度，所以 Proposition 36.1.5 是唯一检查“最初定义是否理智”的哨兵。作者设想一个疯狂科学家规定每个矩形面积都是 1：直觉上不行，因为矩形能切成两半，1 + 1 ≠ 1；唯一能拦住他的就是他没法把这个“面积”扩展成代数上的预测度。",
-      say: ["§36.1 目标：在 ℝⁿ 上造出“体积”测度。先从容易定义的集合出发。", "Definition 36.1.1：代数 A₀ 和 σ-代数一样，只是把“可数”全换成“有限”：含 ∅ 和 Ω，对补集和有限并封闭。", "Example 36.1.2：ℝⁿ 上令 L₀ 是长方体 [a₁, b₁] × ⋯ × [aₙ, bₙ] 生成的代数，它的元素是有限个长方体和它们的补集拼出来的。", "Definition 36.1.3：预测度 μ₀: A₀ → [0, +∞] 满足 μ₀(∅) = 0 和可数可加；可数可加只要求在不交并本身也在 A₀ 里时成立，因为代数不保证可数并还在 A₀ 里。", "Example 36.1.4：矩形的预测度就是面积，λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)。", "左图三个矩形，右表算它们的并的面积：先把并拆成互不相交的小矩形，再把面积相加，重叠部分只算一次。"],
+      say: ["§36.1 目标：在 ℝⁿ 上造出“体积”测度。先从容易定义的集合出发。"],
       code: "Definition 36.1.3：μ₀(∅) = 0，μ₀(⊔ Aₙ) = ∑ μ₀(Aₙ)（⊔ Aₙ ∈ A₀ 时）        λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)" },
-    { v: "outer", ess: "本质上是，用长方体去覆盖任意集合，覆盖的总体积能做到多小，就把它定为这个集合的外测度；它对所有集合都有定义，但不一定可加。",
+    { v: "pre", st: 2, ess: "代数和 σ-代数一样，只是把“可数”换成“有限”。",
+      say: ["Definition 36.1.1：代数 A₀ 和 σ-代数一样，只是把“可数”全换成“有限”：含 ∅ 和 Ω，对补集和有限并封闭。"],
+      code: "Definition 36.1.3：μ₀(∅) = 0，μ₀(⊔ Aₙ) = ∑ μ₀(Aₙ)（⊔ Aₙ ∈ A₀ 时）        λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)" },
+    { v: "pre", st: 3, ess: "长方体生成的代数里，是有限个长方体和补集拼出来的集合。",
+      say: ["Example 36.1.2：ℝⁿ 上令 L₀ 是长方体 [a₁, b₁] × ⋯ × [aₙ, bₙ] 生成的代数，它的元素是有限个长方体和它们的补集拼出来的。"],
+      code: "Definition 36.1.3：μ₀(∅) = 0，μ₀(⊔ Aₙ) = ∑ μ₀(Aₙ)（⊔ Aₙ ∈ A₀ 时）        λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)" },
+    { v: "pre", st: 4, ess: "预测度只在代数上定义，可数可加只在并还在代数里时要求。",
+      say: ["Definition 36.1.3：预测度 μ₀: A₀ → [0, +∞] 满足 μ₀(∅) = 0 和可数可加；可数可加只要求在不交并本身也在 A₀ 里时成立，因为代数不保证可数并还在 A₀ 里。"],
+      code: "Definition 36.1.3：μ₀(∅) = 0，μ₀(⊔ Aₙ) = ∑ μ₀(Aₙ)（⊔ Aₙ ∈ A₀ 时）        λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)" },
+    { v: "pre", st: 5, ess: "矩形的预测度就是面积。",
+      say: ["Example 36.1.4：矩形的预测度就是面积，λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)。"],
+      code: "Definition 36.1.3：μ₀(∅) = 0，μ₀(⊔ Aₙ) = ∑ μ₀(Aₙ)（⊔ Aₙ ∈ A₀ 时）        λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)" },
+    { v: "pre", st: 6, ess: "几个矩形的并：拆成不重叠的小块，面积相加。",
+      say: ["左图三个矩形，右表算它们的并的面积：先把并拆成互不相交的小矩形，再把面积相加，重叠部分只算一次。"],
+      code: "Definition 36.1.3：μ₀(∅) = 0，μ₀(⊔ Aₙ) = ∑ μ₀(Aₙ)（⊔ Aₙ ∈ A₀ 时）        λ₀([a₁, a₂] × [b₁, b₂]) = (a₂ − a₁)(b₂ − b₁)" },
+    { v: "outer", st: 1, ess: "本质上是，用容易量的集合去覆盖任意集合，覆盖总量的最小值就是它的外测度。",
       pov: "作者不喜欢“外测度”这个名字，觉得应该叫“假测度”，因为它也不是测度。叫“外”是因为它几乎总是从外面用集合去逼近得到的。一般的版本（Problem 36A）允许从任意函数 ρ 出发，作者认为实际中几乎总是不该用这么一般的定理：如前面的疯狂科学家所示，ρ 需要某种理智条件，否则 μ* 和 ρ 毫无关系。所以最好从预测度出发，这样有保证 μ* 和 μ₀ 兼容。",
-      say: ["§36.2 Definition 36.2.1：外测度 μ*: 2^Ω → [0, +∞] 对所有子集都有定义，满足三条：μ*(∅) = 0；E ⊆ F 推出 μ*(E) ≤ μ*(F)；μ*(∪ Eₙ) ≤ ∑ μ*(Eₙ)。", "它只要求可数次可加（≤），不要求可数可加（=），所以能对所有子集定义。", "Theorem 36.2.2(a)：μ*(E) = inf{∑ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ Aₙ}，也就是用 A₀ 里的集合覆盖 E 的总量的下确界，这是一个外测度。", "(b)：它在 A₀ 上等于 μ₀。“≤”取覆盖 A 本身即可。", "“≥”的证明：给一个覆盖 A ⊆ ∪ Aₙ，改成不交的 B₁ = A ∩ A₁，B₂ = (A ∩ A₂) \\ B₁，……，它们的不交并是 A，由预测度的可数可加 μ₀(A) = ∑ μ₀(Bₙ) ≤ ∑ μ₀(Aₙ)。", "Example 36.2.4：λ*(A) 是用矩形覆盖 A 的总面积的下确界。", "左图用边长 0.25 的方格覆盖单位圆盘，碰到圆盘的方格共 60 个，总面积 3.75；右表方格越细，总面积越接近 π（书里的两幅图分别是 3.75 和 3.5）。"],
+      say: ["§36.2 Definition 36.2.1：外测度 μ*: 2^Ω → [0, +∞] 对所有子集都有定义，满足三条：μ*(∅) = 0；E ⊆ F 推出 μ*(E) ≤ μ*(F)；μ*(∪ Eₙ) ≤ ∑ μ*(Eₙ)。", "它只要求可数次可加（≤），不要求可数可加（=），所以能对所有子集定义。"],
       code: "Theorem 36.2.2：μ*(E) = inf{∑ₙ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ₙ Aₙ}，μ*|_(A₀) = μ₀" },
-    { v: "cara", ess: "本质上是，只保留那些能把任何集合干净地切成两半、两半的外测度正好相加的集合，这些集合组成 σ-代数，外测度在上面就成了真正的测度。",
+    { v: "outer", st: 2, ess: "外测度是所有覆盖总量的下确界。",
+      say: ["Theorem 36.2.2(a)：μ*(E) = inf{∑ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ Aₙ}，也就是用 A₀ 里的集合覆盖 E 的总量的下确界，这是一个外测度。"],
+      code: "Theorem 36.2.2：μ*(E) = inf{∑ₙ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ₙ Aₙ}，μ*|_(A₀) = μ₀" },
+    { v: "outer", st: 3, ess: "在代数里的集合上，外测度不超过原来的预测度。",
+      say: ["(b)：它在 A₀ 上等于 μ₀。“≤”取覆盖 A 本身即可。"],
+      code: "Theorem 36.2.2：μ*(E) = inf{∑ₙ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ₙ Aₙ}，μ*|_(A₀) = μ₀" },
+    { v: "outer", st: 4, ess: "也不小于：把覆盖改成不交的，用预测度的可加性。",
+      say: ["“≥”的证明：给一个覆盖 A ⊆ ∪ Aₙ，改成不交的 B₁ = A ∩ A₁，B₂ = (A ∩ A₂) \\ B₁，……，它们的不交并是 A，由预测度的可数可加 μ₀(A) = ∑ μ₀(Bₙ) ≤ ∑ μ₀(Aₙ)。"],
+      code: "Theorem 36.2.2：μ*(E) = inf{∑ₙ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ₙ Aₙ}，μ*|_(A₀) = μ₀" },
+    { v: "outer", st: 5, ess: "Lebesgue 外测度就是用矩形覆盖的总面积的下确界。",
+      say: ["Example 36.2.4：λ*(A) 是用矩形覆盖 A 的总面积的下确界。"],
+      code: "Theorem 36.2.2：μ*(E) = inf{∑ₙ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ₙ Aₙ}，μ*|_(A₀) = μ₀" },
+    { v: "outer", st: 6, ess: "方格越细，覆盖单位圆盘的总面积越接近 π。",
+      say: ["左图用边长 0.25 的方格覆盖单位圆盘，碰到圆盘的方格共 60 个，总面积 3.75；右表方格越细，总面积越接近 π（书里的两幅图分别是 3.75 和 3.5）。"],
+      code: "Theorem 36.2.2：μ*(E) = inf{∑ₙ μ₀(Aₙ)：Aₙ ∈ A₀，E ⊆ ∪ₙ Aₙ}，μ*|_(A₀) = μ₀" },
+    { v: "cara", st: 1, ess: "本质上是，挑出那些“切哪个集合都切得干净”的集合，它们组成 σ-代数，外测度在上面就是真正的测度。",
       pov: "Carathéodory 可测的定义很难说出动机，但事实证明它是对的。一种动机是：在 ℝⁿ 里它等价于一个合理的几何条件（Proposition 36.4.3），而那个几何条件要用到 ℝⁿ 本身的信息，所以对一般的测度空间，这个定义才是“正确”的推广。完备性是额外的好处：已经算作零重量的一堆灰尘，吹走一些，剩下的也应该有重量，而且是零。上标 cm 既可以读作“Carathéodory 可测”，也可以读作“完备”，这个记号不标准，但作者说这个双关太好了，忍不住。",
-      say: ["§36.3 外测度对所有子集都有定义，但不一定可加；要挑出“切得干净”的集合。", "Definition 36.3.1：A 是 μ*-可测的，是指每个集合 E 都满足 μ*(E) = μ*(E ∩ A) + μ*(E \\ A)。", "读法：用 A 把任意测试集 E 切成两块，两块的外测度正好相加，没有重叠也没有缺失（左图）。", "Proposition 36.3.2：μ* 由预测度 μ₀ 得到时，A₀ 里每个集合都 μ*-可测。证明取 E 的一个几乎最优的覆盖，用 μ₀ 的可加性把每个覆盖块按 A 拆成两块。", "Definition 36.3.3：测度为 0 的集合叫零测集；零测集的子集都可测时，测度空间叫完备的。", "Theorem 36.3.4（Carathéodory）：μ*-可测集组成的 A^cm 是 σ-代数，μ* 限制在上面是完备测度。", "右表是书里的构造顺序：第 1 步预测度 μ₀（定义在 A₀ 上）；第 2 步外测度 μ*（定义在所有子集上）；第 3 步限制到 A^cm 得到测度。"],
+      say: ["§36.3 外测度对所有子集都有定义，但不一定可加；要挑出“切得干净”的集合。"],
       code: "Definition 36.3.1：∀E：μ*(E) = μ*(E ∩ A) + μ*(E \\ A)        Theorem 36.3.4：(A^cm, μ^cm) 是完备测度空间" },
-    { v: "cantor", ess: "本质上是，Lebesgue 测度就是从长方体体积出发、经外测度和 Carathéodory 筛选得到的体积；Cantor 集一直删到最后，不可数却体积为 0。",
+    { v: "cara", st: 2, ess: "A 可测，就是用它切任何集合 E，两块的外测度正好相加。",
+      say: ["Definition 36.3.1：A 是 μ*-可测的，是指每个集合 E 都满足 μ*(E) = μ*(E ∩ A) + μ*(E \\ A)。", "读法：用 A 把任意测试集 E 切成两块，两块的外测度正好相加，没有重叠也没有缺失（左图）。"],
+      code: "Definition 36.3.1：∀E：μ*(E) = μ*(E ∩ A) + μ*(E \\ A)        Theorem 36.3.4：(A^cm, μ^cm) 是完备测度空间" },
+    { v: "cara", st: 3, ess: "代数里原来的集合都切得干净。",
+      say: ["Proposition 36.3.2：μ* 由预测度 μ₀ 得到时，A₀ 里每个集合都 μ*-可测。证明取 E 的一个几乎最优的覆盖，用 μ₀ 的可加性把每个覆盖块按 A 拆成两块。"],
+      code: "Definition 36.3.1：∀E：μ*(E) = μ*(E ∩ A) + μ*(E \\ A)        Theorem 36.3.4：(A^cm, μ^cm) 是完备测度空间" },
+    { v: "cara", st: 4, ess: "零测集的子集都可测时，测度空间叫完备的。",
+      say: ["Definition 36.3.3：测度为 0 的集合叫零测集；零测集的子集都可测时，测度空间叫完备的。"],
+      code: "Definition 36.3.1：∀E：μ*(E) = μ*(E ∩ A) + μ*(E \\ A)        Theorem 36.3.4：(A^cm, μ^cm) 是完备测度空间" },
+    { v: "cara", st: 5, ess: "可测集组成 σ-代数，外测度在上面是完备测度。",
+      say: ["Theorem 36.3.4（Carathéodory）：μ*-可测集组成的 A^cm 是 σ-代数，μ* 限制在上面是完备测度。"],
+      code: "Definition 36.3.1：∀E：μ*(E) = μ*(E ∩ A) + μ*(E \\ A)        Theorem 36.3.4：(A^cm, μ^cm) 是完备测度空间" },
+    { v: "cara", st: 6, ess: "三步：预测度 → 外测度 → 限制到可测集。",
+      say: ["右表是书里的构造顺序：第 1 步预测度 μ₀（定义在 A₀ 上）；第 2 步外测度 μ*（定义在所有子集上）；第 3 步限制到 A^cm 得到测度。"],
+      code: "Definition 36.3.1：∀E：μ*(E) = μ*(E ∩ A) + μ*(E \\ A)        Theorem 36.3.4：(A^cm, μ^cm) 是完备测度空间" },
+    { v: "cantor", st: 1, ess: "本质上是，把三步构造用在长方体上，就得到 Lebesgue 测度；它比 Borel 测度多了零测集的所有子集。",
       pov: "走到这一步，真要算测度时，基本可以开心地忘掉测度是怎么造出来的，直接用它的性质。难的是证明存在一种一致的方式给集合定测度；知道它存在以后，算出具体的值通常容易得多。Cantor 集就是例子。",
-      say: ["§36.4 Definition 36.4.1：从长方体生成的代数 L₀ 和预测度 λ₀ 出发，Theorem 36.2.2 给出 Lebesgue 外测度 λ*。", "Carathéodory 定理把它限制成 Lebesgue σ-代数 L(ℝⁿ) 上的完备测度 λ，叫 Lebesgue 测度。", "Example 36.4.2：Cantor 集 C：从 [0, 1] 删去中间三分之一，再从剩下的每段删去中间三分之一，一直做下去。", "第 n 步剩下 2ⁿ 段，每段长 3⁻ⁿ，总长度 (2/3)ⁿ（左图是前 5 步，右表列出总长度）。", "C 包含在每一步剩下的部分里，所以 λ(C) ≤ (2/3)ⁿ 对所有 n 成立，λ(C) = 0；C 却不可数。", "Proposition 36.4.3：A ∈ L(ℝⁿ) 当且仅当对每个 ε 有开集 U ⊇ A 使 λ*(U \\ A) < ε。由此每个开集都 Lebesgue 可测，L(ℝⁿ) ⊇ B(ℝⁿ)。", "包含是真包含：Exercise 36.4.5 用基数论证。C 和 ℝ 一样多（C 的点对应 0、2 组成的无穷三进制串），所以 C 的子集有 2^𝔠 个，𝔠 是 ℝ 的元素个数；它们测度都是 0，全都 Lebesgue 可测。", "Borel 集只能从开集出发可数步地造出来，一共只有 𝔠 个，比 2^𝔠 少；所以 C 有不是 Borel 集的子集，Borel σ-代数不完备。", "Theorem 36.4.7：Lebesgue 测度是 Borel 测度的完备化。"],
+      say: ["§36.4 Definition 36.4.1：从长方体生成的代数 L₀ 和预测度 λ₀ 出发，Theorem 36.2.2 给出 Lebesgue 外测度 λ*。", "Carathéodory 定理把它限制成 Lebesgue σ-代数 L(ℝⁿ) 上的完备测度 λ，叫 Lebesgue 测度。"],
       code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
-    { v: "four", ess: "本质上是，只要空间能拆成可数个有限体积的块，从长方体体积出发的延拓就是唯一的，Lebesgue 测度就是它的完备化。",
+    { v: "cantor", st: 2, ess: "Cantor 集：一层层删掉中间三分之一。",
+      say: ["Example 36.4.2：Cantor 集 C：从 [0, 1] 删去中间三分之一，再从剩下的每段删去中间三分之一，一直做下去。"],
+      code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
+    { v: "cantor", st: 3, ess: "第 n 步剩下的总长度是 (2/3)ⁿ。",
+      say: ["第 n 步剩下 2ⁿ 段，每段长 3⁻ⁿ，总长度 (2/3)ⁿ（左图是前 5 步，右表列出总长度）。"],
+      code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
+    { v: "cantor", st: 4, ess: "所以 Cantor 集测度 0，却不可数。",
+      say: ["C 包含在每一步剩下的部分里，所以 λ(C) ≤ (2/3)ⁿ 对所有 n 成立，λ(C) = 0；C 却不可数。"],
+      code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
+    { v: "cantor", st: 5, ess: "开集都 Lebesgue 可测，所以 Lebesgue σ-代数包含 Borel σ-代数。",
+      say: ["Proposition 36.4.3：A ∈ L(ℝⁿ) 当且仅当对每个 ε 有开集 U ⊇ A 使 λ*(U \\ A) < ε。由此每个开集都 Lebesgue 可测，L(ℝⁿ) ⊇ B(ℝⁿ)。"],
+      code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
+    { v: "cantor", st: 6, ess: "Cantor 集的子集有 2^𝔠 个，全都 Lebesgue 可测。",
+      say: ["包含是真包含：Exercise 36.4.5 用基数论证。C 和 ℝ 一样多（C 的点对应 0、2 组成的无穷三进制串），所以 C 的子集有 2^𝔠 个，𝔠 是 ℝ 的元素个数；它们测度都是 0，全都 Lebesgue 可测。"],
+      code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
+    { v: "cantor", st: 7, ess: "Borel 集只有 𝔠 个，所以有些 Lebesgue 可测集不是 Borel 集。",
+      say: ["Borel 集只能从开集出发可数步地造出来，一共只有 𝔠 个，比 2^𝔠 少；所以 C 有不是 Borel 集的子集，Borel σ-代数不完备。"],
+      code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
+    { v: "cantor", st: 8, ess: "Lebesgue 测度就是把 Borel 测度补完备。",
+      say: ["Theorem 36.4.7：Lebesgue 测度是 Borel 测度的完备化。"],
+      code: "λ(C) ≤ (2/3)ⁿ ∀n ⇒ λ(C) = 0        Proposition 36.4.3：A ∈ L(ℝⁿ) ⇔ ∀ε ∃ 开集 U ⊇ A：λ*(U \\ A) < ε" },
+    { v: "four", st: 1, ess: "本质上是，通常只需要开集生成的 Borel σ-代数，预测度在上面有唯一的延拓。",
       pov: "两种 σ-代数可选，作者从此只用 Borel 的，理由有四条（见图）。其中最根本的是：B(Ω) 只依赖 Ω 的拓扑，而 Lebesgue σ-代数是对某一个特定测度做的完备化，没造出 λ 之前连写都写不下来；后面大多数空间只有拓扑，没有 Lebesgue 测度，这时只有 Borel 可用。σ-有限对我们来说基本总成立，可以默认。",
-      say: ["§36.5 很多时候 A^cm 比需要的大，只需要把 μ₀ 延拓到 A₀ 生成的 σ-代数 A 上。", "Exercise 36.5.1：B(ℝⁿ) 正是 L₀ 生成的 σ-代数，于是构造表里多了第四行。", "Definition 36.5.3：Ω 能写成可数个有限测度集合的并，μ 叫 σ-有限；例如 ℝⁿ 是可数个单位方体的并。", "Theorem 36.5.5(a)：μ^cm 限制到 A 上是 μ₀ 的延拓。", "(b)：μ₀ σ-有限时，它是 μ₀ 到 A 的唯一延拓。", "(c)：这时 μ^cm 就是 μ 的完备化。", "上表是 ℝⁿ 的完整表：长方体 → L₀ 上的 λ₀ → λ* → B(ℝⁿ) 上的 Borel 测度 → L(ℝⁿ) 上的 Lebesgue 测度。", "§36.6 列出平时选 Borel 的四条理由。§36.7 习题 36B：疯狂科学家规定每个矩形面积都是 1 来构造外测度，结果没有一个矩形是 μ*-可测的。"],
+      say: ["§36.5 很多时候 A^cm 比需要的大，只需要把 μ₀ 延拓到 A₀ 生成的 σ-代数 A 上。"],
+      code: "Theorem 36.5.5：μ₀ σ-有限 ⇒ μ₀ → μ（到 σ(A₀) 唯一）→ μ^cm（μ 的完备化）        B(ℝⁿ) = σ(L₀)" },
+    { v: "four", st: 2, ess: "长方体生成的 σ-代数正是 Borel σ-代数，构造表多了一行。",
+      say: ["Exercise 36.5.1：B(ℝⁿ) 正是 L₀ 生成的 σ-代数，于是构造表里多了第四行。"],
+      code: "Theorem 36.5.5：μ₀ σ-有限 ⇒ μ₀ → μ（到 σ(A₀) 唯一）→ μ^cm（μ 的完备化）        B(ℝⁿ) = σ(L₀)" },
+    { v: "four", st: 3, ess: "能写成可数个有限测度集合的并，叫 σ-有限。",
+      say: ["Definition 36.5.3：Ω 能写成可数个有限测度集合的并，μ 叫 σ-有限；例如 ℝⁿ 是可数个单位方体的并。"],
+      code: "Theorem 36.5.5：μ₀ σ-有限 ⇒ μ₀ → μ（到 σ(A₀) 唯一）→ μ^cm（μ 的完备化）        B(ℝⁿ) = σ(L₀)" },
+    { v: "four", st: 4, ess: "σ-有限时，延拓唯一，完备化后就是 Carathéodory 得到的测度。",
+      say: ["Theorem 36.5.5(a)：μ^cm 限制到 A 上是 μ₀ 的延拓。", "(b)：μ₀ σ-有限时，它是 μ₀ 到 A 的唯一延拓。", "(c)：这时 μ^cm 就是 μ 的完备化。"],
+      code: "Theorem 36.5.5：μ₀ σ-有限 ⇒ μ₀ → μ（到 σ(A₀) 唯一）→ μ^cm（μ 的完备化）        B(ℝⁿ) = σ(L₀)" },
+    { v: "four", st: 5, ess: "ℝⁿ 的完整构造表。",
+      say: ["上表是 ℝⁿ 的完整表：长方体 → L₀ 上的 λ₀ → λ* → B(ℝⁿ) 上的 Borel 测度 → L(ℝⁿ) 上的 Lebesgue 测度。"],
+      code: "Theorem 36.5.5：μ₀ σ-有限 ⇒ μ₀ → μ（到 σ(A₀) 唯一）→ μ^cm（μ 的完备化）        B(ℝⁿ) = σ(L₀)" },
+    { v: "four", st: 6, ess: "平时选 Borel 测度；习题：每个矩形都算面积 1 会得到什么。",
+      say: ["§36.6 列出平时选 Borel 的四条理由。§36.7 习题 36B：疯狂科学家规定每个矩形面积都是 1 来构造外测度，结果没有一个矩形是 μ*-可测的。"],
       code: "Theorem 36.5.5：μ₀ σ-有限 ⇒ μ₀ → μ（到 σ(A₀) 唯一）→ μ^cm（μ 的完备化）        B(ℝⁿ) = σ(L₀)" }
   ];
   makeView({ P: "p10b-", key: "p10-construct", steps: STEPS, notes: {}, draw: draw, legend: [] });
