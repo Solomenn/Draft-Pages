@@ -2380,7 +2380,8 @@ var ZONES = {
 "p12-forms": {"pics": "0、1、2-form 的图像", "dpics": "外微分的图像", "eval": "k-form 的定义", "d": "外微分", "ds": "弧长不是 1-form", "closed": "闭形式和恰当形式"},
 "p12-stokes": {"line": "沿曲线积分", "pull": "拉回", "cell": "cell 上的积分", "bdry": "边界", "stokes": "Stokes 定理", "earth": "对应 18.02"},
 "p12-manifold": {"top": "拓扑流形", "smooth": "光滑流形", "regular": "正则值定理", "orient": "微分形式和定向", "stokesM": "Stokes 和切向量"},
-"p13-basic": {"struct": "结构", "rs": "Riemann 曲面的定义", "sphere": "Riemann 球面", "torus": "复环面"}
+"p13-basic": {"struct": "结构", "rs": "Riemann 曲面的定义", "sphere": "Riemann 球面", "torus": "复环面"},
+"p13-morph": {"def": "态射", "mero": "亚纯函数", "degree": "次数", "mult": "重数", "sum": "零点数 = 极点数"}
 };
 function makeView(cfg) {
   var P = cfg.P;
@@ -13337,7 +13338,19 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
     var big = (a1 - a0) > Math.PI ? 1 : 0;
     return A.mk("path", { d: "M" + cx + " " + cy + " L" + x0.toFixed(1) + " " + y0.toFixed(1) + " A" + r + " " + r + " 0 " + big + " 0 " + x1.toFixed(1) + " " + y1.toFixed(1) + " Z", fill: color, "fill-opacity": 0.3, stroke: color, "stroke-width": 2 }, root);
   }
+  var PL = {"def": ["f 在 p 处全纯 ⇔ φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 处全纯", "f 处处全纯 ⇒ 态射", "z ↦ z³：p ≠ 0 附近有逆，0 附近没有", null, "ℂ ↪ ℂ∞ 是态射"], "mero": ["ℂ∞ \\ {N} 看成 ℂ，N 记作 ∞", "|zᵢ| → ∞ ⇒ φ₁⁻¹(zᵢ) → ∞", "g(z) = f(z)（f(z) ≠ ∞），g(z) = ∞（极点）", "在 g(z) = ∞ 附近用坐标 t = 1/w：g 解析", null, "亚纯 f: X → ℂ ↔ 全纯 g: X → ℂ∞（g 不恒为 ∞）"], "degree": ["ℂ∞ 是 ℂ 的紧化", "X、Y 紧，f 非常数全纯：d_y = 原像个数（计重数）是常数", null, "deg(f) := d_y", "z ↦ zᵏ：deg = k；0 的原像是 k 重的 0", "局部是同构或 zⁿ ⇒ d_y 局部常数 ⇒ 常数", "每一点恰好被盖 d 次"], "mult": ["z⁵ + 1：每个 y 有 5 个原像，y = 1 只有 0", null, "zᵐ 的重数是 m；重新参数化不变", "φ₂ ∘ f ∘ φ₁⁻¹ = zᵐ，m 唯一", "Taylor 展开确定 m", "mult_p(f) := m", "(z − 1)(z − 2)⁵：mult₂ = 5", "mult_p(f) > 1：p 是分歧点，f(p) 是分支点"], "sum": [null, "(x + 1)²：零点 −1、−1，极点 ∞、∞", "ord_p(f) = k（k 重零点），−k（k 阶极点）", "X 紧 ⇒ ∑_p ord_p(f) = 0", "X 不紧不行：多项式有零点无极点", "0 的纤维和 ∞ 的纤维重数之和都是 deg(f)", "Hurwitz 公式：原书待写", "f = g 在非空开集上 ⇒ f = g"]};
   function draw(A, root, s) {
+    var st = s.st || 1, L = PL[s.v];
+    if (!L || L[st - 1] === null) return orig(A, root, s);
+    for (var i = 0, row = 0; i < st; i++) {
+      if (L[i] === null) continue;
+      var cur = i === st - 1;
+      if (cur) A.mk("rect", { x: 60, y: 52 + row * 36, width: 900, height: 32, rx: 6, fill: "var(--accent)", "fill-opacity": 0.08 }, root);
+      T(A, root, 80, 74 + row * 36, (row + 1) + ".  " + L[i], { code: true, bold: cur, color: cur ? AC : MU, size: cur ? 15 : 13 });
+      row++;
+    }
+  }
+  function orig(A, root, s) {
     if (s.v === "def") {
       var cols = [AC, WM, GD];
       for (var k = 0; k < 3; k++) sector(A, root, 160, 200, 100, k * 2 * Math.PI / 3, (k + 1) * 2 * Math.PI / 3, cols[k]);
@@ -13431,25 +13444,112 @@ function CAXES(A, root, cx, cy, u, w, h, lx, ly) {
     }
   }
   var STEPS = [
-    { v: "def", ess: "本质上是，Riemann 曲面之间的态射就是全纯映射：在两边的局部坐标里看，它是一个全纯函数。",
+    { v: "def", st: 1, ess: "本质上是，Riemann 曲面之间的态射就是在局部坐标里看是全纯函数的映射。",
       pov: "定义正是我们预期的：Riemann 曲面的主要特征是复结构，所以 Riemann 曲面之间的态射就是全纯映射。换句话说，f 全纯，当且仅当把它看成局部坐标之间的映射时，它是全纯函数。",
-      say: ["§48.1 Definition 48.1.1：X、Y 是 Riemann 曲面，f: X → Y。如果有 X 上包含 p 的 chart φ₁: U₁ → E₁ 和 Y 上包含 f(p) 的 chart φ₂: U₂ → E₂，使复合 φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 处全纯，就说 f 在 p 处全纯。", "f 在 X 的每一点都全纯，就说 f 是 Riemann 曲面之间的态射。换句话说，f 全纯当且仅当它作为局部坐标之间的映射是全纯函数。", "Example 48.1.2：f(z) = z³ 是 ℂ → ℂ 的态射。它不是双射：每个 p ≠ 0 都有一个开邻域，f 在上面有逆映射；但 f 在 0 附近没有逆映射。", "左图：z³ 把角度乘 3，三个 120° 扇形各自盖满整个圆盘。", "复平面嵌入 Riemann 球面 ℂ ↪ ℂ∞ 也是态射。"],
+      say: ["§48.1 Definition 48.1.1：X、Y 是 Riemann 曲面，f: X → Y。如果有 X 上包含 p 的 chart φ₁: U₁ → E₁ 和 Y 上包含 f(p) 的 chart φ₂: U₂ → E₂，使复合 φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 处全纯，就说 f 在 p 处全纯。"],
       code: "f 在 p 全纯 ⇔ φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 全纯        态射 = 处处全纯的映射" },
-    { v: "mero", ess: "本质上是，给复平面补上无穷远点以后，亚纯函数的极点就不再是坏点，直接映到 ∞；于是亚纯函数就是取值在 Riemann 球面里的处处全纯映射。",
+    { v: "def", st: 2, ess: "处处全纯就是态射。",
+      say: ["f 在 X 的每一点都全纯，就说 f 是 Riemann 曲面之间的态射。换句话说，f 全纯当且仅当它作为局部坐标之间的映射是全纯函数。"],
+      code: "f 在 p 全纯 ⇔ φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 全纯        态射 = 处处全纯的映射" },
+    { v: "def", st: 3, ess: "例：z³，在 0 附近没有逆。",
+      say: ["Example 48.1.2：f(z) = z³ 是 ℂ → ℂ 的态射。它不是双射：每个 p ≠ 0 都有一个开邻域，f 在上面有逆映射；但 f 在 0 附近没有逆映射。"],
+      code: "f 在 p 全纯 ⇔ φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 全纯        态射 = 处处全纯的映射" },
+    { v: "def", st: 4, ess: "z³ 把角度乘 3。",
+      say: ["左图：z³ 把角度乘 3，三个 120° 扇形各自盖满整个圆盘。"],
+      code: "f 在 p 全纯 ⇔ φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 全纯        态射 = 处处全纯的映射" },
+    { v: "def", st: 5, ess: "复平面放进 Riemann 球面也是态射。",
+      say: ["复平面嵌入 Riemann 球面 ℂ ↪ ℂ∞ 也是态射。"],
+      code: "f 在 p 全纯 ⇔ φ₂ ∘ f ∘ φ₁⁻¹ 在 φ₁(p) 全纯        态射 = 处处全纯的映射" },
+    { v: "mero", st: 1, ess: "本质上是，亚纯函数在极点处取值 ∞，就变成了到 Riemann 球面的全纯映射。",
       pov: "Riemann 球面可以看成“ℂ 加上无穷远处的一个点”。这样一来，亚纯函数 f: X → ℂ 就能看成全纯映射 g: X → ℂ∞，处理起来好得多：不再有奇点，g 处处全纯！作者的原话大意是：补上 ℂ 在 ∞ 的洞，亚纯函数就能解析延拓成处处全纯的、取值在 ℂ ∪ ∞ 里的映射。",
-      say: ["§48.2 用 Example 47.4.2 的记号，通过 φ₁ 把 ℂ∞ \\ {N} 看成 ℂ，并把点 N 记作 ∞。", "Question 48.2.1：|zᵢ| → +∞ 时，φ₁⁻¹(zᵢ) 在 ℂ∞ 上趋于 ∞，所以这个名字合理。", "X 是 Riemann 曲面，f: X → ℂ 亚纯。定义 g：f(z) ≠ ∞ 时 g(z) = f(z)；f(z) = ∞（极点）时 g(z) = ∞。", "g 连续，并且解析：在 g(z) ≠ ∞ 的点显然；在 g(z) = ∞ 的点附近，换用 ℂ∞ 上的坐标 t = 1/w 来看（Question 48.2.2）。", "左图的例子：f(z) = 1/z 在 0 有极点，g(0) = ∞；用 t 坐标看，g 在 0 附近就是 z ↦ z，解析。", "Proposition 48.2.3：亚纯函数 f: X → ℂ 与不恒等于 ∞ 的全纯映射 g: X → ℂ∞ 一一对应。"],
+      say: ["§48.2 用 Example 47.4.2 的记号，通过 φ₁ 把 ℂ∞ \\ {N} 看成 ℂ，并把点 N 记作 ∞。"],
       code: "Proposition 48.2.3：{亚纯 f: X → ℂ} ⟷ {全纯 g: X → ℂ∞，g ≢ ∞}        在 ∞ 附近用 t = 1/w" },
-    { v: "degree", ess: "本质上是，紧 Riemann 曲面之间的非常数全纯映射，把每一点都恰好盖住同样多次（按重数数）；这个次数就是映射的次数。",
+    { v: "mero", st: 2, ess: "这个名字合理：模趋于无穷，点趋于 ∞。",
+      say: ["Question 48.2.1：|zᵢ| → +∞ 时，φ₁⁻¹(zᵢ) 在 ℂ∞ 上趋于 ∞，所以这个名字合理。"],
+      code: "Proposition 48.2.3：{亚纯 f: X → ℂ} ⟷ {全纯 g: X → ℂ∞，g ≢ ∞}        在 ∞ 附近用 t = 1/w" },
+    { v: "mero", st: 3, ess: "在极点处令值为 ∞。",
+      say: ["X 是 Riemann 曲面，f: X → ℂ 亚纯。定义 g：f(z) ≠ ∞ 时 g(z) = f(z)；f(z) = ∞（极点）时 g(z) = ∞。"],
+      code: "Proposition 48.2.3：{亚纯 f: X → ℂ} ⟷ {全纯 g: X → ℂ∞，g ≢ ∞}        在 ∞ 附近用 t = 1/w" },
+    { v: "mero", st: 4, ess: "在 ∞ 附近换坐标看，仍然解析。",
+      say: ["g 连续，并且解析：在 g(z) ≠ ∞ 的点显然；在 g(z) = ∞ 的点附近，换用 ℂ∞ 上的坐标 t = 1/w 来看（Question 48.2.2）。"],
+      code: "Proposition 48.2.3：{亚纯 f: X → ℂ} ⟷ {全纯 g: X → ℂ∞，g ≢ ∞}        在 ∞ 附近用 t = 1/w" },
+    { v: "mero", st: 5, ess: "例：1/z 在 0 处取 ∞。",
+      say: ["左图的例子：f(z) = 1/z 在 0 有极点，g(0) = ∞；用 t 坐标看，g 在 0 附近就是 z ↦ z，解析。"],
+      code: "Proposition 48.2.3：{亚纯 f: X → ℂ} ⟷ {全纯 g: X → ℂ∞，g ≢ ∞}        在 ∞ 附近用 t = 1/w" },
+    { v: "mero", st: 6, ess: "亚纯函数和到 Riemann 球面的映射一一对应。",
+      say: ["Proposition 48.2.3：亚纯函数 f: X → ℂ 与不恒等于 ∞ 的全纯映射 g: X → ℂ∞ 一一对应。"],
+      code: "Proposition 48.2.3：{亚纯 f: X → ℂ} ⟷ {全纯 g: X → ℂ∞，g ≢ ∞}        在 ∞ 附近用 t = 1/w" },
+    { v: "degree", st: 1, ess: "本质上是，紧 Riemann 曲面之间的非常数全纯映射，把每一点恰好盖同样多次（计重数），这个次数就是 deg。",
       pov: "ℂ∞ 是 ℂ 的一个“紧化”：加一个点让它变紧，而紧 Riemann 曲面有很多好性质。下面的命题令人惊讶，对光滑流形它完全不成立。作者总结的一个反复出现的主题是：只要把“东西”数对了，公式就非常漂亮。这和同调里的次数是同一个概念，但这里更好：不只是同伦等价于每点盖 d 次，而是每一点恰好被盖 d 次！",
-      say: ["§48.3 ℂ∞ 是 ℂ 的紧化：加一个点让它变紧，而紧 Riemann 曲面有很多好性质。", "Proposition 48.3.1：X、Y 紧，f: X → Y 全纯且不是常数；对每个 y ∈ Y，令 d_y 是 y 的原像按重数计的个数，则 d_y 有定义并且是常数。", "Example 48.3.2（左图）：对光滑紧流形这个命题不成立。X、Y 都同构于单位圆，A 上方有无穷多个点，B 上方只有一个点（可以说它是二重的），C 上方两个点，D 上方是空集。书里说明这只是近似画法，真正的图像在 4 维空间里。", "Definition 48.3.3：d_y 叫 f 的次数 deg(f)。", "Example 48.3.4：z ↦ zᵏ 延拓成 ℂ∞ → ℂ∞，次数是 k。t ≠ 0 有 k 个不同的 k 次根；t = 0 的原像只有 0，要算成 k 重。", "证明思路：命题对 f(z) = zⁿ 成立；在每个 p ∈ X 附近，f 要么是同构，要么就是这种形式，所以 d_y 局部常数；Y 连通，d_y 就是常数。", "这和同调里的次数是同一个概念（X、Y 都是 Riemann 球面时）；但这里更好：不只是同伦意义下盖 d 次，而是每一点恰好被盖 d 次。"],
+      say: ["§48.3 ℂ∞ 是 ℂ 的紧化：加一个点让它变紧，而紧 Riemann 曲面有很多好性质。"],
       code: "Proposition 48.3.1：Σ_{x ∈ f⁻¹(y)} mult_x(f) = deg(f)，与 y 无关        z ↦ zᵏ：deg = k" },
-    { v: "mult", ess: "本质上是，任何非常数全纯映射在一点附近，换好坐标以后都长成 z ↦ zᵐ；这个 m 就是它在这点的重数，m > 1 的点是分歧点。",
+    { v: "degree", st: 2, ess: "原像个数（计重数）是常数。",
+      say: ["Proposition 48.3.1：X、Y 紧，f: X → Y 全纯且不是常数；对每个 y ∈ Y，令 d_y 是 y 的原像按重数计的个数，则 d_y 有定义并且是常数。"],
+      code: "Proposition 48.3.1：Σ_{x ∈ f⁻¹(y)} mult_x(f) = deg(f)，与 y 无关        z ↦ zᵏ：deg = k" },
+    { v: "degree", st: 3, ess: "光滑流形上不成立。",
+      say: ["Example 48.3.2（左图）：对光滑紧流形这个命题不成立。X、Y 都同构于单位圆，A 上方有无穷多个点，B 上方只有一个点（可以说它是二重的），C 上方两个点，D 上方是空集。书里说明这只是近似画法，真正的图像在 4 维空间里。"],
+      code: "Proposition 48.3.1：Σ_{x ∈ f⁻¹(y)} mult_x(f) = deg(f)，与 y 无关        z ↦ zᵏ：deg = k" },
+    { v: "degree", st: 4, ess: "这个常数叫次数。",
+      say: ["Definition 48.3.3：d_y 叫 f 的次数 deg(f)。"],
+      code: "Proposition 48.3.1：Σ_{x ∈ f⁻¹(y)} mult_x(f) = deg(f)，与 y 无关        z ↦ zᵏ：deg = k" },
+    { v: "degree", st: 5, ess: "例：z 的 k 次方。",
+      say: ["Example 48.3.4：z ↦ zᵏ 延拓成 ℂ∞ → ℂ∞，次数是 k。t ≠ 0 有 k 个不同的 k 次根；t = 0 的原像只有 0，要算成 k 重。"],
+      code: "Proposition 48.3.1：Σ_{x ∈ f⁻¹(y)} mult_x(f) = deg(f)，与 y 无关        z ↦ zᵏ：deg = k" },
+    { v: "degree", st: 6, ess: "证明：局部常数，加上连通。",
+      say: ["证明思路：命题对 f(z) = zⁿ 成立；在每个 p ∈ X 附近，f 要么是同构，要么就是这种形式，所以 d_y 局部常数；Y 连通，d_y 就是常数。"],
+      code: "Proposition 48.3.1：Σ_{x ∈ f⁻¹(y)} mult_x(f) = deg(f)，与 y 无关        z ↦ zᵏ：deg = k" },
+    { v: "degree", st: 7, ess: "和同调里的次数是同一个概念，但更强。",
+      say: ["这和同调里的次数是同一个概念（X、Y 都是 Riemann 球面时）；但这里更好：不只是同伦意义下盖 d 次，而是每一点恰好被盖 d 次。"],
+      code: "Proposition 48.3.1：Σ_{x ∈ f⁻¹(y)} mult_x(f) = deg(f)，与 y 无关        z ↦ zᵏ：deg = k" },
+    { v: "mult", st: 1, ess: "本质上是，在任意点附近，非常数全纯映射换好坐标后就是 z 的 m 次方，这个 m 就是重数。",
       pov: "作者想让重数满足两条：z ↦ zᵐ 的重数是 m；对源或目标做解析的重新参数化，重数不变。结果这两条就完全决定了重数！结论用一句话说：每个映射在局部都长得像 z ↦ zᵐ。",
-      say: ["§48.4 Example 48.4.1：f(z) = z⁵ + 1。每个 y ∈ ℂ 上方的纤维有 5 个点，只有 y = 1 例外：f⁻¹(1) = {0} 只有 1 个点。", "我们希望说 f 把 0 的 5 个“相同副本”映到 1。另一种看法（左图）：任何趋于 1 的点列 yᵢ，都有 5 串不同的点列 xᵢ 趋于 0，满足 f(xᵢ) = yᵢ。", "希望重数满足两条：z ↦ zᵐ 的重数是 m；对源或目标做解析的重新参数化，重数不变。这两条完全决定了重数。", "Proposition 48.4.2：f: X → Y 是非常数全纯映射，存在唯一的整数 m ≥ 1：对 Y 上任意以 f(p) 为中心的 chart φ₂，都有 X 上以 p 为中心的 chart φ₁，使 φ₂ ∘ f ∘ φ₁⁻¹ 形如 z ↦ zᵐ。", "证明：用 Taylor 展开确定 m，φ₁ 的选取基本就被定下来了。", "Definition 48.4.3：m 叫 f 在 p 处的重数 mult_p(f)。", "Example 48.4.4（右表）：f(z) = (z − 1)(z − 2)⁵ 有 mult₂(f) = 5；一般地，p 是 f 的根时 mult_p(f) 就是根的重数。z ↦ z + 1 处处重数 1，非常数映射在“大多数”点的重数都是 1。", "Definition 48.4.5：mult_p(f) > 1 的点 p 叫分歧点，f(p) 叫分支点。"],
+      say: ["§48.4 Example 48.4.1：f(z) = z⁵ + 1。每个 y ∈ ℂ 上方的纤维有 5 个点，只有 y = 1 例外：f⁻¹(1) = {0} 只有 1 个点。"],
       code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
-    { v: "sum", ess: "本质上是，紧 Riemann 曲面上的亚纯函数，零点个数（计重数）一定等于极点个数；全纯映射又非常刚性，在一小块上的值决定了它在每一处的值。",
+    { v: "mult", st: 2, ess: "5 串点列都趋于 0。",
+      say: ["我们希望说 f 把 0 的 5 个“相同副本”映到 1。另一种看法（左图）：任何趋于 1 的点列 yᵢ，都有 5 串不同的点列 xᵢ 趋于 0，满足 f(xᵢ) = yᵢ。"],
+      code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
+    { v: "mult", st: 3, ess: "重数应满足的两条。",
+      say: ["希望重数满足两条：z ↦ zᵐ 的重数是 m；对源或目标做解析的重新参数化，重数不变。这两条完全决定了重数。"],
+      code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
+    { v: "mult", st: 4, ess: "重数的存在和唯一。",
+      say: ["Proposition 48.4.2：f: X → Y 是非常数全纯映射，存在唯一的整数 m ≥ 1：对 Y 上任意以 f(p) 为中心的 chart φ₂，都有 X 上以 p 为中心的 chart φ₁，使 φ₂ ∘ f ∘ φ₁⁻¹ 形如 z ↦ zᵐ。"],
+      code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
+    { v: "mult", st: 5, ess: "用 Taylor 展开。",
+      say: ["证明：用 Taylor 展开确定 m，φ₁ 的选取基本就被定下来了。"],
+      code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
+    { v: "mult", st: 6, ess: "重数的定义。",
+      say: ["Definition 48.4.3：m 叫 f 在 p 处的重数 mult_p(f)。"],
+      code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
+    { v: "mult", st: 7, ess: "例：根的重数。",
+      say: ["Example 48.4.4（右表）：f(z) = (z − 1)(z − 2)⁵ 有 mult₂(f) = 5；一般地，p 是 f 的根时 mult_p(f) 就是根的重数。z ↦ z + 1 处处重数 1，非常数映射在“大多数”点的重数都是 1。"],
+      code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
+    { v: "mult", st: 8, ess: "分歧点和分支点。",
+      say: ["Definition 48.4.5：mult_p(f) > 1 的点 p 叫分歧点，f(p) 叫分支点。"],
+      code: "Proposition 48.4.2：局部上 f = (z ↦ zᵐ)，m = mult_p(f) 唯一        mult_p(f) > 1：p 是分歧点，f(p) 是分支点" },
+    { v: "sum", st: 1, ess: "本质上是，紧 Riemann 曲面上的亚纯函数看成到球面的映射，0 和 ∞ 都被盖 deg 次，所以零点数等于极点数。",
       pov: "又一个“数对了公式就漂亮”的例子：零点个数等于极点个数，这不是巧合！全纯映射是刚性的：函数在一小块上的值，决定了它在每一处的值。",
-      say: ["§48.5 Example 48.5.1（上表）：把 ℂ → ℂ 的函数按显然的方式延拓成 ℂ∞ → ℂ∞，列出零点和极点（计重数）。", "例如 (x + 1)²：零点 −1、−1，极点 ∞、∞；1/(x² + 1)：零点 ∞、∞，极点 i、−i；(x + 1)/(x + 2)：零点 −1，极点 −2。每一次零点个数都等于极点个数。", "和第 32 章一样，记 ord_p(f)：p 是 k 重零点时为 k，k 阶极点时为 −k，其余点为 0。", "Proposition 48.5.2：f: X → ℂ 是紧 Riemann 曲面上的非常数亚纯函数，则 ∑_p ord_p(f) = 0，也就是零点个数（计重数）减去极点个数等于 0。", "必须要求 X 紧：有些 ℂ → ℂ 的函数有好几个零点，却没有极点。", "证明：把 f 延拓成 X → ℂ∞；由次数的命题，0 的纤维里各点重数之和等于 ∞ 的纤维里各点重数之和，都等于 deg(f)。", "§48.6 Hurwitz 公式：原书只留了“写这一节，它其实很漂亮”的待写标记。", "§48.7 Theorem 48.7.1（恒等定理）：f, g: X → Y 是 Riemann 曲面之间的全纯映射，如果 f 和 g 在 X 的一个非空开集上相等，那么 f = g。这里用到了 X 连通。"],
+      say: ["§48.5 Example 48.5.1（上表）：把 ℂ → ℂ 的函数按显然的方式延拓成 ℂ∞ → ℂ∞，列出零点和极点（计重数）。"],
+      code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" },
+    { v: "sum", st: 2, ess: "零点和极点的例子。",
+      say: ["例如 (x + 1)²：零点 −1、−1，极点 ∞、∞；1/(x² + 1)：零点 ∞、∞，极点 i、−i；(x + 1)/(x + 2)：零点 −1，极点 −2。每一次零点个数都等于极点个数。"],
+      code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" },
+    { v: "sum", st: 3, ess: "order 的定义。",
+      say: ["和第 32 章一样，记 ord_p(f)：p 是 k 重零点时为 k，k 阶极点时为 −k，其余点为 0。"],
+      code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" },
+    { v: "sum", st: 4, ess: "零点数减极点数等于 0。",
+      say: ["Proposition 48.5.2：f: X → ℂ 是紧 Riemann 曲面上的非常数亚纯函数，则 ∑_p ord_p(f) = 0，也就是零点个数（计重数）减去极点个数等于 0。"],
+      code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" },
+    { v: "sum", st: 5, ess: "必须要求紧。",
+      say: ["必须要求 X 紧：有些 ℂ → ℂ 的函数有好几个零点，却没有极点。"],
+      code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" },
+    { v: "sum", st: 6, ess: "证明：用次数。",
+      say: ["证明：把 f 延拓成 X → ℂ∞；由次数的命题，0 的纤维里各点重数之和等于 ∞ 的纤维里各点重数之和，都等于 deg(f)。"],
+      code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" },
+    { v: "sum", st: 7, ess: "Hurwitz 公式待写。",
+      say: ["§48.6 Hurwitz 公式：原书只留了“写这一节，它其实很漂亮”的待写标记。"],
+      code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" },
+    { v: "sum", st: 8, ess: "恒等定理。",
+      say: ["§48.7 Theorem 48.7.1（恒等定理）：f, g: X → Y 是 Riemann 曲面之间的全纯映射，如果 f 和 g 在 X 的一个非空开集上相等，那么 f = g。这里用到了 X 连通。"],
       code: "Proposition 48.5.2：Σ_p ord_p(f) = 0（X 紧）        Theorem 48.7.1：开集上相等 ⇒ 处处相等" }
   ];
   makeView({ P: "p13b-", key: "p13-morph", steps: STEPS, notes: {}, draw: draw, legend: [] });
