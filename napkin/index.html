@@ -9694,7 +9694,7 @@ function CAXES(A, root, cx, cy, u, w, h) {
       PLOT(A, root, function (x) { return cantor(x, 9) + x; }, 0, 1, X, Y2, { n: 1500, w: 2.5, color: WM });
       T(A, root, X(0.1), Y2(1.8), "g(x) = f(x) + x：[0, 1] → [0, 2]", { color: WM, bold: true });
       if (st === 7) TEXTS(A, root, 560, 100, ["挖掉的区间：f 平，g 只平移，像总长 1", "⇒ g(C) 的测度 = 2 − 1 = 1"], INK);
-      if (st === 8) { A.mk("rect", { x: 40, y: Y2(2) , width: 24, height: Y2(0) - Y2(2), fill: "var(--bad)", "fill-opacity": 0.15 }, root); T(A, root, 30, Y2(1), "E ⊆ g(C)", { color: BD, bold: true, anchor: "end" }); TEXTS(A, root, 560, 100, ["g(C) 测度为正 ⇒ 有不可测子集 E", "E = h^pre(D)，D ⊆ C 可测（测度 0）", "连续的 h 把可测集拉回成不可测集"], BD); }
+      if (st === 8) { [[0.05, 0.12], [0.4, 0.5], [0.95, 1.02], [1.5, 1.58], [1.88, 1.95]].forEach(function (q) { A.mk("rect", { x: 44, y: Y2(q[1]), width: 18, height: Y2(q[0]) - Y2(q[1]), fill: "var(--bad)", "fill-opacity": 0.35 }, root); }); T(A, root, 36, Y2(1.25), "E ⊆ g(C)", { color: BD, bold: true, anchor: "end" }); T(A, root, 36, Y2(1.25) + 22, "（示意）", { color: MU, anchor: "end" }); TEXTS(A, root, 560, 100, ["g(C) 测度为正 ⇒ 有不可测子集 E", "E = h^pre(D)，D ⊆ C 可测（测度 0）", "连续的 h 把可测集拉回成不可测集"], BD); }
       return;
     }
     if (s.v === "ae") {
