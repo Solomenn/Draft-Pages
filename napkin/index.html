@@ -2256,7 +2256,8 @@ var ZONES = {
 "homeo": "同胚",
 "prod": "积空间",
 "open": "开集",
-"closed": "闭集"
+"closed": "闭集",
+"prob": "习题"
 },
 "p2-homo": {
 "gen": "生成元",
@@ -3962,6 +3963,7 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
 
 /* ===== 第 2 章 度量空间 ===== */
 (function () {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
   var AX = {
     m1: [30, 60, 330, 64, "对称", "d(x, y) = d(y, x)"],
     m2: [30, 160, 330, 64, "正定", "d(x, y) ≥ 0，等于 0 当且仅当 x = y"],
@@ -3972,7 +3974,7 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
     m2: { title: "正定", rows: [["要求", "距离不是负数；距离等于 0 当且仅当两点是同一个点。"], ["例子", "离散空间里，不同的两点距离是 1，同一点到自己的距离是 0。"]] },
     m3: { title: "三角不等式", rows: [["要求", "从 x 绕道 y 再到 z，不会比直接从 x 到 z 更近。"], ["例子", "ℝ² 里 x = (0, 0)，y = (3, 0)，z = (3, 4)：d(x, z) = 5 ≤ 3 + 4 = d(x, y) + d(y, z)。"]] }
   };
-  function draw(A, root, s) {
+  function oldDraw(A, root, s) {
     if (s.v === "def") {
       var st = s.st || 4;
       var S = { on: st === 1 ? [] : Object.keys(AX), hot: s.hot || [] };
@@ -4258,109 +4260,574 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
       }
     }
   }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  function blob(A, root, cx, cy, rx, ry, col, op) { A.mk("ellipse", { cx: cx, cy: cy, rx: rx, ry: ry, fill: col, "fill-opacity": op == null ? 0.08 : op, stroke: col, "stroke-width": 2 }, root); }
+  function ring(A, root, cx, cy, r, col, dash, w) { var o = { cx: cx, cy: cy, r: r, fill: "none", stroke: col, "stroke-width": w || 2 }; if (dash) o["stroke-dasharray"] = dash; A.mk("circle", o, root); }
+  function disk(A, root, cx, cy, r, col, op) { A.mk("circle", { cx: cx, cy: cy, r: r, fill: col, "fill-opacity": op == null ? 0.15 : op, stroke: "none" }, root); }
+  function nline(A, root, x0, x1, y, a, b, step, X) { LINE(A, root, "M" + x0 + " " + y + " H" + x1, MU, 1.5); for (var t = a; t <= b + 1e-9; t += step) { var x = X(t); LINE(A, root, "M" + x + " " + (y - 5) + " V" + (y + 5), MU, 1.2); T(A, root, x, y + 24, String(Math.round(t * 100) / 100), { code: true, anchor: "middle", size: 12 }); } }
+
+  var OLD = [{"v": "def", "st": 1, "hot": [], "ess": "本质上是，度量空间就是给一堆点配一把尺子：任意两个点都能量出一个距离。", "pov": "作者认为，用度量空间引出点集拓扑、推广微积分，在道理上是正确的路。度量空间具体、好想象，读者应该多画图。", "say": ["⟦M \\times M⟧：所有点对 ⟦(x, y)⟧，⟦x⟧ 和 ⟦y⟧ 都取自 ⟦M⟧；⟦d⟧ 给每个点对配一个不小于 ⟦0⟧ 的实数。", "§2.1 Definition 2.1.1：度量空间 (M, d) 是一个集合 M 加上一个距离函数 d: M × M → ℝ≥0。", "例：⟦M = \\mathbb{R}⟧，⟦d(x, y) = |x - y|⟧，⟦d(2, 5) = 3⟧。"], "code": "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式"}, {"v": "def", "st": 2, "hot": ["m1", "m2"], "ess": "本质上是，尺子量出的距离来回一样，不会是负数，而且只有同一个点到自己的距离是 0。", "say": ["第一条，对称：d(x, y) = d(y, x)。", "第二条，正定：d(x, y) ≥ 0，并且只有 x = y 时等于 0。", "例：在 ⟦\\mathbb{R}⟧ 里 ⟦d(2, 5) = |2 - 5| = 3 = |5 - 2| = d(5, 2)⟧；⟦d(2, 2) = 0⟧。"], "code": "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式"}, {"v": "def", "st": 3, "hot": ["m3"], "ess": "本质上是，从 x 绕到 z 再到 y，不会比直接从 x 到 y 更近。", "say": ["第三条，三角不等式：d(x, z) + d(z, y) ≥ d(x, y)。", "例：⟦x = (0, 0)⟧，⟦z = (3, 0)⟧，⟦y = (3, 4)⟧：⟦d(x, y) = 5 \\le 3 + 4 = d(x, z) + d(z, y)⟧。"], "code": "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式"}, {"v": "def", "st": 4, "hot": [], "ess": "本质上是，同一个平面配上不同的尺子，就是不同的度量空间：直着量是 5，只许横竖走是 7。", "say": ["右图在 ℝ² 里量同两个点，它们横向差 3、纵向差 4。欧几里得度量是 √(3² + 4²) = 5。", "出租车度量 d((x₁, y₁), (x₂, y₂)) = |x₁ − x₂| + |y₁ − y₂| 只许横着走、竖着走，给出 3 + 4 = 7。"], "code": "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式"}, {"v": "def", "st": 5, "hot": [], "ess": "本质上是，很多东西都能配尺子：数轴、球面、函数、图上的顶点，各有各的距离。", "say": ["书里的其他例子：ℝ 上的 |x − y|；ℝⁿ 上的欧几里得距离；单位球面 S^{n−1}，也就是 ℝⁿ 里到原点距离为 1 的点（S¹ 是平面上的单位圆），沿用 ℝⁿ 的距离。", "[0, 1] 上的连续函数，两个函数的距离取 ∫|f − g|；离散空间，任意两个不同的点距离都是 1；连通图，两个顶点的距离是连接它们的最短路上的边数。"], "code": "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式"}, {"v": "conv", "st": 1, "hot": ["r"], "ess": "本质上是，点列收敛就是后面的点全都挤进目标点身边任意小的圈里。", "pov": "有了距离，就能定义点列的收敛；读者应该先检查这个定义和自己对“收敛”的直觉一致。收敛依赖于所在的空间，极限必须在这个空间里：一串全是有理数的数可以在 ℝ 里收敛，在 ℚ 里却不收敛。", "say": ["点列：一串点 ⟦x_1, x_2, x_3, \\dots⟧，每个都在 ⟦M⟧ 里。", "§2.2 Definition 2.2.1：点列 xₙ 收敛到 x，是指对任意 ε > 0 都存在 N，使所有 n ≥ N 满足 d(xₙ, x) < ε。", "读法：不管 ε 多小，从某一项开始，后面的点都落在离 x 不到 ε 的范围里。", "这和 ℝ 上的定义一样，只是把 |xₙ − x| 换成了 d(xₙ, x)。", "例：⟦x_n = 1/n⟧ 收敛到 ⟦0⟧。给 ⟦\\varepsilon = 0.1⟧，取 ⟦N = 11⟧，⟦n \\ge 11⟧ 时 ⟦|1/n - 0| \\le 1/11 < 0.1⟧。"], "code": "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε"}, {"v": "conv", "st": 2, "hot": ["r"], "ess": "本质上是，√2 的小数近似一项比一项更靠近 √2，所以在实数里它收敛到 √2。", "say": ["收敛要求极限 x 是 M 里的点，所以同一串点收敛不收敛，取决于它所在的空间。", "Example 2.2.3：1, 1.4, 1.41, 1.414, … 是 √2 的小数近似，每一项都是有理数。", "在 ℝ 里，它收敛到 √2。"], "code": "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε"}, {"v": "conv", "st": 3, "hot": ["q"], "ess": "本质上是，在有理数里这串数无处可去：它要靠近的 √2 不是有理数，而别的有理数它又不靠近。", "say": ["在 ℚ 里，它不收敛，因为 √2 不是 ℚ 的点。", "ℚ 里也找不到别的极限：如果它在 ℚ 里收敛到某个有理数 ⟦q⟧，那它在 ⟦\\mathbb{R}⟧ 里也收敛到 ⟦q⟧；一串点在 ⟦\\mathbb{R}⟧ 里只有一个极限，就是 ⟦\\sqrt{2}⟧，于是 ⟦q = \\sqrt{2}⟧，可 ⟦\\sqrt{2}⟧ 不是有理数，矛盾。"], "code": "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε"}, {"v": "cont", "st": 1, "hot": [], "ess": "本质上是，f 在 p 连续，就是要求输出离 f(p) 多近，都能找到一个范围，让输入在这个范围里时输出达到要求。", "pov": "把 ℝ 上连续定义里的绝对值换成一般的距离函数，就得到度量空间里的连续，ℝ 上关于连续的论证因此能搬到 ℂ 这样的空间。ε-δ 定义用起来笨重，所以作者改用点列的说法；用点列证明“连续映射的复合连续”极其简单。", "say": ["§2.3 Definition 2.3.2：f: M → N 在 p 连续，是指对每个 ε > 0 都存在 δ > 0，使 d_M(x, p) < δ 推出 d_N(f(x), f(p)) < ε。", "这是把 ℝ 上的 ε-δ 定义里的绝对值换成距离函数。"], "code": "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)"}, {"v": "cont", "st": 2, "hot": ["e", "d"], "ess": "本质上是，对 f(x) = x² 和 p = 1，要求输出离 1 不到 0.5，只要输入离 1 不到 0.2 就够了。", "say": ["图里用 f(x) = x²、p = 1 演示一次：先给 ε = 0.5，取 δ = 0.2。", "为什么只看两端：在 ⟦x > 0⟧ 时 ⟦x⟧ 离 ⟦1⟧ 越远，⟦x^2⟧ 离 ⟦1⟧ 越远，所以 ⟦(0.8, 1.2)⟧ 里 ⟦x^2⟧ 离 ⟦1⟧ 最远的地方在两端 ⟦0.8⟧ 和 ⟦1.2⟧。"], "code": "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)"}, {"v": "cont", "st": 3, "hot": ["c"], "ess": "本质上是，把两端代进去算一下：0.64 和 1.44 都在 0.5 到 1.5 之间，所以这个 δ 可行。", "say": ["检查：|x − 1| < 0.2 时 x 在 (0.8, 1.2) 里，x² 在 (0.64, 1.44) 里，所以 |x² − 1| < 0.44 < 0.5。"], "code": "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)"}, {"v": "cont", "st": 4, "hot": [], "ess": "本质上是，连续也可以用点列说：输入的点列靠向 p，输出的点列就靠向 f(p)；两种说法等价。", "say": ["Theorem 2.3.3：f 在 p 连续，等价于“每个收敛到 p 的点列 xₙ，都有 f(xₙ) 收敛到 f(p)”。", "⇐ 的证明用反证：如果 f 在 p 不连续，就有一个 ε，对每个 δ = 1/n 都有一点 xₙ 离 p 不到 1/n，但 f(xₙ) 离 f(p) 至少 ε。", "于是 xₙ → p，而 f(xₙ) 不收敛到 f(p)，和点列的说法矛盾。"], "code": "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)"}, {"v": "cont", "st": 5, "hot": [], "ess": "本质上是，用点列的说法，连续映射接着连续映射还是连续的：靠近一路传下去。", "say": ["Proposition 2.3.5：连续映射的复合连续。用点列证明：xₙ → p 推出 f(xₙ) → f(p)，再推出 g(f(xₙ)) → g(f(p))。"], "code": "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)"}, {"v": "homeo", "st": 1, "ess": "本质上是，两个度量空间算“相同”，要有一个一一对应，正着走连续，倒回去也连续。", "pov": "两个空间“相同”，是指它们之间有一个保持结构的双射；对度量空间，“保持结构”就是“连续”。群同构的逆映射自动是同构，但连续双射的逆映射不一定连续，所以定义里要多要求一条。同胚是拓扑学家眼里的“相同”，它是连续的变形；(−1, 1) 和 ℝ 看起来很不一样，却同胚。", "say": ["§2.4 两个群“相同”是有保持运算的双射；两个度量空间“相同”，就把“保持运算”换成“连续”。", "逆映射 ⟦f^{-1}⟧：⟦f⟧ 是双射时，把每个 ⟦f(x)⟧ 送回 ⟦x⟧ 的映射。", "Definition 2.4.1：f: M → N 是双射，并且 f 和 f⁻¹ 都连续，f 就叫同胚，M 和 N 就叫同胚的。"], "code": "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ"}, {"v": "homeo", "st": 2, "ess": "本质上是，把线段 [0, 1) 绕成一个圆，正着走连续，倒回去却在接口处被撕开，所以不算相同。", "say": ["为什么要单独要求 f⁻¹ 连续：群同构的逆映射自动保持运算，但连续双射的逆映射不一定连续。", "右图是 Example 2.4.2：把 [0, 1) 绕成圆周 S¹ 的映射是连续双射。", "但逆映射在 f(0) 处不连续：圆上从两侧靠近 f(0) 的点，送回去分别靠近 0 和靠近 1，所以它不是同胚。"], "code": "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ"}, {"v": "homeo", "st": 3, "ess": "本质上是，(−1, 1) 能被连续地拉长成整条实数线，再连续地缩回来，所以两者同胚，长短不算数。", "say": ["左图是 Example 2.4.5：x ↦ tan(xπ/2) 把 (−1, 1) 拉伸成整个 ℝ，逆映射是 t ↦ (2/π) arctan t，两者都连续。", "所以 (−1, 1) 和 ℝ 同胚，尽管一个有界、一个无界：同胚不保持大小。"], "code": "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ"}, {"v": "prod", "st": 1, "ess": "本质上是，两个空间的点配成对以后，有三种自然的办法把两个距离合成一个距离。", "pov": "三种度量选哪一种都不影响结论，所以作者通常只说“积度量”。欧几里得度量是最原始的一种，另外两种一样好用。", "say": ["⟦M \\times N⟧：所有点对 ⟦(x, y)⟧，⟦x \\in M⟧，⟦y \\in N⟧。", "§2.5 设 M、N 是度量空间，要在 M × N 上定义距离。点 p₁ = (x₁, y₁)，p₂ = (x₂, y₂)。", "三个候选：d_max 取 d_M(x₁, x₂) 和 d_N(y₁, y₂) 中较大的一个；d_Euclid = √(d_M(x₁, x₂)² + d_N(y₁, y₂)²)；d_taxicab = d_M(x₁, x₂) + d_N(y₁, y₂)。", "例：⟦M = N = \\mathbb{R}⟧，⟦p_1 = (0, 0)⟧，⟦p_2 = (3, 4)⟧：⟦d_{\\max} = 4⟧，⟦d_{\\text{Euclid}} = 5⟧，⟦d_{\\text{taxicab}} = 7⟧。"], "code": "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max"}, {"v": "prod", "st": 2, "ess": "本质上是，三把尺子量出的距离最多差两倍，所以一把尺子说“越来越近”，另外两把也这么说。", "say": ["Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max。", "所以一种度量下 d → 0，另外两种下也 → 0：同一串点在三种度量下收敛到同一个点。", "由 Theorem 2.3.3，连续可以用“点列收敛被保持”来判断，所以恒等映射在三种度量之间来回都连续，是同胚；选哪一种都行，统称积度量。"], "code": "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max"}, {"v": "prod", "st": 3, "ess": "本质上是，三把尺子下“离原点不到 1”的点分别是正方形、圆和菱形，一个套一个。", "say": ["左图画出三种度量下离原点距离小于 1 的点，三个形状一个套一个。"], "code": "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max"}, {"v": "prod", "st": 4, "ess": "本质上是，点对收敛，等于两个分量各自收敛。", "say": ["Proposition 2.5.4：(xₙ, yₙ) → (x, y) 当且仅当 xₙ → x 且 yₙ → y。用 d_max 看：两个分量的距离中较大的趋于 0，等于两个都趋于 0。"], "code": "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max"}, {"v": "prod", "st": 5, "ess": "本质上是，两个数各自靠近目标，它们的乘积和相加的结果也靠近目标的乘积和相加的结果，所以乘法和加法连续。", "say": ["Proposition 2.5.5：乘法 ℝ × ℝ → ℝ 连续。展开 xₙyₙ − xy = y(xₙ − x) + x(yₙ − y) + (xₙ − x)(yₙ − y)，三项都趋于 0。", "加法同理：|(xₙ + yₙ) − (x + y)| ≤ |xₙ − x| + |yₙ − y| → 0。"], "code": "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max"}, {"v": "open", "st": 1, "ess": "本质上是，一个点的邻域就是离它不到 r 的所有点；连续可以改说成“输出的邻域拉回来，里面总有输入的一个邻域”。", "pov": "连续本质上是局部的性质，只描述一个点附近的行为。连续的要求其实是：邻域的原像包含一个邻域，这就引出了开集。开区间是要记住的典型开集，Theorem 2.6.11 是这一节的全部要点。开不开取决于所在的空间：ℝ 里的开区间放进 ℝ² 就不再是开集。", "say": ["§2.6 连续只描述一个点附近的行为。p 的 r-邻域是 M_r(p) = {x ∈ M : d(x, p) < r}。", "例：⟦\\mathbb{R}⟧ 里 ⟦M_{0.1}(2) = (1.9, 2.1)⟧。", "原像 ⟦f^{-1}(V)⟧：所有被 ⟦f⟧ 送进 ⟦V⟧ 的点。", "用邻域重说连续：f 在 p 连续，就是 f(p) 的每个 ε-邻域的原像里，都包含 p 的某个 δ-邻域。"], "code": "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集"}, {"v": "open", "st": 2, "ess": "本质上是，开集就是每个点四周都留着一圈余地的集合：(0, 1) 里每个点都能往左右挪一点还在里面，[0, 1] 的端点不行。", "say": ["Definition 2.6.3：U 是开集，是指 U 里每个点 p 都有某个 r > 0 使 M_r(p) ⊆ U。", "例子：(0, 1) 是开集，开区间是要记住的典型开集。反例：[0, 1] 不是开集，因为点 0 的任何邻域都伸出 [0, 1]。"], "code": "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集"}, {"v": "open", "st": 3, "ess": "本质上是，开不开要看放在哪个空间里：同一条线段，在数轴上是开的，放进平面就不开了。", "say": ["开不开取决于所在的空间：把 (0, 1) 当成 ℝ² 里 x 轴上的线段，它就不再是开集，因为线段上任一点的任何小圆盘都伸到 x 轴上方，含有不在线段上的点。"], "code": "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集"}, {"v": "open", "st": 4, "ess": "本质上是，开集取有限个的公共部分还是开集，取任意多个合在一起也是开集；无限个的公共部分就不一定。", "say": ["Proposition 2.6.8：有限个开集的交是开集，任意多个开集的并是开集。", "无限个的交不一定开：⟦(-1, 1)⟧、⟦(-\\tfrac12, \\tfrac12)⟧、⟦(-\\tfrac13, \\tfrac13)⟧……的公共部分只有 ⟦\\{0\\}⟧，而 ⟦\\{0\\}⟧ 不是开集。"], "code": "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集"}, {"v": "open", "st": 5, "ess": "本质上是，连续等价于“开集拉回来还是开集”，这样说连续就不用再提 ε 和 δ。", "say": ["Theorem 2.6.11：f 连续当且仅当 N 里每个开集的原像是 M 里的开集。", "⇒ 的证明：设 V 开、U = f⁻¹(V)，取 x ∈ U，y = f(x) ∈ V；V 开，所以 y 的某个 ε-邻域在 V 里。", "由连续，x 的某个 δ-邻域被 f 送进这个 ε-邻域，也就送进 V，所以这个 δ-邻域在 U 里，U 是开集。"], "code": "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集"}, {"v": "closed", "st": 1, "ess": "本质上是，闭集就是点列跑不出去的集合：里面的点列收敛到哪，那个点还在里面。", "pov": "只讲开集不讲闭集是不完整的。“闭”这个名字来自度量空间里用点列给的定义；闭区间是要记住的典型闭集。大多数集合既不开也不闭，也有集合既开又闭（后面的章节讲）。“开”和“闭”这对相反的名字由补集定理解释；画一张图，例如 ℝ² 里的闭单位圆盘，就能看出它的意思。", "say": ["§2.7 Definition 2.7.1：S 是闭集，是指 S 里的点列收敛到 M 里的 x 时，x 一定也在 S 里。", "例子：[0, 1] 是闭集，闭区间是要记住的典型闭集。", "反例：(0, 1) 不是闭集，因为 1/2, 1/4, 1/8, … 都在 (0, 1) 里，极限 0 却不在。"], "code": "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开"}, {"v": "closed", "st": 2, "ess": "本质上是，开和闭不是反义词：[0, 1) 左端缺一圈余地，右端又让点列跑了出去，所以既不开也不闭。", "say": ["[0, 1) 既不是开集（点 0 的邻域伸出去），也不是闭集（1 − 1/n 的极限 1 不在里面）。大多数集合既不开也不闭。"], "code": "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开"}, {"v": "closed", "st": 3, "ess": "本质上是，把一个集合里点列能跑到的点全补进去，就得到包含它的最小闭集，叫闭包。", "say": ["S 里的点列能收敛到的点，叫 S 的极限点；S 自己的点也是（取常数点列）。S 的极限点组成的集合 lim S 是闭集，叫 S 的闭包 S̄，它是包含 S 的最小闭集；S 闭等价于 S = S̄。例如 (0, 1) 的闭包是 [0, 1]。"], "code": "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开"}, {"v": "closed", "st": 4, "ess": "本质上是，一个集合是闭的，正好就是它外面的部分是开的。", "say": ["Theorem 2.7.7：S 是闭集当且仅当它的补集 M \\ S 是开集；这解释了“开”和“闭”这对相反的名字。", "画一张图来看，例如 ℝ² 里的闭单位圆盘 S：圆盘外的每一点离圆盘有一段正距离，所以有一个小邻域整个在圆盘外，M \\ S 是开集。"], "code": "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开"}];
+  function fig(A, root, v, st) {
+    if (v === "def" && st === 1) { blob(A, root, 300, 240, 230, 160, AC); T(A, root, 110, 110, "M：一堆点", { bold: true, color: AC });
+ var P = [[180, 200], [260, 320], [330, 170], [420, 280], [230, 260], [380, 350]]; P.forEach(function (q) { DOT(A, root, q[0], q[1], INK, false, 5); });
+ LINE(A, root, "M180 200 L420 280", WM, 3); DOT(A, root, 180, 200, WM, false, 7); DOT(A, root, 420, 280, WM, false, 7); T(A, root, 285, 228, "d = 2.7", { code: true, color: WM, bold: true });
+ lab(A, root, 600, 200, "再配一把尺子 d", WM); T(A, root, 600, 234, "任意两点都能量出距离", { color: MU }); T(A, root, 600, 268, "收敛、开集、闭集都画在这种图上", { color: MU });
+      return; }
+    if (v === "def" && st === 2) { oldDraw(A, root, OLD[0]);
+      return; }
+    if (v === "def" && st === 3) { oldDraw(A, root, OLD[1]);
+      return; }
+    if (v === "def" && st === 4) { oldDraw(A, root, OLD[2]);
+      return; }
+    if (v === "def" && st === 5) { A.chip(root, 140, 150, "(G, ⋆)", "found"); A.arrow(root, "M250 163 L400 163"); A.chip(root, 420, 150, "G", "new"); T(A, root, 560, 170, "第 1 章：群只写集合名", { color: MU });
+ A.chip(root, 140, 300, "(M, d)", "found"); A.arrow(root, "M250 313 L400 313"); A.chip(root, 420, 300, "M", "new"); T(A, root, 560, 320, "这一章：度量空间也只写集合名", { color: MU });
+      return; }
+    if (v === "def" && st === 6) { var X = function (t) { return 120 + t * 160; }; nline(A, root, 80, 860, 150, 0, 4, 1, X); A.mk("rect", { x: X(0), y: 140, width: X(1) - X(0), height: 20, fill: "var(--accent)", "fill-opacity": 0.35, stroke: AC }, root); T(A, root, X(0), 115, "[0, 1]：一段", { color: AC, bold: true });
+ nline(A, root, 80, 860, 330, 0, 4, 1, X); [0, 1, 3].forEach(function (t) { DOT(A, root, X(t), 330, WM, false, 8); }); T(A, root, X(0), 295, "S = {0, 1, 3}：三个点", { color: WM, bold: true });
+ A.mk("path", { d: "M" + X(1) + " 318 Q" + X(2) + " 268 " + X(3) + " 318", fill: "none", stroke: WM, "stroke-width": 2 }, root); T(A, root, X(2), 262, "d(1, 3) = 2", { code: true, anchor: "middle", color: WM });
+      return; }
+    if (v === "def" && st === 7) { disk(A, root, 180, 240, 100, AC, 0.25); ring(A, root, 180, 240, 100, AC); T(A, root, 180, 380, "单位圆盘", { anchor: "middle", color: AC, bold: true });
+ ring(A, root, 460, 240, 100, WM, null, 3); T(A, root, 460, 380, "单位圆周", { anchor: "middle", color: WM, bold: true });
+ A.mk("rect", { x: 660, y: 150, width: 180, height: 180, fill: "var(--good)", "fill-opacity": 0.2, stroke: GD, "stroke-width": 2 }, root); T(A, root, 750, 380, "单位正方形 [0, 1]²", { code: true, anchor: "middle", color: GD, bold: true });
+ T(A, root, 460, 100, "都沿用 ℝ² 的距离：两点间的直线长", { anchor: "middle", color: MU });
+      return; }
+    if (v === "def" && st === 8) { oldDraw(A, root, OLD[3]);
+      return; }
+    if (v === "def" && st === 9) { function P(x, y, z) { return [200 + x * 110 + y * 60, 400 - z * 75 - y * 40]; } function L(a, b, c, w, d) { var p = P.apply(null, a), q = P.apply(null, b); LINE(A, root, "M" + p.join(" ") + " L" + q.join(" "), c, w || 1.5, d); }
+ L([0,0,0],[2.6,0,0],MU); L([0,0,0],[0,2.6,0],MU); L([0,0,0],[0,0,2.6],MU); L([1,0,0],[1,2,0],WM,2,"5 4"); L([0,2,0],[1,2,0],WM,2,"5 4"); L([1,2,0],[1,2,2],WM,2,"5 4"); L([0,0,0],[1,2,2],AC,3.5);
+ var o = P(0,0,0), e = P(1,2,2); DOT(A, root, o[0], o[1], INK); DOT(A, root, e[0], e[1], AC, false, 7); T(A, root, o[0] - 20, o[1] + 24, "(0, 0, 0)", { code: true }); T(A, root, e[0] + 12, e[1] - 8, "(1, 2, 2)", { code: true, color: AC, bold: true });
+ lab(A, root, 560, 180, "距离 = √(1² + 2² + 2²) = 3", AC, { code: true }); T(A, root, 560, 214, "橙色虚线：三个方向各走 1、2、2", { color: WM });
+      return; }
+    if (v === "def" && st === 10) { var X = function (t) { return 200 + t * 120; }; LINE(A, root, "M" + X(-1.5) + " 240 H" + X(1.5), MU, 1.5); LINE(A, root, "M" + X(-1) + " 240 H" + X(1), AC, 6); DOT(A, root, X(-1), 240, AC, true, 7); DOT(A, root, X(1), 240, AC, true, 7); T(A, root, X(-1), 270, "−1", { code: true, anchor: "middle" }); T(A, root, X(1), 270, "1", { code: true, anchor: "middle" }); T(A, root, X(0), 190, "B¹ = (−1, 1)", { code: true, anchor: "middle", color: AC, bold: true });
+ disk(A, root, 660, 240, 120, AC, 0.25); ring(A, root, 660, 240, 120, AC, "7 6"); T(A, root, 660, 245, "B²", { code: true, anchor: "middle", color: AC, bold: true, size: 18 }); T(A, root, 660, 400, "虚线边界：x² + y² = 1 的点不算", { anchor: "middle", color: MU });
+      return; }
+    if (v === "def" && st === 11) { var c = [300, 240], R = 150; disk(A, root, c[0], c[1], R, AC, 0.08); ring(A, root, c[0], c[1], R, AC, null, 3); var a1 = 2.4, a2 = 0.5; var p = [c[0] + R * Math.cos(a1), c[1] - R * Math.sin(a1)], q = [c[0] + R * Math.cos(a2), c[1] - R * Math.sin(a2)];
+ LINE(A, root, "M" + p.join(" ") + " L" + q.join(" "), WM, 3); DOT(A, root, p[0], p[1], WM, false, 7); DOT(A, root, q[0], q[1], WM, false, 7); T(A, root, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2 - 12, "弦长 = 距离", { anchor: "middle", color: WM, bold: true });
+ T(A, root, c[0], c[1] + R + 34, "S¹：圆周本身（1 维），B²：里面的圆盘", { code: true, anchor: "middle", color: AC });
+ lab(A, root, 560, 200, "S¹ 住在 2 维的平面里", INK); T(A, root, 560, 234, "但在圆周上只能往前或往后走：1 维", { color: MU });
+      return; }
+    if (v === "def" && st === 12) { var X = function (x) { return 120 + x * 360; }, Y = function (y) { return 400 - y * 300; }; AXES(A, root, 100, 400, 520, 70);
+ var d = "M" + X(0) + " " + Y(0); for (var i = 0; i <= 40; i++) { var x = i / 40; d += " L" + X(x).toFixed(1) + " " + Y(x).toFixed(1); } for (var i = 40; i >= 0; i--) { var x = i / 40; d += " L" + X(x).toFixed(1) + " " + Y(x * x).toFixed(1); } A.mk("path", { d: d + " Z", fill: "var(--warm)", "fill-opacity": 0.35, stroke: "none" }, root);
+ PLOT(A, root, function (x) { return x; }, 0, 1, X, Y, { color: AC }); PLOT(A, root, function (x) { return x * x; }, 0, 1, X, Y, { color: GD }); T(A, root, X(0.62), Y(0.7), "f(x) = x", { code: true, color: AC, bold: true }); T(A, root, X(0.72), Y(0.38), "g(x) = x²", { code: true, color: GD, bold: true });
+ T(A, root, X(0), 424, "0", { code: true, anchor: "middle" }); T(A, root, X(1), 424, "1", { code: true, anchor: "middle" });
+ lab(A, root, 600, 200, "橙色面积 = d(f, g) = 1/6", WM, { code: true }); T(A, root, 600, 234, "两条曲线越贴近，面积越小", { color: MU });
+      return; }
+    if (v === "def" && st === 13) { var V = [[300, 90], [160, 360], [440, 360], [330, 270]]; [[0,1],[0,2],[0,3],[1,2],[1,3],[2,3]].forEach(function (e) { var a = V[e[0]], b = V[e[1]]; LINE(A, root, "M" + a.join(" ") + " L" + b.join(" "), e.indexOf(3) >= 0 && e[0] !== 0 ? MU : AC, 2, e.indexOf(3) >= 0 && e[0] !== 0 ? "5 4" : null); T(A, root, (a[0] + b[0]) / 2 + 8, (a[1] + b[1]) / 2 - 6, "1", { code: true, color: WM, bold: true }); });
+ V.forEach(function (q) { DOT(A, root, q[0], q[1], INK, false, 7); });
+ lab(A, root, 560, 200, "4 个点，6 条边，每条长都是 1", WM); T(A, root, 560, 234, "正四面体正好做到这一点", { color: MU }); T(A, root, 560, 268, "5 个点就要到 4 维空间才能摆出来", { color: MU });
+      return; }
+    if (v === "def" && st === 14) { var V = { a: [120, 240], b: [240, 140], c: [240, 340], d: [380, 140], e: [380, 340], f: [500, 240] }; var E = [["a","b"],["a","c"],["b","d"],["c","e"],["d","f"],["e","f"],["b","c"]];
+ E.forEach(function (e) { var p = V[e[0]], q = V[e[1]]; var on = (e.join() === "a,b" || e.join() === "b,d" || e.join() === "d,f"); LINE(A, root, "M" + p.join(" ") + " L" + q.join(" "), on ? WM : MU, on ? 4 : 2); });
+ Object.keys(V).forEach(function (k) { circ(A, root, V[k][0], V[k][1], 18, k, k === "a" || k === "f" ? WM : AC); });
+ lab(A, root, 590, 210, "d(a, f) = 3", WM, { code: true }); T(A, root, 590, 244, "最短路 a → b → d → f 有 3 条边", { color: MU });
+      return; }
+    if (v === "def" && st === 15) { var V = { x: [120, 300], z: [330, 130], y: [540, 300] }; A.mk("path", { d: "M120 300 Q190 180 330 130", fill: "none", stroke: AC, "stroke-width": 3 }, root); A.mk("path", { d: "M330 130 Q470 180 540 300", fill: "none", stroke: AC, "stroke-width": 3 }, root); A.mk("path", { d: "M120 300 Q330 360 540 300", fill: "none", stroke: WM, "stroke-width": 3, "stroke-dasharray": "7 5" }, root);
+ Object.keys(V).forEach(function (k) { circ(A, root, V[k][0], V[k][1], 18, k, INK); }); T(A, root, 180, 190, "d(x, z)", { code: true, color: AC }); T(A, root, 430, 190, "d(z, y)", { code: true, color: AC }); T(A, root, 330, 380, "最短的 x → y：不比蓝色接起来的长", { anchor: "middle", color: WM, bold: true });
+ lab(A, root, 640, 200, "接起来就是一条路", AC); T(A, root, 640, 234, "所以 d(x, y) ≤ d(x, z) + d(z, y)", { code: true, color: MU });
+      return; }
+    if (v === "def" && st === 16) { A.mk("rect", { x: 80, y: 90, width: 420, height: 300, fill: "none", stroke: MU, "stroke-width": 1.5 }, root); T(A, root, 96, 120, "ℝ²（欧几里得度量）", { code: true, color: MU });
+ A.mk("path", { d: "M180 260 C200 160 340 150 380 220 C420 290 300 360 230 330 C190 312 175 290 180 260 Z", fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); T(A, root, 280, 260, "S", { code: true, anchor: "middle", bold: true, color: AC, size: 20 });
+ A.arrow(root, "M520 240 L620 240"); lab(A, root, 640, 230, "就写 S", AC); T(A, root, 640, 264, "距离仍然是 ℝ² 里的直线长", { color: MU });
+      return; }
+    if (v === "conv" && st === 1) { oldDraw(A, root, OLD[5]);
+      return; }
+    if (v === "conv" && st === 2) { var P = [[-9, 0.1], [-6, 0.8], [-5, -0.3], [-2, 0.8], [-1.7, -0.7], [-0.6, -0.3], [-0.4, 0.3], [-0.25, -0.24], [-0.12, 0.1]]; var X = function (t) { return 700 + t * 62; }, Y = function (t) { return 240 - t * 90; };
+ ring(A, root, X(0), Y(0), 1.5 * 62, AC, "7 6"); P.forEach(function (p, i) { DOT(A, root, X(p[0]), Y(p[1]), i >= 4 ? AC : INK, false, 5); if (i < 6) T(A, root, X(p[0]) - 8, Y(p[1]) - 14, "x" + "₁₂₃₄₅₆"[i], { code: true, size: 13 }); });
+ DOT(A, root, X(0), Y(0), BD, false, 7); T(A, root, X(0) + 10, Y(0) + 24, "x", { code: true, color: BD, bold: true }); T(A, root, X(0), Y(0) - 110, "虚线圈：离 x 不到 ε", { anchor: "middle", color: AC });
+ T(A, root, 140, 400, "从 x₅ 起，后面的点全在圈里（蓝点）", { code: true, bold: true });
+      return; }
+    if (v === "conv" && st === 3) { var X = function (t) { return 120 + t * 700; }; A.mk("rect", { x: X(-0.1), y: 190, width: X(0.1) - X(-0.1), height: 60, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC, "stroke-dasharray": "6 4" }, root);
+ nline(A, root, 60, 860, 220, 0, 1, 0.25, X); for (var n = 1; n <= 30; n++) DOT(A, root, X(1 / n), 220, n >= 11 ? AC : WM, false, n >= 11 ? 3.5 : 6); [1, 2, 3, 4].forEach(function (n) { T(A, root, X(1 / n), 190, "1/" + n, { code: true, anchor: "middle", color: WM, size: 12 }); });
+ T(A, root, X(0), 290, "ε = 0.1 的范围", { anchor: "middle", color: AC, bold: true }); T(A, root, 120, 370, "从 n = 11 起（蓝点）全挤进阴影里", { code: true, bold: true });
+      return; }
+    if (v === "conv" && st === 4) { var X = function (t) { return 120 + t * 600; }; nline(A, root, 60, 800, 150, 0, 1, 0.5, X); for (var n = 1; n <= 20; n++) DOT(A, root, X(1 / n), 150, AC, false, 4); DOT(A, root, X(0), 150, GD, false, 8); T(A, root, 60, 110, "在 ℝ 里：极限 0 在空间里，收敛", { code: true, color: GD, bold: true });
+ LINE(A, root, "M" + X(0) + " 330 H" + X(1), MU, 1.5); DOT(A, root, X(0), 330, BD, true, 8); DOT(A, root, X(1), 330, MU, true, 6); for (var n = 2; n <= 20; n++) DOT(A, root, X(1 / n), 330, AC, false, 4); T(A, root, 60, 290, "在 (0, 1) 里：0 这个洞不在空间里，不收敛", { code: true, color: BD, bold: true });
+      return; }
+    if (v === "conv" && st === 5) { oldDraw(A, root, OLD[6]);
+      return; }
+    if (v === "conv" && st === 6) { oldDraw(A, root, OLD[7]);
+      return; }
+    if (v === "conv" && st === 7) { var X = function (i) { return 110 + i * 70; }; for (var i = 0; i < 11; i++) { var v = i < 4 ? ["a", "c", "b", "a"][i] : "b"; circ(A, root, X(i), 200, 22, v, i < 4 ? MU : GD); T(A, root, X(i), 250, "x" + (i + 1), { code: true, anchor: "middle", size: 12 }); }
+ A.mk("rect", { x: X(4) - 32, y: 168, width: X(10) - X(4) + 64, height: 64, fill: "none", stroke: GD, "stroke-width": 2, "stroke-dasharray": "6 4", rx: 12 }, root); T(A, root, X(7), 300, "从 x₅ 起一直是 b：收敛到 b", { code: true, anchor: "middle", color: GD, bold: true });
+ T(A, root, 110, 380, "离 b 不到 1/2 的点只有 b 自己：想靠近 b 就只能等于 b", { code: true, color: MU });
+      return; }
+    if (v === "cont" && st === 1) { var X = function (x) { return 120 + x * 140; }, Y = function (y) { return 400 - y * 70; }; AXES(A, root, 100, 400, 560, 60); var f = function (x) { return 0.6 + 0.35 * x * x; }, p = 1.8, e = 0.6, dl = 0.35;
+ A.mk("rect", { x: 100, y: Y(f(p) + e), width: 460, height: Y(f(p) - e) - Y(f(p) + e), fill: "var(--warm)", "fill-opacity": 0.15 }, root); A.mk("rect", { x: X(p - dl), y: 60, width: X(p + dl) - X(p - dl), height: 340, fill: "var(--accent)", "fill-opacity": 0.12 }, root);
+ PLOT(A, root, f, 0, 3, X, Y, { color: INK }); DOT(A, root, X(p), Y(f(p)), BD, false, 6); T(A, root, X(p), 424, "p", { code: true, anchor: "middle", bold: true }); T(A, root, 70, Y(f(p)) + 5, "f(p)", { code: true, bold: true });
+ lab(A, root, 600, 180, "橙带：离 f(p) 不到 ε", WM); lab(A, root, 600, 214, "蓝带：离 p 不到 δ", AC); T(A, root, 600, 248, "蓝带里的 x，f(x) 都落在橙带里", { color: MU });
+      return; }
+    if (v === "cont" && st === 2) { oldDraw(A, root, OLD[8]);
+      return; }
+    if (v === "cont" && st === 3) { oldDraw(A, root, OLD[9]);
+      return; }
+    if (v === "cont" && st === 4) { oldDraw(A, root, OLD[10]);
+      return; }
+    if (v === "cont" && st === 5) { A.mk("rect", { x: 80, y: 100, width: 300, height: 280, fill: "none", stroke: MU }, root); A.mk("rect", { x: 560, y: 100, width: 300, height: 280, fill: "none", stroke: MU }, root); T(A, root, 90, 90, "ℂ（输入）", { code: true, color: MU }); T(A, root, 570, 90, "ℂ（输出）", { code: true, color: MU });
+ disk(A, root, 230, 240, 50, AC, 0.25); ring(A, root, 230, 240, 50, AC, "6 4"); DOT(A, root, 230, 240, INK); T(A, root, 238, 236, "p", { code: true }); T(A, root, 230, 320, "半径 δ 的圆盘", { anchor: "middle", color: AC });
+ disk(A, root, 710, 240, 90, WM, 0.15); ring(A, root, 710, 240, 90, WM, "6 4"); A.mk("ellipse", { cx: 715, cy: 236, rx: 55, ry: 35, fill: "var(--accent)", "fill-opacity": 0.3, stroke: AC }, root); DOT(A, root, 710, 240, INK); T(A, root, 718, 236, "f(p)", { code: true }); T(A, root, 710, 360, "半径 ε 的圆盘", { anchor: "middle", color: WM });
+ A.arrow(root, "M300 240 L600 240"); T(A, root, 450, 225, "f", { code: true, anchor: "middle", bold: true });
+      return; }
+    if (v === "cont" && st === 6) { oldDraw(A, root, OLD[11]);
+      return; }
+    if (v === "cont" && st === 7) { blob(A, root, 230, 240, 170, 140, MU, 0.04); blob(A, root, 710, 240, 170, 140, MU, 0.04); T(A, root, 90, 110, "M", { code: true, bold: true }); T(A, root, 870, 110, "N", { code: true, bold: true });
+ ring(A, root, 260, 240, 45, AC, "6 4"); ring(A, root, 720, 240, 70, WM, "6 4"); DOT(A, root, 260, 240, INK, false, 6); DOT(A, root, 720, 240, INK, false, 6); T(A, root, 268, 236, "p", { code: true }); T(A, root, 728, 236, "f(p)", { code: true });
+ [[120, 200], [170, 290], [215, 210], [240, 265], [275, 228]].forEach(function (q, i) { DOT(A, root, q[0], q[1], i >= 3 ? AC : MU, false, 5); }); [[600, 170], [640, 320], [680, 200], [705, 270], [740, 225]].forEach(function (q, i) { DOT(A, root, q[0], q[1], i >= 3 ? WM : MU, false, 5); });
+ A.arrow(root, "M400 240 L540 240"); T(A, root, 470, 225, "f", { code: true, anchor: "middle", bold: true }); T(A, root, 260, 400, "第 N 项起进了 δ 圈", { anchor: "middle", color: AC }); T(A, root, 720, 400, "于是 f(xₙ) 进了 ε 圈", { anchor: "middle", color: WM, code: true });
+      return; }
+    if (v === "cont" && st === 8) { blob(A, root, 230, 240, 170, 140, MU, 0.04); blob(A, root, 710, 240, 170, 140, MU, 0.04); DOT(A, root, 230, 240, INK, false, 6); T(A, root, 238, 258, "p", { code: true }); DOT(A, root, 710, 240, INK, false, 6); T(A, root, 718, 258, "f(p)", { code: true });
+ [100, 60, 30, 15].forEach(function (r, i) { ring(A, root, 230, 240, r, AC, "4 4", 1.2); var a = 1 + i * 0.9; DOT(A, root, 230 + 0.8 * r * Math.cos(a), 240 - 0.8 * r * Math.sin(a), AC, false, 5); }); T(A, root, 230, 400, "δ = 1, 1/2, 1/3, …：每圈里挑一个 xₙ", { anchor: "middle", color: AC, code: true });
+ ring(A, root, 710, 240, 60, BD, "6 4"); [[610, 170], [800, 190], [640, 330], [790, 300]].forEach(function (q) { DOT(A, root, q[0], q[1], WM, false, 5); }); T(A, root, 710, 400, "f(xₙ) 全在 ε 圈外：不靠近 f(p)", { anchor: "middle", color: BD, code: true });
+ A.arrow(root, "M400 240 L540 240"); T(A, root, 470, 225, "f", { code: true, anchor: "middle", bold: true });
+      return; }
+    if (v === "cont" && st === 9) { oldDraw(A, root, OLD[12]);
+      return; }
+    if (v === "cont" && st === 10) { var D = [[150, 140], [230, 220], [130, 300], [260, 340], [190, 400]]; D.forEach(function (q) { DOT(A, root, q[0], q[1], AC, false, 7); ring(A, root, q[0], q[1], 20, AC, "3 3", 1); }); T(A, root, 120, 90, "D：每个点周围 1/2 内只有它自己", { color: AC, bold: true });
+ var Mx = [[640, 180], [780, 150], [700, 300], [830, 330], [600, 380]]; A.mk("path", { d: "M560 120 C700 60 900 120 880 260 C860 400 640 440 560 360 C500 300 520 160 560 120 Z", fill: "var(--warm)", "fill-opacity": 0.08, stroke: WM, "stroke-width": 2 }, root); T(A, root, 880, 110, "M", { code: true, bold: true, color: WM });
+ D.forEach(function (q, i) { A.arrow(root, "M" + (q[0] + 12) + " " + q[1] + " L" + (Mx[i][0] - 10) + " " + Mx[i][1]); DOT(A, root, Mx[i][0], Mx[i][1], WM, false, 6); }); T(A, root, 560, 460, "随便怎么送都连续", { bold: true });
+      return; }
+    if (v === "homeo" && st === 1) { oldDraw(A, root, OLD[13]);
+      return; }
+    if (v === "homeo" && st === 2) { [[160, "M"], [480, "N"], [800, "L"]].forEach(function (q) { blob(A, root, q[0], 240, 100, 80, AC, 0.1); T(A, root, q[0], 246, q[1], { code: true, anchor: "middle", bold: true, size: 20 }); });
+ A.arrow(root, "M265 220 L375 220"); A.arrow(root, "M375 262 L265 262", "warm"); T(A, root, 320, 205, "f", { code: true, anchor: "middle" }); T(A, root, 320, 290, "f⁻¹", { code: true, anchor: "middle", color: WM });
+ A.arrow(root, "M585 220 L695 220"); A.arrow(root, "M695 262 L585 262", "warm"); T(A, root, 640, 205, "g", { code: true, anchor: "middle" }); T(A, root, 640, 290, "g⁻¹", { code: true, anchor: "middle", color: WM });
+ A.mk("path", { d: "M160 150 Q480 40 800 150", fill: "none", stroke: GD, "stroke-width": 2.5 }, root); T(A, root, 480, 80, "g ∘ f：M 和 L 也同胚", { code: true, anchor: "middle", color: GD, bold: true });
+      return; }
+    if (v === "homeo" && st === 3) { oldDraw(A, root, OLD[14]);
+      return; }
+    if (v === "homeo" && st === 4) { var R = rnd(7); for (var i = 0; i < 26; i++) { var x = 110 + (i % 13) * 60 + R() * 20, y = 120 + Math.floor(i / 13) * 60 + R() * 20; DOT(A, root, x, y, AC, false, 5); ring(A, root, x, y, 14, AC, "3 3", 1); } T(A, root, 110, 90, "M：离散空间，点和点都隔着距离 1", { color: AC, bold: true });
+ LINE(A, root, "M100 360 H880", INK, 3); T(A, root, 110, 400, "ℝ：连成一条线", { code: true, color: INK, bold: true });
+ A.arrow(root, "M480 250 L480 340"); T(A, root, 495, 300, "连续双射", { color: GD }); DOT(A, root, 600, 360, WM, false, 6); DOT(A, root, 616, 360, WM, false, 6); T(A, root, 608, 340, "很近", { anchor: "middle", color: WM, size: 12 }); T(A, root, 700, 300, "倒回去：在 M 里相距 1，撕开了", { color: BD });
+      return; }
+    if (v === "homeo" && st === 5) { A.mk("ellipse", { cx: 230, cy: 240, rx: 150, ry: 90, fill: "var(--warm)", "fill-opacity": 0.3, stroke: WM, "stroke-width": 2.5 }, root); A.mk("ellipse", { cx: 230, cy: 240, rx: 55, ry: 25, fill: "var(--panel)", stroke: WM, "stroke-width": 2.5 }, root); T(A, root, 230, 370, "甜甜圈：一个洞", { anchor: "middle", color: WM, bold: true });
+ A.mk("path", { d: "M560 160 L580 330 Q640 350 700 330 L720 160 Z", fill: "var(--accent)", "fill-opacity": 0.25, stroke: AC, "stroke-width": 2.5 }, root); A.mk("ellipse", { cx: 640, cy: 160, rx: 80, ry: 16, fill: "var(--panel)", stroke: AC, "stroke-width": 2.5 }, root);
+ A.mk("path", { d: "M715 200 C790 200 790 290 705 290", fill: "none", stroke: AC, "stroke-width": 14, "stroke-opacity": 0.35 }, root); A.mk("path", { d: "M715 200 C790 200 790 290 705 290", fill: "none", stroke: AC, "stroke-width": 2.5 }, root); T(A, root, 650, 400, "咖啡杯：把手是那一个洞", { anchor: "middle", color: AC, bold: true });
+ A.arrow(root, "M400 240 L540 240"); T(A, root, 470, 225, "捏、拉", { anchor: "middle" });
+      return; }
+    if (v === "homeo" && st === 6) { var c = [300, 240], R = 110, s = 155; ring(A, root, c[0], c[1], R, AC, null, 3); A.mk("rect", { x: c[0] - s, y: c[1] - s, width: 2 * s, height: 2 * s, fill: "none", stroke: WM, "stroke-width": 3 }, root); DOT(A, root, c[0], c[1], INK);
+ [0.35, 1.22, 2.4, 3.9, 5.2].forEach(function (a, i) { var dx = Math.cos(a), dy = -Math.sin(a), k = s / Math.max(Math.abs(dx), Math.abs(dy)); var P = [c[0] + R * dx, c[1] + R * dy], Q = [c[0] + k * dx, c[1] + k * dy]; LINE(A, root, "M" + c.join(" ") + " L" + Q.join(" "), MU, 1.5, "5 4"); DOT(A, root, P[0], P[1], AC, false, 6); DOT(A, root, Q[0], Q[1], WM, false, 6); if (i === 1) { T(A, root, P[0] + 10, P[1] + 18, "P", { code: true, color: AC, bold: true }); T(A, root, Q[0] + 10, Q[1] - 6, "Q", { code: true, color: WM, bold: true }); } });
+ lab(A, root, 540, 200, "沿射线把 P 推到 Q", INK); T(A, root, 540, 234, "推过去连续，拉回来也连续", { color: MU }); T(A, root, 540, 268, "正方形的角不影响“相同”", { color: MU });
+      return; }
+    if (v === "homeo" && st === 7) { var c = [280, 250], R = 150, a1 = 0.3, a2 = 1.9; ring(A, root, c[0], c[1], R, MU, null, 1.5); var p = [c[0] + R * Math.cos(a1), c[1] - R * Math.sin(a1)], q = [c[0] + R * Math.cos(a2), c[1] - R * Math.sin(a2)];
+ var d = ""; for (var t = a1; t <= a2 + 1e-9; t += 0.05) d += (d ? " L" : "M") + (c[0] + R * Math.cos(t)).toFixed(1) + " " + (c[1] - R * Math.sin(t)).toFixed(1); A.mk("path", { d: d, fill: "none", stroke: WM, "stroke-width": 5 }, root);
+ LINE(A, root, "M" + p.join(" ") + " L" + q.join(" "), AC, 3); LINE(A, root, "M" + c.join(" ") + " L" + p.join(" ") + " M" + c.join(" ") + " L" + q.join(" "), MU, 1, "4 4"); DOT(A, root, p[0], p[1], INK, false, 6); DOT(A, root, q[0], q[1], INK, false, 6); T(A, root, c[0] + 14, c[1] - 14, "θ", { code: true });
+ lab(A, root, 520, 180, "弧长 θ（橙）", WM, { code: true }); lab(A, root, 520, 214, "弦长 2 sin(θ/2)（蓝）", AC, { code: true }); T(A, root, 520, 248, "一个变小，另一个也变小", { color: MU });
+      return; }
+    if (v === "homeo" && st === 8) { oldDraw(A, root, OLD[15]);
+      return; }
+    if (v === "prod" && st === 1) { oldDraw(A, root, OLD[16]);
+      return; }
+    if (v === "prod" && st === 2) { var Y = function (v) { return 400 - v * 40; }; LINE(A, root, "M100 400 H760", MU, 1.5); [[4, "d_max", AC], [5, "d_Euclid", GD], [7, "d_taxicab", WM]].forEach(function (q, i) { var x = 160 + i * 200; bar(A, root, x, 400, 110, q[0] * 40, q[2], 0.4); T(A, root, x + 55, Y(q[0]) - 12, String(q[0]), { code: true, anchor: "middle", bold: true, color: q[2] }); T(A, root, x + 55, 428, q[1], { code: true, anchor: "middle", color: q[2] }); });
+ LINE(A, root, "M100 " + Y(8) + " H760", BD, 1.5, "6 4"); T(A, root, 770, Y(8) + 5, "2 d_max = 8", { code: true, color: BD });
+      return; }
+    if (v === "prod" && st === 3) { oldDraw(A, root, OLD[17]);
+      return; }
+    if (v === "prod" && st === 4) { var o = [140, 380], u = 55; A.mk("rect", { x: o[0], y: o[1] - 4 * u, width: 3 * u, height: 4 * u, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root);
+ LINE(A, root, "M" + o[0] + " " + o[1] + " H" + (o[0] + 3 * u), WM, 4); LINE(A, root, "M" + (o[0] + 3 * u) + " " + o[1] + " V" + (o[1] - 4 * u), WM, 4); LINE(A, root, "M" + o[0] + " " + o[1] + " L" + (o[0] + 3 * u) + " " + (o[1] - 4 * u), GD, 3); T(A, root, o[0] + 1.5 * u, o[1] + 26, "a = 3", { code: true, anchor: "middle", color: WM }); T(A, root, o[0] + 3 * u + 12, o[1] - 2 * u, "b = 4", { code: true, color: WM }); T(A, root, o[0] + 30, o[1] - 2.6 * u, "5", { code: true, color: GD, bold: true });
+ lab(A, root, 480, 160, "最长的一边 ≤ 斜边", AC); T(A, root, 480, 190, "4 ≤ 5", { code: true, color: MU }); lab(A, root, 480, 240, "斜边 ≤ 两直角边之和", GD); T(A, root, 480, 270, "5 ≤ 7", { code: true, color: MU }); lab(A, root, 480, 320, "两边之和 ≤ 两倍的长边", WM); T(A, root, 480, 350, "7 ≤ 8", { code: true, color: MU });
+      return; }
+    if (v === "prod" && st === 5) { var X = function (t) { return 140 + t * 70; }; [["d_max", AC, 130], ["d_Euclid", GD, 240], ["d_taxicab", WM, 350]].forEach(function (q, j) { T(A, root, 60, q[2] + 5, q[0], { code: true, color: q[1], bold: true }); LINE(A, root, "M" + X(0) + " " + q[2] + " H" + X(10), MU, 1); for (var n = 1; n <= 9; n++) { var v = 8 / n * (j === 0 ? 1 : j === 1 ? 1.25 : 1.75) / 1.75; bar(A, root, X(n) - 14, q[2], 28, v * 9, q[1], 0.45); } });
+ T(A, root, X(10) + 20, 245, "三行一起缩到 0", { color: INK, bold: true });
+      return; }
+    if (v === "prod" && st === 6) { LINE(A, root, "M100 400 H420", AC, 4); T(A, root, 260, 430, "ℝ", { code: true, anchor: "middle", color: AC, bold: true }); LINE(A, root, "M100 400 V100", WM, 4); T(A, root, 80, 250, "ℝ", { code: true, color: WM, bold: true });
+ for (var i = 1; i <= 5; i++) for (var j = 1; j <= 5; j++) DOT(A, root, 100 + i * 60, 400 - j * 55, MU, false, 2.5); DOT(A, root, 280, 235, INK, false, 7); LINE(A, root, "M280 400 V235 M100 235 H280", MU, 1, "4 4"); T(A, root, 290, 228, "(x, y)", { code: true, bold: true });
+ A.arrow(root, "M460 250 L560 250"); lab(A, root, 590, 240, "ℝ × ℝ = ℝ²", INK, { code: true }); T(A, root, 590, 274, "一个分量来自横轴，一个来自纵轴", { color: MU });
+      return; }
+    if (v === "prod" && st === 7) { oldDraw(A, root, OLD[18]);
+      return; }
+    if (v === "prod" && st === 8) { oldDraw(A, root, OLD[19]);
+      return; }
+    if (v === "prod" && st === 9) { oldDraw(A, root, OLD[20]);
+      return; }
+    if (v === "prod" && st === 10) { A.chip(root, 60, 220, "x", "found"); A.chip(root, 230, 130, "3x", "new"); A.chip(root, 230, 310, "x · x + 1", "new"); A.chip(root, 460, 220, "3x ÷ (x² + 1)", "new"); A.arrow(root, "M110 228 L220 150"); A.arrow(root, "M110 240 L220 320"); A.arrow(root, "M310 150 L450 225"); A.arrow(root, "M350 320 L450 245");
+ T(A, root, 150, 170, "×", { code: true, color: WM }); T(A, root, 150, 300, "×，+", { code: true, color: WM }); T(A, root, 390, 175, "÷", { code: true, color: WM });
+ var X = function (x) { return 790 + x * 26; }, Y = function (y) { return 240 - y * 60; }; LINE(A, root, "M" + X(-5) + " 240 H" + X(5), MU, 1); PLOT(A, root, function (x) { return 3 * x / (x * x + 1); }, -5, 5, X, Y, { color: AC }); T(A, root, X(0), 360, "画出来没有断开", { anchor: "middle", color: AC });
+      return; }
+    if (v === "open" && st === 1) { oldDraw(A, root, OLD[21]);
+      return; }
+    if (v === "open" && st === 2) { var c = [360, 240]; [140, 80, 40].forEach(function (r, i) { ring(A, root, c[0], c[1], r, [MU, AC, GD][i], "6 4"); T(A, root, c[0] + r * 0.72, c[1] - r * 0.72 - 6, ["r = 1", "r = 1/2", "r = 1/4"][i], { code: true, color: [MU, AC, GD][i], size: 12 }); });
+ for (var n = 1; n <= 14; n++) { var r = 190 / n, a = n * 2.1; DOT(A, root, c[0] + r * Math.cos(a), c[1] - r * Math.sin(a) * 0.8, INK, false, 4); } DOT(A, root, c[0], c[1], BD, false, 6); T(A, root, c[0] + 8, c[1] + 20, "x", { code: true, color: BD });
+ lab(A, root, 600, 200, "圈越小，进圈越晚", INK); T(A, root, 600, 234, "但每个圈，后面的点迟早全进去", { color: MU });
+      return; }
+    if (v === "open" && st === 3) { blob(A, root, 230, 240, 170, 140, MU, 0.04); blob(A, root, 710, 240, 170, 140, MU, 0.04); T(A, root, 90, 110, "M", { code: true, bold: true }); T(A, root, 870, 110, "N", { code: true, bold: true });
+ A.mk("path", { d: "M150 200 C170 120 320 140 320 220 C320 300 250 350 190 320 C140 300 140 240 150 200 Z", fill: "var(--warm)", "fill-opacity": 0.18, stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); ring(A, root, 240, 240, 40, AC, null, 2.5); DOT(A, root, 240, 240, INK); T(A, root, 248, 236, "p", { code: true }); T(A, root, 80, 430, "f⁻¹(ε-邻域)（橙）里有一个 δ-邻域（蓝）", { color: MU, code: true });
+ disk(A, root, 710, 240, 70, WM, 0.18); ring(A, root, 710, 240, 70, WM, "6 4"); DOT(A, root, 710, 240, INK); T(A, root, 718, 236, "f(p)", { code: true }); A.arrow(root, "M400 240 L540 240"); T(A, root, 470, 225, "f", { code: true, anchor: "middle", bold: true });
+      return; }
+    if (v === "open" && st === 4) { oldDraw(A, root, OLD[22]);
+      return; }
+    if (v === "open" && st === 5) { var c = [300, 240], R = 160; disk(A, root, c[0], c[1], R, AC, 0.12); ring(A, root, c[0], c[1], R, AC, "8 6", 2.5); T(A, root, c[0] + R * 0.72 + 6, c[1] - R * 0.72 - 6, "x² + y² < 1", { code: true, color: AC, bold: true });
+ var p = [c[0] + 96, c[1] - 32], rr = R - Math.hypot(96, 32); ring(A, root, p[0], p[1], rr - 4, WM, "3 3", 2); DOT(A, root, p[0], p[1], INK, false, 5); T(A, root, p[0] - 6, p[1] + 22, "p", { code: true, bold: true });
+ [[-90, 60], [-40, -100], [20, 110]].forEach(function (d) { var q = [c[0] + d[0], c[1] + d[1]], r2 = R - Math.hypot(d[0], d[1]); ring(A, root, q[0], q[1], r2 - 4, WM, "3 3", 1.5); DOT(A, root, q[0], q[1], INK, false, 4); });
+ lab(A, root, 560, 200, "每个点都画得出一个小圆", WM); T(A, root, 560, 234, "越靠边，小圆越小，但总有", { color: MU }); T(A, root, 560, 268, "边界上的点不在集合里", { color: MU });
+      return; }
+    if (v === "open" && st === 6) { var c = [300, 240], R = 170, q = [c[0] + 100, c[1] - 40]; ring(A, root, c[0], c[1], R, AC, null, 2.5); DOT(A, root, c[0], c[1], INK, false, 6); T(A, root, c[0] - 8, c[1] + 24, "p", { code: true, bold: true });
+ var dq = Math.hypot(100, 40), s = R - dq; disk(A, root, q[0], q[1], s, WM, 0.25); ring(A, root, q[0], q[1], s, WM, "4 3"); DOT(A, root, q[0], q[1], INK, false, 5); T(A, root, q[0] - 18, q[1] + 22, "q", { code: true, bold: true });
+ LINE(A, root, "M" + c.join(" ") + " L" + q.join(" "), INK, 1.5); var e = [c[0] + R * 100 / dq, c[1] - R * 40 / dq]; LINE(A, root, "M" + q.join(" ") + " L" + e.join(" "), WM, 3); T(A, root, 330, 200, "d(p, q)", { code: true, size: 12 }); T(A, root, e[0] + 8, e[1] - 6, "s", { code: true, color: WM, bold: true });
+ lab(A, root, 560, 200, "s = r − d(p, q)", WM, { code: true }); T(A, root, 560, 234, "q 的 s-邻域碰不到大圆的边", { color: MU });
+      return; }
+    if (v === "open" && st === 7) { A.mk("rect", { x: 80, y: 100, width: 380, height: 280, fill: "var(--good)", "fill-opacity": 0.1, stroke: GD, "stroke-width": 2 }, root); T(A, root, 92, 128, "M：任何邻域都在 M 里", { color: GD, bold: true, code: true }); [[180, 230], [330, 300], [380, 170]].forEach(function (q) { ring(A, root, q[0], q[1], 34, GD, "4 3"); DOT(A, root, q[0], q[1], INK); });
+ A.mk("rect", { x: 560, y: 100, width: 300, height: 280, fill: "none", stroke: MU, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); T(A, root, 710, 236, "∅", { code: true, anchor: "middle", size: 40, color: MU }); T(A, root, 710, 300, "没有点，没东西要检查", { anchor: "middle", color: MU });
+      return; }
+    if (v === "open" && st === 8) { oldDraw(A, root, OLD[23]);
+      return; }
+    if (v === "open" && st === 9) { var c = [300, 240], R = 150; ring(A, root, c[0], c[1], R, AC, null, 4); T(A, root, c[0], c[1] + R + 36, "S¹", { code: true, anchor: "middle", color: AC, bold: true });
+ var p = [c[0] + R * Math.cos(0.6), c[1] - R * Math.sin(0.6)]; disk(A, root, p[0], p[1], 38, BD, 0.2); ring(A, root, p[0], p[1], 38, BD, "4 3"); DOT(A, root, p[0], p[1], INK, false, 6);
+ DOT(A, root, p[0] - 22, p[1] + 14, WM, false, 5); DOT(A, root, p[0] + 20, p[1] - 14, WM, false, 5); T(A, root, p[0] + 46, p[1] - 30, "里外都有不在 S¹ 上的点", { color: BD, bold: true });
+ lab(A, root, 560, 300, "圆周没有“厚度”", INK); T(A, root, 560, 334, "留不出一圈余地", { color: MU });
+      return; }
+    if (v === "open" && st === 10) { var R = rnd(11), P = []; for (var i = 0; i < 14; i++) P.push([110 + (i % 7) * 100 + R() * 30, 170 + Math.floor(i / 7) * 120 + R() * 30]); A.mk("path", { d: "M90 150 C180 110 350 120 420 170 C460 250 320 330 200 330 C110 320 70 230 90 150 Z", fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC, "stroke-width": 2, "stroke-dasharray": "6 4" }, root);
+ P.forEach(function (q) { DOT(A, root, q[0], q[1], INK, false, 5); ring(A, root, q[0], q[1], 18, WM, "3 3", 1); }); T(A, root, 100, 130, "随便圈一个子集 U", { color: AC, bold: true, code: true });
+ T(A, root, 520, 420, "每个点的 1/2-邻域只有它自己：一定在 U 里", { code: true, color: WM });
+      return; }
+    if (v === "open" && st === 11) { A.mk("circle", { cx: 220, cy: 240, r: 120, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); A.mk("circle", { cx: 360, cy: 240, r: 120, fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4" }, root);
+ DOT(A, root, 300, 220, INK, false, 6); ring(A, root, 300, 220, 30, GD, null, 2.5); T(A, root, 292, 200, "p", { code: true, bold: true }); T(A, root, 140, 390, "U₁", { code: true, color: AC, bold: true }); T(A, root, 420, 390, "U₂", { code: true, color: WM, bold: true });
+ lab(A, root, 560, 200, "两个圈里各有余地", INK); T(A, root, 560, 234, "取小的那个半径（绿圈）", { color: GD }); T(A, root, 560, 268, "绿圈同时在 U₁ 和 U₂ 里", { color: MU, code: true });
+      return; }
+    if (v === "open" && st === 12) { var X = function (t) { return 480 + t * 330; }; nline(A, root, 100, 860, 380, -1, 1, 0.5, X); for (var n = 1; n <= 7; n++) { var y = 100 + n * 34; LINE(A, root, "M" + X(-1 / n) + " " + y + " H" + X(1 / n), COL[n % 4], 5); DOT(A, root, X(-1 / n), y, COL[n % 4], true, 5); DOT(A, root, X(1 / n), y, COL[n % 4], true, 5); T(A, root, X(1 / n) + 14, y + 5, "(−1/" + n + ", 1/" + n + ")", { code: true, size: 12 }); }
+ DOT(A, root, X(0), 380, BD, false, 8); LINE(A, root, "M" + X(0) + " 120 V372", BD, 1.5, "4 4"); T(A, root, X(0) - 150, 430, "公共部分只剩 0 这一个点", { color: BD, bold: true });
+      return; }
+    if (v === "open" && st === 13) { oldDraw(A, root, OLD[25]);
+      return; }
+    if (v === "open" && st === 14) { blob(A, root, 230, 240, 180, 150, MU, 0.04); blob(A, root, 720, 240, 180, 150, MU, 0.04); T(A, root, 80, 110, "M", { code: true, bold: true }); T(A, root, 880, 110, "N", { code: true, bold: true });
+ A.mk("ellipse", { cx: 220, cy: 250, rx: 120, ry: 85, fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4", transform: "rotate(-30 220 250)" }, root); T(A, root, 120, 370, "U = f⁻¹(V)", { code: true, color: WM, bold: true });
+ ring(A, root, 200, 260, 40, AC, "3 3", 2); DOT(A, root, 200, 260, INK); T(A, root, 208, 256, "x", { code: true }); LINE(A, root, "M200 260 L166 240", AC, 1.5); T(A, root, 162, 232, "δ", { code: true, color: AC });
+ A.mk("ellipse", { cx: 700, cy: 240, rx: 140, ry: 110, fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); T(A, root, 820, 370, "V", { code: true, color: WM, bold: true }); ring(A, root, 720, 240, 60, AC, "3 3", 2); DOT(A, root, 720, 240, INK); T(A, root, 728, 236, "y", { code: true }); LINE(A, root, "M720 240 L705 298", AC, 1.5); T(A, root, 690, 300, "ε", { code: true, color: AC });
+ A.arrow(root, "M420 240 L540 240"); T(A, root, 480, 225, "f", { code: true, anchor: "middle", bold: true });
+      return; }
+    if (v === "open" && st === 15) { A.chip(root, 80, 110, "V = f(p) 的 ε-邻域", "found"); A.arrow(root, "M200 160 L200 220"); A.chip(root, 80, 230, "V 是开集", "found"); A.arrow(root, "M200 280 L200 340"); A.chip(root, 80, 350, "f⁻¹(V) 是开集，含 p", "new");
+ A.arrow(root, "M380 375 L480 375"); A.chip(root, 500, 350, "f⁻¹(V) 含 p 的 δ-邻域", "new"); T(A, root, 500, 300, "这个 δ 就是要找的", { color: GD, bold: true });
+      return; }
+    if (v === "closed" && st === 1) { oldDraw(A, root, OLD[26]);
+      return; }
+    if (v === "closed" && st === 2) { var X = function (t) { return 140 + t * 300; }; LINE(A, root, "M80 140 H560", MU, 1.5); LINE(A, root, "M" + X(0) + " 140 H" + X(1), AC, 6); DOT(A, root, X(0), 140, AC, false, 7); DOT(A, root, X(1), 140, AC, false, 7); for (var n = 2; n <= 12; n++) DOT(A, root, X(1 - 1 / n), 165, WM, false, 3.5); T(A, root, 80, 105, "ℝ 里的 [0, 1]：点列跑向 1，1 也在里面", { code: true, color: AC, bold: true });
+ A.mk("rect", { x: 80, y: 230, width: 480, height: 200, fill: "none", stroke: MU }, root); LINE(A, root, "M" + X(0) + " 330 H" + X(1), AC, 5); DOT(A, root, X(0), 330, AC, false, 6); DOT(A, root, X(1), 330, AC, false, 6); [[0.2, 0.25], [0.5, -0.18], [0.85, 0.12], [0.95, -0.06], [0.99, 0.02]].forEach(function (q) { DOT(A, root, X(q[0]), 330 - q[1] * 200, WM, false, 4); }); T(A, root, 92, 258, "ℝ² 里的 [0, 1]：也还是闭的", { code: true, color: AC, bold: true });
+ lab(A, root, 640, 200, "∅：没有点列可查", MU, { code: true }); lab(A, root, 640, 240, "M：极限本来就在 M 里", MU, { code: true });
+      return; }
+    if (v === "closed" && st === 3) { var X = function (t) { return 140 + t * 600; }; nline(A, root, 80, 800, 240, 0, 1, 0.25, X); LINE(A, root, "M" + X(0) + " 240 H" + X(1), AC, 6); DOT(A, root, X(0), 240, BD, true, 8); DOT(A, root, X(1), 240, AC, true, 7);
+ for (var k = 1; k <= 7; k++) { DOT(A, root, X(Math.pow(0.5, k)), 240, WM, false, 6); if (k <= 3) T(A, root, X(Math.pow(0.5, k)), 210, "1/" + Math.pow(2, k), { code: true, anchor: "middle", color: WM }); }
+ A.mk("path", { d: "M" + X(0.5) + " 190 Q" + X(0.25) + " 140 " + X(0.02) + " 205", fill: "none", stroke: WM, "stroke-width": 2 }, root); T(A, root, X(0) - 10, 300, "极限 0：空心，不在 (0, 1) 里", { code: true, color: BD, bold: true });
+      return; }
+    if (v === "closed" && st === 4) { oldDraw(A, root, OLD[27]);
+      return; }
+    if (v === "closed" && st === 5) { A.mk("rect", { x: 80, y: 100, width: 380, height: 280, fill: "var(--good)", "fill-opacity": 0.1, stroke: GD, "stroke-width": 2 }, root); T(A, root, 270, 246, "M：开，也闭", { code: true, anchor: "middle", color: GD, bold: true });
+ var R = rnd(5); A.mk("path", { d: "M560 130 C680 100 820 150 840 250 C860 350 700 390 600 350 C520 320 520 170 560 130 Z", fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); for (var i = 0; i < 18; i++) { var x = 540 + (i % 6) * 60 + R() * 20, y = 140 + Math.floor(i / 6) * 90 + R() * 20; DOT(A, root, x, y, x < 760 && y < 340 && y > 150 ? AC : MU, false, 5); }
+ T(A, root, 700, 420, "离散空间：任何子集都既开又闭", { anchor: "middle", color: AC, bold: true });
+      return; }
+    if (v === "closed" && st === 6) { A.mk("path", { d: "M160 160 C260 100 420 140 440 240 C460 340 300 380 200 340 C130 310 110 220 160 160 Z", fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); T(A, root, 100, 90, "S（边界虚线：不在 S 里）", { color: AC, bold: true });
+ var b = [442, 250]; for (var n = 1; n <= 7; n++) DOT(A, root, b[0] - 90 / n, b[1] + 30 / n, INK, false, 4); DOT(A, root, b[0], b[1], WM, false, 8); T(A, root, b[0] + 14, b[1] + 5, "边界上的点：极限点", { color: WM, bold: true });
+ DOT(A, root, 280, 250, GD, false, 7); T(A, root, 230, 290, "S 自己的点：常数点列", { color: GD });
+ DOT(A, root, 640, 360, MU, false, 6); T(A, root, 600, 400, "离 S 有一段距离：不是极限点", { color: MU });
+      return; }
+    if (v === "closed" && st === 7) { oldDraw(A, root, OLD[28]);
+      return; }
+    if (v === "closed" && st === 8) { var p = [600, 240]; DOT(A, root, p[0], p[1], BD, false, 8); T(A, root, p[0] + 14, p[1] + 5, "p", { code: true, color: BD, bold: true });
+ for (var n = 1; n <= 6; n++) { var q = [p[0] - 400 / n, p[1] - 120 / n]; DOT(A, root, q[0], q[1], WM, false, 6); ring(A, root, q[0], q[1], 40 / n, WM, "3 3", 1); var s = [q[0] + 20 / n, q[1] + 26 / n]; DOT(A, root, s[0], s[1], AC, false, 5); if (n <= 2) { T(A, root, q[0] - 10, q[1] - 46 / n, "p" + "₁₂"[n - 1], { code: true, color: WM }); T(A, root, s[0] + 8, s[1] + 18, "s" + "₁₂"[n - 1], { code: true, color: AC }); } }
+ lab(A, root, 140, 380, "橙：p_n ∈ lim S；蓝：旁边的 s_n ∈ S", INK, { code: true }); T(A, root, 140, 414, "蓝点也一路跑向 p", { color: MU });
+      return; }
+    if (v === "closed" && st === 9) { oldDraw(A, root, OLD[29]);
+      return; }
+    if (v === "closed" && st === 10) { var c = [300, 240], R = 130; A.mk("rect", { x: 60, y: 60, width: 500, height: 370, fill: "var(--warm)", "fill-opacity": 0.08, stroke: MU }, root); disk(A, root, c[0], c[1], R, AC, 0.3); ring(A, root, c[0], c[1], R, AC, null, 3); T(A, root, c[0], c[1] + 5, "S（含边界）", { anchor: "middle", color: AC, bold: true });
+ [[500, 120], [130, 390], [480, 360]].forEach(function (q) { var dd = Math.hypot(q[0] - c[0], q[1] - c[1]) - R; ring(A, root, q[0], q[1], dd * 0.8, WM, "4 3", 2); DOT(A, root, q[0], q[1], INK, false, 5); }); T(A, root, 70, 84, "M \\ S（橙底）", { color: WM, bold: true, code: true });
+ lab(A, root, 600, 200, "外面每个点都离圆盘有段距离", WM); T(A, root, 600, 234, "用这段距离的一部分当半径", { color: MU }); T(A, root, 600, 268, "小圆整个在外面：补集是开集", { color: MU });
+      return; }
+    if (v === "prob" && st === 1) { var x = [160, 300], y = [520, 160], x2 = [210, 340], y2 = [560, 210]; LINE(A, root, "M" + x.join(" ") + " L" + y.join(" "), AC, 3); LINE(A, root, "M" + x2.join(" ") + " L" + y2.join(" "), WM, 3, "6 4");
+ [[x, "x", INK], [y, "y", INK], [x2, "x′", WM], [y2, "y′", WM]].forEach(function (q) { DOT(A, root, q[0][0], q[0][1], q[2], false, 6); T(A, root, q[0][0] - 20, q[0][1] - 10, q[1], { code: true, color: q[2], bold: true }); });
+ T(A, root, 300, 200, "d(x, y)", { code: true, color: AC }); T(A, root, 400, 320, "d(x′, y′)", { code: true, color: WM });
+ lab(A, root, 640, 200, "两端各挪一点", INK); T(A, root, 640, 234, "距离最多变化挪动量之和", { color: MU });
+      return; }
+    if (v === "prob" && st === 2) { var X = function (t) { return 120 + t * 160; }; LINE(A, root, "M80 160 H840", MU, 1); var R = rnd(3); for (var i = 0; i < 160; i++) { var t = R() * 4.4; DOT(A, root, X(t), 160, AC, false, 1.8); } T(A, root, 80, 120, "ℚ：任何一点旁边都挤满了别的点", { code: true, color: AC, bold: true });
+ LINE(A, root, "M80 340 H840", MU, 1); for (var n = 0; n <= 4; n++) { DOT(A, root, X(n), 340, WM, false, 7); T(A, root, X(n), 370, String(n), { code: true, anchor: "middle" }); } T(A, root, 80, 300, "ℕ：点和点之间至少隔 1", { code: true, color: WM, bold: true });
+      return; }
+    if (v === "prob" && st === 3) { A.chip(root, 60, 140, "(a, b)", "found"); A.arrow(root, "M170 153 L270 153"); A.chip(root, 290, 140, "(a, −b)", "new"); A.arrow(root, "M410 153 L510 153"); A.chip(root, 530, 140, "a − b", "new"); T(A, root, 220, 130, "b ↦ −b", { code: true, anchor: "middle", size: 12 }); T(A, root, 460, 130, "+", { code: true, anchor: "middle" });
+ A.chip(root, 60, 300, "(a, b)", "found"); A.arrow(root, "M170 313 L270 313"); A.chip(root, 290, 300, "(a, 1/b)", "new"); A.arrow(root, "M410 313 L510 313"); A.chip(root, 530, 300, "a ÷ b", "new"); T(A, root, 220, 290, "b ↦ 1/b", { code: true, anchor: "middle", size: 12 }); T(A, root, 460, 290, "×", { code: true, anchor: "middle" });
+ T(A, root, 60, 420, "复合的思路：拆成已经知道连续的几步", { color: MU });
+      return; }
+    if (v === "prob" && st === 4) { var X = function (x) { return 300 + x * 120; }, Y = function (y) { return 240 - y * 75; }; LINE(A, root, "M" + X(-2) + " 240 H" + X(2), MU, 1.2); LINE(A, root, "M300 " + Y(2) + " V" + Y(-2), MU, 1.2);
+ LINE(A, root, "M" + X(-2) + " " + Y(-2) + " L" + X(2) + " " + Y(2), AC, 1.5, "3 4"); LINE(A, root, "M" + X(-2) + " " + Y(2) + " L" + X(2) + " " + Y(-2), WM, 1.5, "3 4"); DOT(A, root, 300, 240, GD, false, 7);
+ T(A, root, X(1.4), Y(1.9), "y = x", { code: true, color: AC }); T(A, root, X(1.4), Y(-1.6), "y = −x", { code: true, color: WM });
+ lab(A, root, 600, 200, "两条线只在原点相交", GD); T(A, root, 600, 234, "函数值在两条线之间来回跳", { color: MU }); T(A, root, 600, 268, "离原点越近，跳得越小", { color: MU });
+      return; }
+    if (v === "prob" && st === 5) { var X = function (x) { return 120 + x * 80; }, Y = function (y) { return 400 - y * 32; }; AXES(A, root, 100, 400, 560, 60); var pts = [[0, 0.5], [1, 1.5], [1, 3], [2, 4], [2, 6], [3, 7], [3, 8.2], [4, 9], [5, 10]];
+ PLOT(A, root, function (x) { return 0.5 + x; }, 0, 1, X, Y, { color: AC }); PLOT(A, root, function (x) { return 3 + (x - 1); }, 1, 2, X, Y, { color: AC }); PLOT(A, root, function (x) { return 6 + (x - 2); }, 2, 3, X, Y, { color: AC }); PLOT(A, root, function (x) { return 8.2 + 0.9 * (x - 3); }, 3, 5, X, Y, { color: AC });
+ [[1.5, 3, 1], [4, 6, 2], [7, 8.2, 3]].forEach(function (g) { A.mk("rect", { x: 104, y: Y(g[1]), width: 10, height: Y(g[0]) - Y(g[1]), fill: "var(--warm)", "fill-opacity": 0.7 }, root); LINE(A, root, "M114 " + Y((g[0] + g[1]) / 2) + " H" + X(g[2]), WM, 1, "3 3"); });
+ lab(A, root, 600, 200, "每个跳跃在 y 轴上留一个缺口", WM); T(A, root, 600, 234, "缺口互不重叠", { color: MU }); T(A, root, 600, 268, "处处跳就要不可数多个缺口", { color: MU });
+      return; }
+    if (v === "prob" && st === 6) { var X = function (x) { return 300 + x * 60; }, Y = function (y) { return 240 - y * 40; }; LINE(A, root, "M" + X(-4) + " 240 H" + X(4), MU, 1.2); LINE(A, root, "M300 " + Y(4.5) + " V" + Y(-4.5), MU, 1.2);
+ PLOT(A, root, function (x) { return 1 / x; }, 0.23, 4, X, Y, { color: AC }); PLOT(A, root, function (x) { return 1 / x; }, -4, -0.23, X, Y, { color: AC }); DOT(A, root, 300, 240, BD, true, 7); T(A, root, 312, 262, "x = 0：定义域里没有这一点", { color: BD, size: 12 });
+ lab(A, root, 600, 200, "先问：定义域是什么？", INK); T(A, root, 600, 234, "函数要说清每个输入的输出", { color: MU });
+      return; }
+  }
   var STEPS = [
-    { v: "def", st: 1, hot: [], ess: "本质上是，度量空间就是给一堆点配一把尺子：任意两个点都能量出一个距离。",
+    { v: "def", st: 1, ess: "本质上是，度量空间就是给一堆点配一把尺子：任意两个点都能量出一个距离。",
       pov: "作者认为，用度量空间引出点集拓扑、推广微积分，在道理上是正确的路。度量空间具体、好想象，读者应该多画图。",
-      say: ["⟦M \\times M⟧：所有点对 ⟦(x, y)⟧，⟦x⟧ 和 ⟦y⟧ 都取自 ⟦M⟧；⟦d⟧ 给每个点对配一个不小于 ⟦0⟧ 的实数。", "§2.1 Definition 2.1.1：度量空间 (M, d) 是一个集合 M 加上一个距离函数 d: M × M → ℝ≥0。", "例：⟦M = \\mathbb{R}⟧，⟦d(x, y) = |x - y|⟧，⟦d(2, 5) = 3⟧。"],
+      say: ["原书开头说：作者认为，用度量拓扑来引出点集拓扑、推广普通的微积分，在道理上是正确的路（脚注：而且 metric 这个词念起来很好玩）。度量空间很“具体”，容易画出来，所以学这一章时，每遇到新东西（收敛的点列、开集、闭集……）都应该多画图。"],
       code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
-    { v: "def", st: 2, hot: ["m1", "m2"], ess: "本质上是，尺子量出的距离来回一样，不会是负数，而且只有同一个点到自己的距离是 0。",
+    { v: "def", st: 2, ess: "度量空间的定义：集合加一个距离函数。",
+      say: ["⟦M \\times M⟧：所有点对 ⟦(x, y)⟧，⟦x⟧ 和 ⟦y⟧ 都取自 ⟦M⟧；⟦d⟧ 给每个点对配一个不小于 ⟦0⟧ 的实数。原型是带欧几里得度量的 ⟦\\mathbb{R}^2⟧（这句是原书 §2.1 的“原型”）。", "§2.1 Definition 2.1.1：度量空间 (M, d) 是一个集合 M 加上一个距离函数 d: M × M → ℝ≥0。", "例：⟦M = \\mathbb{R}⟧，⟦d(x, y) = |x - y|⟧，⟦d(2, 5) = 3⟧。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 3, ess: "前两条：对称、正定。",
       say: ["第一条，对称：d(x, y) = d(y, x)。", "第二条，正定：d(x, y) ≥ 0，并且只有 x = y 时等于 0。", "例：在 ⟦\\mathbb{R}⟧ 里 ⟦d(2, 5) = |2 - 5| = 3 = |5 - 2| = d(5, 2)⟧；⟦d(2, 2) = 0⟧。"],
       code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
-    { v: "def", st: 3, hot: ["m3"], ess: "本质上是，从 x 绕到 z 再到 y，不会比直接从 x 到 y 更近。",
+    { v: "def", st: 4, ess: "第三条：三角不等式。",
       say: ["第三条，三角不等式：d(x, z) + d(z, y) ≥ d(x, y)。", "例：⟦x = (0, 0)⟧，⟦z = (3, 0)⟧，⟦y = (3, 4)⟧：⟦d(x, y) = 5 \\le 3 + 4 = d(x, z) + d(z, y)⟧。"],
       code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
-    { v: "def", st: 4, hot: [], ess: "本质上是，同一个平面配上不同的尺子，就是不同的度量空间：直着量是 5，只许横竖走是 7。",
-      say: ["右图在 ℝ² 里量同两个点，它们横向差 3、纵向差 4。欧几里得度量是 √(3² + 4²) = 5。", "出租车度量 d((x₁, y₁), (x₂, y₂)) = |x₁ − x₂| + |y₁ − y₂| 只许横着走、竖着走，给出 3 + 4 = 7。"],
+    { v: "def", st: 5, ess: "记号：(M, d) 简写成 M。",
+      say: ["原书的记号约定：和群一样，把度量空间 ⟦(M, d)⟧ 简写成 ⟦M⟧。第 1 章里群 ⟦(G, \\star)⟧ 也简写成 ⟦G⟧：只要不会弄混是哪个运算、哪个距离，就只写集合的名字。"],
       code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
-    { v: "def", st: 5, hot: [], ess: "本质上是，很多东西都能配尺子：数轴、球面、函数、图上的顶点，各有各的距离。",
-      say: ["书里的其他例子：ℝ 上的 |x − y|；ℝⁿ 上的欧几里得距离；单位球面 S^{n−1}，也就是 ℝⁿ 里到原点距离为 1 的点（S¹ 是平面上的单位圆），沿用 ℝⁿ 的距离。", "[0, 1] 上的连续函数，两个函数的距离取 ∫|f − g|；离散空间，任意两个不同的点距离都是 1；连通图，两个顶点的距离是连接它们的最短路上的边数。"],
+    { v: "def", st: 6, ess: "ℝ 的子集都能变成度量空间。",
+      say: ["原书 Example 2.1.3：实数线 ⟦\\mathbb{R}⟧ 配上 ⟦d(x, y) = |x - y|⟧ 是度量空间；区间 ⟦[0, 1]⟧ 用同一个距离函数也是度量空间；事实上 ⟦\\mathbb{R}⟧ 的任何子集 ⟦S⟧ 都能这样变成度量空间。例：⟦S = \\{0, 1, 3\\}⟧ 时，⟦d(1, 3) = 2⟧，⟦d(0, 3) = 3⟧（例子是本页补的）。"],
       code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
-    { v: "conv", st: 1, hot: ["r"], ess: "本质上是，点列收敛就是后面的点全都挤进目标点身边任意小的圈里。",
+    { v: "def", st: 7, ess: "ℝ² 的欧几里得度量，以及它的子集。",
+      say: ["原书 Example 2.1.4：⟦\\mathbb{R}^2⟧ 配上欧几里得距离函数 ⟦d\\big((x_1, y_1), (x_2, y_2)\\big) = \\sqrt{(x_1 - x_2)^2 + (y_1 - y_2)^2}⟧ 是度量空间。和 ⟦\\mathbb{R}⟧ 一样，⟦\\mathbb{R}^2⟧ 的任何子集沿用这个距离后也是度量空间；单位圆盘、单位圆周、单位正方形 ⟦[0, 1]^2⟧ 都是特例。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 8, ess: "同一个平面，两种尺子。",
+      say: ["右图在 ℝ² 里量同两个点，它们横向差 3、纵向差 4。欧几里得度量是 √(3² + 4²) = 5。", "出租车度量 d((x₁, y₁), (x₂, y₂)) = |x₁ − x₂| + |y₁ − y₂| 只许横着走、竖着走，给出 3 + 4 = 7。原书说：暂时先用更自然的欧几里得度量。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 9, ess: "推广到 n 维：欧几里得空间 ℝⁿ。",
+      say: ["原书 Example 2.1.5(a)：⟦n⟧ 是正整数，⟦\\mathbb{R}^n⟧ 的点是 ⟦n⟧ 维空间里的点，度量是欧几里得度量 ⟦d\\big((a_1, \\dots, a_n), (b_1, \\dots, b_n)\\big) = \\sqrt{(a_1 - b_1)^2 + \\dots + (a_n - b_n)^2}⟧，叫 ⟦n⟧ 维欧几里得空间。书里的其他例子：ℝ 上的 |x − y|；ℝⁿ 上的欧几里得距离。例：⟦\\mathbb{R}^3⟧ 里 ⟦(0, 0, 0)⟧ 到 ⟦(1, 2, 2)⟧ 的距离是 ⟦\\sqrt{1 + 4 + 4} = 3⟧（例子是本页补的）。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 10, ess: "开单位球 Bⁿ。",
+      say: ["原书 Example 2.1.5(b)：开单位球 ⟦B^n⟧ 是 ⟦\\mathbb{R}^n⟧ 里满足 ⟦x_1^2 + \\dots + x_n^2 < 1⟧ 的点 ⟦(x_1, \\dots, x_n)⟧ 组成的子集。例：⟦B^1 = (-1, 1)⟧，⟦B^2⟧ 是不含边界圆的圆盘（例子是本页补的）。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 11, ess: "单位球面 Sⁿ⁻¹：距离是弦长。",
+      say: ["原书 Example 2.1.5(c)：单位球面 ⟦S^{n-1}⟧ 是 ⟦\\mathbb{R}^n⟧ 里满足 ⟦x_1^2 + \\dots + x_n^2 = 1⟧ 的点组成的子集，沿用 ⟦\\mathbb{R}^n⟧ 的度量。上标 ⟦n - 1⟧ 表示 ⟦S^{n-1}⟧ 是 ⟦n - 1⟧ 维的空间，虽然它住在 ⟦n⟧ 维空间里。单位球面 S^{n−1}，也就是 ℝⁿ 里到原点距离为 1 的点（S¹ 是平面上的单位圆），沿用 ℝⁿ 的距离。⟦S^1 \\subseteq \\mathbb{R}^2⟧ 上两点的距离是连接它们的弦的长度；也可以把 ⟦S^{n-1}⟧ 想成单位球 ⟦B^n⟧ 的“边界”。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 12, ess: "函数空间：两个函数之间的面积当距离。",
+      say: ["原书 Example 2.1.6：⟦M⟧ 取所有连续函数 ⟦f: [0, 1] \\to \\mathbb{R}⟧，度量定义为 ⟦d(f, g) = \\int_0^1 |f - g| \\, dx⟧。[0, 1] 上的连续函数，两个函数的距离取 ∫|f − g|。原书承认：检查 ⟦d(f, g) = 0⟧ 推出 ⟦f = g⟧ 要费些功夫，现在先不管。例：⟦f(x) = x⟧，⟦g(x) = x^2⟧，⟦d(f, g) = \\int_0^1 (x - x^2) \\, dx = \\tfrac12 - \\tfrac13 = \\tfrac16⟧（例子是本页补的）。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 13, ess: "离散空间：不同的两点距离都是 1。",
+      say: ["原书说下面是一个有点“病态”的例子。Example 2.1.7：⟦S⟧ 是任意点集（有限或无限），规定 ⟦x \\ne y⟧ 时 ⟦d(x, y) = 1⟧，⟦x = y⟧ 时 ⟦d(x, y) = 0⟧，就把 ⟦S⟧ 变成离散空间。离散空间，任意两个不同的点距离都是 1。⟦|S| = 4⟧ 时可以把它想成 ⟦\\mathbb{R}^3⟧ 里正四面体的四个顶点；⟦S⟧ 更大时就不好想象了。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 14, ess: "图也是度量空间。",
+      say: ["原书 Example 2.1.8：任何连通的简单图 ⟦G⟧ 都能变成度量空间：两个顶点的距离定义为它们在图里的距离。连通图，两个顶点的距离是连接它们的最短路上的边数。离散度量是 ⟦G⟧ 为 ⟦S⟧ 上完全图时的特例：完全图里任意两个顶点之间都有一条边，所以不同顶点的距离都是 ⟦1⟧（后半句是本页补的）。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 15, ess: "检查：离散空间和图满足三条公理。",
+      say: ["原书的问题：检查离散空间的度量和连通图的度量满足度量空间的条件。提示（本页补）：对称和正定直接看定义；图的三角不等式这样看：把 ⟦x⟧ 到 ⟦z⟧ 的最短路接上 ⟦z⟧ 到 ⟦y⟧ 的最短路，就得到一条 ⟦x⟧ 到 ⟦y⟧ 的路，它有 ⟦d(x, z) + d(z, y)⟧ 条边，而最短路不会更长。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "def", st: 16, ess: "记号：ℝⁿ 默认带欧几里得度量。",
+      say: ["原书的记号约定：从现在起，⟦\\mathbb{R}^n⟧ 指带欧几里得度量的 ⟦\\mathbb{R}^n⟧；子集 ⟦S \\subseteq \\mathbb{R}^n⟧ 沿用这个度量得到的度量空间，就直接写 ⟦S⟧。"],
+      code: "Definition 2.1.1：(M, d)，d: M × M → ℝ≥0，对称、正定、满足三角不等式" },
+    { v: "conv", st: 1, ess: "本质上是，点列收敛就是后面的点全都挤进目标点身边任意小的圈里。",
       pov: "有了距离，就能定义点列的收敛；读者应该先检查这个定义和自己对“收敛”的直觉一致。收敛依赖于所在的空间，极限必须在这个空间里：一串全是有理数的数可以在 ℝ 里收敛，在 ℚ 里却不收敛。",
-      say: ["点列：一串点 ⟦x_1, x_2, x_3, \\dots⟧，每个都在 ⟦M⟧ 里。", "§2.2 Definition 2.2.1：点列 xₙ 收敛到 x，是指对任意 ε > 0 都存在 N，使所有 n ≥ N 满足 d(xₙ, x) < ε。", "读法：不管 ε 多小，从某一项开始，后面的点都落在离 x 不到 ε 的范围里。", "这和 ℝ 上的定义一样，只是把 |xₙ − x| 换成了 d(xₙ, x)。", "例：⟦x_n = 1/n⟧ 收敛到 ⟦0⟧。给 ⟦\\varepsilon = 0.1⟧，取 ⟦N = 11⟧，⟦n \\ge 11⟧ 时 ⟦|1/n - 0| \\le 1/11 < 0.1⟧。"],
+      say: ["点列：一串点 ⟦x_1, x_2, x_3, \\dots⟧，每个都在 ⟦M⟧ 里。", "§2.2 Definition 2.2.1：点列 xₙ 收敛到 x，是指对任意 ε > 0 都存在 N，使所有 n ≥ N 满足 d(xₙ, x) < ε。"],
       code: "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε" },
-    { v: "conv", st: 2, hot: ["r"], ess: "本质上是，√2 的小数近似一项比一项更靠近 √2，所以在实数里它收敛到 √2。",
+    { v: "conv", st: 2, ess: "读法，和书里的图。",
+      say: ["读法：不管 ε 多小，从某一项开始，后面的点都落在离 x 不到 ε 的范围里。原书把收敛记作 ⟦x_n \\to x⟧，或者更啰嗦地写成 ⟦\\lim_{n \\to \\infty} x_n = x⟧；⟦N⟧ 可以依赖于 ⟦\\varepsilon⟧。原书说：你应该检查这个定义和你对“收敛”的直觉一致。"],
+      code: "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε" },
+    { v: "conv", st: 3, ess: "原型：1/n 收敛到 0。",
+      say: ["这和 ℝ 上的定义一样，只是把 |xₙ − x| 换成了 d(xₙ, x)。这一节的原型是 ⟦\\mathbb{R}⟧ 里的点列 ⟦\\tfrac1n⟧（⟦n = 1, 2, \\dots⟧）。", "例：⟦x_n = 1/n⟧ 收敛到 ⟦0⟧。给 ⟦\\varepsilon = 0.1⟧，取 ⟦N = 11⟧，⟦n \\ge 11⟧ 时 ⟦|1/n - 0| \\le 1/11 < 0.1⟧。"],
+      code: "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε" },
+    { v: "conv", st: 4, ess: "收敛是相对于所在空间说的。",
+      say: ["原书：点列在 ⟦M⟧ 里收敛，是指它收敛到 ⟦M⟧ 里的一个点。原书的记号约定：所在空间 ⟦M⟧ 清楚时，把“在 ⟦M⟧ 里收敛”简称“收敛”；但要记住收敛是相对于所在空间定义的，“极限”必须真的是 ⟦M⟧ 里的点，点列才算收敛。例：⟦1/n⟧ 在 ⟦\\mathbb{R}⟧ 里收敛到 ⟦0⟧，在 ⟦(0, 1)⟧ 里不收敛，因为 ⟦0 \\notin (0, 1)⟧（例子是本页补的）。"],
+      code: "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε" },
+    { v: "conv", st: 5, ess: "同一串数，在 ℝ 里收敛。",
       say: ["收敛要求极限 x 是 M 里的点，所以同一串点收敛不收敛，取决于它所在的空间。", "Example 2.2.3：1, 1.4, 1.41, 1.414, … 是 √2 的小数近似，每一项都是有理数。", "在 ℝ 里，它收敛到 √2。"],
       code: "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε" },
-    { v: "conv", st: 3, hot: ["q"], ess: "本质上是，在有理数里这串数无处可去：它要靠近的 √2 不是有理数，而别的有理数它又不靠近。",
+    { v: "conv", st: 6, ess: "同一串数，在 ℚ 里不收敛。",
       say: ["在 ℚ 里，它不收敛，因为 √2 不是 ℚ 的点。", "ℚ 里也找不到别的极限：如果它在 ℚ 里收敛到某个有理数 ⟦q⟧，那它在 ⟦\\mathbb{R}⟧ 里也收敛到 ⟦q⟧；一串点在 ⟦\\mathbb{R}⟧ 里只有一个极限，就是 ⟦\\sqrt{2}⟧，于是 ⟦q = \\sqrt{2}⟧，可 ⟦\\sqrt{2}⟧ 不是有理数，矛盾。"],
       code: "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε" },
-    { v: "cont", st: 1, hot: [], ess: "本质上是，f 在 p 连续，就是要求输出离 f(p) 多近，都能找到一个范围，让输入在这个范围里时输出达到要求。",
+    { v: "conv", st: 7, ess: "离散空间里哪些点列收敛？",
+      say: ["原书的问题：离散度量空间里，哪些点列收敛？答案（本页补）：从某一项起就一直不变的点列。取 ⟦\\varepsilon = \\tfrac12⟧：离 ⟦x⟧ 不到 ⟦\\tfrac12⟧ 的点只有 ⟦x⟧ 自己，所以从某个 ⟦N⟧ 起，⟦x_n⟧ 都等于 ⟦x⟧。"],
+      code: "Definition 2.2.1：x_n → x  ⇔  ∀ε > 0 ∃N ∀n ≥ N：d(x_n, x) < ε" },
+    { v: "cont", st: 1, ess: "本质上是，f 在 p 连续，就是要求输出离 f(p) 多近，都能找到一个范围，让输入在这个范围里时输出达到要求。",
       pov: "把 ℝ 上连续定义里的绝对值换成一般的距离函数，就得到度量空间里的连续，ℝ 上关于连续的论证因此能搬到 ℂ 这样的空间。ε-δ 定义用起来笨重，所以作者改用点列的说法；用点列证明“连续映射的复合连续”极其简单。",
-      say: ["§2.3 Definition 2.3.2：f: M → N 在 p 连续，是指对每个 ε > 0 都存在 δ > 0，使 d_M(x, p) < δ 推出 d_N(f(x), f(p)) < ε。", "这是把 ℝ 上的 ε-δ 定义里的绝对值换成距离函数。"],
+      say: ["原书开头：微积分里你学过（至少听说过）函数连续的意思，大概是这样一句：函数 ⟦f: \\mathbb{R} \\to \\mathbb{R}⟧ 在点 ⟦p \\in \\mathbb{R}⟧ 连续，是指对每个 ⟦\\varepsilon > 0⟧ 都存在 ⟦\\delta > 0⟧，使 ⟦|x - p| < \\delta⟧ 推出 ⟦|f(x) - f(p)| < \\varepsilon⟧。原书问：你能猜出度量空间里对应的定义吗？"],
       code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
-    { v: "cont", st: 2, hot: ["e", "d"], ess: "本质上是，对 f(x) = x² 和 p = 1，要求输出离 1 不到 0.5，只要输入离 1 不到 0.2 就够了。",
+    { v: "cont", st: 2, ess: "度量空间里的连续：绝对值换成距离。",
+      say: ["§2.3 Definition 2.3.2：f: M → N 在 p 连续，是指对每个 ε > 0 都存在 δ > 0，使 d_M(x, p) < δ 推出 d_N(f(x), f(p)) < ε。f 在 M 的每个点都连续时，就说整个函数 f 连续（这句是原书的）。", "这是把 ℝ 上的 ε-δ 定义里的绝对值换成距离函数。原书指出：和群同构的定义一样，一个条件用 ⟦M⟧ 的度量，另一个条件用 ⟦N⟧ 的度量。"],
+      code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
+    { v: "cont", st: 3, ess: "演示一次：f(x) = x²，p = 1。",
       say: ["图里用 f(x) = x²、p = 1 演示一次：先给 ε = 0.5，取 δ = 0.2。", "为什么只看两端：在 ⟦x > 0⟧ 时 ⟦x⟧ 离 ⟦1⟧ 越远，⟦x^2⟧ 离 ⟦1⟧ 越远，所以 ⟦(0.8, 1.2)⟧ 里 ⟦x^2⟧ 离 ⟦1⟧ 最远的地方在两端 ⟦0.8⟧ 和 ⟦1.2⟧。"],
       code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
-    { v: "cont", st: 3, hot: ["c"], ess: "本质上是，把两端代进去算一下：0.64 和 1.44 都在 0.5 到 1.5 之间，所以这个 δ 可行。",
+    { v: "cont", st: 4, ess: "检查这个 δ。",
       say: ["检查：|x − 1| < 0.2 时 x 在 (0.8, 1.2) 里，x² 在 (0.64, 1.44) 里，所以 |x² − 1| < 0.44 < 0.5。"],
       code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
-    { v: "cont", st: 4, hot: [], ess: "本质上是，连续也可以用点列说：输入的点列靠向 p，输出的点列就靠向 f(p)；两种说法等价。",
-      say: ["Theorem 2.3.3：f 在 p 连续，等价于“每个收敛到 p 的点列 xₙ，都有 f(xₙ) 收敛到 f(p)”。", "⇐ 的证明用反证：如果 f 在 p 不连续，就有一个 ε，对每个 δ = 1/n 都有一点 xₙ 离 p 不到 1/n，但 f(xₙ) 离 f(p) 至少 ε。", "于是 xₙ → p，而 f(xₙ) 不收敛到 f(p)，和点列的说法矛盾。"],
+    { v: "cont", st: 5, ess: "好处和麻烦：能搬到 ℂ，但 ε-δ 用着笨重。",
+      say: ["原书说：这个推广的好处是，它立刻告诉我们怎样把 ⟦\\mathbb{R}⟧ 上关于连续的论证搬到 ⟦\\mathbb{C}⟧ 这样更一般的空间。例如 ⟦\\mathbb{C}⟧ 里 ⟦d(z, w) = |z - w|⟧，离 ⟦p⟧ 不到 ⟦\\delta⟧ 的点是一个圆盘（例子是本页补的）。不过这个定义用起来有点笨重，因为它大量用到实数（各种 ⟦\\varepsilon⟧ 和 ⟦\\delta⟧）；下面给一个等价的条件。"],
       code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
-    { v: "cont", st: 5, hot: [], ess: "本质上是，用点列的说法，连续映射接着连续映射还是连续的：靠近一路传下去。",
-      say: ["Proposition 2.3.5：连续映射的复合连续。用点列证明：xₙ → p 推出 f(xₙ) → f(p)，再推出 g(f(xₙ)) → g(f(p))。"],
+    { v: "cont", st: 6, ess: "等价的说法：用点列说连续。",
+      say: ["Theorem 2.3.3：f 在 p 连续，等价于“每个收敛到 p 的点列 xₙ，都有 f(xₙ) 收敛到 f(p)”。原书把这叫“点列连续”。"],
+      code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
+    { v: "cont", st: 7, ess: "⇒：ε-δ 连续推出点列连续。",
+      say: ["原书证明说“一个方向不太难”，留作练习：证明 ⟦\\varepsilon⟧-⟦\\delta⟧ 连续推出在每一点点列连续。提示（本页补）：给定 ⟦\\varepsilon⟧，先由连续取出 ⟦\\delta⟧；再由 ⟦x_n \\to p⟧ 取出 ⟦N⟧，使 ⟦n \\ge N⟧ 时 ⟦d_M(x_n, p) < \\delta⟧；这些 ⟦x_n⟧ 就都满足 ⟦d_N(f(x_n), f(p)) < \\varepsilon⟧。"],
+      code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
+    { v: "cont", st: 8, ess: "⇐：反证，造一串坏的点。",
+      say: ["⇐ 的证明用反证：如果 f 在 p 不连续，就有一个 ε，对每个 δ = 1/n 都有一点 xₙ 离 p 不到 1/n，但 f(xₙ) 离 f(p) 至少 ε。", "于是 xₙ → p，而 f(xₙ) 不收敛到 f(p)，和点列的说法矛盾。"],
+      code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
+    { v: "cont", st: 9, ess: "用点列证明：复合连续。",
+      say: ["原书说下面这个例子展示了点列连续有多好用。Proposition 2.3.5：连续映射的复合连续。用点列证明：xₙ → p 推出 f(xₙ) → f(p)，再推出 g(f(xₙ)) → g(f(p))。"],
+      code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
+    { v: "cont", st: 10, ess: "从离散空间出发的映射总是连续的。",
+      say: ["原书的问题：⟦M⟧ 是任意度量空间，⟦D⟧ 是离散空间，映射 ⟦f: D \\to M⟧ 什么时候连续？答案（本页补）：总是连续。对任意 ⟦\\varepsilon⟧ 取 ⟦\\delta = \\tfrac12⟧：离 ⟦p⟧ 不到 ⟦\\tfrac12⟧ 的点只有 ⟦p⟧ 自己，它被送到 ⟦f(p)⟧，离 ⟦f(p)⟧ 的距离是 ⟦0 < \\varepsilon⟧。"],
       code: "Definition 2.3.2：∀ε > 0 ∃δ > 0：d_M(x, p) < δ ⇒ d_N(f(x), f(p)) < ε        Theorem 2.3.3：x_n → p ⇒ f(x_n) → f(p)" },
     { v: "homeo", st: 1, ess: "本质上是，两个度量空间算“相同”，要有一个一一对应，正着走连续，倒回去也连续。",
       pov: "两个空间“相同”，是指它们之间有一个保持结构的双射；对度量空间，“保持结构”就是“连续”。群同构的逆映射自动是同构，但连续双射的逆映射不一定连续，所以定义里要多要求一条。同胚是拓扑学家眼里的“相同”，它是连续的变形；(−1, 1) 和 ℝ 看起来很不一样，却同胚。",
       say: ["§2.4 两个群“相同”是有保持运算的双射；两个度量空间“相同”，就把“保持运算”换成“连续”。", "逆映射 ⟦f^{-1}⟧：⟦f⟧ 是双射时，把每个 ⟦f(x)⟧ 送回 ⟦x⟧ 的映射。", "Definition 2.4.1：f: M → N 是双射，并且 f 和 f⁻¹ 都连续，f 就叫同胚，M 和 N 就叫同胚的。"],
       code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
-    { v: "homeo", st: 2, ess: "本质上是，把线段 [0, 1) 绕成一个圆，正着走连续，倒回去却在接口处被撕开，所以不算相同。",
+    { v: "homeo", st: 2, ess: "同胚是等价关系。",
+      say: ["原书说：不用说，同胚是等价关系。展开就是三条（本页补）：恒等映射说明 ⟦M⟧ 和自己同胚；⟦f⟧ 是同胚时 ⟦f^{-1}⟧ 也是同胚；⟦f: M \\to N⟧ 和 ⟦g: N \\to L⟧ 是同胚时，⟦g \\circ f⟧ 也是同胚，因为连续映射的复合连续，而 ⟦(g \\circ f)^{-1} = f^{-1} \\circ g^{-1}⟧ 也是两个连续映射的复合。"],
+      code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
+    { v: "homeo", st: 3, ess: "连续双射不一定是同胚：[0, 1) 绕成圆。",
       say: ["为什么要单独要求 f⁻¹ 连续：群同构的逆映射自动保持运算，但连续双射的逆映射不一定连续。", "右图是 Example 2.4.2：把 [0, 1) 绕成圆周 S¹ 的映射是连续双射。", "但逆映射在 f(0) 处不连续：圆上从两侧靠近 f(0) 的点，送回去分别靠近 0 和靠近 1，所以它不是同胚。"],
       code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
-    { v: "homeo", st: 3, ess: "本质上是，(−1, 1) 能被连续地拉长成整条实数线，再连续地缩回来，所以两者同胚，长短不算数。",
+    { v: "homeo", st: 4, ess: "另一个反例：离散空间送到 ℝ。",
+      say: ["原书 Example 2.4.2(b)：⟦M⟧ 是元素个数和 ⟦\\mathbb{R}⟧ 一样多的离散空间，那么有从 ⟦M⟧ 到 ⟦\\mathbb{R}⟧ 的连续双射，它当然没有连续的逆映射。原因（本页补）：从离散空间出发的映射总是连续的，所以任取一个双射就行；逆映射 ⟦\\mathbb{R} \\to M⟧ 不连续，因为 ⟦\\mathbb{R}⟧ 里靠得很近的两个数，送到 ⟦M⟧ 后距离总是 ⟦1⟧。"],
+      code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
+    { v: "homeo", st: 5, ess: "拓扑学家眼里的“相同”：连续变形。",
+      say: ["原书说：这是拓扑学家对“相同”的定义，同胚就是“连续的变形”。原书的例子：任何空间 ⟦M⟧ 通过恒等映射和自己同胚；老话说，甜甜圈（环面）和咖啡杯同胚（没听过可以去查一下）。"],
+      code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
+    { v: "homeo", st: 6, ess: "单位圆和正方形的边同胚。",
+      say: ["原书这一节的原型：单位圆 ⟦S^1⟧ 和单位正方形的边界同胚。适当放缩后，下面是它们之间的一个双射：从圆心出发画射线，射线穿过圆上的点 ⟦P⟧，再碰到正方形边上的点 ⟦Q⟧，就把 ⟦P⟧ 送到 ⟦Q⟧。"],
+      code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
+    { v: "homeo", st: 7, ess: "圆周上用弦长还是弧长，都同胚。",
+      say: ["原书 Example 2.4.4：⟦S^1⟧ 上的度量是从 ⟦\\mathbb{R}^2⟧ 继承来的，两点的距离是弦长，这也许有点怪；用连接两点的较短弧的长度不是更合理吗？其实没关系：带“弦”度量的 ⟦S^1⟧ 和带“弧”度量的 ⟦S^1⟧ 同胚，因为它们之间的恒等映射来回都连续。一般的 ⟦S^{n-1}⟧ 也一样。例（本页补）：两点夹角为 ⟦\\theta⟧ 时，弧长是 ⟦\\theta⟧，弦长是 ⟦2\\sin(\\theta/2)⟧；⟦\\theta \\to 0⟧ 时两者一起趋于 ⟦0⟧。"],
+      code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
+    { v: "homeo", st: 8, ess: "同胚不保持大小：(−1, 1) 和 ℝ。",
       say: ["左图是 Example 2.4.5：x ↦ tan(xπ/2) 把 (−1, 1) 拉伸成整个 ℝ，逆映射是 t ↦ (2/π) arctan t，两者都连续。", "所以 (−1, 1) 和 ℝ 同胚，尽管一个有界、一个无界：同胚不保持大小。"],
       code: "Definition 2.4.1：f 双射，f 和 f⁻¹ 都连续        (−1, 1) ≅ ℝ" },
     { v: "prod", st: 1, ess: "本质上是，两个空间的点配成对以后，有三种自然的办法把两个距离合成一个距离。",
       pov: "三种度量选哪一种都不影响结论，所以作者通常只说“积度量”。欧几里得度量是最原始的一种，另外两种一样好用。",
-      say: ["⟦M \\times N⟧：所有点对 ⟦(x, y)⟧，⟦x \\in M⟧，⟦y \\in N⟧。", "§2.5 设 M、N 是度量空间，要在 M × N 上定义距离。点 p₁ = (x₁, y₁)，p₂ = (x₂, y₂)。", "三个候选：d_max 取 d_M(x₁, x₂) 和 d_N(y₁, y₂) 中较大的一个；d_Euclid = √(d_M(x₁, x₂)² + d_N(y₁, y₂)²)；d_taxicab = d_M(x₁, x₂) + d_N(y₁, y₂)。", "例：⟦M = N = \\mathbb{R}⟧，⟦p_1 = (0, 0)⟧，⟦p_2 = (3, 4)⟧：⟦d_{\\max} = 4⟧，⟦d_{\\text{Euclid}} = 5⟧，⟦d_{\\text{taxicab}} = 7⟧。"],
+      say: ["⟦M \\times N⟧：所有点对 ⟦(x, y)⟧，⟦x \\in M⟧，⟦y \\in N⟧。这一节的原型是 ⟦\\mathbb{R} \\times \\mathbb{R}⟧ 就是 ⟦\\mathbb{R}^2⟧（原书的“原型”）。", "§2.5 设 M、N 是度量空间，要在 M × N 上定义距离。点 p₁ = (x₁, y₁)，p₂ = (x₂, y₂)。"],
       code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
-    { v: "prod", st: 2, ess: "本质上是，三把尺子量出的距离最多差两倍，所以一把尺子说“越来越近”，另外两把也这么说。",
-      say: ["Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max。", "所以一种度量下 d → 0，另外两种下也 → 0：同一串点在三种度量下收敛到同一个点。", "由 Theorem 2.3.3，连续可以用“点列收敛被保持”来判断，所以恒等映射在三种度量之间来回都连续，是同胚；选哪一种都行，统称积度量。"],
+    { v: "prod", st: 2, ess: "三个候选距离。",
+      say: ["三个候选：d_max 取 d_M(x₁, x₂) 和 d_N(y₁, y₂) 中较大的一个；d_Euclid = √(d_M(x₁, x₂)² + d_N(y₁, y₂)²)；d_taxicab = d_M(x₁, x₂) + d_N(y₁, y₂)。", "例：⟦M = N = \\mathbb{R}⟧，⟦p_1 = (0, 0)⟧，⟦p_2 = (3, 4)⟧：⟦d_{\\max} = 4⟧，⟦d_{\\text{Euclid}} = 5⟧，⟦d_{\\text{taxicab}} = 7⟧。原书说：这三个都是好候选。"],
       code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
-    { v: "prod", st: 3, ess: "本质上是，三把尺子下“离原点不到 1”的点分别是正方形、圆和菱形，一个套一个。",
+    { v: "prod", st: 3, ess: "三个距离夹在一起。",
+      say: ["原书说：马上会看到用哪一个都没关系。Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max。"],
+      code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
+    { v: "prod", st: 4, ess: "为什么夹得住：三个不等式各一步。",
+      say: ["证明（本页补）：记 ⟦a = d_M(x_1, x_2) \\ge 0⟧，⟦b = d_N(y_1, y_2) \\ge 0⟧。第一个：⟦\\max(a, b)^2 \\le a^2 + b^2⟧，开方得 ⟦d_{\\max} \\le d_{\\text{Euclid}}⟧。第二个：⟦(a + b)^2 = a^2 + 2ab + b^2 \\ge a^2 + b^2⟧，开方得 ⟦d_{\\text{Euclid}} \\le d_{\\text{taxicab}}⟧。第三个：⟦a⟧ 和 ⟦b⟧ 都不超过 ⟦\\max(a, b)⟧，相加得 ⟦a + b \\le 2\\max(a, b)⟧。"],
+      code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
+    { v: "prod", st: 5, ess: "所以三种度量给出同胚的空间。",
+      say: ["所以一种度量下 d → 0，另外两种下也 → 0：同一串点在三种度量下收敛到同一个点。", "由 Theorem 2.3.3，连续可以用“点列收敛被保持”来判断，所以恒等映射在三种度量之间来回都连续，是同胚；选哪一种都行，统称积度量。"],
+      code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
+    { v: "prod", st: 6, ess: "定义：积度量；例：ℝ × ℝ = ℝ²。",
+      say: ["原书 Definition 2.5.2：所以通常直接说 ⟦M \\times N⟧ 上的“那个”度量，叫积度量；选三个中的哪一个并不重要。Example 2.5.3：⟦M = N = \\mathbb{R}⟧ 时得到欧几里得平面 ⟦\\mathbb{R}^2⟧；⟦d_{\\text{Euclid}}⟧ 就是一开始用的那个度量，用另外两个也一样好。"],
+      code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
+    { v: "prod", st: 7, ess: "三种度量下的单位邻域。",
       say: ["左图画出三种度量下离原点距离小于 1 的点，三个形状一个套一个。"],
       code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
-    { v: "prod", st: 4, ess: "本质上是，点对收敛，等于两个分量各自收敛。",
-      say: ["Proposition 2.5.4：(xₙ, yₙ) → (x, y) 当且仅当 xₙ → x 且 yₙ → y。用 d_max 看：两个分量的距离中较大的趋于 0，等于两个都趋于 0。"],
+    { v: "prod", st: 8, ess: "点对收敛等于分量各自收敛。",
+      say: ["原书说：积度量和点列收敛配合得很好。Proposition 2.5.4：(xₙ, yₙ) → (x, y) 当且仅当 xₙ → x 且 yₙ → y。用 d_max 看：两个分量的距离中较大的趋于 0，等于两个都趋于 0。"],
       code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
-    { v: "prod", st: 5, ess: "本质上是，两个数各自靠近目标，它们的乘积和相加的结果也靠近目标的乘积和相加的结果，所以乘法和加法连续。",
+    { v: "prod", st: 9, ess: "加法和乘法连续。",
       say: ["Proposition 2.5.5：乘法 ℝ × ℝ → ℝ 连续。展开 xₙyₙ − xy = y(xₙ − x) + x(yₙ − y) + (xₙ − x)(yₙ − y)，三项都趋于 0。", "加法同理：|(xₙ + yₙ) − (x + y)| ≤ |xₙ − x| + |yₙ − y| → 0。"],
+      code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
+    { v: "prod", st: 10, ess: "所以自然出现的函数大多自动连续。",
+      say: ["原书说：习题 2C 处理另外两种运算，减法和除法。结论是：因为复合也连续，大多数自然出现的实函数都会自动连续。例如 ⟦\\frac{3x}{x^2 + 1}⟧ 是 ⟦\\mathbb{R} \\to \\mathbb{R}⟧ 的连续函数，因为它能由 ⟦+⟧、⟦\\times⟧、⟦\\div⟧ 复合得到：先算 ⟦3x⟧ 和 ⟦x \\cdot x + 1⟧，再相除（拆法是本页补的）。"],
       code: "Exercise 2.5.1：d_max ≤ d_Euclid ≤ d_taxicab ≤ 2 d_max" },
     { v: "open", st: 1, ess: "本质上是，一个点的邻域就是离它不到 r 的所有点；连续可以改说成“输出的邻域拉回来，里面总有输入的一个邻域”。",
       pov: "连续本质上是局部的性质，只描述一个点附近的行为。连续的要求其实是：邻域的原像包含一个邻域，这就引出了开集。开区间是要记住的典型开集，Theorem 2.6.11 是这一节的全部要点。开不开取决于所在的空间：ℝ 里的开区间放进 ℝ² 就不再是开集。",
-      say: ["§2.6 连续只描述一个点附近的行为。p 的 r-邻域是 M_r(p) = {x ∈ M : d(x, p) < r}。", "例：⟦\\mathbb{R}⟧ 里 ⟦M_{0.1}(2) = (1.9, 2.1)⟧。", "原像 ⟦f^{-1}(V)⟧：所有被 ⟦f⟧ 送进 ⟦V⟧ 的点。", "用邻域重说连续：f 在 p 连续，就是 f(p) 的每个 ε-邻域的原像里，都包含 p 的某个 δ-邻域。"],
+      say: ["§2.6 连续只描述一个点附近的行为。p 的 r-邻域是 M_r(p) = {x ∈ M : d(x, p) < r}。原书说：用度量刻画“靠近”是一种办法（这句是原书的）。", "例：⟦\\mathbb{R}⟧ 里 ⟦M_{0.1}(2) = (1.9, 2.1)⟧。"],
       code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
-    { v: "open", st: 2, ess: "本质上是，开集就是每个点四周都留着一圈余地的集合：(0, 1) 里每个点都能往左右挪一点还在里面，[0, 1] 的端点不行。",
-      say: ["Definition 2.6.3：U 是开集，是指 U 里每个点 p 都有某个 r > 0 使 M_r(p) ⊆ U。", "例子：(0, 1) 是开集，开区间是要记住的典型开集。反例：[0, 1] 不是开集，因为点 0 的任何邻域都伸出 [0, 1]。"],
+    { v: "open", st: 2, ess: "用邻域重说收敛。",
+      say: ["原书：收敛可以用 ⟦r⟧-邻域说得更简洁。点列 ⟦(x_n)⟧ 收敛到 ⟦x⟧，就是对 ⟦x⟧ 的每个 ⟦r⟧-邻域，⟦x_n⟧ 从某一项起都一直待在这个邻域里。"],
       code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
-    { v: "open", st: 3, ess: "本质上是，开不开要看放在哪个空间里：同一条线段，在数轴上是开的，放进平面就不开了。",
+    { v: "open", st: 3, ess: "用邻域重说连续。",
+      say: ["原书的问题：用 ⟦r⟧-邻域说，⟦f: M \\to N⟧ 在点 ⟦p⟧ 连续是什么意思？", "原像 ⟦f^{-1}(V)⟧：所有被 ⟦f⟧ 送进 ⟦V⟧ 的点。", "用邻域重说连续：f 在 p 连续，就是 f(p) 的每个 ε-邻域的原像里，都包含 p 的某个 δ-邻域。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 4, ess: "开集：每个点都留着一圈余地。",
+      say: ["原书说：本质上，我们要求每个 ⟦\\varepsilon⟧-邻域的原像里都有某个 ⟦\\delta⟧-邻域，这就引出下面的定义。Definition 2.6.3：U 是开集，是指 U 里每个点 p 都有某个 r > 0 使 M_r(p) ⊆ U。", "例子：(0, 1) 是开集，开区间是要记住的典型开集。反例：[0, 1] 不是开集，因为点 0 的任何邻域都伸出 [0, 1]。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 5, ess: "原型：开圆盘。",
+      say: ["这一节的原型是 ⟦\\mathbb{R}^2⟧ 里的开圆盘 ⟦x^2 + y^2 < r^2⟧。原书的图：⟦x^2 + y^2 < 1⟧ 的点组成的集合在 ⟦\\mathbb{R}^2⟧ 里是开集。圆盘里的点 ⟦p⟧ 离边界还有一段距离，以这段距离为半径的小圆整个在圆盘里（后半句是本页补的）。原书的记号约定：开不开是相对于所在空间 ⟦M⟧ 说的；⟦M⟧ 清楚时把“在 ⟦M⟧ 里开”简称“开”。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 6, ess: "邻域本身就是开集。",
+      say: ["原书 Example 2.6.6(a)：任何点的 ⟦r⟧-邻域都是开集。原因（本页补）：取 ⟦q \\in M_r(p)⟧，令 ⟦s = r - d(p, q) > 0⟧；对 ⟦M_s(q)⟧ 里的 ⟦x⟧，三角不等式给出 ⟦d(x, p) \\le d(x, q) + d(q, p) < s + d(p, q) = r⟧，所以 ⟦M_s(q) \\subseteq M_r(p)⟧。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 7, ess: "更多开集：开球、空集、整个空间。",
+      say: ["原书 Example 2.6.6 还有：开区间在 ⟦\\mathbb{R}⟧ 里是开的，“开”这个名字就是这么来的；开单位球 ⟦B^n⟧ 在 ⟦\\mathbb{R}^n⟧ 里是开的，理由相同；空集 ⟦\\varnothing⟧ 和整个点集 ⟦M⟧ 在 ⟦M⟧ 里都是开的。空集是开的，因为它里面没有点需要检查；⟦M⟧ 是开的，因为任何邻域都在 ⟦M⟧ 里（理由是本页补的）。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 8, ess: "开不开要看所在空间。",
       say: ["开不开取决于所在的空间：把 (0, 1) 当成 ℝ² 里 x 轴上的线段，它就不再是开集，因为线段上任一点的任何小圆盘都伸到 x 轴上方，含有不在线段上的点。"],
       code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
-    { v: "open", st: 4, ess: "本质上是，开集取有限个的公共部分还是开集，取任意多个合在一起也是开集；无限个的公共部分就不一定。",
-      say: ["Proposition 2.6.8：有限个开集的交是开集，任意多个开集的并是开集。", "无限个的交不一定开：⟦(-1, 1)⟧、⟦(-\\tfrac12, \\tfrac12)⟧、⟦(-\\tfrac13, \\tfrac13)⟧……的公共部分只有 ⟦\\{0\\}⟧，而 ⟦\\{0\\}⟧ 不是开集。"],
+    { v: "open", st: 9, ess: "单位圆周在 ℝ² 里不是开集。",
+      say: ["原书 Example 2.6.7(b)：单位圆 ⟦S^1⟧ 在 ⟦\\mathbb{R}^2⟧ 里不是开集。原因（本页补）：圆周上任一点的任何小圆盘，都含有圆周里面和外面的点，它们不在 ⟦S^1⟧ 上。"],
       code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
-    { v: "open", st: 5, ess: "本质上是，连续等价于“开集拉回来还是开集”，这样说连续就不用再提 ε 和 δ。",
-      say: ["Theorem 2.6.11：f 连续当且仅当 N 里每个开集的原像是 M 里的开集。", "⇒ 的证明：设 V 开、U = f⁻¹(V)，取 x ∈ U，y = f(x) ∈ V；V 开，所以 y 的某个 ε-邻域在 V 里。", "由连续，x 的某个 δ-邻域被 f 送进这个 ε-邻域，也就送进 V，所以这个 δ-邻域在 U 里，U 是开集。"],
+    { v: "open", st: 10, ess: "离散空间里每个子集都是开集。",
+      say: ["原书的问题：离散空间的开集有哪些？答案（本页补）：所有子集。任取子集 ⟦U⟧ 和 ⟦p \\in U⟧，⟦M_{1/2}(p) = \\{p\\} \\subseteq U⟧。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 11, ess: "有限交、任意并仍是开集。",
+      say: ["原书说下面是开集两条相当重要的性质。Proposition 2.6.8：有限个开集的交是开集，任意多个开集的并是开集。原书的问题：说服自己这是对的。提示（本页补）：交里的点 ⟦p⟧ 在每个开集 ⟦U_i⟧ 里各有半径 ⟦r_i⟧，取有限个 ⟦r_i⟧ 中最小的那个；并里的点 ⟦p⟧ 在某一个 ⟦U_i⟧ 里，那个 ⟦U_i⟧ 给的邻域也在并里。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 12, ess: "无限个开集的交不一定开。",
+      say: ["无限个的交不一定开：⟦(-1, 1)⟧、⟦(-\\tfrac12, \\tfrac12)⟧、⟦(-\\tfrac13, \\tfrac13)⟧……的公共部分只有 ⟦\\{0\\}⟧，而 ⟦\\{0\\}⟧ 不是开集。这就是原书的练习：给出 ⟦\\mathbb{R}⟧ 里无限多个开集，它们的交是 ⟦\\{0\\}⟧，说明无限个开集的交不一定开。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 13, ess: "开集定理：连续等价于开集的原像是开集。",
+      say: ["原书说：所有这些的要点是下面这个定理。Theorem 2.6.11：f 连续当且仅当 N 里每个开集的原像是 M 里的开集。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 14, ess: "⇒ 的证明，照着书里的图。",
+      say: ["⇒ 的证明：设 V 开、U = f⁻¹(V)，取 x ∈ U，y = f(x) ∈ V；V 开，所以 y 的某个 ε-邻域在 V 里。", "由连续，x 的某个 δ-邻域被 f 送进这个 ε-邻域，也就送进 V，所以这个 δ-邻域在 U 里，U 是开集。"],
+      code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
+    { v: "open", st: 15, ess: "⇐ 留作练习：开集条件推出 ε-δ 连续。",
+      say: ["原书说“我只证一个方向”，另一个方向是练习：从开集条件推出 ⟦\\delta⟧-⟦\\varepsilon⟧ 连续。提示（本页补）：取 ⟦V⟧ 为 ⟦f(p)⟧ 的 ⟦\\varepsilon⟧-邻域，它是开集；它的原像是开集并且含 ⟦p⟧，所以含 ⟦p⟧ 的某个 ⟦\\delta⟧-邻域，这个 ⟦\\delta⟧ 就满足要求。"],
       code: "Definition 2.6.3：U 开 ⇔ ∀p ∈ U ∃r > 0：M_r(p) ⊆ U        Theorem 2.6.11：f 连续 ⇔ 开集的原像是开集" },
     { v: "closed", st: 1, ess: "本质上是，闭集就是点列跑不出去的集合：里面的点列收敛到哪，那个点还在里面。",
       pov: "只讲开集不讲闭集是不完整的。“闭”这个名字来自度量空间里用点列给的定义；闭区间是要记住的典型闭集。大多数集合既不开也不闭，也有集合既开又闭（后面的章节讲）。“开”和“闭”这对相反的名字由补集定理解释；画一张图，例如 ℝ² 里的闭单位圆盘，就能看出它的意思。",
-      say: ["§2.7 Definition 2.7.1：S 是闭集，是指 S 里的点列收敛到 M 里的 x 时，x 一定也在 S 里。", "例子：[0, 1] 是闭集，闭区间是要记住的典型闭集。", "反例：(0, 1) 不是闭集，因为 1/2, 1/4, 1/8, … 都在 (0, 1) 里，极限 0 却不在。"],
+      say: ["§2.7 Definition 2.7.1：S 是闭集，是指 S 里的点列收敛到 M 里的 x 时，x 一定也在 S 里。原书说：只讲开集不讲闭集是犯罪；“闭”这个名字来自度量空间里的这个定义。这一节的原型是 ⟦\\mathbb{R}^2⟧ 里的闭圆盘 ⟦x^2 + y^2 \\le r^2⟧。"],
       code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
-    { v: "closed", st: 2, ess: "本质上是，开和闭不是反义词：[0, 1) 左端缺一圈余地，右端又让点列跑了出去，所以既不开也不闭。",
-      say: ["[0, 1) 既不是开集（点 0 的邻域伸出去），也不是闭集（1 − 1/n 的极限 1 不在里面）。大多数集合既不开也不闭。"],
+    { v: "closed", st: 2, ess: "闭集的例子。",
+      say: ["例子：[0, 1] 是闭集，闭区间是要记住的典型闭集。原书 Example 2.7.4 还有：空集 ⟦\\varnothing⟧ 在 ⟦M⟧ 里是闭的，理由是空洞的：根本没有元素取自 ⟦\\varnothing⟧ 的点列；整个空间 ⟦M⟧ 在 ⟦M⟧ 里是闭的，理由是同义反复（自己验证一下）；闭区间 ⟦[0, 1]⟧ 甚至在 ⟦\\mathbb{R}^2⟧ 里也是闭的。原书的记号约定和开集一样：⟦M⟧ 清楚时把“在 ⟦M⟧ 里闭”简称“闭”。"],
       code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
-    { v: "closed", st: 3, ess: "本质上是，把一个集合里点列能跑到的点全补进去，就得到包含它的最小闭集，叫闭包。",
-      say: ["S 里的点列能收敛到的点，叫 S 的极限点；S 自己的点也是（取常数点列）。S 的极限点组成的集合 lim S 是闭集，叫 S 的闭包 S̄，它是包含 S 的最小闭集；S 闭等价于 S = S̄。例如 (0, 1) 的闭包是 [0, 1]。"],
+    { v: "closed", st: 3, ess: "反例：(0, 1) 不是闭集。",
+      say: ["反例：(0, 1) 不是闭集，因为 1/2, 1/4, 1/8, … 都在 (0, 1) 里，极限 0 却不在。"],
       code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
-    { v: "closed", st: 4, ess: "本质上是，一个集合是闭的，正好就是它外面的部分是开的。",
-      say: ["Theorem 2.7.7：S 是闭集当且仅当它的补集 M \\ S 是开集；这解释了“开”和“闭”这对相反的名字。", "画一张图来看，例如 ℝ² 里的闭单位圆盘 S：圆盘外的每一点离圆盘有一段正距离，所以有一个小邻域整个在圆盘外，M \\ S 是开集。"],
-      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" }
+    { v: "closed", st: 4, ess: "大多数集合既不开也不闭。",
+      say: ["原书提醒：这套术语有一处容易混淆，第一点，“大多数”集合既不开也不闭。原书 Example 2.7.6 就是 [0, 1)。[0, 1) 既不是开集（点 0 的邻域伸出去），也不是闭集（1 − 1/n 的极限 1 不在里面）。大多数集合既不开也不闭。"],
+      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
+    { v: "closed", st: 5, ess: "也有集合既开又闭。",
+      say: ["原书提醒的第二点：一个集合也可能既开又闭，后面的章节（第 7 章）再讲。例（本页补）：任何 ⟦M⟧ 里，⟦\\varnothing⟧ 和 ⟦M⟧ 既开又闭；离散空间里，每个子集都既开又闭，因为每个子集都是开集，它的补集也是开集。原书用下面的定理解释“开”和“闭”这对相反的名字。"],
+      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
+    { v: "closed", st: 6, ess: "极限点：点列能跑到的点。",
+      say: ["原书换一种说法。S 里的点列能收敛到的点，叫 S 的极限点；S 自己的点也是（取常数点列）。原书把 ⟦S⟧ 的极限点组成的集合记作 ⟦\\lim S = \\{p \\in M : \\exists (x_n) \\in S, \\ x_n \\to p\\}⟧，于是 ⟦S⟧ 是闭集当且仅当 ⟦S = \\lim S⟧。"],
+      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
+    { v: "closed", st: 7, ess: "闭包：包含 S 的最小闭集。",
+      say: ["S 的极限点组成的集合 lim S 是闭集，叫 S 的闭包 S̄，它是包含 S 的最小闭集；S 闭等价于 S = S̄。例如 (0, 1) 的闭包是 [0, 1]。"],
+      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
+    { v: "closed", st: 8, ess: "为什么 lim S 一定是闭集。",
+      say: ["原书的练习：证明即使 ⟦S⟧ 不闭，⟦\\lim S⟧ 也是闭集（画个图）。提示（本页补）：设 ⟦p_n \\in \\lim S⟧ 且 ⟦p_n \\to p⟧。每个 ⟦p_n⟧ 附近，在距离 ⟦\\tfrac1n⟧ 以内能找到 ⟦S⟧ 的一个点 ⟦s_n⟧；于是 ⟦d(s_n, p) \\le d(s_n, p_n) + d(p_n, p) \\to 0⟧，⟦p⟧ 也是 ⟦S⟧ 的极限点。"],
+      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
+    { v: "closed", st: 9, ess: "闭集定理：闭集就是开集的补集。",
+      say: ["Theorem 2.7.7：S 是闭集当且仅当它的补集 M \\ S 是开集；这解释了“开”和“闭”这对相反的名字。"],
+      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
+    { v: "closed", st: 10, ess: "画闭单位圆盘看一看。",
+      say: ["原书把这个定理的证明当成一道好练习，建议画图，例如取 ⟦M = \\mathbb{R}^2⟧，⟦S⟧ 为闭单位圆盘。", "画一张图来看，例如 ℝ² 里的闭单位圆盘 S：圆盘外的每一点离圆盘有一段正距离，所以有一个小邻域整个在圆盘外，M \\ S 是开集。"],
+      code: "Definition 2.7.1：S 闭 ⇔ S 里收敛点列的极限都在 S 里        Theorem 2.7.7：S 闭 ⇔ M \\ S 开" },
+    { v: "prob", st: 1, ess: "本质上是，这一章的习题拿距离、收敛、连续和开集去检验具体的空间和函数：哪些东西连续、哪些空间同胚。",
+      say: ["§2.8 习题 2A：⟦M = (M, d)⟧ 是度量空间，证明 ⟦d: M \\times M \\to \\mathbb{R}⟧ 本身是连续函数（⟦M \\times M⟧ 带积度量）。提示（本页补）：用三角不等式证明 ⟦|d(x, y) - d(x', y')| \\le d(x, x') + d(y, y')⟧，右边就是 ⟦d_{\\text{taxicab}}⟧。"],
+      code: "§2.8 习题：2A d 本身连续，2B ℚ 和 ℕ 是否同胚，2C 减法和除法连续，2D 只在 0 连续的函数，2E 严格递增函数总有连续点，2F 1/x 连续吗" },
+    { v: "prob", st: 2, ess: "习题 2B：ℚ 和 ℕ 同胚吗？",
+      say: ["习题 2B：把 ⟦\\mathbb{Q}⟧ 和 ⟦\\mathbb{N}⟧ 看成度量空间（都用显然的度量 ⟦d(x, y) = |x - y|⟧），它们同胚吗？原书提示：不同胚；从 ⟦\\mathbb{Q}⟧ 到 ⟦\\mathbb{N}⟧ 连一个连续的单射都没有。"],
+      code: "§2.8 习题：2A d 本身连续，2B ℚ 和 ℕ 是否同胚，2C 减法和除法连续，2D 只在 0 连续的函数，2E 严格递增函数总有连续点，2F 1/x 连续吗" },
+    { v: "prob", st: 3, ess: "习题 2C：减法和除法连续。",
+      say: ["习题 2C（算术的连续性，续）：证明减法 ⟦- : \\mathbb{R} \\times \\mathbb{R} \\to \\mathbb{R}⟧ 是连续映射，除法 ⟦\\div : \\mathbb{R} \\times \\mathbb{R}_{>0} \\to \\mathbb{R}⟧ 是连续映射。原书提示：可以徒手证，也可以用复合。"],
+      code: "§2.8 习题：2A d 本身连续，2B ℚ 和 ℕ 是否同胚，2C 减法和除法连续，2D 只在 0 连续的函数，2E 严格递增函数总有连续点，2F 1/x 连续吗" },
+    { v: "prob", st: 4, ess: "习题 2D：只在 0 处连续的函数。",
+      say: ["习题 2D：给出一个函数 ⟦f: \\mathbb{R} \\to \\mathbb{R}⟧，使 ⟦f⟧ 在 ⟦x⟧ 处连续当且仅当 ⟦x = 0⟧。原书提示：⟦\\pm x⟧，正负号选得巧一点。"],
+      code: "§2.8 习题：2A d 本身连续，2B ℚ 和 ℕ 是否同胚，2C 减法和除法连续，2D 只在 0 连续的函数，2E 严格递增函数总有连续点，2F 1/x 连续吗" },
+    { v: "prob", st: 5, ess: "习题 2E：严格递增的函数总有连续点。",
+      say: ["习题 2E（两颗辣椒，较难）：证明严格递增的函数 ⟦f: \\mathbb{R} \\to \\mathbb{R}⟧ 一定在某个点连续。原书提示：把跳跃的缺口投到 ⟦y⟧ 轴上；用到不可数多个正实数的和不可能有限。"],
+      code: "§2.8 习题：2A d 本身连续，2B ℚ 和 ℕ 是否同胚，2C 减法和除法连续，2D 只在 0 连续的函数，2E 严格递增函数总有连续点，2F 1/x 连续吗" },
+    { v: "prob", st: 6, ess: "习题 2F：1/x 是连续函数吗？",
+      say: ["习题 2F：有人在网上问“⟦1/x⟧ 是连续函数吗？”，在 Twitter 上引起了很大争论。你该怎么回答？原书提示：先回答这个问题：“⟦1/x⟧ 是函数吗？”"],
+      code: "§2.8 习题：2A d 本身连续，2B ℚ 和 ℕ 是否同胚，2C 减法和除法连续，2D 只在 0 连续的函数，2E 严格递增函数总有连续点，2F 1/x 连续吗" }
   ];
   makeView({ P: "p1c-", key: "p1-metric", steps: STEPS, notes: NOTES, draw: draw, legend: [["hot", "这一步讲到的条件"], ["info", "点框看说明"]] });
 })();
 
 })();
+
 /* ===== 第 II 部分 Basic Abstract Algebra ===== */
 (function () {
 /* 通用小工具：文字、点、线、一排小块 */
