@@ -12839,11 +12839,12 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
 
 /* ===== 第 42 章 停时与鞅 ===== */
 (function () {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
   var PL = {"casino": ["正面赢 n 元，反面输 2n 元", "第 1 轮下 1 元，赢了就走：赚 1 元", "输了第 2 轮下 10 元：赢了赚 10 − 2 = 8 元", "再输第 3 轮下 100 元：赢了赚 100 − 20 − 2 = 78 元", null, "几乎必然赚钱，但可能要撑任意多的钱"], "filtration": ["子 σ-代数：F ⊆ A，本身是 σ-代数", "F = {∅, A, B, Ω}：只关心 2012 年", "X 取 1、2、3：F 有 2³ = 8 个集合", "σ(X) = {X^pre(B)：B ⊆ ℝ 可测}", "滤子：F₀ ⊆ F₁ ⊆ ⋯", null, "X 是 F-可测的：每个 {X ∈ B} ∈ F", "X₃ 不是 F₂-可测的，是 F₃-可测的"], "condexp": ["E[X | X + Y = 0.6]：{X + Y = 0.6} 测度为 0，写成 0/0", "“明天下雨的概率 | 今天的天气”本身是随机变量", "Ω 有限：E(X | Y)(ω) = E[X | Y = Y(ω)]", null, "η 是 F-可测的，E[η 1_A] = E[X 1_A] 对每个 A ∈ F", "E(X | F) := η；E(X | Y) := E(X | σ(Y))", "每个 A ∈ F 上：E[E(X | Y) 1_A] = E[X 1_A]", "E(X | F) 是函数 Ω → ℝ，不是一个数", "只在差一个零测集的意义下确定"], "condprops": ["以下都是几乎必然成立", "E[E(X | F)] = E[X]", "E(aX + bY | F) = aE(X | F) + bE(Y | F)", "X ≤ Y ⇒ E(X | F) ≤ E(Y | F)", "Z 有界、F-可测 ⇒ E(ZX | F) = Z · E(X | F)", "X 和 F 独立 ⇒ E(X | F) = E[X]", "G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)", "E[(X − Z)²] = E[(X − η)²] + E[(η − Z)²] ≥ E[(X − η)²]", null], "super": ["上鞅：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁", "下鞅：≥；鞅：=", "Fₙ 默认取 σ(X₀, …, Xₙ)", "例：公平随机游走、赌徒、独立均值 1 的乘积是鞅；21 点是上鞅", "人生是上鞅（作者的玩笑）", "sup E|Xₙ| < ∞ ⇒ Xₙ 几乎必然收敛到 X_∞", null], "stop": ["能随时离场 = 能控制注码", "停时：{τ = n} ∈ Fₙ", "X_(τ∧n)：停下后数值不变", "X_τ：离场时的值", "停下的上鞅仍是上鞅", "(a) τ ≤ C 或 (b) |X_(τ∧n)| ≤ C 或 (c) E[τ] < ∞ 且每步有界 ⇒ E[X_τ] ≤ E[X₀]", null, "鞅：E[X_τ] = E[X₀]"], "stopproof": ["上鞅：E[Yₙ] ≤ E[Yₙ₋₁]", "E[X_(τ∧n)] ≤ ⋯ ≤ E[X_(τ∧0)] = E[X₀]", "问题：n → ∞ 时 E[X_(τ∧n)] → E[X_τ]？", "(a) 取 n = C：X_(τ∧C) = X_τ", "(b) Doob 收敛定理：X_(τ∧n) → X_τ", "(b) 控制收敛：|X_(τ∧n)| ≤ C", "(c) |X_(τ∧n)| ≤ W = |X₀| + ∑_(k≤τ) |X_k − X_(k−1)|", "(c) E[|X_k − X_(k−1)| 1_(τ≥k)] ≤ C μ(τ ≥ k)", "(c) E[W] ≤ E|X₀| + C · E[τ] < ∞ ⇒ 控制收敛", null], "ballot": ["μ(Alice 始终领先) = (a − b)/(a + b)", "正着看：带条件 X_(a+b) = a − b，用不了停时定理", "倒着看：一张张随机拿走选票，没有条件", "a = 2，b = 1：E[A₁ − B₁] = 2/3 ≠ 1，不是鞅", "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅", "τ = a + b − 1（一直领先）或第一个 Xᵢ = 0 的 i", "E[X_τ] = E[X₀] = (a − b)/(a + b) = 所求概率", "Xᵢ = (Aᵢ − Bᵢ)/(Aᵢ + Bᵢ)：已经知道答案的形状", null], "abra": ["E[τ]：第一次打出 ABRACADABRA", "押 1 元猜中拿 26 元：期望回报 1", "赌徒 j 从第 j 个字母开始按 ABRACADABRA 押", "Xₙ = 所有赌徒的净收益之和：鞅，X₀ = 0", "条件 (c)：E[τ] < ∞，每步变化有界", "E[X_τ] = 0", "还拿着钱的：26¹¹（ABRACADABRA）、26⁴（ABRA）、26（A）", "E[τ] = 26¹¹ + 26⁴ + 26", null], "tst": ["f(x, y) = (f(x − 1, y) + f(x, y − 1))/2，f ∈ [0, 1]", "常数函数满足", "蚂蚁每步以 1/2 左移、1/2 下移；Zₙ = f(Pₙ)", "Zₙ 是鞅", "f(x, y) = E[Zₙ] = ∑ C(n, k)/2ⁿ · f(x − k, y − n + k)", "f(x + 1, y − 1) = ∑ C(n, j + 1)/2ⁿ · f(x − j, y − n + j)", "f(x, y) − f(x + 1, y − 1) = ∑ aⱼ f(x − j, y − n + j)", "|f(x, y) − f(x + 1, y − 1)| ≤ (1/2) ∑ |aⱼ|", null, "f 在斜线 x + y = s 上是常数 g(s)", "g(s) = g(s − 1) ⇒ f 是常数"]};
-  function draw(A, root, s) {
+  function oldDraw(A, root, s) {
     var st = s.st || 1, L = PL[s.v];
     if (L && L[st - 1] === null) return orig(A, root, s);
-    return fig(A, root, s.v, st);
+    return oldFig(A, root, s.v, st);
   }
   function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
   function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
@@ -12867,7 +12868,7 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
   function tree(A, root, levels) {
     levels.forEach(function (L, j) { var y = 90 + j * 75; circ(A, root, 140, y, 24, L[0]); A.arrow(root, "M164 " + (y - 6) + " L300 " + (y - 6)); lab(A, root, 230, y - 14, "正 1/2", AC, { anchor: "middle", size: 11 }); A.chip(root, 310, y - 18, L[1], "found"); if (j < levels.length - 1) { A.arrow(root, "M140 " + (y + 24) + " L140 " + (y + 51), "warm"); lab(A, root, 150, y + 44, "反 1/2", WM, { size: 11 }); } });
   }
-  function fig(A, root, v, st) {
+  function oldFig(A, root, v, st) {
     var X, Y, i, k, n, pts, r;
     if (v === "casino") {
       if (st === 1) { LINE(A, root, "M100 230 H500", MU, 1.2); bar(A, root, 160, 230, 80, 60, GD); bar(A, root, 340, 230, 80, -120, BD); lab(A, root, 200, 155, "正面 +n", GD, { anchor: "middle", code: true }); lab(A, root, 380, 380, "反面 −2n", BD, { anchor: "middle", code: true }); lab(A, root, 560, 130, "每局期望 (n − 2n)/2 = −n/2：对赌徒不利", INK, { code: true }); return; }
@@ -13150,239 +13151,665 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       T(A, root, 560, 366, "⇒ g(s) = g(s − 1)，f 是常数。", { code: true, color: AC, bold: true });
     }
   }
+  function fig(A, root, v, st) {
+    if (v === "casino" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "casino" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "casino" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "casino" && st === 4) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "casino" && st === 5) { var X = function (k) { return 120 + (k - 1) * 120; }, Y = function (v) { return 380 - Math.log10(1 + v) * 70; }; LINE(A, root, "M80 380 H620", MU, 1.2);
+ for (var k = 1; k <= 4; k++) { var win = Math.pow(10, k - 1), lost = 2 * (Math.pow(10, k - 1) - 1) / 9; A.mk("rect", { x: X(k) - 34, y: Y(win), width: 30, height: 380 - Y(win), fill: "var(--good)", "fill-opacity": 0.5 }, root); A.mk("rect", { x: X(k) + 4, y: Y(lost), width: 30, height: 380 - Y(lost), fill: "var(--bad)", "fill-opacity": 0.5 }, root); T(A, root, X(k), 402, "k = " + k, { code: true, anchor: "middle" }); T(A, root, X(k) - 19, Y(win) - 8, String(win), { code: true, anchor: "middle", size: 11, color: GD }); T(A, root, X(k) + 19, Y(lost) - 8, String(lost), { code: true, anchor: "middle", size: 11, color: BD }); }
+ lab(A, root, 660, 150, "绿：第 k 轮赢的钱", GD); lab(A, root, 660, 184, "红：之前输掉的钱", BD); T(A, root, 660, 218, "纵轴是对数刻度", { color: MU });
+      return; }
+    if (v === "casino" && st === 6) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "casino" && st === 7) { var X = function (k) { return 80 + k * 50; }; LINE(A, root, "M80 380 H620", MU, 1.2);
+ for (var k = 1; k <= 10; k++) { var p = Math.pow(0.5, k); A.mk("rect", { x: X(k) - 18, y: 380 - p * 500, width: 36, height: p * 500, fill: "var(--accent)", "fill-opacity": 0.45, stroke: AC }, root); T(A, root, X(k), 402, String(k), { code: true, anchor: "middle" }); }
+ LINE(A, root, "M" + X(2) + " 390 V100", WM, 2.5, "5 4"); T(A, root, X(2), 92, "平均 = 2", { code: true, anchor: "middle", color: WM, bold: true });
+ lab(A, root, 660, 150, "第一次正面出现在第 k 次的概率 1/2ᵏ", AC, { code: true }); T(A, root, 660, 184, "所有柱加起来 = 1：几乎必然会出现", { code: true });
+      return; }
+    if (v === "casino" && st === 8) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "filtration" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "filtration" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "filtration" && st === 3) { RECT(A, root, 80, 90, 360, 280, MU, "none"); A.mk("rect", { x: 80, y: 90, width: 150, height: 280, fill: "var(--bad)", "fill-opacity": 0.2 }, root); T(A, root, 155, 236, "A", { code: true, anchor: "middle", bold: true, color: BD }); T(A, root, 335, 236, "B", { code: true, anchor: "middle", bold: true });
+ [["∅", "补集 Ω"], ["A", "补集 B"], ["B", "补集 A"], ["Ω", "补集 ∅"]].forEach(function (q, i) { A.chip(root, 520, 100 + i * 60, q[0], "found"); T(A, root, 600, 126 + i * 60, q[1], { code: true, color: MU }); });
+ T(A, root, 520, 370, "四个集合，补集和并都不出这四个", { bold: true });
+      return; }
+    if (v === "filtration" && st === 4) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "filtration" && st === 5) { for (var m = 0; m < 8; m++) { var x0 = 80 + (m % 4) * 210, y0 = 100 + Math.floor(m / 4) * 130; for (var b = 0; b < 3; b++) { var on = (m >> b) & 1; A.mk("rect", { x: x0 + b * 50, y: y0, width: 46, height: 60, fill: on ? COL[b] : "none", "fill-opacity": 0.4, stroke: MU }, root); T(A, root, x0 + b * 50 + 23, y0 + 36, String(b + 1), { code: true, anchor: "middle", color: on ? INK : MU }); } }
+ T(A, root, 80, 380, "每格一块 {X = k}，涂色 = 选进并集：8 种", { bold: true });
+      return; }
+    if (v === "filtration" && st === 6) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "filtration" && st === 7) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "filtration" && st === 8) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "filtration" && st === 9) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "filtration" && st === 10) { var W = [120, 200, 90, 150]; var x = 80; W.forEach(function (w, i) { A.mk("rect", { x: x, y: 120, width: w, height: 160, fill: COL[i], "fill-opacity": 0.2, stroke: COL[i], "stroke-width": 2 }, root); T(A, root, x + w / 2, 210, "X = " + [3, 7, 3, 1][i], { code: true, anchor: "middle", bold: true }); x += w; });
+ T(A, root, 80, 100, "F 的四块（各块是 F 里的事件）", { color: MU }); T(A, root, 80, 330, "知道落在哪一块 ⇒ 知道 X：X 是 F-可测的", { bold: true, color: AC }); T(A, root, 80, 364, "如果某一块里 X 取两个不同的值，就不是 F-可测的", { color: BD });
+      return; }
+    if (v === "filtration" && st === 11) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "condexp" && st === 1) { var X = function (x) { return 100 + x * 300; }, Y = function (y) { return 400 - y * 300; }; RECT(A, root, 100, 100, 300, 300, MU, "none");
+ LINE(A, root, "M" + X(0) + " " + Y(0.6) + " L" + X(0.6) + " " + Y(0), WM, 4); DOT(A, root, X(0.3), Y(0.3), AC, false, 7); LINE(A, root, "M" + X(0.3) + " " + Y(0.3) + " V400", AC, 1.5, "4 4");
+ T(A, root, X(0.3), 420, "0.3", { code: true, anchor: "middle", color: AC, bold: true }); T(A, root, X(0.62), Y(0.05), "X + Y = 0.6", { code: true, color: WM }); T(A, root, 90, 104, "1", { code: true, anchor: "end" }); T(A, root, X(1), 420, "1", { code: true, anchor: "middle" });
+ lab(A, root, 460, 160, "线段上的点均匀分布", INK); T(A, root, 460, 194, "X 从 0 到 0.6，平均 0.3", { code: true, color: AC });
+      return; }
+    if (v === "condexp" && st === 2) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "condexp" && st === 3) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "condexp" && st === 4) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "condexp" && st === 5) { for (var i = 1; i <= 6; i++) for (var j = 1; j <= 6; j++) { var on = i + j === 3; A.mk("rect", { x: 80 + (i - 1) * 50, y: 380 - j * 50, width: 46, height: 46, fill: on ? WM : "none", "fill-opacity": 0.45, stroke: MU }, root); if (on) T(A, root, 103 + (i - 1) * 50, 408 - j * 50, "X=" + i, { code: true, anchor: "middle", size: 11, bold: true }); }
+ for (var k = 1; k <= 6; k++) { T(A, root, 103 + (k - 1) * 50, 404, String(k), { code: true, anchor: "middle", size: 12 }); T(A, root, 72, 408 - k * 50, String(k), { code: true, anchor: "end", size: 12 }); }
+ lab(A, root, 420, 150, "横：X，竖：Y；36 格等可能", INK); T(A, root, 420, 184, "X + Y = 3：橙色两格", { code: true, color: WM }); T(A, root, 420, 214, "X 的平均 (1 + 2)/2 = 1.5", { code: true, bold: true });
+      return; }
+    if (v === "condexp" && st === 6) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "condexp" && st === 7) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "condexp" && st === 8) { var blocks = [[80, 200, [2, 4, 6, 4]], [280, 160, [1, 3, 2]], [440, 220, [5, 9, 7, 8, 6]]];
+ blocks.forEach(function (b, i) { A.mk("rect", { x: b[0], y: 110, width: b[1], height: 200, fill: COL[i], "fill-opacity": 0.12, stroke: COL[i], "stroke-width": 2 }, root); var n = b[2].length, s = 0; b[2].forEach(function (v, j) { s += v; var x = b[0] + (j + 0.5) * b[1] / n, y = 300 - v * 18; DOT(A, root, x, y, INK, false, 4); }); var m = s / n; LINE(A, root, "M" + b[0] + " " + (300 - m * 18) + " h" + b[1], COL[i], 3.5); T(A, root, b[0] + b[1] / 2, 340, "η = " + m, { code: true, anchor: "middle", bold: true, color: COL[i] }); });
+ T(A, root, 80, 96, "黑点：每个世界的 X；粗线：这一块里 X 的平均", { color: MU }); T(A, root, 80, 390, "η 在每块上是常数，并且每块上 ∫ η = ∫ X", { code: true, bold: true });
+      return; }
+    if (v === "condexp" && st === 9) { var X = function (x) { return 80 + x * 460; }; LINE(A, root, "M80 300 H540", MU, 1.2); LINE(A, root, "M" + X(0) + " 200 H" + X(0.4), AC, 4); LINE(A, root, "M" + X(0.4) + " 150 H" + X(1), AC, 4);
+ DOT(A, root, X(0.7), 260, WM, false, 6); DOT(A, root, X(0.7), 150, AC, true, 6); T(A, root, X(0.7), 284, "η′ 只在这一点不同", { code: true, anchor: "middle", color: WM });
+ lab(A, root, 600, 150, "η 和 η′ 只差一个测度 0 的集合", INK, { code: true }); T(A, root, 600, 184, "对每个 A：∫_A η = ∫_A η′", { code: true }); T(A, root, 600, 214, "所以两者都满足定义，都算 E(X | F)", { code: true, color: MU });
+      return; }
+    if (v === "condexp" && st === 10) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "condexp" && st === 11) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "condexp" && st === 12) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "condexp" && st === 13) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "condprops" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "condprops" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "condprops" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "condprops" && st === 4) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "condprops" && st === 5) { var X = function (x) { return 80 + x * 460; }, Y = function (y) { return 260 - y * 120; }; LINE(A, root, "M80 260 H540", MU, 1.2);
+ A.mk("rect", { x: X(0.35), y: 100, width: X(0.6) - X(0.35), height: 260, fill: "var(--warm)", "fill-opacity": 0.12 }, root); PLOT(A, root, function (x) { return x > 0.35 && x < 0.6 ? 0.8 : -0.4 - 0.3 * Math.sin(8 * x); }, 0, 1, X, Y, { color: AC, n: 400 });
+ T(A, root, X(0.475), 92, "A", { code: true, anchor: "middle", bold: true, color: WM });
+ lab(A, root, 580, 150, "若 μ(A) > 0：A 上函数 > 0，积分 > 0", BD, { code: true }); T(A, root, 580, 184, "可它等于 ∫_A (X − Y) ≤ 0：矛盾", { code: true }); T(A, root, 580, 218, "所以 μ(A) = 0", { code: true, color: AC, bold: true });
+      return; }
+    if (v === "condprops" && st === 6) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "condprops" && st === 7) { RECT(A, root, 80, 90, 400, 300, MU, "none"); A.mk("rect", { x: 120, y: 120, width: 200, height: 220, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC, "stroke-width": 2 }, root); A.mk("rect", { x: 240, y: 170, width: 200, height: 190, fill: "var(--warm)", "fill-opacity": 0.15, stroke: WM, "stroke-width": 2 }, root);
+ A.mk("rect", { x: 240, y: 170, width: 80, height: 170, fill: "var(--good)", "fill-opacity": 0.4, stroke: GD, "stroke-width": 2 }, root); T(A, root, 140, 146, "A", { code: true, bold: true, color: AC }); T(A, root, 420, 196, "B", { code: true, bold: true, color: WM }); T(A, root, 280, 260, "A ∩ B", { code: true, anchor: "middle", bold: true, color: GD });
+ lab(A, root, 530, 150, "乘 1_B 再限制到 A = 限制到 A ∩ B", INK, { code: true }); T(A, root, 530, 184, "A、B 都在 F 里 ⇒ A ∩ B 也在", { code: true }); T(A, root, 530, 214, "在 A ∩ B 上 ∫ η = ∫ X（定义）", { code: true, color: GD });
+      return; }
+    if (v === "condprops" && st === 8) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "condprops" && st === 9) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "condprops" && st === 10) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "condprops" && st === 11) { var blocks = [[80, 180, [-1.2, 0.5, 0.7]], [270, 160, [0.9, -0.9]], [440, 200, [-0.6, 1.1, -0.2, -0.3]]];
+ LINE(A, root, "M70 240 H650", MU, 1.2); blocks.forEach(function (b, i) { A.mk("rect", { x: b[0], y: 100, width: b[1], height: 280, fill: COL[i], "fill-opacity": 0.08, stroke: COL[i] }, root); var n = b[2].length; b[2].forEach(function (v, j) { var x = b[0] + (j + 0.3) * b[1] / n; A.mk("rect", { x: x, y: Math.min(240, 240 - v * 80), width: b[1] / n * 0.4, height: Math.abs(v * 80), fill: v > 0 ? GD : BD, "fill-opacity": 0.55 }, root); }); T(A, root, b[0] + b[1] / 2, 400, "η − Z 在这块上是常数", { code: true, anchor: "middle", size: 11, color: COL[i] }); });
+ lab(A, root, 680, 150, "柱：X − η", INK, { code: true }); T(A, root, 680, 184, "每块里正负抵消，平均为 0", { color: MU }); T(A, root, 680, 214, "乘一个块内常数，平均还是 0", { color: AC });
+      return; }
+    if (v === "condprops" && st === 12) { var X = function (x) { return 100 + x * 80; }; [[0, "Z = η"], [1, "Z 偏一点"], [2.2, "Z 偏很多"]].forEach(function (q, i) { var y = 130 + i * 90, a = 3, b = q[0] * q[0]; A.mk("rect", { x: X(0), y: y, width: a * 80, height: 40, fill: "var(--accent)", "fill-opacity": 0.35, stroke: AC }, root); if (b > 0) A.mk("rect", { x: X(a), y: y, width: b * 80, height: 40, fill: "var(--warm)", "fill-opacity": 0.45, stroke: WM }, root); T(A, root, 90, y + 26, q[1], { code: true, anchor: "end" }); });
+ lab(A, root, 620, 150, "蓝：E[(X − η)²]，不随 Z 变", AC, { code: true }); lab(A, root, 620, 184, "橙：E[(η − Z)²]", WM, { code: true }); T(A, root, 620, 218, "总长最短：没有橙色，Z = η", { bold: true });
+      return; }
+    if (v === "condprops" && st === 13) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "super" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "super" && st === 2) { var X = function (t) { return 100 + t * 80; }, Y = function (y) { return 240 - y * 40; }; LINE(A, root, "M80 240 H620", MU, 1);
+ var pts = [[0, 0], [1, 1], [2, 0.5], [3, 1.5]]; pth(A, root, pts, X, Y, AC, 2.5); DOT(A, root, X(3), Y(1.5), AC, false, 6);
+ [[2.5, GD], [0.0, BD]].forEach(function (q) { LINE(A, root, "M" + X(3) + " " + Y(1.5) + " L" + X(4) + " " + Y(q[0]), q[1], 2, "5 4"); DOT(A, root, X(4), Y(q[0]), q[1], false, 5); });
+ DOT(A, root, X(4), Y(1.25), WM, false, 7); T(A, root, X(4) + 12, Y(1.25) + 5, "猜测 1.25 ≤ 1.5", { code: true, color: WM, bold: true }); T(A, root, X(3), Y(1.5) - 14, "Xₙ₋₁ = 1.5", { code: true, anchor: "middle", color: AC });
+ lab(A, root, 660, 150, "下一步两种可能：4 或 −1.5（各 1/2）", INK, { code: true }); T(A, root, 660, 184, "平均值不超过现在：上鞅", { color: WM });
+      return; }
+    if (v === "super" && st === 3) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "super" && st === 4) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "super" && st === 5) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "super" && st === 6) { A.chip(root, 80, 150, "原书赔率：赢 n、输 2n", "found"); T(A, root, 80, 230, "每注期望 = n/2 − n = −n/2 < 0", { code: true, color: BD, bold: true }); T(A, root, 80, 260, "⇒ 上鞅", { code: true, color: BD });
+ A.chip(root, 520, 150, "公平赌局：赢 n、输 n", "new"); T(A, root, 520, 230, "每注期望 = n/2 − n/2 = 0", { code: true, color: GD, bold: true }); T(A, root, 520, 260, "⇒ 鞅", { code: true, color: GD });
+ T(A, root, 80, 360, "两种情况下，那套加注策略几乎必然都能赚钱", { color: MU });
+      return; }
+    if (v === "super" && st === 7) { var X = function (t) { return 90 + t * 45; }, Y = function (y) { return 380 - y * 110; }; AXES(A, root, 80, 380, 560, 70); LINE(A, root, "M80 " + Y(1) + " H560", MU, 1.2, "5 4");
+ [[3, AC], [8, WM], [15, GD]].forEach(function (q) { var r = RNG(q[0]), y = 1, pts = [[0, 1]]; for (var t = 1; t <= 10; t++) { y *= r() < 0.5 ? 0.5 : 1.5; pts.push([t, y]); } pth(A, root, pts, X, function (v) { return Y(Math.min(v, 2.7)); }, q[1], 2.5); });
+ T(A, root, 72, Y(1) + 4, "1", { code: true, anchor: "end" }); lab(A, root, 600, 150, "Xᵢ 等概率取 0.5 或 1.5（均值 1）", INK, { code: true }); T(A, root, 600, 184, "三个世界里的 Yₙ", { code: true, color: MU }); T(A, root, 600, 214, "E[Yₙ] 一直是 1", { code: true, color: AC });
+      return; }
+    if (v === "super" && st === 8) { var X = function (t) { return 80 + t * 4.4; }, Y = function (y) { return 230 - Math.max(-36, Math.min(36, y)) * 4; }; LINE(A, root, "M70 230 H540", MU, 1.2);
+ [[5, AC], [9, WM], [21, GD]].forEach(function (q) { var r = RNG(q[0]), x = 0, pts = [[0, 0]]; for (var t = 1; t <= 100; t++) { x += r() < 0.48 ? 1 : -1; pts.push([t, x]); } pth(A, root, pts, X, Y, q[1], 2); });
+ LINE(A, root, "M" + X(0) + " " + Y(0) + " L" + X(100) + " " + Y(-4), BD, 2.5, "6 4");
+ lab(A, root, 580, 150, "每局赢的概率 0.48（示意）", INK); T(A, root, 580, 184, "红虚线：期望财富，每局降 0.04", { code: true, color: BD }); T(A, root, 580, 214, "单个世界可能赢，平均在往下走", { color: MU });
+      return; }
+    if (v === "super" && st === 9) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "super" && st === 10) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "super" && st === 11) { var X = function (t) { return 80 + t * 9; }, Y = function (y) { return 240 - y * 50; }; LINE(A, root, "M70 " + Y(-1) + " H560", BD, 1.5, "5 4"); LINE(A, root, "M70 " + Y(1) + " H560", GD, 1.5, "5 4");
+ var pts = []; for (var t = 0; t <= 52; t++) pts.push([t, 1.6 * Math.sin(t * 0.5) + 0.2 * Math.sin(t * 1.7)]); pth(A, root, pts, X, Y, AC, 2.5);
+ for (var k = 0; k < 4; k++) { var t0 = 3 * Math.PI / 0.5 / 2 * 0 + (k * 2 * Math.PI + 1.5 * Math.PI) / 0.5; A.mk("rect", { x: X(t0 + 0.5), y: Y(1), width: 40, height: Y(-1) - Y(1), fill: "var(--warm)", "fill-opacity": 0.2 }, root); }
+ T(A, root, 62, Y(1) + 4, "b", { code: true, anchor: "end", color: GD }); T(A, root, 62, Y(-1) + 4, "a", { code: true, anchor: "end", color: BD });
+ lab(A, root, 600, 150, "橙色：从 a 以下爬到 b 以上", WM); T(A, root, 600, 184, "不收敛 ⇔ 对某对 a < b 穿越无穷多次", { code: true }); T(A, root, 600, 214, "上鞅：穿越次数的期望有限", { color: AC });
+      return; }
+    if (v === "super" && st === 12) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "stop" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "stop" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "stop" && st === 3) { var X = function (t) { return 80 + t * 18; }, Y = function (y) { return 230 - y * 30; }; LINE(A, root, "M70 230 H560", MU, 1); LINE(A, root, "M70 " + Y(3) + " H560 M70 " + Y(-3) + " H560", WM, 1.5, "5 4");
+ var s = [0, 1, 2, 1, 2, 3, 2, 3, 4, 3, 2, 3, 2, 1, 2, 1, 0, 1, 0, -1, 0, 1, 0, 1, 2, 1], pts = s.map(function (v, i) { return [i, v]; }); pth(A, root, pts, X, Y, AC, 2.5);
+ DOT(A, root, X(5), Y(3), GD, false, 7); T(A, root, X(5), Y(3) - 14, "第一次到 3 ✓", { anchor: "middle", color: GD, bold: true }); DOT(A, root, X(8), Y(4), BD, false, 7); T(A, root, X(8) + 10, Y(4) - 10, "最高点 ✗", { color: BD, bold: true });
+ lab(A, root, 600, 150, "✓ 在第 5 步就能确定", GD); lab(A, root, 600, 184, "✗ 第 8 步时还不知道以后会不会更高", BD);
+      return; }
+    if (v === "stop" && st === 4) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "stop" && st === 5) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "stop" && st === 6) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "stop" && st === 7) { function row(y, tau, title) { for (var n = 1; n <= 8; n++) { var on = n <= tau; A.mk("rect", { x: 80 + n * 52, y: y, width: 48, height: 40, fill: on ? AC : MU, "fill-opacity": on ? 0.35 : 0.08, stroke: MU }, root); T(A, root, 104 + n * 52, y + 25, on ? "+Δₙ" : "0", { code: true, anchor: "middle", size: 12 }); } T(A, root, 120, y + 25, title, { code: true, anchor: "end" }); }
+ row(140, 5, "τ = 5"); row(240, 2, "τ = 2"); for (var n = 1; n <= 8; n++) T(A, root, 104 + n * 52, 120, "n = " + n, { code: true, anchor: "middle", size: 11 });
+ T(A, root, 80, 340, "Δₙ = Xₙ − Xₙ₋₁；蓝格：1_(τ≥n) = 1，把这一步加上", { code: true, color: MU });
+      return; }
+    if (v === "stop" && st === 8) { A.mk("rect", { x: 80, y: 150, width: 360, height: 70, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC, "stroke-width": 2 }, root); A.mk("rect", { x: 450, y: 150, width: 120, height: 70, fill: "var(--warm)", "fill-opacity": 0.15, stroke: WM, "stroke-width": 2 }, root);
+ T(A, root, 260, 192, "前 n − 1 步：决定 1_(τ≥n)", { code: true, anchor: "middle", bold: true, color: AC }); T(A, root, 510, 192, "第 n 步", { code: true, anchor: "middle", bold: true, color: WM });
+ T(A, root, 80, 280, "E(1_(τ≥n) Δₙ | Fₙ₋₁) = 1_(τ≥n) · E(Δₙ | Fₙ₋₁) ≤ 0", { code: true, bold: true }); T(A, root, 80, 314, "已知的东西提出去；上鞅每一步的条件期望变化 ≤ 0", { color: MU });
+      return; }
+    if (v === "stop" && st === 9) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "stop" && st === 10) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "stop" && st === 11) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "stop" && st === 12) { A.chip(root, 60, 140, "想求的量（难）", "found"); A.arrow(root, "M200 190 L200 240"); T(A, root, 220, 222, "找一个鞅 Xₙ 和停时 τ", { bold: true });
+ A.chip(root, 60, 250, "= E[X_τ]", "found"); A.arrow(root, "M200 300 L200 350"); T(A, root, 220, 332, "停时定理", { bold: true }); A.chip(root, 60, 360, "= E[X₀]（容易）", "new");
+ T(A, root, 560, 200, "后面三个例子都按这个套路：", { color: MU }); T(A, root, 560, 234, "选票问题、ABRACADABRA、TST 2018", { color: AC });
+      return; }
+    if (v === "stopproof" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "stopproof" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "stopproof" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "stopproof" && st === 4) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "stopproof" && st === 5) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "stopproof" && st === 6) { var X = function (t) { return 80 + t * 11; }, Y = function (y) { return 230 - y * 30; }; LINE(A, root, "M70 230 H560", MU, 1);
+ var a = [0, 1, 0, 1, 2, 3, 2, 1, 2, 3, 4], pts = a.map(function (v, i) { return [i, Math.min(v, 3)]; }); for (var i = 11; i <= 40; i++) pts.push([i, 3]); pth(A, root, pts, X, Y, AC, 2.5); DOT(A, root, X(5), Y(3), AC, false, 6); T(A, root, X(20), Y(3) - 12, "τ = 5：之后一直是 X₅", { code: true, color: AC });
+ var b = []; for (var j = 0; j <= 40; j++) b.push([j, -1.5 - 1.2 * Math.cos(j * 0.6) / (1 + j * 0.2)]); pth(A, root, b, X, Y, WM, 2.5); T(A, root, X(20), Y(-2.4) + 22, "τ = ∞：本身收敛到 lim Xₙ", { code: true, color: WM });
+ lab(A, root, 600, 150, "两种世界里 X_(τ∧n) 的极限都是 X_τ", INK, { code: true });
+      return; }
+    if (v === "stopproof" && st === 7) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "stopproof" && st === 8) { var X = function (t) { return 80 + t * 40; }; LINE(A, root, "M80 380 H600", MU, 1.2);
+ for (var t = 1; t <= 12; t++) { var p = Math.pow(0.7, t - 1) * 0.3; A.mk("rect", { x: X(t) - 15, y: 380 - p * 900, width: 30, height: p * 900, fill: "var(--accent)", "fill-opacity": 0.45, stroke: AC }, root); T(A, root, X(t), 402, String(t), { code: true, anchor: "middle", size: 12 }); }
+ T(A, root, X(13), 380, "∞：0", { code: true, color: BD, bold: true });
+ lab(A, root, 640, 150, "τ 的分布（示意）", INK, { code: true }); T(A, root, 640, 184, "E[τ] < ∞ ⇒ τ = ∞ 的概率为 0", { code: true, color: AC });
+      return; }
+    if (v === "stopproof" && st === 9) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "stopproof" && st === 10) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "stopproof" && st === 11) { var taus = [3, 1, 5, 2, 4]; taus.forEach(function (t, w) { for (var k = 1; k <= 6; k++) { var on = k <= t; A.mk("rect", { x: 120 + k * 50, y: 100 + w * 50, width: 46, height: 40, fill: on ? AC : MU, "fill-opacity": on ? 0.4 : 0.06, stroke: MU }, root); } T(A, root, 150, 126 + w * 50, "τ = " + t, { code: true, anchor: "end" }); });
+ for (var k = 1; k <= 6; k++) T(A, root, 143 + k * 50, 90, "k = " + k, { code: true, anchor: "middle", size: 11 });
+ lab(A, root, 520, 150, "每行（世界）横着数：蓝格个数 = τ", AC, { code: true }); T(A, root, 520, 184, "竖着看第 k 列：蓝的比例 = μ(τ ≥ k)", { code: true }); T(A, root, 520, 214, "两种数法一样：E[τ] = ∑ μ(τ ≥ k)", { code: true, bold: true });
+      return; }
+    if (v === "stopproof" && st === 12) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "stopproof" && st === 13) { oldDraw(A, root, { v: v, st: 10 });
+      return; }
+    if (v === "ballot" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "ballot" && st === 2) { var X = function (t) { return 100 + t * 80; }, Y = function (y) { return 260 - y * 50; }; LINE(A, root, "M80 260 H380", MU, 1);
+ [["AAB", [0, 1, 2, 1], GD], ["ABA", [0, 1, 0, 1], BD], ["BAA", [0, -1, 0, 1], BD]].forEach(function (q, i) { var pts = q[1].map(function (v, j) { return [j, v + i * 0.06]; }); pth(A, root, pts, X, Y, q[2], 2.5); T(A, root, 420, 140 + i * 40, q[0] + (q[2] === GD ? "：始终领先 ✓" : "：有打平或落后 ✗"), { code: true, color: q[2], bold: true }); });
+ T(A, root, 420, 300, "纵轴：Alice 票数 − Bob 票数", { color: MU });
+      return; }
+    if (v === "ballot" && st === 3) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "ballot" && st === 4) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "ballot" && st === 5) { var X = function (t) { return 100 + t * 70; }, Y = function (y) { return 240 - y * 40; }; LINE(A, root, "M80 240 H560", MU, 1);
+ var fw = [0, 1, 2, 1, 2, 3, 2]; pth(A, root, fw.map(function (v, i) { return [i, v]; }), X, Y, AC, 2.5); for (var i = 0; i <= 6; i++) DOT(A, root, X(i), Y(fw[i]), AC, false, 4);
+ A.arrow(root, "M" + X(6) + " " + (Y(2) + 50) + " L" + X(0) + " " + (Y(2) + 50), "warm"); T(A, root, X(3), Y(2) + 74, "倒着读：从 A₀ − B₀ = 2 出发，每次拿走一张", { code: true, anchor: "middle", color: WM });
+ lab(A, root, 600, 150, "正着唱：差从 0 走到 a − b", AC, { code: true }); lab(A, root, 600, 184, "倒着拿：差从 a − b 走回 0", WM, { code: true }); T(A, root, 600, 218, "同一条路，只是方向相反", { color: MU });
+      return; }
+    if (v === "ballot" && st === 6) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "ballot" && st === 7) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "ballot" && st === 8) { A.chip(root, 80, 200, "剩 m 张：A 张、B 张", "found"); A.arrow(root, "M250 205 L400 130"); A.arrow(root, "M250 215 L400 290", "warm");
+ A.chip(root, 410, 105, "拿走 Alice 的：差 A − B − 1", "found"); A.chip(root, 410, 270, "拿走 Bob 的：差 A − B + 1", "new"); T(A, root, 320, 150, "A/m", { code: true, bold: true }); T(A, root, 320, 280, "B/m", { code: true, bold: true, color: WM });
+ T(A, root, 80, 380, "平均差 = (A − B)(m − 1)/m；再除以 m − 1 ⇒ (A − B)/m", { code: true, bold: true });
+      return; }
+    if (v === "ballot" && st === 9) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "ballot" && st === 10) { LINE(A, root, "M80 240 H600", MU, 1.2); for (var i = 0; i <= 6; i++) { DOT(A, root, 100 + i * 80, 240, i === 6 ? BD : AC, false, 5); T(A, root, 100 + i * 80, 268, String(i), { code: true, anchor: "middle", size: 12 }); }
+ LINE(A, root, "M580 210 V270", BD, 2.5); T(A, root, 580, 200, "a + b − 1", { code: true, anchor: "middle", color: BD, bold: true });
+ T(A, root, 100, 340, "τ 最多是 a + b − 1：条件 (a) 有限时间", { code: true, bold: true }); T(A, root, 100, 374, "X₀ = (a − b)/(a + b)，是一个常数", { code: true, color: AC });
+      return; }
+    if (v === "ballot" && st === 11) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "ballot" && st === 12) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "ballot" && st === 13) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "abra" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "abra" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "abra" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "abra" && st === 4) { var rows = [["赌徒 1", "−1 + 26 − 26 …"], ["赌徒 2", "−1"], ["赌徒 3", "−1 + 26 …"], ["赌徒 4", "−1"]];
+ rows.forEach(function (r, i) { A.mk("rect", { x: 80, y: 110 + i * 60, width: 460, height: 46, fill: COL[i], "fill-opacity": 0.12, stroke: COL[i] }, root); T(A, root, 100, 140 + i * 60, r[0], { bold: true }); T(A, root, 220, 140 + i * 60, r[1], { code: true }); });
+ T(A, root, 80, 380, "Xₙ = 把每个赌徒的账加起来", { code: true, bold: true }); T(A, root, 600, 170, "付出：每人进场时 1 元", { color: MU }); T(A, root, 600, 204, "拿回：押中时的奖金", { color: MU });
+      return; }
+    if (v === "abra" && st === 5) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "abra" && st === 6) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "abra" && st === 7) { var X = function (k) { return 90 + k * 45; }; LINE(A, root, "M70 380 H620", MU, 1.2);
+ for (var k = 0; k <= 10; k++) { var h = (k + 1) * 24; A.mk("rect", { x: X(k) - 16, y: 380 - h, width: 32, height: h, fill: "var(--warm)", "fill-opacity": 0.45, stroke: WM }, root); T(A, root, X(k), 398, "26" + ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶", "⁷", "⁸", "⁹", "¹⁰"][k], { code: true, anchor: "middle", size: 11 }); }
+ lab(A, root, 640, 150, "在场的赌徒最多 11 个", INK); T(A, root, 640, 184, "已连押中 k 次的赌徒押 26ᵏ 元", { code: true }); T(A, root, 640, 214, "柱高按 k 画（对数刻度）", { color: MU });
+      return; }
+    if (v === "abra" && st === 8) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "abra" && st === 9) { for (var i = 0; i < 24; i++) { var x = 80 + (i % 12) * 44, y = 150 + Math.floor(i / 12) * 60; A.mk("circle", { cx: x, cy: y, r: 16, fill: "var(--bad)", "fill-opacity": 0.3, stroke: BD }, root); T(A, root, x, y + 5, "1", { code: true, anchor: "middle", size: 12 }); }
+ T(A, root, 80, 290, "第 1 到第 τ 次敲键前各来一个赌徒，每人付 1 元", { bold: true }); T(A, root, 80, 324, "付出合计 = τ 元", { code: true, color: BD, bold: true });
+      return; }
+    if (v === "abra" && st === 10) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "abra" && st === 11) { var w = "ABRACADABRA"; for (var i = 0; i < 11; i++) T(A, root, 120 + i * 34, 110, w[i], { code: true, anchor: "middle", bold: true, size: 20 });
+ [[0, GD, "11 个：整个词"], [7, GD, "ABRA：重合 ✓"], [10, GD, "A：重合 ✓"], [8, BD, "BRA：开头是 ABR ✗"]].forEach(function (q, j) { var y = 170 + j * 55; for (var i = 0; i < 11 - q[0]; i++) T(A, root, 120 + (q[0] + i) * 34, y, w[i], { code: true, anchor: "middle", size: 18, color: q[1] }); T(A, root, 520, y, q[2], { color: q[1], bold: true }); });
+ T(A, root, 80, 410, "每行：把词的开头对齐到结尾，看是否完全一致", { color: MU });
+      return; }
+    if (v === "abra" && st === 12) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "abra" && st === 13) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "tst" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "tst" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "tst" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "tst" && st === 4) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "tst" && st === 5) { var X = function (i) { return 380 - i * 70; }, Y = function (j) { return 110 + j * 70; };
+ for (var n = 0; n <= 3; n++) for (var k = 0; k <= n; k++) { var cx = X(k) - (n - k) * 0, x = X(k), y = Y(n - k); var px = 380 - k * 70, py = 110 + (n - k) * 70; A.mk("circle", { cx: px, cy: py, r: 8 + 14 * BINP(n, k, 0.5), fill: "var(--accent)", "fill-opacity": 0.35, stroke: AC }, root); }
+ T(A, root, 380, 92, "(x, y)", { code: true, anchor: "middle", bold: true }); A.arrow(root, "M370 110 L320 110"); A.arrow(root, "M380 122 L380 168", "warm");
+ lab(A, root, 470, 150, "圆的大小：走 n 步后在这一点的概率", AC); T(A, root, 470, 184, "每一层：f 按这些概率加权平均 = f(x, y)", { code: true }); T(A, root, 470, 214, "左：左移；下：下移", { color: MU });
+      return; }
+    if (v === "tst" && st === 6) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "tst" && st === 7) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "tst" && st === 8) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "tst" && st === 9) { var n = 8, X = function (j) { return 110 + (j + 1) * 42; }; LINE(A, root, "M90 240 H560", MU, 1.2);
+ for (var j = -1; j <= n; j++) { var c = function (k) { return k < 0 || k > n ? 0 : Math.round(BINP(n, k, 0.5) * 256); }; var a = c(j) - c(j + 1); A.mk("rect", { x: X(j) - 14, y: Math.min(240, 240 - a * 3), width: 28, height: Math.abs(a * 3), fill: a > 0 ? GD : BD, "fill-opacity": 0.55 }, root); T(A, root, X(j), a >= 0 ? 260 : 232, String(a), { code: true, anchor: "middle", size: 11 }); T(A, root, X(j), 350, "j = " + j, { code: true, anchor: "middle", size: 11 }); }
+ lab(A, root, 580, 150, "n = 8：2⁸ aⱼ 的值", INK, { code: true }); T(A, root, 580, 184, "绿正红负，加起来 = 0", { color: MU });
+      return; }
+    if (v === "tst" && st === 10) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "tst" && st === 11) { var n = 8, X = function (k) { return 110 + k * 50; }, Y = function (v) { return 380 - v * 3.6; }; LINE(A, root, "M90 380 H560", MU, 1.2);
+ for (var k = 0; k <= n; k++) { var v = Math.round(BINP(n, k, 0.5) * 256); A.mk("rect", { x: X(k) - 16, y: Y(v), width: 32, height: 380 - Y(v), fill: k <= 4 ? "var(--good)" : "var(--warm)", "fill-opacity": 0.4, stroke: k <= 4 ? GD : WM }, root); T(A, root, X(k), Y(v) - 6, String(v), { code: true, anchor: "middle", size: 11 }); }
+ lab(A, root, 600, 150, "绿：上升段，台阶高度加起来 = 70", GD); lab(A, root, 600, 184, "橙：下降段，台阶高度加起来 = 70", WM); T(A, root, 600, 218, "合计 140 = 2 × 70（70 是中间最高的那一柱）", { code: true, bold: true });
+      return; }
+    if (v === "tst" && st === 12) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "tst" && st === 13) { oldDraw(A, root, { v: v, st: 10 });
+      return; }
+    if (v === "tst" && st === 14) { oldDraw(A, root, { v: v, st: 11 });
+      return; }
+  }
   var STEPS = [
     { v: "casino", st: 1, ess: "本质上是，输了就加倍下注、赢一次就走，几乎必然能赚钱；代价是可能要撑任意多的钱。",
       pov: "现在带着测度论去赌场。赌局赔率很差：正面赢 n 元，反面输 2n 元，看起来没有正常人会玩。可如果时间和钱都无限，几乎必然能赚钱：硬币几乎必然会出现正面，期望只要 2 次，那还能出什么错？这一章要说明，在“有限时间”或“有限的钱”这类理智的条件下，这样赚不到钱，这就是停时定理。证明它需要先定义条件概率，再引入鞅（公平赌场的推广）。明白从拉斯维加斯捞钱是徒劳之后，就停止赌博，回去解数学题：一些看起来和赌博毫无关系的题，可以用一个合适的鞅解出来。",
       say: ["§42.1 Example 42.1.1：一个赔率很差的赌局：抛硬币，正面赢 n 元，反面输 2n 元。"],
       code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
-    { v: "casino", st: 2, ess: "策略：先下 1 元，赢了就走。",
+    { v: "casino", st: 2, ess: "策略：先下注 1 元。",
       say: ["策略：先下注 1 元，赢了就带着 1 元离开。"],
       code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
     { v: "casino", st: 3, ess: "输了下 10 元。",
       say: ["输了下一轮下 10 元，赢了离开时赚 10 − 2 = 8 元。"],
       code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
-    { v: "casino", st: 4, ess: "再输下 100 元，依此类推。",
+    { v: "casino", st: 4, ess: "再输下 100 元。",
       say: ["再输就下 100 元，赢了赚 100 − 20 − 2 = 78 元；依此类推。"],
       code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
-    { v: "casino", st: 5, ess: "第 k 轮第一次正面时的盈亏和概率。",
+    { v: "casino", st: 5, ess: "一般地：赢的那一注总比之前输的多。",
+      say: ["一般地，第 k 轮才第一次出现正面时：这一轮下注 10^(k−1) 元并赢得 10^(k−1) 元；之前 k − 1 轮共输掉 2(1 + 10 + ⋯ + 10^(k−2)) 元，不到这一注的四分之一，所以总是赚钱。（本页补写。）"],
+      code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
+    { v: "casino", st: 6, ess: "各轮的情况列成表。",
       say: ["上表列出第 k 轮第一次出现正面时的情况：这一轮的注码、之前输掉的钱、离场时赚的钱、这件事的概率 1/2ᵏ。"],
       code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
-    { v: "casino", st: 6, ess: "几乎必然赚钱，漏洞是钱要无限多。",
-      say: ["硬币几乎必然会出现正面，第一次正面的期望次数只有 2，所以几乎每个世界最终都赚钱。漏洞是要撑到正面出现，可能需要任意多的钱。本章路线见右边。"],
+    { v: "casino", st: 7, ess: "正面几乎必然出现，平均只要 2 次。",
+      say: ["硬币几乎必然会出现正面，第一次正面的期望次数只有 2，所以几乎每个世界最终都赚钱。（期望次数是 1 · 1/2 + 2 · 1/4 + 3 · 1/8 + ⋯ = 2；括号是本页补的。）"],
+      code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
+    { v: "casino", st: 8, ess: "漏洞：可能需要任意多的钱。",
+      say: ["漏洞是要撑到正面出现，可能需要任意多的钱。本章路线见右边。"],
       code: "第 k 轮赢：赚 10^(k−1) − 2(10^(k−1) − 1)/9 > 0，概率 2^(−k)        硬币第一次正面的期望次数 = 2" },
     { v: "filtration", st: 1, ess: "本质上是，用一串越来越大的事件集合记录“到第 n 步为止知道了什么”。",
       pov: "我们把 Ω 看成所有世界的空间，但任何时刻我们只知道世界的一部分信息。比如写作时我们知道世界没有在 2012 年毁灭，但人类未来的命运还不太确定。子 σ-代数就是用来提问某一部分信息的那些集合；滤子把它们按时间排起来，因为年纪越大知道得越多。更重要的是：X 是 F-可测的，意思就是 X 只由 F 里的信息决定。这样不仅能形式化“部分信息”，还能形式化“只依赖部分信息”。",
       say: ["§42.2 Definition 42.2.1：子 σ-代数 F 是 Ω 上的一个 σ-代数，并且 F ⊆ A。"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
-    { v: "filtration", st: 2, ess: "例：只关心 2012 年世界是否毁灭。",
+    { v: "filtration", st: 2, ess: "只关心 2012 年。",
       say: ["例：Ω = A ⊔ B，A 是世界在 2012 年毁灭的那些 ω；只关心 2012 年，就取 F = {∅, A, B, Ω}。"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
-    { v: "filtration", st: 3, ess: "随机变量取三个值，生成 8 个集合。",
+    { v: "filtration", st: 3, ess: "检查它确实是 σ-代数。",
+      say: ["检查：σ-代数要包含 ∅ 和 Ω，并且对补集和可数并封闭。{∅, A, B, Ω} 里 A 的补集是 B，B 的补集是 A，任意几个的并还在里面，所以满足。它只能回答一个是非题：世界有没有在 2012 年毁灭。（本页补写。）"],
+      code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
+    { v: "filtration", st: 4, ess: "取三个值的随机变量。",
       say: ["Example 42.2.2：X 取 1、2、3 三个值时，F 由 {X = 1}、{X = 2}、{X = 3} 的所有并组成，共 8 个集合。"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
-    { v: "filtration", st: 4, ess: "随机变量生成的子 σ-代数。",
+    { v: "filtration", st: 5, ess: "为什么是 8 个：三块各选或不选。",
+      say: ["为什么是 8 个：三块 {X = 1}、{X = 2}、{X = 3} 每块选或不选，2³ = 8 种选法，每种选法的并是一个集合（全不选是 ∅）。（本页补写。）"],
+      code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
+    { v: "filtration", st: 6, ess: "X 生成的子 σ-代数。",
       say: ["Definition 42.2.3：σ(X) = {X^pre(B)：B ⊆ ℝ 可测}，是 X 生成的子 σ-代数。"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
-    { v: "filtration", st: 5, ess: "滤子：知道得越来越多。",
+    { v: "filtration", st: 7, ess: "滤子：知道得越来越多。",
       say: ["Definition 42.2.4：滤子是一列嵌套的子 σ-代数 F₀ ⊆ F₁ ⊆ ⋯：年纪越大，知道得越多。"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
-    { v: "filtration", st: 6, ess: "抛硬币：只看前 n 次能判断的事件。",
+    { v: "filtration", st: 8, ess: "抛硬币的滤子。",
       say: ["Example 42.2.5：无聊的课上一直抛硬币，Ω = {H, T}^∞，Fₙ 由“只看前 n 次结果就能判断”的事件组成（左图是前两层）。"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
-    { v: "filtration", st: 7, ess: "可测：知道这些事件，就能算出随机变量的值。",
-      say: ["随机变量 X 叫 F-可测的，是指每个 {X ∈ B}（B ⊆ ℝ 可测）都在 F 里；也就是只要知道 F 里每个事件发生没有，就能算出 X 的值。"],
+    { v: "filtration", st: 9, ess: "F-可测：每个 {X ∈ B} 都在 F 里。",
+      say: ["随机变量 X 叫 F-可测的，是指每个 {X ∈ B}（B ⊆ ℝ 可测）都在 F 里；"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
-    { v: "filtration", st: 8, ess: "第三次的结果只看前两次判断不了。",
+    { v: "filtration", st: 10, ess: "知道 F 就能算出 X。",
+      say: ["也就是只要知道 F 里每个事件发生没有，就能算出 X 的值。F 把 Ω 切成几块时，这等于说 X 在每一块上是常数（这句是本页补的）。"],
+      code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
+    { v: "filtration", st: 11, ess: "第三次结果不是 F₂-可测的。",
       say: ["Example 42.2.7：第三次的结果 X₃ 不是 F₂-可测的（只看前两次判断不了第三次），是 F₃-可测的。"],
       code: "子 σ-代数 F ⊆ A        σ(X) = {X^pre(B)}        滤子 F₀ ⊆ F₁ ⊆ ⋯        X 是 F-可测的 ⇔ X 只由 F 的信息决定" },
     { v: "condexp", st: 1, ess: "本质上是，条件期望是一个随机变量：在每个世界里，按已知的信息给出 X 的最好平均值。",
       pov: "定义鞅需要条件概率，可这出乎意料地棘手。X、Y 独立均匀分布在 [0, 1] 上，问“X + Y = 0.6 时 X 的期望”，直觉答案是 0.3；可是条件 X + Y = 0.6 的集合测度为 0，写成两个积分相除就是 0/0。测度论的处理办法是对随机变量（更一般地，对子 σ-代数）取条件，结果本身是一个随机变量。作者承认 E(X | F) 这个记号很糟糕，因为它是一整个函数 Ω → ℝ，不是像 E[X] 那样的一个数；他尽量用圆括号区分。而且必须牺牲一个测度 0 的集合：只在零测集上改动 T，条件期望不应该变。",
-      say: ["§42.3 Example 42.3.1：X、Y 独立、均匀分布在 [0, 1] 上，问“X + Y = 0.6 时 X 的期望”。直觉答案是 0.3；可是集合 S = {X + Y = 0.6} 测度为 0，写成 ∫_S X 除以 ∫_S 1 就是 0/0（左图）。"],
+      say: ["§42.3 Example 42.3.1：X、Y 独立、均匀分布在 [0, 1] 上，问“X + Y = 0.6 时 X 的期望”。直觉答案是 0.3；"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 2, ess: "条件概率本身是随机变量。",
+    { v: "condexp", st: 2, ess: "可是这条线测度为 0，直接除是 0/0。",
+      say: ["可是集合 S = {X + Y = 0.6} 测度为 0，写成 ∫_S X 除以 ∫_S 1 就是 0/0（左图）。"],
+      code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
+    { v: "condexp", st: 3, ess: "条件概率本身是随机变量。",
       say: ["动机：“明天下雨的概率 | 今天的天气”本身是一个随机变量，因为今天的天气是随机变量。比如今晚的天气预报 Z，在每个世界里给出一个数。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 3, ess: "Ω 有限时可以直接定义。",
+    { v: "condexp", st: 4, ess: "Ω 有限时直接定义。",
       say: ["Ω 有限时可以直接定义 E(X | Y)(ω) = E[X | Y = Y(ω)]。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 4, ess: "两颗骰子：E(X | X + Y) = (X + Y)/2。",
-      say: ["Example 42.3.2：两颗骰子，E[X | X + Y = 3] = 1.5；E(X | X + Y) 是随机变量，在 X + Y = 3 的世界里取 1.5；一般地 E(X | X + Y) = (X + Y)/2（右表）。"],
+    { v: "condexp", st: 5, ess: "两颗骰子：和为 3 时 X 平均 1.5。",
+      say: ["Example 42.3.2：两颗骰子，E[X | X + Y = 3] = 1.5（X + Y = 3 只有 (1, 2) 和 (2, 1) 两种，X 的平均是 1.5；括号是本页补的）。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 5, ess: "一般定义：只用已知信息，并且在每个已知事件上积分对得上。",
-      say: ["Proposition 42.3.3：X 绝对可积（E|X| < ∞），F 是子 σ-代数，则存在函数 η: Ω → ℝ，η 是 F-可测的，并且每个 A ∈ F 都满足 E[η · 1_A] = E[X · 1_A]。η 在几乎必然的意义下唯一。证明略，用到 Radon–Nikodym 导数。"],
+    { v: "condexp", st: 6, ess: "E(X | X + Y) 是一个随机变量。",
+      say: ["E(X | X + Y) 是随机变量，在 X + Y = 3 的世界里取 1.5；一般地 E(X | X + Y) = (X + Y)/2（右表）。理由：X + Y = s 的世界里，由对称 X 和 Y 的平均一样，两者之和是 s（理由是本页补的）。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 6, ess: "记号 E(X | F)。",
+    { v: "condexp", st: 7, ess: "一般情形：存在这样的 η。",
+      say: ["Proposition 42.3.3：X 绝对可积（E|X| < ∞），F 是子 σ-代数，则存在函数 η: Ω → ℝ，η 是 F-可测的，并且每个 A ∈ F 都满足 E[η · 1_A] = E[X · 1_A]。"],
+      code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
+    { v: "condexp", st: 8, ess: "有限情形：η 是每块里的平均。",
+      say: ["在 F 把 Ω 切成有限几块时，这两条正好说：η 在每块上是常数（F-可测），常数就是 X 在这一块上的平均（取 A = 这一块）。（本页补写。）"],
+      code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
+    { v: "condexp", st: 9, ess: "η 只在差一个零测集的意义下唯一。",
+      say: ["η 在几乎必然的意义下唯一。证明略，用到 Radon–Nikodym 导数。"],
+      code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
+    { v: "condexp", st: 10, ess: "记号：条件期望。",
       say: ["Definition 42.3.4：把 η 记作 E(X | F)，叫 X 关于 F 的条件期望；E(X | Y) 指 E(X | σ(Y))。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 7, ess: "积分对得上，就是在每个事件上做全期望公式。",
+    { v: "condexp", st: 11, ess: "第二个条件：全期望公式在每个 A 上成立。",
       say: ["第二个条件可以理解成：全期望公式 E[E(X | Y)] = E[X] 在每个 A ∈ F 上都成立。例如 A 取左图的橙色带 0.6 − ε < X + Y < 0.6 + ε。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 8, ess: "它是一个函数，不是一个数。",
+    { v: "condexp", st: 12, ess: "记号很糟糕：它是一个函数。",
       say: ["Remark 42.3.6：E(X | F) 这个记号很糟糕，因为它是一整个函数 Ω → ℝ，不是像 E[X] 那样的一个数；作者用圆括号区分。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
-    { v: "condexp", st: 9, ess: "只在差一个零测集的意义下确定。",
+    { v: "condexp", st: 13, ess: "只在差一个零测集的意义下确定。",
       say: ["Abuse 42.3.7：而且它只在差一个零测集的意义下确定。只在零测集上改动 T，条件期望不应该变，所以必须牺牲一个测度 0 的集合。"],
       code: "Proposition 42.3.3：η 是 F-可测的，∀A ∈ F：E[η · 1_A] = E[X · 1_A]  ⇒  η = E(X | F)        E(X | X + Y) = (X + Y)/2" },
     { v: "condprops", st: 1, ess: "本质上是，条件期望像普通期望一样线性、单调，已知的东西可以提出去，而且它是 X 在已知信息上的最好猜测。",
       pov: "原书在这里留了一个“性质”的待写标记。下面按作者的写法补写最常用的几条。它们的证明全是同一个套路：验证右边满足条件期望定义的两条（F-可测；在每个 A ∈ F 上积分对得上），再用几乎必然唯一性。下一节证明停时定理时会用到其中两条。",
       say: ["（补写）以下等式和不等式都是几乎必然成立。X、Y 绝对可积，F 是子 σ-代数。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
-    { v: "condprops", st: 2, ess: "取期望得到原来的期望。",
+    { v: "condprops", st: 2, ess: "取期望。",
       say: ["取期望：E[E(X | F)] = E[X]。证明：定义的第二条取 A = Ω。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
     { v: "condprops", st: 3, ess: "线性。",
       say: ["线性：E(aX + bY | F) = aE(X | F) + bE(Y | F)。右边 F-可测，并且在每个 A ∈ F 上积分对得上，因为积分是线性的。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
     { v: "condprops", st: 4, ess: "单调。",
-      say: ["单调：X ≤ Y ⇒ E(X | F) ≤ E(Y | F)。证明：A = {E(X | F) > E(Y | F)} 属于 F，在 A 上 E(X | F) − E(Y | F) 的积分等于 X − Y 的积分 ≤ 0，而被积函数在 A 上 > 0，所以 μ(A) = 0。"],
+      say: ["单调：X ≤ Y ⇒ E(X | F) ≤ E(Y | F)。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
-    { v: "condprops", st: 5, ess: "已知的东西提出去。",
-      say: ["已知的东西提出去：Z 有界并且 F-可测 ⇒ E(ZX | F) = Z · E(X | F)。特别地 E(Z | F) = Z。Z = 1_B（B ∈ F）时：E[1_B η 1_A] = E[η 1_(A∩B)] = E[X 1_(A∩B)] = E[1_B X 1_A]；再推到简单函数，再取极限。"],
+    { v: "condprops", st: 5, ess: "单调的证明：正的函数积分不大于 0，只能在零测集上。",
+      say: ["证明：A = {E(X | F) > E(Y | F)} 属于 F，在 A 上 E(X | F) − E(Y | F) 的积分等于 X − Y 的积分 ≤ 0，而被积函数在 A 上 > 0，所以 μ(A) = 0。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
-    { v: "condprops", st: 6, ess: "独立的东西换成平均。",
+    { v: "condprops", st: 6, ess: "已知的东西提出去。",
+      say: ["已知的东西提出去：Z 有界并且 F-可测 ⇒ E(ZX | F) = Z · E(X | F)。特别地 E(Z | F) = Z。"],
+      code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
+    { v: "condprops", st: 7, ess: "证明：先对指示函数验证。",
+      say: ["Z = 1_B（B ∈ F）时：E[1_B η 1_A] = E[η 1_(A∩B)] = E[X 1_(A∩B)] = E[1_B X 1_A]；再推到简单函数，再取极限。中间的等号用定义的第二条，因为 A ∩ B 也属于 F（这句是本页补的）。"],
+      code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
+    { v: "condprops", st: 8, ess: "独立的东西换成平均。",
       say: ["独立的东西换成平均：X 和 F 独立 ⇒ E(X | F) = E[X]（一个常数）。证明：常数是 F-可测的，并且 E[X 1_A] = E[X] μ(A) = E[E[X] · 1_A]。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
-    { v: "condprops", st: 7, ess: "塔性质：先细后粗等于直接粗。",
+    { v: "condprops", st: 9, ess: "塔性质。",
       say: ["塔性质：G ⊆ F 都是子 σ-代数 ⇒ E(E(X | F) | G) = E(X | G)。证明：每个 A ∈ G 也属于 F，所以 E[E(X | F) 1_A] = E[X 1_A] = E[E(X | G) 1_A]。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
-    { v: "condprops", st: 8, ess: "最好的猜测：平方误差最小。",
-      say: ["最好的猜测：E[X²] < ∞ 时，在所有 F-可测的 Z（E[Z²] < ∞）里，η = E(X | F) 使 E[(X − Z)²] 最小。把 X − Z 写成 (X − η) + (η − Z)，交叉项 E[(X − η)(η − Z)] = 0（先用取期望，再把 F-可测的 η − Z 提出去），所以 E[(X − Z)²] = E[(X − η)²] + E[(η − Z)²]。"],
+    { v: "condprops", st: 10, ess: "最好的猜测。",
+      say: ["最好的猜测：E[X²] < ∞ 时，在所有 F-可测的 Z（E[Z²] < ∞）里，η = E(X | F) 使 E[(X − Z)²] 最小。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
-    { v: "condprops", st: 9, ess: "正交投影；用两颗骰子检验。",
+    { v: "condprops", st: 11, ess: "拆开以后交叉项为 0。",
+      say: ["把 X − Z 写成 (X − η) + (η − Z)，交叉项 E[(X − η)(η − Z)] = 0（先用取期望，再把 F-可测的 η − Z 提出去）。展开是 E[(X − η)(η − Z)] = E[E((X − η)(η − Z) | F)] = E[(η − Z) · E(X − η | F)] = E[(η − Z) · 0]（展开是本页补的）。"],
+      code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
+    { v: "condprops", st: 12, ess: "所以平方误差分成两块，Z = η 时最小。",
+      say: ["所以 E[(X − Z)²] = E[(X − η)²] + E[(η − Z)²]。第一项和 Z 无关，第二项 ≥ 0、在 Z = η 时为 0，所以 η 最好（这句是本页补的）。"],
+      code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
+    { v: "condprops", st: 13, ess: "正交投影；骰子检验。",
       say: ["这就是说 E(X | F) 是 X 在“只依赖 F 的随机变量”这个子空间上的正交投影（右图）。用两颗骰子检验（左表）：E(X | X + Y) = (X + Y)/2，取期望得 E[(X + Y)/2] = 3.5 = E[X]。"],
       code: "E[E(X | F)] = E[X]        E(ZX | F) = Z E(X | F)（Z 是 F-可测的）        G ⊆ F ⇒ E(E(X | F) | G) = E(X | G)        E(X | F) = 正交投影" },
     { v: "super", st: 1, ess: "本质上是，鞅是一场公平的赌局：已知过去，下一步的期望等于现在；上鞅是平均越来越差的赌局。",
       pov: "本节的原型例子：有庄家优势的赌场是上鞅。作者还给了一个“轻佻、煽动性”的例子：人生是上鞅。生活有起有落，你可能某天中了彩票；但每天都有很多事可能出错，按墨菲定律这比好事更可能发生，年纪越大责任越多、健康越差，所以“期望下来，每一天都比前一天差一点”是对未来的合理描述。作者还说，大家都直接把 Fₙ 取成前面的变量生成的 σ-代数，没人真在意滤子；结果对一般滤子同样成立。",
       say: ["§42.4 Definition 42.4.1：X₀, X₁, … 是随机变量，F₀ ⊆ F₁ ⊆ ⋯ 是滤子。(Xₙ) 是上鞅，是指每个 Xₙ 绝对可积，Xₙ 是 Fₙ-可测的，并且 E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁。"],
       code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
-    { v: "super", st: 2, ess: "下鞅和鞅。",
+    { v: "super", st: 2, ess: "读定义：对下一步的最好猜测不超过现在。",
+      say: ["读这个定义：E(Xₙ | Fₙ₋₁) 是已知到第 n − 1 步为止的一切时对 Xₙ 的最好猜测；上鞅说这个猜测不超过现在的值 Xₙ₋₁，也就是平均而言只会变少。“Xₙ 是 Fₙ-可测的”是说到第 n 步时 Xₙ 已经知道了。（本页补写。）"],
+      code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
+    { v: "super", st: 3, ess: "下鞅和鞅。",
       say: ["不等号换成 ≥ 叫下鞅，换成 = 叫鞅。Xₙ 是鞅当且仅当它既是上鞅又是下鞅，所以定理只对上鞅证明。"],
       code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
-    { v: "super", st: 3, ess: "滤子默认取前面的变量生成的。",
+    { v: "super", st: 4, ess: "滤子取成前面的变量生成的。",
       say: ["Abuse 42.4.2（反正没人用滤子）：作者以后总是直接把 Fₙ 取成前面的变量生成的 σ-代数，不再说明；后面的结果对一般的滤子同样成立。"],
       code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
-    { v: "super", st: 4, ess: "几个鞅和上鞅的例子。",
-      say: ["Example 42.4.3：(a) 蚂蚁的公平随机游走是鞅；(b) 开头的赌徒是鞅；(c) Xᵢ 独立、均值 1，乘积 Yₙ = X₁⋯Xₙ 是鞅；(d) 一直玩 21 点的财富是上鞅（庄家优势）。"],
+    { v: "super", st: 5, ess: "例 (a)：公平随机游走。",
+      say: ["Example 42.4.3：(a) 蚂蚁的公平随机游走是鞅：下一步 +1、−1 各一半，平均不变（冒号后是本页补的）；"],
       code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
-    { v: "super", st: 5, ess: "作者的玩笑：人生是上鞅。",
+    { v: "super", st: 6, ess: "例 (b)：开头的赌徒。",
+      say: ["(b) 开头的赌徒是鞅（原书的理由是每一注的期望是 0）。注意：按 §42.1 的赔率（正面赢 n 元、反面输 2n 元），每一注的期望是 n/2 − n = −n/2 < 0，所以严格说是上鞅；换成公平赌局（正面赢 n、反面输 n）才是鞅（这条注意是本页补的）。"],
+      code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
+    { v: "super", st: 7, ess: "例 (c)：均值 1 的独立变量相乘。",
+      say: ["(c) Xᵢ 独立、均值 1，乘积 Yₙ = X₁⋯Xₙ 是鞅：E(Yₙ | Fₙ₋₁) = Yₙ₋₁ · E[Xₙ] = Yₙ₋₁，因为 Yₙ₋₁ 已知、可以提出去，Xₙ 和过去独立、换成平均 1（冒号后是本页补的）；"],
+      code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
+    { v: "super", st: 8, ess: "例 (d)：一直玩 21 点。",
+      say: ["(d) 一直玩 21 点的财富是上鞅（庄家优势）。"],
+      code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
+    { v: "super", st: 9, ess: "人生是上鞅。",
       say: ["Example 42.4.4（作者自称轻佻、煽动性的例子）：人生是上鞅。生活有起有落，可每天都有很多事可能出错，按墨菲定律这比好事更可能发生；年纪越大责任越多、健康越差，所以“期望下来，每一天都比前一天差一点”。"],
       code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
-    { v: "super", st: 6, ess: "Doob 鞅收敛定理：有界的上鞅收敛。",
-      say: ["Theorem 42.4.5（Doob 鞅收敛定理）：上鞅满足 sup E[|Xₙ|] < ∞，则存在随机变量 X_∞，使 Xₙ 几乎必然收敛到 X_∞。原书不证；标准证明是数序列“从 a 以下爬到 b 以上”的次数，想学可看 Durrett《Probability: Theory and Examples》第 5 版 §4.2。"],
+    { v: "super", st: 10, ess: "Doob 鞅收敛定理。",
+      say: ["Theorem 42.4.5（Doob 鞅收敛定理）：上鞅满足 sup E[|Xₙ|] < ∞，则存在随机变量 X_∞，使 Xₙ 几乎必然收敛到 X_∞。"],
       code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
-    { v: "super", st: 7, ess: "模拟：公平游走和亏钱的游走。",
+    { v: "super", st: 11, ess: "证明思路：数来回穿越的次数。",
+      say: ["原书不证；标准证明是数序列“从 a 以下爬到 b 以上”的次数，想学可看 Durrett《Probability: Theory and Examples》第 5 版 §4.2。直观：一个世界里 Xₙ 不收敛，就要在某两个数 a < b 之间来回穿无穷多次；而上鞅平均只会往下走，这种向上穿越次数的期望有限（直观是本页补的）。"],
+      code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
+    { v: "super", st: 12, ess: "模拟：公平游走和往下漂的游走。",
       say: ["左图模拟三条公平随机游走（蓝）和三条每步期望 −0.1 的游走（橙）。"],
       code: "Definition 42.4.1：E(Xₙ | Fₙ₋₁) ≤ Xₙ₋₁（上鞅），≥（下鞅），=（鞅）        Theorem 42.4.5：sup E|Xₙ| < ∞ ⇒ Xₙ → X_∞ a.s." },
     { v: "stop", st: 1, ess: "本质上是，只用过去的信息决定何时离场，并且时间、钱或注码有限，就无法从公平赌局里赚到期望。",
       pov: "开头赌徒的关键优势是能随时离场（等价地说，能控制注码；永远下 0 元就等于离场）。停时把“何时离场”形式化：是否在第 n 步停，只能用到第 n 步为止的信息。停时定理可以俏皮地说成“唯一的赢法是不玩”。它让我们别再赌博，却没法用来计算任何东西，因为只知道 E[X_τ] ≤ E[X₀]。但对鞅，等号成立，这终于能用来算题：只要把想要的量写成某个鞅的 E[X_τ]，它就等于容易算的 E[X₀]。",
       say: ["§42.5 开头那个赌徒的关键优势是能随时离场（等价地说，能控制注码：永远下 0 元就等于离场）。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
-    { v: "stop", st: 2, ess: "停时：是否停只看到目前为止的信息。",
+    { v: "stop", st: 2, ess: "停时的定义。",
       say: ["Definition 42.5.1：停时是函数 τ: Ω → {0, 1, 2, …} ∪ {∞}，每个集合 {ω：τ(ω) = n} 都属于 Fₙ：是否在第 n 步停，只能用到第 n 步为止的信息。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
-    { v: "stop", st: 3, ess: "停下后数值不再变。",
+    { v: "stop", st: 3, ess: "例：第一次碰到 ±3 是停时，最高点不是。",
+      say: ["例：“第一次碰到 ±3 就停”是停时，到第 n 步时看前 n 步就知道该不该停；“在整局的最高点停”不是停时，因为要知道以后不会更高。（本页补写。）"],
+      code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
+    { v: "stop", st: 4, ess: "停下后数值不再变。",
       say: ["X_(τ∧n)(ω) = X_(min(τ(ω), n))(ω)：在 τ = 3 的世界里，X_(τ∧4) = X_(τ∧5) = ⋯ = X₃，停下后数值不再变。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
-    { v: "stop", st: 4, ess: "离场时的值。",
+    { v: "stop", st: 5, ess: "离场时的值。",
       say: ["X_τ 是离场时的值：τ 有限时是 X_(τ(ω))(ω)；τ = ∞ 时是 lim Xₙ(ω)（如果存在）；要求两者都不成立的世界测度为 0。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
-    { v: "stop", st: 5, ess: "停下的上鞅仍是上鞅。",
-      say: ["Proposition 42.5.2：停下的上鞅仍是上鞅。证明：X_(τ∧n) = X_(τ∧(n−1)) + 1_(τ≥n)(Xₙ − Xₙ₋₁)，而 1_(τ≥n) 是 Fₙ₋₁-可测的，可以提出条件期望，乘上 E(Xₙ − Xₙ₋₁ | Fₙ₋₁) ≤ 0。"],
+    { v: "stop", st: 6, ess: "停下的上鞅仍是上鞅。",
+      say: ["Proposition 42.5.2：停下的上鞅仍是上鞅。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
-    { v: "stop", st: 6, ess: "Doob 停时定理：三个条件之一，期望不增。",
+    { v: "stop", st: 7, ess: "证明：还在玩就加上这一步，停了就不变。",
+      say: ["证明：X_(τ∧n) = X_(τ∧(n−1)) + 1_(τ≥n)(Xₙ − Xₙ₋₁)。τ ≥ n 时第 n 步还在玩，加上这一步的变化；τ < n 时已经停了，指示函数是 0，数值不变（后一句是本页补的）。"],
+      code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
+    { v: "stop", st: 8, ess: "1_(τ≥n) 在第 n − 1 步就知道了。",
+      say: ["而 1_(τ≥n) 是 Fₙ₋₁-可测的，可以提出条件期望，乘上 E(Xₙ − Xₙ₋₁ | Fₙ₋₁) ≤ 0。{τ ≥ n} 是 {τ ≤ n − 1} 的补集，只用到第 n − 1 步为止的信息（这句是本页补的）。"],
+      code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
+    { v: "stop", st: 9, ess: "Doob 停时定理。",
       say: ["Theorem 42.5.3（Doob 停时定理）：只要满足 (a) 有限时间 τ ≤ C、(b) 有限的钱 |X_(τ∧n)| ≤ C、(c) 有限注码 E[τ] < ∞ 且 τ ≥ n 时 E(|Xₙ − Xₙ₋₁| | Fₙ₋₁) ≤ C 中的任何一条，X_τ 就几乎处处有定义，并且 E[X_τ] ≤ E[X₀]。作者俏皮地说：唯一的赢法是不玩。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
-    { v: "stop", st: 7, ess: "开头的策略三条都不满足。",
+    { v: "stop", st: 10, ess: "开头的策略三条都不满足。",
       say: ["上表做 Exercise 42.5.4：开头的策略三条都不满足，所以定理不适用；一旦限制钱或时间，就赚不到钱。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
-    { v: "stop", st: 8, ess: "鞅：离场时的期望等于开始时的期望。",
-      say: ["Corollary 42.5.5：下鞅给出 E[X_τ] ≥ E[X₀]，鞅给出 E[X_τ] = E[X₀]。这终于能算东西了：把想要的量写成某个鞅的 E[X_τ]，它就等于容易算的 E[X₀]。"],
+    { v: "stop", st: 11, ess: "下鞅和鞅的版本。",
+      say: ["Corollary 42.5.5：下鞅给出 E[X_τ] ≥ E[X₀]，鞅给出 E[X_τ] = E[X₀]。"],
+      code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
+    { v: "stop", st: 12, ess: "用法：难算的量写成离场值的期望。",
+      say: ["这终于能算东西了：把想要的量写成某个鞅的 E[X_τ]，它就等于容易算的 E[X₀]。"],
       code: "Definition 42.5.1：{τ = n} ∈ Fₙ        Theorem 42.5.3：(a) 或 (b) 或 (c) ⇒ E[X_τ] ≤ E[X₀]        鞅 ⇒ E[X_τ] = E[X₀]" },
     { v: "stopproof", st: 1, ess: "本质上是，固定步数时期望一步步不增；三个条件各自保证步数趋于无穷时可以取极限。",
       pov: "原书停时定理的证明只写了一句“今晚晚些时候写”（源码注释改成了“总有一天”）。下面补写。好消息是难的部分原书已经做完了：停下的上鞅仍是上鞅。剩下只是把有限的 n 推到无穷，这正是第 38 章“交换极限与积分”处理的事。",
       say: ["（补写）对上鞅 Yₙ：在 E(Yₙ | Fₙ₋₁) ≤ Yₙ₋₁ 两边取期望，用 E[E(Yₙ | Fₙ₋₁)] = E[Yₙ]，得 E[Yₙ] ≤ E[Yₙ₋₁]。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 2, ess: "停下的序列一路推回到开始。",
+    { v: "stopproof", st: 2, ess: "一路往回推。",
       say: ["Proposition 42.5.2 说 X_(τ∧0), X_(τ∧1), … 是上鞅，一路往回推：对每个固定的 n，E[X_(τ∧n)] ≤ E[X_(τ∧(n−1))] ≤ ⋯ ≤ E[X_(τ∧0)] = E[X₀]。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 3, ess: "剩下的问题：能不能取极限。",
+    { v: "stopproof", st: 3, ess: "剩下的问题：取极限。",
       say: ["剩下的问题：n → ∞ 时，能不能把 E[X_(τ∧n)] 换成 E[X_τ]？三个条件各给一个理由。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 4, ess: "条件 (a)：直接取 n = C。",
+    { v: "stopproof", st: 4, ess: "(a) 有限时间。",
       say: ["(a) 有限时间：τ ≤ C 几乎处处。取 n = C，则 X_(τ∧C) = X_τ，直接得到 E[X_τ] ≤ E[X₀]。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 5, ess: "条件 (b)：先用 Doob 收敛定理。",
-      say: ["(b) 有限的钱：|X_(τ∧n)| ≤ C。停下的序列是上鞅，并且 sup E|X_(τ∧n)| ≤ C，由 Doob 鞅收敛定理（Theorem 42.4.5），X_(τ∧n) 几乎必然收敛。τ 有限的世界里极限就是 X_(τ(ω))，τ = ∞ 的世界里极限就是 lim Xₙ，所以 X_τ 几乎处处有定义，并且 X_(τ∧n) → X_τ。"],
+    { v: "stopproof", st: 5, ess: "(b) 有限的钱：停下的序列几乎必然收敛。",
+      say: ["(b) 有限的钱：|X_(τ∧n)| ≤ C。停下的序列是上鞅，并且 sup E|X_(τ∧n)| ≤ C，由 Doob 鞅收敛定理（Theorem 42.4.5），X_(τ∧n) 几乎必然收敛。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 6, ess: "再用控制收敛定理。",
+    { v: "stopproof", st: 6, ess: "极限就是离场时的值。",
+      say: ["τ 有限的世界里极限就是 X_(τ(ω))，τ = ∞ 的世界里极限就是 lim Xₙ，所以 X_τ 几乎处处有定义，并且 X_(τ∧n) → X_τ。"],
+      code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
+    { v: "stopproof", st: 7, ess: "控制收敛定理收尾。",
       say: ["|X_(τ∧n)| ≤ C，常数 C 可积，由控制收敛定理，E[X_τ] = lim E[X_(τ∧n)] ≤ E[X₀]。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 7, ess: "条件 (c)：找一个可积的控制函数。",
-      say: ["(c) 有限注码：E[τ] < ∞，所以 τ 几乎必然有限，X_(τ∧n) → X_τ。找一个可积的控制函数：|X_(τ∧n)| ≤ W = |X₀| + ∑_(k=1)^τ |X_k − X_(k−1)|。"],
+    { v: "stopproof", st: 8, ess: "(c) 有限注码：τ 几乎必然有限。",
+      say: ["(c) 有限注码：E[τ] < ∞，所以 τ 几乎必然有限，X_(τ∧n) → X_τ。（如果 τ = ∞ 的世界测度为正，E[τ] 就是 ∞；τ 有限的世界里，n 超过 τ 后 X_(τ∧n) 就不再变。这句是本页补的。）"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 8, ess: "每一项的期望不超过 C 乘停时概率。",
+    { v: "stopproof", st: 9, ess: "控制函数：每一步变化的绝对值加起来。",
+      say: ["找一个可积的控制函数：|X_(τ∧n)| ≤ W = |X₀| + ∑_(k=1)^τ |X_k − X_(k−1)|。从 X₀ 走到 X_(τ∧n)，每一步变化取绝对值加起来，不会少于终点离 0 的距离（这句是本页补的）。"],
+      code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
+    { v: "stopproof", st: 10, ess: "每一项的期望不超过 C μ(τ ≥ k)。",
       say: ["把 W 里的和写成 ∑_(k≥1) |X_k − X_(k−1)| · 1_(τ≥k)。事件 {τ ≥ k} 是 {τ ≤ k − 1} 的补集，属于 F_(k−1)，所以 1_(τ≥k) 可以提出条件期望：E[|X_k − X_(k−1)| 1_(τ≥k)] = E[E(|X_k − X_(k−1)| | F_(k−1)) · 1_(τ≥k)] ≤ C μ(τ ≥ k)。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 9, ess: "求和得到控制函数可积。",
-      say: ["对 k 求和（单调收敛定理交换求和与期望）：∑_(k≥1) μ(τ ≥ k) = E[τ]，所以 E[W] ≤ E|X₀| + C · E[τ] < ∞。由控制收敛定理，E[X_τ] = lim E[X_(τ∧n)] ≤ E[X₀]。"],
+    { v: "stopproof", st: 11, ess: "μ(τ ≥ k) 加起来就是 E[τ]。",
+      say: ["对 k 求和（单调收敛定理交换求和与期望）：∑_(k≥1) μ(τ ≥ k) = E[τ]。理由：τ = ∑_(k≥1) 1_(τ≥k)，比如 τ = 3 的世界里 k = 1, 2, 3 三项是 1（理由是本页补的）。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
-    { v: "stopproof", st: 10, ess: "模拟：碰到 ±3 时停下。",
+    { v: "stopproof", st: 12, ess: "控制函数可积，控制收敛收尾。",
+      say: ["所以 E[W] ≤ E|X₀| + C · E[τ] < ∞。由控制收敛定理，E[X_τ] = lim E[X_(τ∧n)] ≤ E[X₀]。"],
+      code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
+    { v: "stopproof", st: 13, ess: "模拟：碰到 ±3 停下。",
       say: ["左图：公平随机游走在第一次碰到 ±3 时停下（条件 (b) 的情形），停下后 X_(τ∧n) 保持不变（虚线）；右表是三个条件各自用到的工具。"],
       code: "E[X_(τ∧n)] ≤ E[X₀]（每个 n）        (a) 取 n = C        (b) Doob 收敛 + 控制函数 C        (c) 控制函数 W，E[W] ≤ E|X₀| + C E[τ]" },
     { v: "ballot", st: 1, ess: "本质上是，把唱票倒过来看，造一个鞅，停时定理直接给出 Alice 始终领先的概率。",
       pov: "用停时定理算题的诀窍是：把一列随机变量改造成鞅。直接把选票问题建模成从 0 出发的随机游走很自然，但要对“最终 X_(a+b) = a − b”取条件，停时定理用不上。换成倒着唱票：从全部选票开始一张张拿走，就不再有条件。作者也坦白这有点作弊：鞅 (Aᵢ − Bᵢ)/(Aᵢ + Bᵢ) 的形状正好就是答案的形状。如果已经知道答案的形式，鞅能帮你验证它；如果不知道……",
       say: ["§42.6.i Proposition 42.6.1（选票问题）：Alice 得 a 票，Bob 得 b 票，a > b，选票按随机顺序唱出，Alice 始终严格领先的概率是 (a − b)/(a + b)。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 2, ess: "正着看有条件，用不了停时定理。",
+    { v: "ballot", st: 2, ess: "小例子：a = 2、b = 1。",
+      say: ["小例子：a = 2、b = 1 时，三种唱票顺序 AAB、ABA、BAA 等可能；只有 AAB 让 Alice 始终严格领先（ABA 唱完两票时 1 : 1 打平），概率 1/3 = (2 − 1)/(2 + 1)。（本页补写。）"],
+      code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
+    { v: "ballot", st: 3, ess: "正着建模要带条件。",
       say: ["自然的建模是从 0 出发的随机游走，Alice 一票 +1，Bob 一票 −1。可要求的是“在 X_(a+b) = a − b 的条件下始终为正”的概率，带着这个条件用不了停时定理。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 3, ess: "倒着看，一张张随机拿走选票。",
-      say: ["倒着看：从全部选票开始，一张张随机拿走。(A₀, B₀) = (a, b)，每一步以 Aᵢ₋₁/(Aᵢ₋₁ + Bᵢ₋₁) 的概率拿走一张 Alice 的票，否则拿走一张 Bob 的。要求的是 Aᵢ > Bᵢ 对所有 0 ≤ i ≤ a + b − 1 成立的概率，不再有条件。"],
+    { v: "ballot", st: 4, ess: "倒着看：一张张随机拿走。",
+      say: ["倒着看：从全部选票开始，一张张随机拿走。(A₀, B₀) = (a, b)，每一步以 Aᵢ₋₁/(Aᵢ₋₁ + Bᵢ₋₁) 的概率拿走一张 Alice 的票，否则拿走一张 Bob 的。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 4, ess: "票数差本身不是鞅。",
+    { v: "ballot", st: 5, ess: "倒着看不再有条件。",
+      say: ["要求的是 Aᵢ > Bᵢ 对所有 0 ≤ i ≤ a + b − 1 成立的概率，不再有条件。随机顺序倒过来还是随机顺序；“唱到每一时刻 Alice 都领先”就是“倒着拿走时，剩下的票里 Alice 一直更多”（这句是本页补的）。"],
+      code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
+    { v: "ballot", st: 6, ess: "差值本身不是鞅。",
       say: ["Example 42.6.2：a = 2、b = 1 时，E[A₀ − B₀] = 1，E[A₁ − B₁] = 2/3 · 0 + 1/3 · 2 = 2/3，所以 Aᵢ − Bᵢ 不是鞅，要改造它，比如 X₁ = 3/2 · (A₁ − B₁)。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 5, ess: "除以剩下的票数，就是鞅。",
+    { v: "ballot", st: 7, ess: "改造：除以剩下的票数。",
       say: ["一般的改造：Xᵢ = (Aᵢ − Bᵢ)/(a + b − i)，0 ≤ i ≤ a + b − 1。Exercise 42.6.3：验证它是鞅。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 6, ess: "停时：Alice 落后或打平时停。",
+    { v: "ballot", st: 8, ess: "验证：拿走一张后的平均。",
+      say: ["验证的提示（本页补）：设拿之前剩 m 张票，其中 A 张是 Alice 的、B 张是 Bob 的。以 A/m 的概率差变成 A − B − 1，以 B/m 的概率变成 A − B + 1，期望是 (A − B) − (A − B)/m = (A − B)(m − 1)/m。除以剩下的 m − 1 张，得 (A − B)/m，正好是拿之前的 X。"],
+      code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
+    { v: "ballot", st: 9, ess: "停时：第一次打平就停。",
       say: ["停时 τ：如果 Alice 一直领先，τ = a + b − 1；否则 τ 是第一个使 Xᵢ = 0 的 i。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 7, ess: "停时定理给出答案。",
-      say: ["停时定理：E[X_τ] = E[X₀] = (a − b)/(a + b)。Alice 一直领先时 X_τ = X_(a+b−1) = 1，否则 X_τ = 0，所以 E[X_τ] 正好是所求概率。"],
+    { v: "ballot", st: 10, ess: "用停时定理。",
+      say: ["停时定理：E[X_τ] = E[X₀] = (a − b)/(a + b)。这里 τ ≤ a + b − 1，用条件 (a) 有限时间（这句是本页补的）。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 8, ess: "作者说这有点作弊：已经知道答案的形状。",
+    { v: "ballot", st: 11, ess: "离场值就是 Alice 是否一直领先。",
+      say: ["Alice 一直领先时 X_τ = X_(a+b−1) = 1，否则 X_τ = 0，所以 E[X_τ] 正好是所求概率。最后只剩 1 张时，Alice 一直领先说明剩下的是她的票，X = (1 − 0)/1 = 1（这句是本页补的）。"],
+      code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
+    { v: "ballot", st: 12, ess: "这有点作弊。",
       say: ["Remark 42.6.4（这有点作弊）：Xᵢ 也可以写成 (Aᵢ − Bᵢ)/(Aᵢ + Bᵢ)，正好是答案的形状。如果已经知道答案的形式，鞅能帮你验证它；如果不知道……"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
-    { v: "ballot", st: 9, ess: "枚举验证公式。",
+    { v: "ballot", st: 13, ess: "枚举验证。",
       say: ["左边两张表枚举所有唱票顺序验证公式（枚举是本页加的检查）。"],
       code: "Xᵢ = (Aᵢ − Bᵢ)/(a + b − i) 是鞅        Pr[Alice 始终领先] = E[X_τ] = E[X₀] = (a − b)/(a + b)" },
     { v: "abra", st: 1, ess: "本质上是，让一群赌徒按 ABRACADABRA 依次押注，公平赌局的总收益期望为 0，于是等待时间等于最后还拿着钱的赌徒的奖金之和。",
       pov: "原书这一小节只写了“待写”，留了 Jeremy Kun 的一篇文章链接。下面按那篇文章的赌场构造补写，数字已经对过原文。作者在选票问题后面坦白“如果不知道答案的形式……”；这一题正好回答了这个省略号：这里不用猜答案，鞅自己把答案算出来。",
       say: ["§42.6.ii（补写）猴子在 26 个字母的打字机上每次等概率敲一个字母，各次独立。τ = 第一次打出 ABRACADABRA（11 个字母）时敲过的键数，求 E[τ]。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 2, ess: "公平的押注。",
+    { v: "abra", st: 2, ess: "公平赌场。",
       say: ["公平赌场：押 1 元赌下一个字母是某个指定字母，猜中拿回 26 元，猜错输光。期望回报 26 · 1/26 = 1，所以是公平的。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 3, ess: "每个时刻进来一个赌徒，按顺序押。",
+    { v: "abra", st: 3, ess: "每次敲键前来一个赌徒。",
       say: ["第 j 次敲键之前来一个赌徒 j：押 1 元赌第 j 个字母是 ⟦\\mathrm{A}⟧；赢了把 26 元全押第 j + 1 个是 ⟦\\mathrm{B}⟧；再赢就全押下一个是 ⟦\\mathrm{R}⟧；……一直按 ABRACADABRA 的顺序押，输了就离场，押完 11 个字母也离场。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 4, ess: "所有赌徒的总收益是鞅。",
-      say: ["Xₙ = 前 n 次敲键后所有赌徒的净收益之和（拿回的钱减去付出的钱）。每次敲键时，每个在场赌徒都做一次公平的赌注，所以 Xₙ 是鞅，X₀ = 0。"],
+    { v: "abra", st: 4, ess: "总净收益。",
+      say: ["Xₙ = 前 n 次敲键后所有赌徒的净收益之和（拿回的钱减去付出的钱）。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 5, ess: "停时定理的条件 (c) 成立。",
-      say: ["τ 是停时：{τ = n} 只看前 n 个字母。检查停时定理的条件 (c)：每连续 11 个字母完全打对的概率是 26^(−11)，所以 μ(τ > 11k) ≤ (1 − 26^(−11))ᵏ，E[τ] < ∞；每次敲键时在场的赌徒至多 11 个，每人押的钱至多 26¹⁰，每一步的变化有界。"],
+    { v: "abra", st: 5, ess: "每一注都公平，所以是鞅。",
+      say: ["每次敲键时，每个在场赌徒都做一次公平的赌注，所以 Xₙ 是鞅，X₀ = 0。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 6, ess: "总收益的期望是 0。",
+    { v: "abra", st: 6, ess: "条件 (c)：期望等待时间有限。",
+      say: ["τ 是停时：{τ = n} 只看前 n 个字母。检查停时定理的条件 (c)：每连续 11 个字母完全打对的概率是 26^(−11)，所以 μ(τ > 11k) ≤ (1 − 26^(−11))ᵏ，E[τ] < ∞；这里把敲键每 11 个分成一组，各组独立，前 k 组都没打对才有 τ > 11k（这半句是本页补的）。"],
+      code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
+    { v: "abra", st: 7, ess: "条件 (c)：每一步的变化有界。",
+      say: ["每次敲键时在场的赌徒至多 11 个，每人押的钱至多 26¹⁰，每一步的变化有界。"],
+      code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
+    { v: "abra", st: 8, ess: "所以期望收益为 0。",
       say: ["所以 E[X_τ] = E[X₀] = 0。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 7, ess: "最后还拿着钱的赌徒。",
-      say: ["算 X_τ：赌徒们一共付出 τ 元（每人 1 元）。第 τ 次敲完时还拿着钱的赌徒，是开头一段正好等于 ABRACADABRA 结尾一段的那些：从第 τ − 10 次开始的拿 26¹¹，从第 τ − 3 次开始的（押中 ABRA）拿 26⁴，从第 τ 次开始的（押中 ⟦\\mathrm{A}⟧）拿 26。其他人都输光了。"],
+    { v: "abra", st: 9, ess: "付出：一共 τ 元。",
+      say: ["算 X_τ：赌徒们一共付出 τ 元（每人 1 元）。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 8, ess: "期望键数是 26¹¹ + 26⁴ + 26。",
+    { v: "abra", st: 10, ess: "收回：只有三个赌徒还拿着钱。",
+      say: ["第 τ 次敲完时还拿着钱的赌徒，是开头一段正好等于 ABRACADABRA 结尾一段的那些：从第 τ − 10 次开始的拿 26¹¹，从第 τ − 3 次开始的（押中 ABRA）拿 26⁴，从第 τ 次开始的（押中 ⟦\\mathrm{A}⟧）拿 26。其他人都输光了。"],
+      code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
+    { v: "abra", st: 11, ess: "为什么只有这三段：开头和结尾重合的部分。",
+      say: ["为什么只有这三个：ABRACADABRA 的结尾一段同时也是开头一段的，只有 ABRACADABRA（11 个字母）、ABRA（4 个）、A（1 个）。比如结尾 BRA 不是开头（开头三个字母是 ABR），结尾 DABRA 也不是（开头是 ABRAC）。（本页补写。）"],
+      code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
+    { v: "abra", st: 12, ess: "得出答案。",
       say: ["所以 X_τ = 26¹¹ + 26⁴ + 26 − τ。由 E[X_τ] = 0 得 E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
-    { v: "abra", st: 9, ess: "硬币：等 HH 要 6 次，等 HT 只要 4 次。",
+    { v: "abra", st: 13, ess: "硬币版本：HH 要 6 次，HT 只要 4 次。",
       say: ["同样的算法用在硬币上（26 换成 2）：等 ⟦\\mathrm{HH}⟧ 要 2² + 2 = 6 次，等 ⟦\\mathrm{HT}⟧ 只要 2² = 4 次，因为 ⟦\\mathrm{HT}⟧ 的开头和结尾没有重合的部分（⟦\\mathrm{H}⟧ 是正面，⟦\\mathrm{T}⟧ 是反面）。右表是公式和模拟（每个 20 万次，固定随机种子，模拟是本页加的检查）。"],
       code: "Xₙ = 赌徒净收益，是鞅        X_τ = 26¹¹ + 26⁴ + 26 − τ        E[τ] = 26¹¹ + 26⁴ + 26 = 3670344487444778" },
     { v: "tst", st: 1, ess: "本质上是，让蚂蚁随机往左或往下走，f 沿路是鞅；走得足够远后，斜线上相邻两点的差被压到 0，所以 f 是常数。",
@@ -13392,31 +13819,40 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
     { v: "tst", st: 2, ess: "常数函数满足。",
       say: ["常数函数显然满足。下面证明只有常数。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 3, ess: "蚂蚁随机往左或往下走。",
+    { v: "tst", st: 3, ess: "蚂蚁往左或往下走。",
       say: ["蚂蚁：P₀ = (x, y)，每一步以 1/2 的概率左移 (−1, 0)，以 1/2 的概率下移 (0, −1)，各步独立。令 Zₙ = f(Pₙ)。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 4, ess: "f 沿蚂蚁的路径是鞅。",
+    { v: "tst", st: 4, ess: "f 沿途的值是鞅。",
       say: ["Zₙ 是鞅：E(Zₙ | Fₙ₋₁) = (f(Pₙ₋₁ − (1, 0)) + f(Pₙ₋₁ − (0, 1)))/2 = f(Pₙ₋₁) = Zₙ₋₁，中间的等号就是题目的方程。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 5, ess: "f(x, y) 是走 n 步后的平均。",
-      say: ["所以 f(x, y) = E[Z₀] = E[Zₙ]。走 n 步时左移 k 次的概率是 ⟦\\binom{n}{k}/2^n⟧，得 ⟦f(x, y) = \\sum_{k=0}^{n} \\binom{n}{k}/2^n \\cdot f(x - k,\\, y - n + k)⟧。"],
+    { v: "tst", st: 5, ess: "鞅的期望每一步不变。",
+      say: ["所以 f(x, y) = E[Z₀] = E[Zₙ]：Z₀ = f(x, y) 是常数，鞅的期望每一步都不变（冒号后是本页补的）。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 6, ess: "从相邻点出发同样展开。",
+    { v: "tst", st: 6, ess: "走 n 步后的平均。",
+      say: ["走 n 步时左移 k 次的概率是 ⟦\\binom{n}{k}/2^n⟧，左移 k 次、下移 n − k 次后到达 (x − k, y − n + k)（这半句是本页补的），得 ⟦f(x, y) = \\sum_{k=0}^{n} \\binom{n}{k}/2^n \\cdot f(x - k,\\, y - n + k)⟧。"],
+      code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
+    { v: "tst", st: 7, ess: "从相邻斜线上的点出发。",
       say: ["从 (x + 1, y − 1) 出发同样得到 ⟦f(x+1, y-1) = \\sum_{k} \\binom{n}{k}/2^n \\cdot f(x + 1 - k,\\, y - 1 - n + k)⟧。令 j = k − 1，它变成 ⟦\\sum_{j} \\binom{n}{j+1}/2^n \\cdot f(x - j,\\, y - n + j)⟧。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 7, ess: "相减：差是系数之和为 0 的组合。",
+    { v: "tst", st: 8, ess: "相减。",
       say: ["相减：f(x, y) − f(x + 1, y − 1) = ∑_j aⱼ f(x − j, y − n + j)，其中 ⟦a_j = \\left(\\binom{n}{j} - \\binom{n}{j+1}\\right)/2^n⟧，j 从 −1 到 n。两点落在同一条斜线 x + y = 常数上。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 8, ess: "差不超过系数绝对值之和的一半。",
-      say: ["系数之和 ∑ aⱼ = 0，所以 ∑ aⱼ f = ∑ aⱼ (f − 1/2)；而 |f − 1/2| ≤ 1/2，所以 |f(x, y) − f(x + 1, y − 1)| ≤ (1/2) ∑ |aⱼ|。"],
+    { v: "tst", st: 9, ess: "系数之和为 0。",
+      say: ["系数之和 ∑ aⱼ = 0：两组二项式系数 ⟦\\binom{n}{j}⟧ 和 ⟦\\binom{n}{j+1}⟧（j = −1 和 j = n 处补 0）各自加起来都是 2ⁿ，相减为 0（冒号后是本页补的）。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 9, ess: "这个界随 n 趋于 0。",
-      say: ["二项式系数先增后减，⟦\\sum_j \\left|\\binom{n}{j} - \\binom{n}{j+1}\\right|⟧ 两段各自相消，等于 ⟦2\\binom{n}{\\lfloor n/2 \\rfloor}⟧。所以 ⟦|f(x, y) - f(x+1, y-1)| \\le \\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧，n = 100 时约 0.0796，n → ∞ 时趋于 0（右表）。"],
+    { v: "tst", st: 10, ess: "减去 1/2 把界缩到一半。",
+      say: ["所以 ∑ aⱼ f = ∑ aⱼ (f − 1/2)；而 |f − 1/2| ≤ 1/2，所以 |f(x, y) − f(x + 1, y − 1)| ≤ (1/2) ∑ |aⱼ|。f 取值在 [0, 1]，f − 1/2 就在 [−1/2, 1/2]；减去 1/2 是为了把每项的界从 1 缩到 1/2（这句是本页补的）。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 10, ess: "f 在每条斜线上是常数。",
+    { v: "tst", st: 11, ess: "绝对值之和两段各自相消。",
+      say: ["二项式系数先增后减，⟦\\sum_j \\left|\\binom{n}{j} - \\binom{n}{j+1}\\right|⟧ 两段各自相消，等于 ⟦2\\binom{n}{\\lfloor n/2 \\rfloor}⟧。上升段的差都取同一个符号，一路加起来只剩首尾：从 0 升到最大值 ⟦\\binom{n}{\\lfloor n/2 \\rfloor}⟧；下降段同样（这句是本页补的）。"],
+      code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
+    { v: "tst", st: 12, ess: "上界趋于 0。",
+      say: ["所以 ⟦|f(x, y) - f(x+1, y-1)| \\le \\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧，n = 100 时约 0.0796，n → ∞ 时趋于 0（右表）。"],
+      code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
+    { v: "tst", st: 13, ess: "f 在每条斜线上是常数。",
       say: ["所以 f(x, y) = f(x + 1, y − 1)：f 在每条斜线 x + y = s 上是常数，记作 g(s)。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" },
-    { v: "tst", st: 11, ess: "代回方程，f 是常数。",
+    { v: "tst", st: 14, ess: "代回方程：g 是常数。",
       say: ["代回方程：g(s) = (g(s − 1) + g(s − 1))/2 = g(s − 1)，所以 g 是常数，f 是常数。"],
       code: "Zₙ = f(Pₙ) 是鞅 ⇒ f(x, y) = E[f(Pₙ)]        |f(x, y) − f(x + 1, y − 1)| ≤ ⟦\\binom{n}{\\lfloor n/2 \\rfloor}/2^n⟧ → 0        ⇒ f 是常数" }
   ];
@@ -13424,6 +13860,7 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
 })();
 
 })();
+
 /* ===== 第 XII 部分 Differential Geometry ===== */
 (function () {
 function RECT(A, root, x, y, w, h, color, fill) {
