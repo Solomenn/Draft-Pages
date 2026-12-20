@@ -2288,7 +2288,8 @@ var ZONES = {
 "max": "极大理想",
 "frac": "分式域",
 "ufd": "唯一分解",
-"euclid": "辗转相除"
+"euclid": "辗转相除",
+"prob": "习题"
 },
 "p3-props": {
 "bdd": "有界",
@@ -5897,7 +5898,8 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
 
 /* ===== 第 5 章 环的种类 ===== */
 (function () {
-  function draw(A, root, s) {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
+  function oldDraw(A, root, s) {
     var st = s.st || 1;
     if (s.v === "map") {
       A.grid(root, 260, 50, [["极大理想", "R/I 是域"], ["素理想", "R/I 是整环"], ["主理想", "每个理想由一个元素生成"], ["有限生成的理想", "每个理想有限生成"]],
@@ -5978,91 +5980,360 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
       TEXTS(A, root, 540, 80, ["用 b = 2 + i 去除 a = 7 + 5i：", "a/b = 3.8 + 0.6i → q = 4 + i；", "r = a − qb = −i；", "N(r) = 1 < N(b) = 5。"], INK);
     }
   }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  function ring(A, root, cx, cy, r, col, dash, w) { var o = { cx: cx, cy: cy, r: r, fill: "none", stroke: col, "stroke-width": w || 2 }; if (dash) o["stroke-dasharray"] = dash; A.mk("circle", o, root); }
+  function blob(A, root, cx, cy, rx, ry, col, op) { A.mk("ellipse", { cx: cx, cy: cy, rx: rx, ry: ry, fill: col, "fill-opacity": op == null ? 0.08 : op, stroke: col, "stroke-width": 2 }, root); }
+  function gdiv(x, y, c, d) { var n = c * c + d * d, re = x * c + y * d, im = y * c - x * d; return re % n === 0 && im % n === 0; }
+  function tree(A, root, x, y, top, kids, col) { A.chip(root, x - 20, y, top, "found"); kids.forEach(function (k, i) { var sp = kids.some(function (k) { return k.length > 3; }) ? 120 : 60, kx = x - sp * (kids.length - 1) / 2 + i * sp - 20; LINE(A, root, "M" + x + " " + (y + 26) + " L" + (kx + 20) + " " + (y + 70), col || MU, 1.5); A.chip(root, kx, y + 72, k, "new"); }); }
+
+  var OLD = [{"v": "map", "st": 1, "ess": "本质上是，看一个理想是什么类型，只要看把它宣布为 0 以后剩下什么：剩下域就是极大理想，剩下整环就是素理想。", "pov": "和前面一样，数论贯穿其中，作为每个定义的动机。", "say": ["第 5 章开头用一张表把环的种类和理想的性质对应起来；表里的整环、素理想、极大理想、PID、Noether 环，这一章后面逐个定义，这里先看个全貌。", "R/I 是域时，I 叫极大理想。", "R/I 是整环时，I 叫素理想。"], "code": "极大理想 ↔ R/I 是域        素理想 ↔ R/I 是整环"}, {"v": "map", "st": 2, "ess": "本质上是，域里任何一个非零元素都能乘回 1，所以域的理想只有 (0) 和整个域。", "say": ["每个理想都由一个元素生成的整环叫 PID；每个理想都有限生成的环叫 Noether 环。", "§5.1 域的理想只有 (0) 和域本身：理想里有一个非零元素，它就是可逆元，乘它的逆得到 1，理想就是整个域。"], "code": "极大理想 ↔ R/I 是域        素理想 ↔ R/I 是整环"}, {"v": "dom", "st": 1, "ess": "本质上是，有些环里两个非零的数能乘出 0，比如模 15 的 3 和 5，这样的数叫零因子。", "pov": "我们常常没那么幸运，手上没有一个完整的域；整环是退一步的替代品，它仍然允许约分。理想 (a, b) 是 gcd 在环里的类比；在 PID 里可以取任意一组元素的 gcd。", "say": ["§5.2 域里有“乘积为 0 推出其中一个是 0”：ab = 0 且 b ≠ 0 时，两边乘 b⁻¹ 得 a = 0。", "ℤ、ℤ[x] 没有除法，也有这个性质；但 ℤ/15ℤ 没有：3 · 5 ≡ 0。", "a、b 都不是 0 而 ab = 0 时，a、b 叫零因子，例如 ℤ/6ℤ 里的 2 和 3。"], "code": "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环"}, {"v": "dom", "st": 2, "ess": "本质上是，没有零因子的环叫整环，在整环里两边能约掉同一个非零的因子。", "say": ["Definition 5.2.1：没有零因子的非平凡环叫整环。域是整环。", "整环里可以约分：ac = bc 且 c ≠ 0 时，(a − b)c = 0，c 不是 0，所以 a − b = 0，a = b。"], "code": "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环"}, {"v": "dom", "st": 3, "ess": "本质上是，整数和多项式是整环；模 n 在 n 是素数时是域，否则有零因子；每个理想都由一个元素生成的整环叫 PID。", "say": ["例：ℤ、ℝ[x]、ℤ[x] 是整环；ℤ/nℤ 在 n 是素数时是域，否则不是整环。", "Definition 5.2.5：每个理想都是主理想的整环叫主理想整环（PID），ℤ 是原型；在 PID 里可以取任意一组元素的 gcd。"], "code": "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环"}, {"v": "prime", "st": 1, "ess": "本质上是，素数的性质“整除乘积就整除其中一个”，搬到理想上就是素理想。", "pov": "大多数环不是 PID，元素的分解会失败；可以绕开这个问题，改去分解理想：10 = 2 · 5 应该写成 (10) = (2)(5)。素理想要求是真理想，就像不把 1 算作素数。理想自动去掉了正负号这类可逆元带来的麻烦。即使有了素理想，唯一分解仍不总成立，要到 Dedekind 整环才行。", "say": ["§5.3 ℤ 里素数 p 的性质：p | xy 推出 p | x 或 p | y。", "把它搬到理想上。Definition 5.3.1：真理想 I 满足“xy ∈ I 推出 x ∈ I 或 y ∈ I”，就叫素理想。要求真理想，就像不把 1 算作素数。"], "code": "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环"}, {"v": "prime", "st": 2, "ess": "本质上是，(7)、(x) 是素理想；(8) 不是，因为 2 乘 4 在里面，2 和 4 都不在。", "say": ["例：ℤ 里的 (5)、(7) 是素理想，这就是素数的性质。ℤ[x] 里的 (x) 和 (3, x) 也是素理想，用这一步最后的 Theorem 5.3.5 一看就知道：ℤ[x]/(x) ≅ ℤ、ℤ[x]/(3, x) ≅ ℤ/3ℤ 都没有零因子。", "表里 (8) 不是素理想：2 · 4 = 8 在里面，2 和 4 都不在。ℤ[x] 里 (x²) 不是：x · x 在里面，x 不在。"], "code": "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环"}, {"v": "prime", "st": 3, "ess": "本质上是，在高斯整数里 (3 + i)(3 − i) = 10 是 5 的倍数，可 3 + i 和 3 − i 都不是，所以 (5) 不再是素理想；理想不在乎正负号。", "say": ["ℤ[i] 里 (5) 不是素理想：(3 + i)(3 − i) = 9 − i² = 10 在里面，3 + i 和 3 − i 都不在。", "理想去掉了正负号这类可逆元的麻烦：(−3) = (3)。"], "code": "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环"}, {"v": "prime", "st": 4, "ess": "本质上是，把素理想宣布为 0，剩下的环没有零因子；“乘积在里面”翻译过来就是“乘积是 0”。", "say": ["Theorem 5.3.5：I 是素理想当且仅当 R/I 是整环。记 x̄ = x + I，是 x 在 R/I 里的像。", "在 R/I 里，“xy ∈ I”就是“x̄ȳ = 0”，“x ∈ I”就是“x̄ = 0”。所以素理想的条件“xy ∈ I ⇒ x ∈ I 或 y ∈ I”翻译过来就是“x̄ȳ = 0 ⇒ x̄ = 0 或 ȳ = 0”，也就是 R/I 没有零因子。"], "code": "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环"}, {"v": "max", "st": 1, "ess": "本质上是，极大理想就是再多放一个元素就变成整个环的理想：(7) 加上 3，就能凑出 1。", "pov": "看商环是判断理想是否极大的高效办法：ℤ[x]/(x) ≅ ℤ 是整环但不是域，这就是 (x) 是素理想却不是极大理想的原因。ℤ 有一个特别的性质：它所有非零素理想都是极大理想。", "say": ["§5.4 真理想 I 不被任何更大的真理想包含，就叫极大理想。", "例：ℤ 里 (7) 是极大理想。理想 J 含有 7 和一个不在 (7) 里的 n 时，就含有 gcd(7, n) = 1，所以 J = ℤ。"], "code": "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想"}, {"v": "max", "st": 2, "ess": "本质上是，极大理想宣布为 0 后剩下域，素理想剩下整环；域都是整环，所以极大理想都是素理想。", "say": ["Theorem 5.4.4：I 极大当且仅当 R/I 是域。", "Corollary 5.4.5：极大理想是素理想，因为域是整环。"], "code": "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想"}, {"v": "max", "st": 3, "ess": "本质上是，(x, 5) 宣布为 0 后剩下模 5 的余数，是域；(x) 宣布为 0 后剩下整数，不是域，所以 (x) 素但不极大。", "say": ["用商环判断很快。图里 ℤ[x]/(x, 5)：把 x 和 5 都宣布为 0，多项式只剩常数项 mod 5，得到 𝔽₅，是域，所以 (x, 5) 是极大理想。", "ℤ[x]/(x) ≅ ℤ 是整环但不是域，所以 (x) 是素理想、不是极大理想；它被 (x, 5) 严格包含。"], "code": "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想"}, {"v": "max", "st": 4, "ess": "本质上是，整数里不是 0 的素理想都是极大理想，多项式环里就不一定。", "say": ["ℤ 的非零素理想都是极大理想；这个性质加上几条条件，得到第 XIV 部分的 Dedekind 整环。"], "code": "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想"}, {"v": "frac", "st": 1, "ess": "本质上是，像从整数造分数一样，任何整环都能写成分子分母，按分数的规则加减乘除。", "pov": "你对 ℚ 知道的一切，基本都能类比着搬过来。", "say": ["§5.5 Definition 5.5.1：整环 R 的分式域 Frac(R) 由 a/b（a, b ∈ R，b ≠ 0）组成，a/b 和 c/d 相同当且仅当 ad = bc。", "运算和分数一样：a/b + c/d = (ad + bc)/(bd)，(a/b)(c/d) = (ac)/(bd)。", "要求 R 是整环，保证分母 bd 不是 0。"], "code": "Definition 5.5.1：a/b ∼ c/d ⇔ ad = bc        Frac(ℤ) = ℚ，Frac(k[x]) = k(x)"}, {"v": "frac", "st": 2, "ess": "本质上是，整数造出的分数就是有理数。", "say": ["原型：Frac(ℤ) = ℚ。"], "code": "Definition 5.5.1：a/b ∼ c/d ⇔ ad = bc        Frac(ℤ) = ℚ，Frac(k[x]) = k(x)"}, {"v": "frac", "st": 3, "ess": "本质上是，多项式造出的分数是有理函数；高斯整数造出的分数，分母乘共轭就变成实数。", "say": ["域 k 上多项式环的分式域叫有理函数域 k(x) = Frac(k[x])，例如 ℝ(x) 里的 2x/(x² − 3)。", "例：Frac(ℤ[i]) = ℚ(i)。分母 c + di 可以乘共轭变成实数：1/(c + di) = (c − di)/(c² + d²)，所以 ℚ(i) = {a + bi | a, b ∈ ℚ}。"], "code": "Definition 5.5.1：a/b ∼ c/d ⇔ ad = bc        Frac(ℤ) = ℚ，Frac(k[x]) = k(x)"}, {"v": "ufd", "st": 1, "ess": "本质上是，只差一个可逆元的分解算同一种；拆不动的元素叫不可约元。", "pov": "窍门是：一切都只在相差一个可逆元的意义下考虑。ℤ[√−5] 的失败，正确的修补办法是改看素理想；失败的根源是 2 和 1 + √−5 没有一个元素当它们的 gcd，理想 (2, 1 + √−5) 不是主理想。", "say": ["§5.6 窍门：一切都只在相差一个可逆元的意义下考虑，所以 6 = 2 · 3 = (−2)(−3) 算同一种分解。", "Definition 5.6.1：整环里非零、不可逆的元素，不能写成两个不可逆元素的乘积时，叫不可约元。"], "code": "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD"}, {"v": "ufd", "st": 2, "ess": "本质上是，每个元素都能拆成不可约元、而且拆法只有一种的整环，叫唯一分解整环。", "say": ["每个非零、不可逆的元素都能分解成不可约元素的乘积，并且在相差可逆元的意义下分解唯一，这个整环就叫唯一分解整环（UFD）。", "例：域（没有要分解的元素）；ℤ（不可约元是 ±p）；ℚ[x]；ℤ[x]；ℤ[i]。R 是 UFD 时 R[x] 也是。"], "code": "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD"}, {"v": "ufd", "st": 3, "ess": "本质上是，ℤ[√−5] 里 6 有两种拆法，因为 2 和 1 + √−5 没有最大公约数。", "say": ["反例：ℤ[√−5] 里 6 = 2 · 3 = (1 − √−5)(1 + √−5)，四个因子都不可约，所以不是 UFD。", "失败的根源：2 和 1 + √−5 没有一个元素当它们的 gcd，理想 (2, 1 + √−5) 不是主理想；修补办法是改看素理想。"], "code": "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD"}, {"v": "ufd", "st": 4, "ess": "本质上是，这几类环一层套一层：域在最里面，主理想整环都是唯一分解整环。", "say": ["Theorem 5.6.4：每个 PID 都是 UFD。", "图里把这几类环一层套一层画出来，每层放一个只属于这一层的例子。"], "code": "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD"}, {"v": "euclid", "st": 1, "ess": "本质上是，辗转相除能停下来，是因为每次的余数都比除数小，绝对值不能无限变小。", "pov": "这一节后面用不到，作者放进来是因为它有历史意义。问题是：哪些环上能做和 ℤ 一样的辗转相除？让辗转相除停下来的，是比较大小的绝对值。证明 Euclid 整环是 PID 时只需要证明 gcd 存在，所以可以“作弊”：直接取理想里范数最小的非零元素当生成元。", "say": ["§5.7（选读）ℤ 里的辗转相除：用 b 除 a，得到余数 r，|r| < |b|，再用 r 除 b，一直做到余数为 0。", "让它停下来的是绝对值的两条性质：取值是非负整数；对任意 a 和 b ≠ 0，有 q 使 a − qb 的绝对值小于 b 的。", "整环上满足这两条的函数叫 Euclid 范数，有 Euclid 范数的整环叫 Euclid 整环。"], "code": "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想"}, {"v": "euclid", "st": 2, "ess": "本质上是，高斯整数里把商四舍五入到最近的格点，误差不超过 √2/2，余数的范数就一定变小。", "say": ["例：ℤ[i] 上 N(a + bi) = a² + b² 是 Euclid 范数。把 a/b 四舍五入到最近的格点 q，误差的长度不超过 √2/2 < 1，所以 N(a − qb) < N(b)。"], "code": "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想"}, {"v": "euclid", "st": 3, "ess": "本质上是，用 2 + i 除 7 + 5i：商四舍五入成 4 + i，余数是 −i，范数从 5 降到 1。", "say": ["左图的演示：用 b = 2 + i 除 a = 7 + 5i。a/b = (7 + 5i)(2 − i)/5 = (19 + 3i)/5 = 3.8 + 0.6i。", "四舍五入得 q = 4 + i，qb = (4 + i)(2 + i) = 7 + 6i，余数 r = a − qb = −i。", "N(b) = 2² + 1² = 5，N(r) = 1：范数从 5 降到 1。"], "code": "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想"}, {"v": "euclid", "st": 4, "ess": "本质上是，在理想里挑范数最小的非零元素，其他元素除以它的余数只能是 0，所以它生成整个理想。", "say": ["Proposition 5.7.5：每个 Euclid 整环都是 PID。证明可以取巧：理想里取范数最小的非零元素当生成元。", "反过来不成立：ℤ[(1 + √−19)/2] 是 PID，但不是 Euclid 整环。"], "code": "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想"}];
+  function fig(A, root, v, st) {
+    if (v === "map" && st === 1) { oldDraw(A, root, OLD[0]);
+      return; }
+    if (v === "map" && st === 2) { oldDraw(A, root, OLD[1]);
+      return; }
+    if (v === "dom" && st === 1) { oldDraw(A, root, OLD[2]);
+      return; }
+    if (v === "dom" && st === 2) { for (var a = 0; a < 6; a++) for (var b = 0; b < 6; b++) { var v = a * b % 6, z = v === 0 && a && b; A.mk("rect", { x: 160 + b * 48, y: 90 + a * 48, width: 46, height: 46, fill: z ? "var(--bad)" : v === 0 ? "var(--panel)" : "var(--panel)", "fill-opacity": z ? 0.45 : 1, stroke: MU }, root); T(A, root, 183 + b * 48, 120 + a * 48, String(v), { code: true, anchor: "middle", bold: z }); }
+ for (var k = 0; k < 6; k++) { T(A, root, 140, 120 + k * 48, String(k), { code: true, anchor: "end", bold: true }); T(A, root, 183 + k * 48, 80, String(k), { code: true, anchor: "middle", bold: true }); }
+ lab(A, root, 520, 200, "红格：两个非零数乘出 0", BD); T(A, root, 520, 234, "2、3、4 都是零因子", { code: true, color: MU });
+      return; }
+    if (v === "dom" && st === 3) { [["ℤ", true], ["ℤ[x]", true], ["ℚ", true], ["ℤ/15ℤ", false], ["ℤ/6ℤ", false]].forEach(function (q, i) { var x = 100 + i * 160; A.mk("rect", { x: x - 60, y: 140, width: 120, height: 120, rx: 14, fill: q[1] ? "var(--good)" : "var(--bad)", "fill-opacity": 0.15, stroke: q[1] ? GD : BD, "stroke-width": 2 }, root); T(A, root, x, 205, q[0], { code: true, anchor: "middle", bold: true, size: 18 }); T(A, root, x, 300, q[1] ? "整环" : "有零因子", { anchor: "middle", color: q[1] ? GD : BD, bold: true }); });
+ T(A, root, 40, 380, "ℤ/15ℤ：3 · 5 ≡ 0；ℤ/6ℤ：2 · 3 ≡ 0", { code: true, color: MU });
+      return; }
+    if (v === "dom" && st === 4) { A.chip(root, 60, 120, "ac = bc", "found"); A.arrow(root, "M150 133 L230 133"); A.chip(root, 250, 120, "(a − b)c = 0", ""); A.arrow(root, "M390 133 L470 133"); A.chip(root, 490, 120, "c ≠ 0：a − b = 0", "new"); A.arrow(root, "M680 133 L740 133"); A.chip(root, 760, 120, "a = b", "new"); T(A, root, 60, 100, "整环里：", { bold: true, color: GD });
+ A.chip(root, 60, 290, "1 · 3 = 3 · 3", "found"); A.arrow(root, "M200 303 L280 303"); A.chip(root, 300, 290, "(1 − 3) · 3 = 4 · 3 = 0", ""); A.arrow(root, "M520 303 L600 303", "warm"); A.chip(root, 620, 290, "可 1 ≠ 3", "new"); T(A, root, 60, 270, "ℤ/6ℤ 里：4 和 3 是零因子，约分失败", { bold: true, color: BD, code: true });
+      return; }
+    if (v === "dom" && st === 5) { oldDraw(A, root, OLD[4]);
+      return; }
+    if (v === "dom" && st === 6) { var Y = function (d) { return 380 - d * 70; }; LINE(A, root, "M100 380 H640", MU, 1.5); [["3x² + 1", 2, AC], ["2x − 5", 1, WM], ["乘积", 3, GD]].forEach(function (q, i) { var x = 140 + i * 170; bar(A, root, x, 380, 90, q[1] * 70, q[2], 0.4); T(A, root, x + 45, Y(q[1]) - 12, ["首项 3x²", "首项 2x", "首项 6x³"][i], { code: true, anchor: "middle", bold: true, color: q[2] }); T(A, root, x + 45, 408, q[0], { code: true, anchor: "middle" }); });
+ lab(A, root, 680, 200, "次数相加：2 + 1 = 3", INK); T(A, root, 680, 234, "首项系数 3 · 2 = 6 ≠ 0", { code: true, color: GD });
+      return; }
+    if (v === "dom" && st === 7) { [12, 18, 30].forEach(function (n, i) { A.chip(root, 80, 120 + i * 80, String(n), "found"); A.arrow(root, "M140 " + (133 + i * 80) + " L300 213"); }); A.chip(root, 320, 200, "(12, 18, 30)", ""); A.arrow(root, "M450 213 L540 213"); A.chip(root, 560, 200, "(6)", "new");
+ T(A, root, 320, 300, "三个数生成的理想 = 一个数生成", { color: MU }); T(A, root, 560, 280, "6 = gcd(12, 18, 30)", { code: true, color: GD, bold: true });
+      return; }
+    if (v === "prime" && st === 1) { tree(A, root, 140, 90, "15", ["3", "5"], GD); tree(A, root, 380, 90, "−10", ["−2", "5"], GD); T(A, root, 260, 250, "ℤ：只有一种分解（不计正负号）", { anchor: "middle", color: GD, bold: true });
+ tree(A, root, 640, 90, "6", ["2", "3"], BD); tree(A, root, 860, 90, "6", ["1 − √−5", "1 + √−5"], BD); T(A, root, 750, 250, "ℤ[√−5]：两种不同的分解", { code: true, anchor: "middle", color: BD, bold: true });
+ T(A, root, 100, 340, "改看理想：(10) = (2) · (5)", { code: true, bold: true });
+      return; }
+    if (v === "prime" && st === 2) { var X = function (n) { return 60 + n * 18; }; LINE(A, root, "M50 150 H880", MU, 1.5); for (var n = 0; n <= 45; n++) { var m = n % 7 === 0; DOT(A, root, X(n), 150, m ? AC : MU, false, m ? 6 : 2.5); if (m) T(A, root, X(n), 125, String(n), { code: true, anchor: "middle", color: AC, size: 12 }); }
+ [[3, WM], [14, GD], [42, AC]].forEach(function (q) { ring(A, root, X(q[0]), 150, 12, q[1], null, 2.5); }); T(A, root, X(3), 190, "3：不在 (7)", { code: true, anchor: "middle", color: WM }); T(A, root, X(14), 190, "14：在 (7)", { code: true, anchor: "middle", color: GD }); T(A, root, X(42), 190, "3 · 14 = 42", { code: true, anchor: "middle", color: AC });
+ T(A, root, 50, 300, "乘积落进 (7)，两个因子至少一个也落进 (7)", { code: true, bold: true });
+      return; }
+    if (v === "prime" && st === 3) { oldDraw(A, root, OLD[6]);
+      return; }
+    if (v === "prime" && st === 4) { oldDraw(A, root, OLD[7]);
+      return; }
+    if (v === "prime" && st === 5) { A.chip(root, 80, 150, "(0) 是素理想", "found"); T(A, root, 290, 168, "⇔", { code: true, size: 22 }); A.chip(root, 330, 150, "xy ∈ (0) ⇒ x ∈ (0) 或 y ∈ (0)", ""); T(A, root, 650, 168, "⇔", { code: true, size: 22 }); A.chip(root, 690, 150, "R 是整环", "new");
+ T(A, root, 330, 240, "也就是：xy = 0 ⇒ x = 0 或 y = 0", { code: true, color: MU }); T(A, root, 80, 330, "(0) 是真理想 ⇔ R ≠ {0}：非平凡", { code: true, color: MU });
+      return; }
+    if (v === "prime" && st === 6) { A.mk("rect", { x: 60, y: 80, width: 360, height: 260, rx: 16, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 2 }, root); T(A, root, 80, 110, "在 ℤ 里看 (15)", { code: true, bold: true, color: AC }); T(A, root, 90, 170, "3 · 5 = 15 ∈ (15)", { code: true }); T(A, root, 90, 220, "3 ∉ (15)，5 ∉ (15)", { code: true }); T(A, root, 90, 280, "(15) 不是素理想", { bold: true, color: BD });
+ A.mk("rect", { x: 540, y: 80, width: 360, height: 260, rx: 16, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-width": 2 }, root); T(A, root, 560, 110, "在 ℤ/15ℤ 里看", { code: true, bold: true, color: WM }); T(A, root, 570, 170, "3̄ · 5̄ = 0̄", { code: true }); T(A, root, 570, 220, "3̄ ≠ 0̄，5̄ ≠ 0̄", { code: true }); T(A, root, 570, 280, "有零因子：不是整环", { bold: true, color: BD });
+ for (var i = 0; i < 3; i++) A.arrow(root, "M430 " + (165 + i * 52) + " L530 " + (165 + i * 52));
+      return; }
+    if (v === "prime" && st === 7) { A.chip(root, 80, 140, "元素的分解", "found"); A.arrow(root, "M200 153 L300 153", "warm"); T(A, root, 250, 140, "失败", { anchor: "middle", color: BD, size: 12 }); A.chip(root, 320, 140, "改成理想的分解", ""); A.arrow(root, "M500 153 L600 153", "warm"); T(A, root, 550, 140, "还不够", { anchor: "middle", color: BD, size: 12 }); A.chip(root, 620, 140, "加条件：Dedekind 整环", "new");
+ T(A, root, 620, 220, "第 XIV 部分：在这里理想能唯一分解", { color: GD }); T(A, root, 80, 300, "ℤ[√−5] 正是这样的例子", { code: true, color: MU });
+      return; }
+    if (v === "max" && st === 1) { oldDraw(A, root, OLD[9]);
+      return; }
+    if (v === "max" && st === 2) { A.mk("rect", { x: 60, y: 70, width: 440, height: 340, rx: 16, fill: "none", stroke: MU, "stroke-width": 2 }, root); T(A, root, 76, 98, "ℤ[x]", { code: true, bold: true }); A.mk("ellipse", { cx: 280, cy: 250, rx: 180, ry: 130, fill: "var(--good)", "fill-opacity": 0.12, stroke: GD, "stroke-width": 2 }, root); T(A, root, 280, 150, "(x, 5)：常数项被 5 整除", { code: true, anchor: "middle", color: GD, bold: true }); A.mk("ellipse", { cx: 280, cy: 280, rx: 100, ry: 60, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); T(A, root, 280, 285, "(x)：常数项为 0", { code: true, anchor: "middle", color: AC, bold: true });
+ A.mk("rect", { x: 560, y: 70, width: 340, height: 340, rx: 16, fill: "none", stroke: MU, "stroke-width": 2 }, root); T(A, root, 576, 98, "ℂ[x]", { code: true, bold: true }); A.mk("ellipse", { cx: 730, cy: 250, rx: 140, ry: 120, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); T(A, root, 730, 255, "(x)：上面再没有真理想", { code: true, anchor: "middle", color: AC, bold: true });
+      return; }
+    if (v === "max" && st === 3) { A.chip(root, 80, 150, "a ≠ 0", "found"); A.arrow(root, "M160 163 L250 163"); A.chip(root, 270, 150, "(0) ⊊ (a)", ""); A.arrow(root, "M400 163 L490 163"); T(A, root, 445, 148, "(0) 极大", { anchor: "middle", color: WM, size: 12 }); A.chip(root, 510, 150, "(a) = R ∋ 1", ""); A.arrow(root, "M660 163 L740 163"); A.chip(root, 760, 150, "1 = ra：a 可逆", "new");
+ T(A, root, 80, 300, "每个非零元素都可逆：R 是域", { bold: true, color: GD });
+      return; }
+    if (v === "max" && st === 4) { oldDraw(A, root, OLD[10]);
+      return; }
+    if (v === "max" && st === 5) { oldDraw(A, root, OLD[11]);
+      return; }
+    if (v === "max" && st === 6) { oldDraw(A, root, OLD[12]);
+      return; }
+    if (v === "frac" && st === 1) { var o = [120, 380], u = 46; for (var a = 0; a <= 7; a++) for (var b = 1; b <= 6; b++) DOT(A, root, o[0] + b * u, o[1] - a * u, MU, false, 3); LINE(A, root, "M" + o[0] + " " + o[1] + " H" + (o[0] + 7 * u), MU, 1.2); LINE(A, root, "M" + o[0] + " " + o[1] + " V" + (o[1] - 7.5 * u), MU, 1.2); T(A, root, o[0] + 7 * u + 8, o[1] + 5, "分母 b", { color: MU }); T(A, root, o[0] - 4, o[1] - 7.7 * u, "分子 a", { color: MU });
+ LINE(A, root, "M" + o[0] + " " + o[1] + " L" + (o[0] + 6.5 * u) + " " + (o[1] - 3.25 * u), AC, 2); [[1, 2], [2, 4], [3, 6]].forEach(function (q) { DOT(A, root, o[0] + q[1] * u, o[1] - q[0] * u, AC, false, 7); }); T(A, root, o[0] + 6.6 * u, o[1] - 3.3 * u, "1/2 = 2/4 = 3/6", { code: true, color: AC, bold: true });
+ LINE(A, root, "M" + o[0] + " " + o[1] + " L" + (o[0] + 3.5 * u) + " " + (o[1] - 7 * u), WM, 2); [[2, 1], [4, 2], [6, 3]].forEach(function (q) { DOT(A, root, o[0] + q[1] * u, o[1] - q[0] * u, WM, false, 7); }); T(A, root, o[0] + 3.6 * u, o[1] - 7.1 * u, "2/1 = 4/2", { code: true, color: WM, bold: true });
+ lab(A, root, 560, 200, "同一条过原点的线 = 同一个分数", INK); T(A, root, 560, 234, "ad = bc：两点斜率相同", { code: true, color: MU });
+      return; }
+    if (v === "frac" && st === 2) { oldDraw(A, root, OLD[14]);
+      return; }
+    if (v === "frac" && st === 3) { var X = function (x) { return 300 + x * 55; }, Y = function (y) { return 240 - y * 40; }; LINE(A, root, "M" + X(-4.5) + " 240 H" + X(4.5), MU, 1); LINE(A, root, "M300 " + Y(4.5) + " V" + Y(-4.5), MU, 1); var f = function (x) { return 2 * x / (x * x - 3); }, s = Math.sqrt(3);
+ PLOT(A, root, f, -4.5, -1.97, X, Y, { color: AC }); PLOT(A, root, f, -1.52, 1.52, X, Y, { color: AC }); PLOT(A, root, f, 1.97, 4.5, X, Y, { color: AC }); [-s, s].forEach(function (r) { LINE(A, root, "M" + X(r) + " " + Y(4.6) + " V" + Y(-4.6), WM, 1.2, "5 4"); });
+ lab(A, root, 600, 180, "2x / (x² − 3)", AC, { code: true }); T(A, root, 600, 214, "分子、分母都是 ℝ[x] 里的多项式", { code: true, color: MU }); T(A, root, 600, 248, "虚线：分母为 0 的地方", { color: WM });
+      return; }
+    if (v === "frac" && st === 4) { oldDraw(A, root, OLD[15]);
+      return; }
+    if (v === "ufd" && st === 1) { tree(A, root, 160, 100, "6", ["2", "3"], GD); tree(A, root, 420, 100, "6", ["−2", "−3"], GD); tree(A, root, 680, 100, "6", ["−1", "−2", "3"], GD);
+ T(A, root, 420, 270, "三棵树只差可逆元 ±1：算同一种分解", { code: true, anchor: "middle", bold: true }); T(A, root, 420, 304, "−2 = (−1) · 2，−3 = (−1) · 3", { code: true, anchor: "middle", color: MU });
+      return; }
+    if (v === "ufd" && st === 2) { tree(A, root, 200, 100, "7", ["7", "1"], MU); tree(A, root, 420, 100, "7", ["−7", "−1"], MU); T(A, root, 310, 260, "总有一个因子是 ±1：7 不可约", { code: true, anchor: "middle", color: GD, bold: true });
+ tree(A, root, 720, 100, "6", ["2", "3"], MU); T(A, root, 720, 260, "两个因子都不是 ±1：6 可约", { code: true, anchor: "middle", color: BD, bold: true });
+      return; }
+    if (v === "ufd" && st === 3) { oldDraw(A, root, OLD[17]);
+      return; }
+    if (v === "ufd" && st === 4) { tree(A, root, 200, 100, "x² − 1", ["x − 1", "x + 1"], GD); tree(A, root, 560, 100, "x² − 1", ["2x − 2", "(x + 1)/2"], GD); A.arrow(root, "M240 230 L500 230", "warm"); T(A, root, 370, 215, "× 2，× 1/2", { code: true, anchor: "middle", color: WM });
+ T(A, root, 380, 320, "ℚ[x] 里非零常数都可逆：两种分解算同一种", { code: true, anchor: "middle", bold: true });
+      return; }
+    if (v === "ufd" && st === 5) { oldDraw(A, root, OLD[18]);
+      return; }
+    if (v === "ufd" && st === 6) { var c = [300, 240], ux = 46, uy = 46 * Math.sqrt(5) / 2.2; for (var a = -5; a <= 5; a++) for (var b = -3; b <= 3; b++) { var h = (a - b) % 2 === 0; DOT(A, root, c[0] + a * ux, c[1] - b * uy, h ? WM : MU, false, h ? 6 : 3); } LINE(A, root, "M" + (c[0] - 5.5 * ux) + " " + c[1] + " H" + (c[0] + 5.5 * ux), MU, 1); LINE(A, root, "M" + c[0] + " " + (c[1] - 3.5 * uy) + " V" + (c[1] + 3.5 * uy), MU, 1);
+ T(A, root, c[0] + 2 * ux + 8, c[1] + 18, "2", { code: true, color: WM, bold: true }); T(A, root, c[0] + ux + 8, c[1] - uy - 8, "1 + √−5", { code: true, color: WM, bold: true });
+ lab(A, root, 600, 200, "橙点：a、b 奇偶相同", WM); T(A, root, 600, 234, "这就是 (2, 1 + √−5)", { code: true, color: MU }); T(A, root, 600, 268, "找不到一个点，它的倍数正好是橙点", { color: MU });
+      return; }
+    if (v === "ufd" && st === 7) { oldDraw(A, root, OLD[19]);
+      return; }
+    if (v === "euclid" && st === 1) { var V = [75, 27, 21, 6, 3, 0], Y = function (v) { return 400 - v * 4; }; LINE(A, root, "M80 400 H700", MU, 1.5); V.forEach(function (v, i) { var x = 110 + i * 100; bar(A, root, x, 400, 60, v * 4, i === 4 ? GD : COL[i % 2], 0.4); T(A, root, x + 30, Y(v) - 10, String(v), { code: true, anchor: "middle", bold: true }); if (i > 1) A.arrow(root, "M" + (x - 30) + " " + (Y(V[i - 1]) - 26) + " L" + (x + 20) + " " + (Y(v) - 26)); });
+ lab(A, root, 720, 200, "每一步余数都更小", INK); T(A, root, 720, 234, "非负整数不能一直变小：会停", { color: MU }); T(A, root, 720, 268, "最后一个非零余数 3 是 gcd", { code: true, color: GD });
+      return; }
+    if (v === "euclid" && st === 2) { A.chip(root, 80, 120, "条件 1：取值是 0, 1, 2, …", "found"); A.chip(root, 80, 220, "条件 2：总能找到 q，使 N(a − qb) < N(b)", "found"); A.arrow(root, "M200 170 L200 210");
+ var Y = function (v) { return 420 - v * 10; }; [9, 6, 4, 1, 0].forEach(function (v, i) { DOT(A, root, 560 + i * 70, Y(v), i === 4 ? GD : AC, false, 7); if (i) LINE(A, root, "M" + (490 + i * 70) + " " + Y([9, 6, 4, 1][i - 1]) + " L" + (560 + i * 70) + " " + Y(v), AC, 2); T(A, root, 560 + i * 70, Y(v) - 14, String(v), { code: true, anchor: "middle" }); });
+ T(A, root, 560, 300, "范数一步步往下走", { color: MU }); T(A, root, 80, 340, "条件 2 保证每步变小，条件 1 保证不能无限变小", { bold: true });
+      return; }
+    if (v === "euclid" && st === 3) { oldDraw(A, root, OLD[21]);
+      return; }
+    if (v === "euclid" && st === 4) { oldDraw(A, root, OLD[22]);
+      return; }
+    if (v === "euclid" && st === 5) { var c = [300, 240], u = 60; for (var a = -5; a <= 5; a++) for (var b = -3; b <= 3; b++) { var x = c[0] + (a + b / 2) * u, y = c[1] - b * u * Math.sqrt(3) / 2; if (x > 40 && x < 560) DOT(A, root, x, y, AC, false, 4.5); }
+ var p = [c[0] + 0.5 * u, c[1] - u * Math.sqrt(3) / 6]; DOT(A, root, p[0], p[1], WM, false, 6); [[0, 0], [1, 0], [0, 1]].forEach(function (q) { var x = c[0] + (q[0] + q[1] / 2) * u, y = c[1] - q[1] * u * Math.sqrt(3) / 2; LINE(A, root, "M" + p.join(" ") + " L" + x + " " + y, WM, 1.5, "4 3"); });
+ T(A, root, c[0] + (0.5) * u - 4, c[1] - u * Math.sqrt(3) / 2 - 12, "ω", { code: true, color: AC, bold: true });
+ lab(A, root, 600, 200, "三角形网格：最远的点在三角形中心", WM); T(A, root, 600, 234, "离顶点 1/√3 ≈ 0.58 < 1", { code: true, color: MU });
+      return; }
+    if (v === "euclid" && st === 6) { var c = [300, 240], u = 30, s = Math.sqrt(11); LINE(A, root, "M" + (c[0] - 210) + " " + c[1] + " H" + (c[0] + 210) + " M" + c[0] + " " + (c[1] - 210) + " V" + (c[1] + 210), MU, 1);
+ for (var a = -8; a <= 8; a++) for (var b = -2; b <= 2; b++) { var x = a + b * s, y = a - b * s; if (Math.abs(x) <= 6.5 && Math.abs(y) <= 6.5) DOT(A, root, c[0] + x * u, c[1] - y * u, AC, false, 4); }
+ [1, -1].forEach(function (k) { [[0.155, 6.5], [-6.5, -0.155]].forEach(function (r) { PLOT(A, root, function (x) { return k / x; }, r[0], r[1], function (x) { return c[0] + x * u; }, function (y) { return c[1] - y * u; }, { color: WM, w: 1.8, n: 160 }); }); });
+ lab(A, root, 560, 180, "点 (a + b√11, a − b√11)", AC, { code: true }); T(A, root, 560, 214, "范数 = 两个坐标之积的绝对值", { color: MU }); T(A, root, 560, 248, "橙线：范数为 1 的双曲线", { color: WM });
+      return; }
+    if (v === "euclid" && st === 7) { var Y = function (d) { return 380 - d * 80; }; LINE(A, root, "M100 380 H620", MU, 1.5); [["x³ − 1", 3], ["x² − 1", 2], ["x − 1", 1], ["0", 0]].forEach(function (q, i) { var x = 140 + i * 120; bar(A, root, x, 380, 70, Math.max(q[1] * 80, 3), i === 2 ? GD : AC, 0.4); T(A, root, x + 35, Y(q[1]) - 10, "次数 " + q[1], { anchor: "middle", size: 12 }); T(A, root, x + 35, 408, q[0], { code: true, anchor: "middle", bold: true }); });
+ lab(A, root, 660, 200, "次数是非负整数", INK); T(A, root, 660, 234, "带余除法让余式次数更低", { color: MU }); T(A, root, 660, 268, "gcd = x − 1", { code: true, color: GD, bold: true });
+      return; }
+    if (v === "euclid" && st === 8) { var R = rnd(4); blob(A, root, 280, 240, 220, 160, AC, 0.06); T(A, root, 80, 100, "理想 I", { code: true, bold: true, color: AC }); var pts = []; for (var i = 0; i < 14; i++) pts.push([120 + R() * 320, 120 + R() * 240, 2 + Math.floor(R() * 8)]); pts.push([280, 240, 1]);
+ pts.forEach(function (p) { DOT(A, root, p[0], p[1], p[2] === 1 ? GD : AC, false, p[2] === 1 ? 9 : 5); T(A, root, p[0] + 8, p[1] - 8, "N=" + p[2], { code: true, size: 11, color: MU }); });
+ lab(A, root, 560, 200, "绿点 a：范数最小的非零元素", GD); T(A, root, 560, 234, "别的 b 除以 a，余数只能是 0", { color: MU }); T(A, root, 560, 268, "所以 I = (a)", { code: true, color: GD, bold: true });
+      return; }
+    if (v === "euclid" && st === 9) { A.chip(root, 60, 160, "有 Euclid 范数", "found"); A.arrow(root, "M220 173 L320 173"); A.chip(root, 340, 160, "有万能近除数", ""); T(A, root, 270, 158, "第 1 步", { anchor: "middle", size: 12, color: MU });
+ A.chip(root, 340, 300, "ℤ[(1 + √−19)/2] 没有万能近除数", "new"); T(A, root, 400, 280, "第 2 步", { anchor: "middle", size: 12, color: MU }); A.arrow(root, "M480 290 L480 210", "warm"); T(A, root, 500, 250, "矛盾", { color: BD, bold: true });
+ T(A, root, 60, 420, "第 3 步：所以这个环没有 Euclid 范数", { bold: true });
+      return; }
+    if (v === "euclid" && st === 10) { var c = [300, 240], u = 26; LINE(A, root, "M" + (c[0] - 7.5 * u) + " " + c[1] + " H" + (c[0] + 7.5 * u) + " M" + c[0] + " " + (c[1] - 7.5 * u) + " V" + (c[1] + 7.5 * u), MU, 1);
+ for (var x = -7; x <= 7; x++) for (var y = -7; y <= 7; y++) { var red = gdiv(x, y, 3, 1), blue = !red && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (e) { return gdiv(x - e[0], y - e[1], 3, 1); }); DOT(A, root, c[0] + x * u, c[1] - y * u, red ? BD : blue ? AC : MU, false, red || blue ? 5 : 2); }
+ lab(A, root, 560, 180, "红：3 + i 的倍数", BD, { code: true }); lab(A, root, 560, 214, "蓝：倍数再加 ±1 或 ±i", AC, { code: true }); T(A, root, 560, 248, "灰：3 + i 连近除数都不是", { code: true, color: MU });
+      return; }
+    if (v === "euclid" && st === 11) { var c = [300, 240], u = 26; LINE(A, root, "M" + (c[0] - 7.5 * u) + " " + c[1] + " H" + (c[0] + 7.5 * u) + " M" + c[0] + " " + (c[1] - 7.5 * u) + " V" + (c[1] + 7.5 * u), MU, 1);
+ for (var x = -7; x <= 7; x++) for (var y = -7; y <= 7; y++) { var red = gdiv(x, y, 2, 1); DOT(A, root, c[0] + x * u, c[1] - y * u, red ? BD : AC, false, red ? 5.5 : 4); }
+ lab(A, root, 560, 180, "b = 2 + i：每个点非红即蓝", INK, { code: true }); T(A, root, 560, 214, "红：倍数；蓝：倍数 ± 可逆元", { color: MU }); T(A, root, 560, 248, "N(2 + i) = 5：Z[i] 里没有更好的", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 1) { A.chip(root, 80, 160, "1 / (a + b√2)", "found"); A.arrow(root, "M240 173 L330 173"); T(A, root, 285, 158, "× (a − b√2)", { code: true, anchor: "middle", size: 12, color: WM }); A.chip(root, 350, 160, "(a − b√2) / (a² − 2b²)", "new");
+ T(A, root, 80, 300, "分母 a² − 2b² 会是 0 吗？（√2 是无理数）", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 2) { blob(A, root, 230, 240, 160, 140, AC, 0.06); T(A, root, 90, 110, "K", { code: true, bold: true }); DOT(A, root, 230, 240, AC, false, 8); T(A, root, 230, 275, "ker ψ 只能是 (0) 或 K", { code: true, anchor: "middle", color: AC });
+ A.arrow(root, "M400 240 L540 240"); T(A, root, 470, 225, "ψ", { code: true, anchor: "middle", bold: true }); blob(A, root, 700, 240, 140, 120, WM, 0.06); T(A, root, 700, 245, "1 ↦ 1 ≠ 0", { code: true, anchor: "middle", color: WM, bold: true });
+      return; }
+    if (v === "prob" && st === 3) { blob(A, root, 230, 240, 170, 140, MU, 0.04); blob(A, root, 700, 240, 170, 140, MU, 0.04); T(A, root, 80, 110, "R", { code: true, bold: true }); T(A, root, 860, 110, "S", { code: true, bold: true });
+ A.mk("ellipse", { cx: 230, cy: 250, rx: 100, ry: 70, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2 }, root); T(A, root, 230, 255, "ϕ⁻¹(I)", { code: true, anchor: "middle", color: WM, bold: true }); A.mk("ellipse", { cx: 700, cy: 250, rx: 100, ry: 70, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2 }, root); T(A, root, 700, 255, "I（素）", { code: true, anchor: "middle", color: WM, bold: true });
+ A.arrow(root, "M410 240 L520 240"); T(A, root, 465, 225, "ϕ", { code: true, anchor: "middle", bold: true }); T(A, root, 465, 420, "ab ∈ ϕ⁻¹(I) ⇒ ϕ(a)ϕ(b) ∈ I ⇒ …", { code: true, anchor: "middle" });
+      return; }
+    if (v === "prob" && st === 4) { var c = [300, 240], R = 140; ring(A, root, c[0], c[1], R, MU, null, 1.5); for (var k = 0; k < 6; k++) { var a = Math.PI / 2 - k * Math.PI / 3; circ(A, root, c[0] + R * Math.cos(a), c[1] - R * Math.sin(a), 24, ["x", "x²", "x³", "x⁴", "x⁵", "x⁶"][k], k === 0 ? WM : AC); }
+ lab(A, root, 560, 200, "x, x², x³, … 只有有限个取值", INK); T(A, root, 560, 234, "迟早撞上：x^m = x^n", { code: true, color: MU }); T(A, root, 560, 268, "约分后得到 x 的某次方是 1", { color: WM });
+      return; }
+    if (v === "prob" && st === 5) { for (var k = 1; k <= 4; k++) { var w = 140 + k * 90, h = 60 + k * 60; A.mk("rect", { x: 300 - w / 2, y: 420 - h, width: w, height: h, rx: 12, fill: COL[k % 4], "fill-opacity": 0.08, stroke: COL[k % 4], "stroke-width": 2, "stroke-dasharray": k === 4 ? "" : "6 4" }, root); T(A, root, 300 + w / 2 - 10, 440 - h, k === 1 ? "J" : k === 4 ? "I 极大？" : "", { code: true, anchor: "end", bold: true, color: COL[k % 4] }); }
+ lab(A, root, 640, 200, "J 不极大，就再塞一个元素", INK); T(A, root, 640, 234, "Noether：链不能一直长下去", { color: MU });
+      return; }
+    if (v === "prob" && st === 6) { var c = [260, 240], u = 60; LINE(A, root, "M" + (c[0] - 200) + " " + c[1] + " H" + (c[0] + 200) + " M" + c[0] + " " + (c[1] - 170) + " V" + (c[1] + 170), MU, 1); [[1, 0], [-1.5, 0], [0.8, 1.2], [0.8, -1.2], [-1, 2]].forEach(function (q) { DOT(A, root, c[0] + q[0] * u, c[1] - q[1] * u, AC, false, 6); }); T(A, root, c[0] + 0.8 * u + 10, c[1] - 1.2 * u - 6, "z", { code: true, color: AC }); T(A, root, 80, 100, "ℂ 的每个点 z 对应 (x − z)", { code: true, color: AC, bold: true });
+ lab(A, root, 560, 200, "ℝ[x] 呢？", WM, { code: true }); T(A, root, 560, 234, "共轭的一对非实根合成一个二次式", { color: MU }); T(A, root, 560, 268, "别忘了 (0)", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 7) { A.chip(root, 60, 140, "I ≠ (0) 素理想", "found"); A.arrow(root, "M230 153 L310 153"); A.chip(root, 330, 140, "R/I 有限", ""); A.arrow(root, "M440 153 L520 153"); A.chip(root, 540, 140, "有限整环 = 域（5D）", ""); A.arrow(root, "M760 153 L820 153"); A.chip(root, 840, 140, "I 极大", "new");
+ T(A, root, 60, 280, "剩下要单独看的只有 (0)", { code: true, bold: true, color: WM });
+      return; }
+    if (v === "prob" && st === 8) { [["1/2", true], ["3/7", true], ["10/3", true], ["1/5", false], ["2/25", false]].forEach(function (q, i) { var x = 120 + i * 150; A.chip(root, x - 30, 150, q[0], q[1] ? "found" : ""); T(A, root, x, 220, q[1] ? "在 R 里" : "不在", { anchor: "middle", color: q[1] ? GD : BD, bold: true }); });
+ T(A, root, 80, 320, "在 R 里能除以 2、3、7……，唯独不能除以 5", { code: true, bold: true }); T(A, root, 80, 354, "试试 (5)、(25) 这些理想", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 9) { [["(x)", 0], ["(x²)", 1], ["(x³)", 2], ["(x⁴)", 3]].forEach(function (q, i) { var x = 80 + i * 180; A.chip(root, x, 180, q[0], "found"); if (i < 3) { A.arrow(root, "M" + (x + 80) + " 193 L" + (x + 170) + " 193"); T(A, root, x + 125, 178, "⊋", { code: true, anchor: "middle", color: AC }); } });
+ T(A, root, 80, 300, "整环里取 x ≠ 0：这条链必须停下来", { code: true, bold: true }); T(A, root, 80, 334, "停下来意味着 (xⁿ) = (xⁿ⁺¹)，于是……", { code: true, color: MU });
+      return; }
+  }
   var STEPS = [
     { v: "map", st: 1, ess: "本质上是，看一个理想是什么类型，只要看把它宣布为 0 以后剩下什么：剩下域就是极大理想，剩下整环就是素理想。",
       pov: "和前面一样，数论贯穿其中，作为每个定义的动机。",
-      say: ["第 5 章开头用一张表把环的种类和理想的性质对应起来；表里的整环、素理想、极大理想、PID、Noether 环，这一章后面逐个定义，这里先看个全貌。", "R/I 是域时，I 叫极大理想。", "R/I 是整环时，I 叫素理想。"],
+      say: ["原书开头说：接着探索环和理想可以满足的几种好性质，后面会很有用；和以前一样，用数论穿插着做动机。第 5 章开头用一张表把环的种类和理想的性质对应起来；表里的整环、素理想、极大理想、PID、Noether 环，这一章后面逐个定义，这里先看个全貌。", "R/I 是域时，I 叫极大理想。", "R/I 是整环时，I 叫素理想。"],
       code: "极大理想 ↔ R/I 是域        素理想 ↔ R/I 是整环" },
-    { v: "map", st: 2, ess: "本质上是，域里任何一个非零元素都能乘回 1，所以域的理想只有 (0) 和整个域。",
-      say: ["每个理想都由一个元素生成的整环叫 PID；每个理想都有限生成的环叫 Noether 环。", "§5.1 域的理想只有 (0) 和域本身：理想里有一个非零元素，它就是可逆元，乘它的逆得到 1，理想就是整个域。"],
+    { v: "map", st: 2, ess: "PID、Noether 环；先回顾域。",
+      say: ["每个理想都由一个元素生成的整环叫 PID；每个理想都有限生成的环叫 Noether 环。", "§5.1 域的理想只有 (0) 和域本身：理想里有一个非零元素，它就是可逆元，乘它的逆得到 1，理想就是整个域。这一节的原型：⟦\\mathbb{Q}⟧ 是域，⟦\\mathbb{Z}⟧ 不是。原书补了一句：域的理想 ⟦(0)⟧ 是极大理想。"],
       code: "极大理想 ↔ R/I 是域        素理想 ↔ R/I 是整环" },
     { v: "dom", st: 1, ess: "本质上是，有些环里两个非零的数能乘出 0，比如模 15 的 3 和 5，这样的数叫零因子。",
       pov: "我们常常没那么幸运，手上没有一个完整的域；整环是退一步的替代品，它仍然允许约分。理想 (a, b) 是 gcd 在环里的类比；在 PID 里可以取任意一组元素的 gcd。",
-      say: ["§5.2 域里有“乘积为 0 推出其中一个是 0”：ab = 0 且 b ≠ 0 时，两边乘 b⁻¹ 得 a = 0。", "ℤ、ℤ[x] 没有除法，也有这个性质；但 ℤ/15ℤ 没有：3 · 5 ≡ 0。", "a、b 都不是 0 而 ab = 0 时，a、b 叫零因子，例如 ℤ/6ℤ 里的 2 和 3。"],
+      say: ["原书说：实际中我们往往没那么幸运，手上不是一个完整的域；但仍希望有“零乘积性质”：⟦ab = 0⟧ 推出 ⟦a = 0⟧ 或 ⟦b = 0⟧。这一节的原型是 ⟦\\mathbb{Z}⟧。§5.2 域里有“乘积为 0 推出其中一个是 0”：ab = 0 且 b ≠ 0 时，两边乘 b⁻¹ 得 a = 0。", "ℤ、ℤ[x] 没有除法，也有这个性质；但 ℤ/15ℤ 没有：3 · 5 ≡ 0。"],
       code: "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环" },
-    { v: "dom", st: 2, ess: "本质上是，没有零因子的环叫整环，在整环里两边能约掉同一个非零的因子。",
-      say: ["Definition 5.2.1：没有零因子的非平凡环叫整环。域是整环。", "整环里可以约分：ac = bc 且 c ≠ 0 时，(a − b)c = 0，c 不是 0，所以 a − b = 0，a = b。"],
+    { v: "dom", st: 2, ess: "零因子。",
+      say: ["a、b 都不是 0 而 ab = 0 时，a、b 叫零因子，例如 ℤ/6ℤ 里的 2 和 3。右边的乘法表（本页补）把 ⟦\\mathbb{Z}/6\\mathbb{Z}⟧ 里乘积为 ⟦0⟧ 的格子标出来：除了第 ⟦0⟧ 行、第 ⟦0⟧ 列，还有 ⟦2 \\cdot 3⟧、⟦3 \\cdot 2⟧、⟦3 \\cdot 4⟧、⟦4 \\cdot 3⟧。"],
       code: "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环" },
-    { v: "dom", st: 3, ess: "本质上是，整数和多项式是整环；模 n 在 n 是素数时是域，否则有零因子；每个理想都由一个元素生成的整环叫 PID。",
-      say: ["例：ℤ、ℝ[x]、ℤ[x] 是整环；ℤ/nℤ 在 n 是素数时是域，否则不是整环。", "Definition 5.2.5：每个理想都是主理想的整环叫主理想整环（PID），ℤ 是原型；在 PID 里可以取任意一组元素的 gcd。"],
+    { v: "dom", st: 3, ess: "整环的定义。",
+      say: ["Definition 5.2.1：没有零因子的非平凡环叫整环。域是整环。原书脚注：有些作者（例如 Artin）简称“domain”。原书的问题：证明域是整环（理由就在前一页：⟦b \\ne 0⟧ 时乘 ⟦b^{-1}⟧）。"],
+      code: "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环" },
+    { v: "dom", st: 4, ess: "整环里可以约分。",
+      say: ["整环里可以约分：ac = bc 且 c ≠ 0 时，(a − b)c = 0，c 不是 0，所以 a − b = 0，a = b。这是原书的练习，原书提醒：没有 ⟦c^{-1}⟧ 可乘，只能用定义。反过来，有零因子就不能约分（本页补）：⟦\\mathbb{Z}/6\\mathbb{Z}⟧ 里 ⟦1 \\cdot 3 = 3 \\cdot 3 = 3⟧，⟦3 \\ne 0⟧，但 ⟦1 \\ne 3⟧。"],
+      code: "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环" },
+    { v: "dom", st: 5, ess: "整环的例子。",
+      say: ["例：ℤ、ℝ[x]、ℤ[x] 是整环；ℤ/nℤ 在 n 是素数时是域，否则不是整环。原书补充：⟦\\mathbb{Z}⟧ 是整环但不是域；⟦\\mathbb{R}[x]⟧ 不是域，因为没有多项式 ⟦P(x)⟧ 使 ⟦xP(x) = 1⟧，但它是整环，因为 ⟦P(x)Q(x) = 0⟧ 推出 ⟦P⟧、⟦Q⟧ 中有一个是 ⟦0⟧；平凡环 ⟦0⟧ 不算整环。"],
+      code: "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环" },
+    { v: "dom", st: 6, ess: "R 是整环时 R[x] 也是。",
+      say: ["原书说：事实上 ⟦R⟧ 是整环时 ⟦R[x]⟧ 也是整环，并问为什么。理由（本页补）：两个非零多项式的首项系数 ⟦a⟧、⟦b⟧ 都不是 ⟦0⟧，乘积的首项是 ⟦ab⟧ 乘 ⟦x⟧ 的次数之和次方；⟦R⟧ 没有零因子，⟦ab \\ne 0⟧，所以乘积不是 ⟦0⟧。例：⟦(3x^2 + 1)(2x - 5)⟧ 的首项是 ⟦6x^3⟧。"],
+      code: "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环" },
+    { v: "dom", st: 7, ess: "主理想整环：能取任意一族元素的 gcd。",
+      say: ["Definition 5.2.5：每个理想都是主理想的整环叫主理想整环（PID），ℤ 是原型；在 PID 里可以取任意一组元素的 gcd。原书解释：理想 ⟦(a, b)⟧ 是 gcd 在环里的对应物，所以定义是说：任取一族元素 ⟦\\{a_i\\}⟧，它们生成的理想其实由一个元素 ⟦a⟧ 生成。原书还说：⟦\\mathbb{Z}/6\\mathbb{Z}⟧ 是主理想环但不是整环；“主理想环”这个词以后几乎用不到，通常都会加强成 PID。"],
       code: "Definition 5.2.1：整环 = 没有零因子的非平凡环        Definition 5.2.5：PID = 每个理想都是主理想的整环" },
     { v: "prime", st: 1, ess: "本质上是，素数的性质“整除乘积就整除其中一个”，搬到理想上就是素理想。",
       pov: "大多数环不是 PID，元素的分解会失败；可以绕开这个问题，改去分解理想：10 = 2 · 5 应该写成 (10) = (2)(5)。素理想要求是真理想，就像不把 1 算作素数。理想自动去掉了正负号这类可逆元带来的麻烦。即使有了素理想，唯一分解仍不总成立，要到 Dedekind 整环才行。",
-      say: ["§5.3 ℤ 里素数 p 的性质：p | xy 推出 p | x 或 p | y。", "把它搬到理想上。Definition 5.3.1：真理想 I 满足“xy ∈ I 推出 x ∈ I 或 y ∈ I”，就叫素理想。要求真理想，就像不把 1 算作素数。"],
+      say: ["原书说：每个整数都能（不计正负号）唯一地分解成素数的乘积，例如 ⟦15 = 3 \\cdot 5⟧，⟦-10 = -2 \\cdot 5⟧；证明用到 Bézout 引理 ⟦(a, b) = (\\gcd(a, b))⟧，也就是用到了 ⟦\\mathbb{Z}⟧ 是 PID。一般的环大多不是 PID，经典的反例是 ⟦\\mathbb{Z}[\\sqrt{-5}]⟧ 里 ⟦6 = 2 \\cdot 3 = (1 - \\sqrt{-5})(1 + \\sqrt{-5})⟧。绕开的办法是改为分解理想：⟦10 = 2 \\cdot 5⟧ 应该写成 ⟦(10) = (2) \\cdot (5)⟧，意思是“⟦10⟧ 的每个倍数，都是 ⟦2⟧ 的一个倍数乘 ⟦5⟧ 的一个倍数”（理想怎么相乘，在唯一分解那一章讲）。这一节的原型是 ⟦\\mathbb{Z}⟧ 的素理想 ⟦(5)⟧。§5.3 ℤ 里素数 p 的性质：p | xy 推出 p | x 或 p | y。"],
       code: "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环" },
-    { v: "prime", st: 2, ess: "本质上是，(7)、(x) 是素理想；(8) 不是，因为 2 乘 4 在里面，2 和 4 都不在。",
+    { v: "prime", st: 2, ess: "素理想的定义。",
+      say: ["原书说：先弄清什么是“素”。把它搬到理想上。Definition 5.3.1：真理想 I 满足“xy ∈ I 推出 x ∈ I 或 y ∈ I”，就叫素理想。要求真理想，就像不把 1 算作素数。例（本页补）：⟦3 \\cdot 14 = 42 \\in (7)⟧，⟦3 \\notin (7)⟧，那么 ⟦14⟧ 一定在 ⟦(7)⟧ 里。"],
+      code: "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环" },
+    { v: "prime", st: 3, ess: "素理想的例子和反例。",
       say: ["例：ℤ 里的 (5)、(7) 是素理想，这就是素数的性质。ℤ[x] 里的 (x) 和 (3, x) 也是素理想，用这一步最后的 Theorem 5.3.5 一看就知道：ℤ[x]/(x) ≅ ℤ、ℤ[x]/(3, x) ≅ ℤ/3ℤ 都没有零因子。", "表里 (8) 不是素理想：2 · 4 = 8 在里面，2 和 4 都不在。ℤ[x] 里 (x²) 不是：x · x 在里面，x 不在。"],
       code: "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环" },
-    { v: "prime", st: 3, ess: "本质上是，在高斯整数里 (3 + i)(3 − i) = 10 是 5 的倍数，可 3 + i 和 3 − i 都不是，所以 (5) 不再是素理想；理想不在乎正负号。",
-      say: ["ℤ[i] 里 (5) 不是素理想：(3 + i)(3 − i) = 9 − i² = 10 在里面，3 + i 和 3 − i 都不在。", "理想去掉了正负号这类可逆元的麻烦：(−3) = (3)。"],
+    { v: "prime", st: 4, ess: "ℤ[i] 里的 (5)；理想去掉正负号。",
+      say: ["ℤ[i] 里 (5) 不是素理想：(3 + i)(3 − i) = 9 − i² = 10 在里面，3 + i 和 3 − i 都不在。原书把这个理想写成 ⟦(5) = 5\\mathbb{Z} + 5i\\mathbb{Z}⟧。", "原书说：理想有个好处，能去掉“正负号的麻烦”，例如 ⟦\\mathbb{Z}⟧ 里 ⟦-3⟧ 算不算素数？理想去掉了正负号这类可逆元的麻烦：(−3) = (3)。更一般地，谈理想就能忽略乘一个可逆元（⟦-1⟧ 是 ⟦\\mathbb{Z}⟧ 的可逆元）。"],
       code: "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环" },
-    { v: "prime", st: 4, ess: "本质上是，把素理想宣布为 0，剩下的环没有零因子；“乘积在里面”翻译过来就是“乘积是 0”。",
-      say: ["Theorem 5.3.5：I 是素理想当且仅当 R/I 是整环。记 x̄ = x + I，是 x 在 R/I 里的像。", "在 R/I 里，“xy ∈ I”就是“x̄ȳ = 0”，“x ∈ I”就是“x̄ = 0”。所以素理想的条件“xy ∈ I ⇒ x ∈ I 或 y ∈ I”翻译过来就是“x̄ȳ = 0 ⇒ x̄ = 0 或 ȳ = 0”，也就是 R/I 没有零因子。"],
+    { v: "prime", st: 5, ess: "练习：(0) 是素理想的环。",
+      say: ["原书的练习：零理想 ⟦(0)⟧ 是素理想的环 ⟦R⟧ 叫什么？答案（本页补）：整环。⟦(0)⟧ 素的意思是“⟦xy = 0⟧ 推出 ⟦x = 0⟧ 或 ⟦y = 0⟧”，正是没有零因子；“真理想”这一条对应 ⟦R⟧ 非平凡。"],
+      code: "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环" },
+    { v: "prime", st: 6, ess: "素理想 ⇔ 商环是整环。",
+      say: ["Theorem 5.3.5：I 是素理想当且仅当 R/I 是整环。记 x̄ = x + I，是 x 在 R/I 里的像。原书把它列为必做练习：说服自己定理成立，这只是追定义；可以从 ⟦R = \\mathbb{Z}⟧、⟦I = (15)⟧ 开始。", "在 R/I 里，“xy ∈ I”就是“x̄ȳ = 0”，“x ∈ I”就是“x̄ = 0”。所以素理想的条件“xy ∈ I ⇒ x ∈ I 或 y ∈ I”翻译过来就是“x̄ȳ = 0 ⇒ x̄ = 0 或 ȳ = 0”，也就是 R/I 没有零因子。按原书的建议看 ⟦I = (15)⟧（本页补）：⟦3 \\cdot 5 = 15 \\in (15)⟧，⟦3, 5 \\notin (15)⟧，所以 ⟦(15)⟧ 不素；在 ⟦\\mathbb{Z}/15\\mathbb{Z}⟧ 里就是 ⟦\\bar 3 \\cdot \\bar 5 = \\bar 0⟧，有零因子。"],
+      code: "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环" },
+    { v: "prime", st: 7, ess: "素理想也还不能唯一分解。",
+      say: ["原书说：很遗憾，即使有了“素”理想，唯一分解仍然不成立（何况还没讲理想怎么相乘）；但在代数数论里出现的一些附加假设下，它会成立，关键词是 Dedekind 整环。"],
       code: "Definition 5.3.1：xy ∈ I ⇒ x ∈ I 或 y ∈ I        Theorem 5.3.5：I 素 ⇔ R/I 是整环" },
     { v: "max", st: 1, ess: "本质上是，极大理想就是再多放一个元素就变成整个环的理想：(7) 加上 3，就能凑出 1。",
       pov: "看商环是判断理想是否极大的高效办法：ℤ[x]/(x) ≅ ℤ 是整环但不是域，这就是 (x) 是素理想却不是极大理想的原因。ℤ 有一个特别的性质：它所有非零素理想都是极大理想。",
-      say: ["§5.4 真理想 I 不被任何更大的真理想包含，就叫极大理想。", "例：ℤ 里 (7) 是极大理想。理想 J 含有 7 和一个不在 (7) 里的 n 时，就含有 gcd(7, n) = 1，所以 J = ℤ。"],
+      say: ["原书说：再看另一种理想。这一节的原型：⟦\\mathbb{Z}[x]⟧ 里的 ⟦(x, 5)⟧ 是极大理想，用商环一看就知道。§5.4 真理想 I 不被任何更大的真理想包含，就叫极大理想。", "例：ℤ 里 (7) 是极大理想。理想 J 含有 7 和一个不在 (7) 里的 n 时，就含有 gcd(7, n) = 1，所以 J = ℤ。"],
       code: "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想" },
-    { v: "max", st: 2, ess: "本质上是，极大理想宣布为 0 后剩下域，素理想剩下整环；域都是整环，所以极大理想都是素理想。",
-      say: ["Theorem 5.4.4：I 极大当且仅当 R/I 是域。", "Corollary 5.4.5：极大理想是素理想，因为域是整环。"],
+    { v: "max", st: 2, ess: "(x) 在 ℤ[x] 里不极大，在 ℂ[x] 里极大。",
+      say: ["原书 Example 5.4.2：⟦(x)⟧ 在 ⟦\\mathbb{Z}[x]⟧ 里不是极大理想，因为它被 ⟦(x, 5)⟧ 等理想包含；而 ⟦(x, 5)⟧ 在 ⟦\\mathbb{Z}[x]⟧ 里确实极大；⟦(x)⟧ 在 ⟦\\mathbb{C}[x]⟧ 里是极大理想。后两条用下面的定理最容易验证：⟦\\mathbb{C}[x]/(x) \\cong \\mathbb{C}⟧ 是域（本页补）。"],
       code: "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想" },
-    { v: "max", st: 3, ess: "本质上是，(x, 5) 宣布为 0 后剩下模 5 的余数，是域；(x) 宣布为 0 后剩下整数，不是域，所以 (x) 素但不极大。",
-      say: ["用商环判断很快。图里 ℤ[x]/(x, 5)：把 x 和 5 都宣布为 0，多项式只剩常数项 mod 5，得到 𝔽₅，是域，所以 (x, 5) 是极大理想。", "ℤ[x]/(x) ≅ ℤ 是整环但不是域，所以 (x) 是素理想、不是极大理想；它被 (x, 5) 严格包含。"],
+    { v: "max", st: 3, ess: "练习：(0) 是极大理想的环。",
+      say: ["原书的练习：零理想 ⟦(0)⟧ 是极大理想的环 ⟦R⟧ 叫什么？答案（本页补）：域。⟦(0)⟧ 极大，意味着任何 ⟦a \\ne 0⟧ 生成的 ⟦(a)⟧ 都只能是整个环，于是 ⟦1 = ra⟧，⟦a⟧ 可逆。"],
       code: "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想" },
-    { v: "max", st: 4, ess: "本质上是，整数里不是 0 的素理想都是极大理想，多项式环里就不一定。",
-      say: ["ℤ 的非零素理想都是极大理想；这个性质加上几条条件，得到第 XIV 部分的 Dedekind 整环。"],
+    { v: "max", st: 4, ess: "极大 ⇔ 商环是域。",
+      say: ["原书说：有和素理想类似的定理。Theorem 5.4.4：I 极大当且仅当 R/I 是域。原书的证明：一个环是域，当且仅当 ⟦(0)⟧ 是它唯一的极大理想；再用习题 4D（⟦R/I⟧ 的理想和 ⟦R⟧ 里含 ⟦I⟧ 的理想一一对应）。", "Corollary 5.4.5：极大理想是素理想，因为域是整环。"],
+      code: "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想" },
+    { v: "max", st: 5, ess: "用商环判断极大理想。",
+      say: ["原书说：模掉生成的理想很方便，所以这是判断极大理想的高效办法。用商环判断很快。图里 ℤ[x]/(x, 5)：把 x 和 5 都宣布为 0，多项式只剩常数项 mod 5，得到 𝔽₅，是域，所以 (x, 5) 是极大理想。", "ℤ[x]/(x) ≅ ℤ 是整环但不是域，所以 (x) 是素理想、不是极大理想；它被 (x, 5) 严格包含。"],
+      code: "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想" },
+    { v: "max", st: 6, ess: "ℤ 的非零素理想都极大。",
+      say: ["原书说：任何极大理想都是素理想；ℤ 的非零素理想都是极大理想；这个性质加上几条条件，得到第 XIV 部分的 Dedekind 整环，在那里理想的素分解确实成立。"],
       code: "Theorem 5.4.4：I 极大 ⇔ R/I 是域        Corollary 5.4.5：极大理想 ⇒ 素理想" },
     { v: "frac", st: 1, ess: "本质上是，像从整数造分数一样，任何整环都能写成分子分母，按分数的规则加减乘除。",
       pov: "你对 ℚ 知道的一切，基本都能类比着搬过来。",
-      say: ["§5.5 Definition 5.5.1：整环 R 的分式域 Frac(R) 由 a/b（a, b ∈ R，b ≠ 0）组成，a/b 和 c/d 相同当且仅当 ad = bc。", "运算和分数一样：a/b + c/d = (ad + bc)/(bd)，(a/b)(c/d) = (ac)/(bd)。", "要求 R 是整环，保证分母 bd 不是 0。"],
+      say: ["原书说：既然到了这里，顺便介绍一个有用的构造，把任何整环变成域。§5.5 Definition 5.5.1：整环 R 的分式域 Frac(R) 由 a/b（a, b ∈ R，b ≠ 0）组成，a/b 和 c/d 相同当且仅当 ad = bc。", "运算和分数一样：a/b + c/d = (ad + bc)/(bd)，(a/b)(c/d) = (ac)/(bd)。原书说：你知道的关于 ⟦\\mathbb{Q}⟧ 的一切基本上都能类比过来；想证明这确实是域也可以，但既然我们对 ⟦\\mathbb{Q}⟧ 的良定义很放心，就不必操心了。", "要求 R 是整环，保证分母 bd 不是 0。"],
       code: "Definition 5.5.1：a/b ∼ c/d ⇔ ad = bc        Frac(ℤ) = ℚ，Frac(k[x]) = k(x)" },
-    { v: "frac", st: 2, ess: "本质上是，整数造出的分数就是有理数。",
-      say: ["原型：Frac(ℤ) = ℚ。"],
+    { v: "frac", st: 2, ess: "原型：Frac(ℤ) = ℚ。",
+      say: ["原型：Frac(ℤ) = ℚ。原书说：这是按定义成立的。"],
       code: "Definition 5.5.1：a/b ∼ c/d ⇔ ad = bc        Frac(ℤ) = ℚ，Frac(k[x]) = k(x)" },
-    { v: "frac", st: 3, ess: "本质上是，多项式造出的分数是有理函数；高斯整数造出的分数，分母乘共轭就变成实数。",
-      say: ["域 k 上多项式环的分式域叫有理函数域 k(x) = Frac(k[x])，例如 ℝ(x) 里的 2x/(x² − 3)。", "例：Frac(ℤ[i]) = ℚ(i)。分母 c + di 可以乘共轭变成实数：1/(c + di) = (c − di)/(c² + d²)，所以 ℚ(i) = {a + bi | a, b ∈ ℚ}。"],
+    { v: "frac", st: 3, ess: "有理函数域。",
+      say: ["原书 Definition 5.5.2：⟦k⟧ 是域，定义 ⟦k(x) = \\operatorname{Frac}(k[x])⟧，读作“⟦k⟧ of ⟦x⟧”。域 k 上多项式环的分式域叫有理函数域 k(x) = Frac(k[x])，例如 ℝ(x) 里的 2x/(x² − 3)。原书写成 ⟦\\mathbb{R}(x) = \\{f(x)/g(x) \\mid f, g \\in \\mathbb{R}[x]\\}⟧。"],
+      code: "Definition 5.5.1：a/b ∼ c/d ⇔ ad = bc        Frac(ℤ) = ℚ，Frac(k[x]) = k(x)" },
+    { v: "frac", st: 4, ess: "高斯有理数 ℚ(i)。",
+      say: ["原书 Example 5.5.4：就像滥用记号定义 ⟦\\mathbb{Z}[i]⟧ 一样，可以写 ⟦\\mathbb{Q}(i) = \\operatorname{Frac}(\\mathbb{Z}[i])⟧；正式说它由有理系数多项式之比 ⟦f(i)/g(i)⟧（⟦g(i) \\ne 0⟧）组成，因为 ⟦i^2 = -1⟧，就是 ⟦\\frac{a + bi}{c + di}⟧，⟦a, b, c, d \\in \\mathbb{Q}⟧，⟦(c, d) \\ne (0, 0)⟧。例：Frac(ℤ[i]) = ℚ(i)。分母 c + di 可以乘共轭变成实数：1/(c + di) = (c − di)/(c² + d²)，所以 ℚ(i) = {a + bi | a, b ∈ ℚ}。"],
       code: "Definition 5.5.1：a/b ∼ c/d ⇔ ad = bc        Frac(ℤ) = ℚ，Frac(k[x]) = k(x)" },
     { v: "ufd", st: 1, ess: "本质上是，只差一个可逆元的分解算同一种；拆不动的元素叫不可约元。",
       pov: "窍门是：一切都只在相差一个可逆元的意义下考虑。ℤ[√−5] 的失败，正确的修补办法是改看素理想；失败的根源是 2 和 1 + √−5 没有一个元素当它们的 gcd，理想 (2, 1 + √−5) 不是主理想。",
-      say: ["§5.6 窍门：一切都只在相差一个可逆元的意义下考虑，所以 6 = 2 · 3 = (−2)(−3) 算同一种分解。", "Definition 5.6.1：整环里非零、不可逆的元素，不能写成两个不可逆元素的乘积时，叫不可约元。"],
+      say: ["原书说：下面这个零散的定义对偏数论的读者很重要。这一节的原型是 ⟦\\mathbb{Z}⟧ 和一般的多项式环。正整数有算术基本定理：每个正整数唯一地是素数的乘积；如果允许 ⟦6 = (-2)(-3)⟧ 这样的写法，在 ⟦\\mathbb{Z}⟧ 或 ⟦\\mathbb{Z}[i]⟧ 里也能说类似的话。§5.6 窍门：一切都只在相差一个可逆元的意义下考虑，所以 6 = 2 · 3 = (−2)(−3) 算同一种分解。"],
       code: "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD" },
-    { v: "ufd", st: 2, ess: "本质上是，每个元素都能拆成不可约元、而且拆法只有一种的整环，叫唯一分解整环。",
-      say: ["每个非零、不可逆的元素都能分解成不可约元素的乘积，并且在相差可逆元的意义下分解唯一，这个整环就叫唯一分解整环（UFD）。", "例：域（没有要分解的元素）；ℤ（不可约元是 ±p）；ℚ[x]；ℤ[x]；ℤ[i]。R 是 UFD 时 R[x] 也是。"],
+    { v: "ufd", st: 2, ess: "不可约元。",
+      say: ["Definition 5.6.1：整环里非零、不可逆的元素，不能写成两个不可逆元素的乘积时，叫不可约元。例（本页补）：⟦\\mathbb{Z}⟧ 里 ⟦7 = 7 \\cdot 1 = (-7)(-1)⟧，每种写法里总有一个因子是可逆元 ⟦\\pm 1⟧，所以 ⟦7⟧ 不可约；⟦6 = 2 \\cdot 3⟧ 两个因子都不可逆，所以 ⟦6⟧ 可约。"],
       code: "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD" },
-    { v: "ufd", st: 3, ess: "本质上是，ℤ[√−5] 里 6 有两种拆法，因为 2 和 1 + √−5 没有最大公约数。",
-      say: ["反例：ℤ[√−5] 里 6 = 2 · 3 = (1 − √−5)(1 + √−5)，四个因子都不可约，所以不是 UFD。", "失败的根源：2 和 1 + √−5 没有一个元素当它们的 gcd，理想 (2, 1 + √−5) 不是主理想；修补办法是改看素理想。"],
+    { v: "ufd", st: 3, ess: "唯一分解整环。",
+      say: ["每个非零、不可逆的元素都能分解成不可约元素的乘积，并且在相差可逆元的意义下分解唯一，这个整环就叫唯一分解整环（UFD）。原书的问题：验证 ⟦\\mathbb{Z}⟧ 是 UFD。"],
       code: "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD" },
-    { v: "ufd", st: 4, ess: "本质上是，这几类环一层套一层：域在最里面，主理想整环都是唯一分解整环。",
-      say: ["Theorem 5.6.4：每个 PID 都是 UFD。", "图里把这几类环一层套一层画出来，每层放一个只属于这一层的例子。"],
+    { v: "ufd", st: 4, ess: "UFD 的例子。",
+      say: ["例：域（没有要分解的元素）；ℤ（不可约元是 ±p）；ℚ[x]；ℤ[x]；ℤ[i]。R 是 UFD 时 R[x] 也是。原书补充：域是 UFD 的“退化”例子，每个非零元素都可逆，没东西要检查；⟦\\mathbb{Z}⟧ 的不可约元例如 ⟦5⟧、⟦-17⟧；⟦\\mathbb{Q}[x]⟧ 的多项式在相差常数倍的意义下唯一分解（⟦\\mathbb{Q}[x]⟧ 的可逆元就是非零有理数）；⟦\\mathbb{Z}[i]⟧ 是 UFD 在代数数论那几章证明；“⟦R⟧ 是 UFD 则 ⟦R[x]⟧ 也是”原书不证，归纳得到 ⟦R[x, y]⟧、⟦R[x, y, z]⟧ 等也是。例（本页补）：⟦\\mathbb{Q}[x]⟧ 里 ⟦x^2 - 1 = (x - 1)(x + 1) = (2x - 2)(\\tfrac12 x + \\tfrac12)⟧，两种写法只差可逆元 ⟦2⟧ 和 ⟦\\tfrac12⟧。"],
+      code: "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD" },
+    { v: "ufd", st: 5, ess: "经典反例：ℤ[√−5]。",
+      say: ["反例：ℤ[√−5] 里 6 = 2 · 3 = (1 − √−5)(1 + √−5)，四个因子都不可约，所以不是 UFD。原书说：修补它的正确办法是改看素理想，这是第 XIV 部分代数数论的一大动机。"],
+      code: "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD" },
+    { v: "ufd", st: 6, ess: "失败的根源：(2, 1 + √−5) 不是主理想。",
+      say: ["失败的根源：2 和 1 + √−5 没有一个元素当它们的 gcd，理想 (2, 1 + √−5) 不是主理想；修补办法是改看素理想。右图（本页补）把 ⟦a + b\\sqrt{-5}⟧ 画在 ⟦(a, b\\sqrt5)⟧ 处：理想 ⟦(2, 1 + \\sqrt{-5})⟧ 恰好是 ⟦a⟧、⟦b⟧ 奇偶相同的那些点（橙色），像国际象棋盘上同一种颜色的格子；它不是某一个元素的全部倍数。"],
+      code: "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD" },
+    { v: "ufd", st: 7, ess: "每个 PID 都是 UFD。",
+      say: ["原书说有下面的定理。Theorem 5.6.4：每个 PID 都是 UFD。原书说：类似地（假设分解成不可约因子总存在），就能证明 PID 是 UFD，关键是在 PID 里 gcd 总存在。", "图里把这几类环一层套一层画出来，每层放一个只属于这一层的例子。"],
       code: "Definition 5.6.1：不可约元 = 不能写成两个不可逆元之积的非零不可逆元        Theorem 5.6.4：PID ⇒ UFD" },
     { v: "euclid", st: 1, ess: "本质上是，辗转相除能停下来，是因为每次的余数都比除数小，绝对值不能无限变小。",
       pov: "这一节后面用不到，作者放进来是因为它有历史意义。问题是：哪些环上能做和 ℤ 一样的辗转相除？让辗转相除停下来的，是比较大小的绝对值。证明 Euclid 整环是 PID 时只需要证明 gcd 存在，所以可以“作弊”：直接取理想里范数最小的非零元素当生成元。",
-      say: ["§5.7（选读）ℤ 里的辗转相除：用 b 除 a，得到余数 r，|r| < |b|，再用 r 除 b，一直做到余数为 0。", "让它停下来的是绝对值的两条性质：取值是非负整数；对任意 a 和 b ≠ 0，有 q 使 a − qb 的绝对值小于 b 的。", "整环上满足这两条的函数叫 Euclid 范数，有 Euclid 范数的整环叫 Euclid 整环。"],
+      say: ["原书说：这一节后面用不到，但有历史意义。PID 是能对任意一族元素取 gcd 的环，而在 ⟦\\mathbb{Z}⟧ 里算两个数的 gcd，最常用的就是辗转相除。§5.7（选读）ℤ 里的辗转相除：用 b 除 a，得到余数 r，|r| < |b|，再用 r 除 b，一直做到余数为 0。原书说这个算法很快：步数只是 ⟦a⟧、⟦b⟧ 大小的对数级，例如 ⟦a⟧、⟦b⟧ 在 ⟦10^{100}⟧ 量级时最多 ⟦500⟧ 步。例（本页补）：⟦\\gcd(75, 27)⟧：⟦75 = 2 \\cdot 27 + 21⟧，⟦27 = 1 \\cdot 21 + 6⟧，⟦21 = 3 \\cdot 6 + 3⟧，⟦6 = 2 \\cdot 3 + 0⟧，所以是 ⟦3⟧。"],
       code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
-    { v: "euclid", st: 2, ess: "本质上是，高斯整数里把商四舍五入到最近的格点，误差不超过 √2/2，余数的范数就一定变小。",
+    { v: "euclid", st: 2, ess: "让它停下来的两条性质：Euclid 范数。",
+      say: ["原书问：在哪些环上能做同样的算法？例如高斯整数 ⟦\\mathbb{Z}[i]⟧、Eisenstein 整数 ⟦\\mathbb{Z}[\\omega]⟧ 等都行。让它停下来的是绝对值的两条性质：取值是非负整数；对任意 a 和 b ≠ 0，有 q 使 a − qb 的绝对值小于 b 的。", "整环上满足这两条的函数叫 Euclid 范数，有 Euclid 范数的整环叫 Euclid 整环。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "euclid", st: 3, ess: "ℤ[i] 是 Euclid 整环。",
       say: ["例：ℤ[i] 上 N(a + bi) = a² + b² 是 Euclid 范数。把 a/b 四舍五入到最近的格点 q，误差的长度不超过 √2/2 < 1，所以 N(a − qb) < N(b)。"],
       code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
-    { v: "euclid", st: 3, ess: "本质上是，用 2 + i 除 7 + 5i：商四舍五入成 4 + i，余数是 −i，范数从 5 降到 1。",
+    { v: "euclid", st: 4, ess: "演示一次带余除法。",
       say: ["左图的演示：用 b = 2 + i 除 a = 7 + 5i。a/b = (7 + 5i)(2 − i)/5 = (19 + 3i)/5 = 3.8 + 0.6i。", "四舍五入得 q = 4 + i，qb = (4 + i)(2 + i) = 7 + 6i，余数 r = a − qb = −i。", "N(b) = 2² + 1² = 5，N(r) = 1：范数从 5 降到 1。"],
       code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
-    { v: "euclid", st: 4, ess: "本质上是，在理想里挑范数最小的非零元素，其他元素除以它的余数只能是 0，所以它生成整个理想。",
-      say: ["Proposition 5.7.5：每个 Euclid 整环都是 PID。证明可以取巧：理想里取范数最小的非零元素当生成元。", "反过来不成立：ℤ[(1 + √−19)/2] 是 PID，但不是 Euclid 整环。"],
-      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" }
+    { v: "euclid", st: 5, ess: "Eisenstein 整数也是。",
+      say: ["原书 Example 5.7.2：类似地，令 ⟦\\omega = \\frac{1 + \\sqrt3 i}{2}⟧（满足 ⟦\\omega^3 = -1⟧），⟦\\mathbb{Z}[\\omega]⟧ 用通常的范数（复数长度的平方）是 Euclid 整环，等价地写成 ⟦N(a + b\\omega) = a^2 + ab + b^2⟧。为什么（本页补）：这些格点铺成正三角形网格，平面上任何一点离最近格点不超过 ⟦\\tfrac{1}{\\sqrt3} < 1⟧，所以四舍五入照样让范数变小。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "euclid", st: 6, ess: "ℤ[√11] 也是，但要换个画法。",
+      say: ["原书 Example 5.7.3：⟦\\mathbb{Z}[\\sqrt{11}]⟧ 是 Euclid 整环，自然的范数是 ⟦N(a + b\\sqrt{11}) = |(a + b\\sqrt{11})(a - b\\sqrt{11})| = |a^2 - 11b^2|⟧。这次 ⟦\\mathbb{Z}[\\sqrt{11}]⟧ 在 ⟦\\mathbb{R}⟧ 里是稠密的，画不成格点，所以把 ⟦a + b\\sqrt{11}⟧ 画在 ⟦(a + b\\sqrt{11}, a - b\\sqrt{11})⟧ 处。范数为 ⟦1⟧ 的点不再组成圆，而是双曲线，所以四舍五入到最近的点不总是最好；但逐一检查情况可以证明，对每个 ⟦a/b⟧ 都有 ⟦q⟧ 使 ⟦N(a/b - q) < 1⟧。原书还说：自然的范数未必是 Euclid 范数，第一个例子是 ⟦\\mathbb{Z}[\\tfrac{1 + \\sqrt{69}}{2}]⟧。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "euclid", st: 7, ess: "ℚ[x]：次数当范数。",
+      say: ["原书 Example 5.7.4：类似地，⟦\\mathbb{Q}[x]⟧ 里可以把多项式的次数当范数，多项式带余除法负责算出 gcd。例（本页补）：⟦x^3 - 1⟧ 除以 ⟦x^2 - 1⟧ 余 ⟦x - 1⟧，⟦x^2 - 1⟧ 除以 ⟦x - 1⟧ 余 ⟦0⟧，所以 ⟦\\gcd = x - 1⟧，次数 ⟦3 \\to 2 \\to 1⟧ 一路下降。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "euclid", st: 8, ess: "Euclid 整环都是 PID。",
+      say: ["原书说：Euclid 整环里能算任意两个元素的 gcd；无穷一族元素呢？任何算法都不可能在有限时间内处理无穷多个元素，但我们只需证明 gcd 存在。Proposition 5.7.5：每个 Euclid 整环都是 PID。证明可以取巧：理想里取范数最小的非零元素当生成元。原书留的问题：证明理想 ⟦I⟧ 里每个元素 ⟦b⟧ 都能被这个 ⟦a⟧ 整除。答案（本页补）：⟦b = qa + r⟧，⟦r = b - qa \\in I⟧ 且 ⟦N(r) < N(a)⟧，⟦a⟧ 的范数最小，只能 ⟦r = 0⟧。范数取非负整数，所以最小的那个一定存在。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "euclid", st: 9, ess: "反过来不成立：ℤ[(1 + √−19)/2]。",
+      say: ["反过来不成立：ℤ[(1 + √−19)/2] 是 PID，但不是 Euclid 整环。原书说：它是 PID 这件事这里不证；不是 Euclid 整环，原书的证明计划分三步：存在 Euclid 范数推出存在“万能近除数”；证明这个环里没有万能近除数；所以它没有 Euclid 范数。下面几页讲“近除数”是什么。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "euclid", st: 10, ess: "近除数：余数是 0 或可逆元。",
+      say: ["原书说：看 ⟦\\mathbb{Z}[i]⟧ 和 ⟦\\mathbb{Z}[\\omega]⟧ 的例子，范数最小的是可逆元；范数次小的：⟦\\mathbb{Z}[i]⟧ 里 ⟦1 + i⟧ 范数为 ⟦2⟧（还有 ⟦\\pm 1 \\pm i⟧）；⟦\\mathbb{Z}[\\omega]⟧ 的可逆元是 ⟦\\pm 1, \\pm\\omega, \\pm(\\omega - 1)⟧，范数为 ⟦1⟧，次小的是范数为 ⟦3⟧ 的 ⟦1 + \\omega⟧。回忆：有 ⟦q⟧ 使 ⟦a = bq⟧ 时 ⟦b⟧ 整除 ⟦a⟧。如果有 ⟦q⟧ 使余数 ⟦a - bq⟧ 是 ⟦0⟧ 或可逆元，就说 ⟦b⟧ 是 ⟦a⟧ 的近除数（side divisor，“差一点”的除数）。原书的图：⟦\\mathbb{Z}[i]⟧ 里取 ⟦b = 3 + i⟧，红点是能被 ⟦b⟧ 整除的 ⟦a⟧；红点再加上一个可逆元（蓝点），就是 ⟦b⟧ 是其近除数的那些 ⟦a⟧。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "euclid", st: 11, ess: "万能近除数。",
+      say: ["原书定义：如果 ⟦b⟧ 是环里每个元素 ⟦a⟧ 的近除数，就叫万能近除数（universal side divisor）。原书的图：⟦\\mathbb{Z}[i]⟧ 里 ⟦2 + i⟧ 和 ⟦1 + i⟧ 是万能近除数。引理：Euclid 整环里，范数最小的非零、不可逆元素 ⟦b⟧ 是万能近除数；证明：拿任何元素和 ⟦b⟧ 做一步辗转相除，余数的范数比 ⟦b⟧ 小，只能是 ⟦0⟧ 或可逆元。原书接着证明 ⟦\\mathbb{Z}[\\tfrac{1 + \\sqrt{-19}}{2}]⟧ 没有万能近除数：把环里的元素都乘上 ⟦x⟧，点和点的距离就放大 ⟦|x|⟧ 倍；按 ⟦x⟧ 是实数还是非实数、⟦|x| \\ge 2⟧ 还是更小分情况，总有元素离 ⟦xR⟧ 太远，加不上一个可逆元。"],
+      code: "Proposition 5.7.5：Euclid 整环 ⇒ PID        §5.8 习题：5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想" },
+    { v: "prob", st: 1, ess: "本质上是，这一章的习题拿整环、素理想和极大理想去检验具体的环：哪些是域，哪些素理想同时极大。",
+      say: ["§5.8 原书说：这些不是奥赛题，但精神很接近。习题 5A：环 ⟦\\mathbb{Q}[\\sqrt2] = \\{a + b\\sqrt2 \\mid a, b \\in \\mathbb{Q}\\}⟧ 是域吗？原书提示：是。"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 2, ess: "习题 5B：从域出发的同态是单射。",
+      say: ["习题 5B（从域出发的同态是单射）：⟦K⟧ 是域，⟦R⟧ 是非平凡环，证明任何同态 ⟦\\psi: K \\to R⟧ 都是单射。原书脚注：我们要求 ⟦\\psi(1_K) = 1_R⟧，所以 ⟦\\psi⟧ 不可能是零映射；文献里有时说法不同。原书提示：核是 ⟦K⟧ 的理想！"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 3, ess: "习题 5C：素理想的原像。",
+      say: ["习题 5C（重要）：⟦\\phi: R \\to S⟧ 是环同态，⟦I \\subseteq S⟧ 是素理想，证明原像 ⟦\\phi^{-1}(I)⟧ 也是素理想。原书提示：只是追定义。"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 4, ess: "习题 5D：有限整环是域。",
+      say: ["习题 5D（重要，一颗辣椒）：⟦R⟧ 是只有有限个元素的整环，证明 ⟦R⟧ 是域。原书提示：费马小定理那样的论证；整环里能约分。"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 5, ess: "习题 5E：Krull 定理。",
+      say: ["习题 5E（Krull 定理，重要）：⟦R⟧ 是环，⟦J⟧ 是真理想。(a) 证明 ⟦R⟧ 是 Noether 环时，⟦J⟧ 包含在某个极大理想 ⟦I⟧ 里。(b) 用 Zorn 引理（后面的章节）证明 ⟦R⟧ 不是 Noether 环时结论也成立。原书提示：不断添加元素，得到一条上升链。"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 6, ess: "习题 5F：ℂ[x] 和 ℝ[x] 的素理想。",
+      say: ["习题 5F：描述 ⟦\\mathbb{C}[x]⟧ 和 ⟦\\mathbb{R}[x]⟧ 的素理想。原书提示：利用两者都是 PID。"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 7, ess: "习题 5G：ℤ[√2017] 的素理想。",
+      say: ["习题 5G：⟦\\mathbb{Z}[\\sqrt{2017}]⟧ 有多少个素理想不是极大理想？原书提示：证明对任何非零素理想 ⟦I⟧，商环 ⟦\\mathbb{Z}[\\sqrt{2017}]/I⟧ 只有有限个元素；于是它是整环，也就是域（习题 5D），所以 ⟦I⟧ 极大。"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 8, ess: "习题 5H：分母不是 5 的倍数的有理数。",
+      say: ["习题 5H：⟦R⟧ 是这样的有理数 ⟦q⟧：写成最简分数时分母不是 ⟦5⟧ 的倍数。⟦R⟧ 在通常的加法、乘法下是环。找出 ⟦R⟧ 的所有理想，哪些是素理想、哪些是极大理想？（原书这题没给提示。）"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" },
+    { v: "prob", st: 9, ess: "习题 5I：Artin 环。",
+      say: ["习题 5I：回忆习题 4H：环 ⟦R⟧ 满足降链条件（不存在无限的严格下降理想链 ⟦I_1 \\supsetneq I_2 \\supsetneq I_3 \\supsetneq \\cdots⟧）时叫 Artin 环。(a) 证明 Artin 整环是域。(b) 更一般地，证明 Artin 环的每个素理想都是极大理想。（原书这题没给提示。）"],
+      code: "§5.8 习题：5A ℚ[√2] 是域吗，5B 域出发的同态是单射，5C 素理想的原像，5D 有限整环是域，5E Krull 定理，5F ℂ[x] 和 ℝ[x] 的素理想，5G ℤ[√2017]，5H 分母不含 5 的有理数，5I Artin 环" }
   ];
   makeView({ P: "p2c-", key: "p2-flavors", steps: STEPS, notes: {}, draw: draw, legend: [] });
 })();
 
 })();
+
 /* ===== 第 III 部分 Basic Topology ===== */
 (function () {
 /* 通用小工具：文字、点、线、一排小块 */
