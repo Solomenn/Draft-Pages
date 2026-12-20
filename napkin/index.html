@@ -2296,7 +2296,8 @@ var ZONES = {
 "tb": "完全有界",
 "cplt": "完备",
 "beware": "买者当心",
-"sub": "子空间"
+"sub": "子空间",
+"prob": "习题"
 },
 "p3-topo": {
 "def": "拓扑空间",
@@ -6364,12 +6365,13 @@ function NUMLINE(A, root, x0, x1, y, opts) {
 
 /* ===== 第 6 章 度量空间的性质 ===== */
 (function () {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
   function bTable(A, root, x, y, withTB) {
     var M = [["是", "是"], ["是", "是"], ["不是", "不是"], ["是", "不是"], ["不是", "不是"]];
     if (!withTB) M = M.map(function (r) { return [r[0]]; });
     A.grid(root, x, y, M, { title: withTB ? "Example 6.1.4 和 6.1.7" : "Example 6.1.4：有界吗", rows: ["[0, 1]", "[0, 1]²", "ℝⁿ", "无限集上的离散空间", "ℕ"], cols: withTB ? ["有界", "全有界"] : ["有界"], cws: withTB ? [80, 80] : [80], hiRows: withTB ? [3] : [3, 4] });
   }
-  function draw(A, root, s) {
+  function oldDraw(A, root, s) {
     var X = function (x) { return 100 + x * 400; }, st = s.st || 1;
     if (s.v === "bdd") {
       if (st <= 2) {
@@ -6487,60 +6489,198 @@ function NUMLINE(A, root, x0, x1, y, opts) {
       TEXTS(A, root, 100, 200, ["1 的 0.5-邻域（虚框）在 M 里只含 (0.5, 1]：M 在 1 和 2 之间没有点。", "所以 [0, 1] 里每点都有整个落在 [0, 1] 里的邻域：[0, 1] 在 M 里开。", "它的补集 (2, 3) 同理也开，所以 [0, 1] 在 M 里也闭。"], INK);
     }
   }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  function ring(A, root, cx, cy, r, col, dash, w) { var o = { cx: cx, cy: cy, r: r, fill: "none", stroke: col, "stroke-width": w || 2 }; if (dash) o["stroke-dasharray"] = dash; A.mk("circle", o, root); }
+  function blob(A, root, cx, cy, rx, ry, col, op) { A.mk("ellipse", { cx: cx, cy: cy, rx: rx, ry: ry, fill: col, "fill-opacity": op == null ? 0.08 : op, stroke: col, "stroke-width": 2 }, root); }
+  function disk(A, root, cx, cy, r, col, op) { A.mk("circle", { cx: cx, cy: cy, r: r, fill: col, "fill-opacity": op == null ? 0.15 : op, stroke: col, "stroke-width": 1.5 }, root); }
+
+  var OLD = [{"v": "bdd", "st": 1, "ess": "本质上是，有界就是空间里任意两点的距离都不超过某个固定的数；等价地，一个足够大的圈能把整个空间圈住。", "pov": "本章的开集和闭集以后会长成一般拓扑空间的定义；有界和完备会长成紧致性，作者引用 Pugh 的书，称紧致性是实分析里最重要的概念。“半径”和“直径”这两个名字已经提示了两种有界定义为什么等价。ℕ 不有界，却和无限离散空间同胚：有界依赖度量，不只依赖空间的形状。", "say": ["§6.1 Definition 6.1.1：度量空间 M 有界，是指有一个常数 D，使任意两点 p、q 的距离 d(p, q) ≤ D。", "等价说法：对每个点 p 都有半径 R，使所有点到 p 的距离不超过 R。用三角不等式 d(q, q′) ≤ d(q, p) + d(p, q′) ≤ 2R 就能在两种说法之间转换。"], "code": "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D"}, {"v": "bdd", "st": 2, "ess": "本质上是，[0, 1] 有界，整条实数线不有界，因为 0 和 n 的距离可以任意大。", "say": ["原型：[0, 1] 有界，任意两点距离不超过 1；ℝ 不有界，0 和 n 的距离是 n，可以任意大。", "例：有限区间 (a, b)、单位正方形 [0, 1]² 有界；ℝⁿ（n ≥ 1）不有界。"], "code": "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D"}, {"v": "bdd", "st": 3, "ess": "本质上是，ℕ 和无限离散空间的开集完全一样，却一个不有界、一个有界，所以有界不是同胚保持的性质。", "say": ["表里最后两行是作者特意举的例子：无限集上的离散空间里任意两点距离是 1，所以有界。", "ℕ 用通常的距离不有界。但 ℕ 里每个点的 1/2-邻域只含它自己，所以 ℕ 的每个子集都是开集；离散空间也是每个子集都开。", "两边的开集完全一样，恒等映射就是同胚：ℕ 和无限离散空间同胚，一个不有界、一个有界。所以有界不是同胚保持的性质。"], "code": "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D"}, {"v": "tb", "st": 1, "ess": "本质上是，全有界就是不管圈多小，都只要有限个这样的小圈就能把整个空间盖满。", "pov": "无限集上的离散空间居然“有界”，这可能让你不舒服，所以要一个更强的概念：全有界。在 ℝⁿ 里有界和全有界是一回事，这是欧氏几何的原因：大圆盘能被有限个小圆盘盖住。", "say": ["§6.1 离散空间的“有界”不太符合直觉，所以再定义一个更强的条件。", "Definition 6.1.5：M 全有界，是指对每个 ε > 0，都能用有限个 ε-邻域盖住 M。", "上图用 5 个半径 0.15 的邻域盖住 [0, 1]：中心取 0.1, 0.3, 0.5, 0.7, 0.9，相邻两个邻域重叠，所以没有空隙。"], "code": "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界"}, {"v": "tb", "st": 2, "ess": "本质上是，全有界一定有界；在 ℝⁿ 里两者一样，因为大方盒能切成有限个小格。", "say": ["Exercise 6.1.6：全有界推出有界。取 ε = 1，有限个 1-邻域盖住 M，任意两点的距离不超过这些中心之间的最大距离再加 2。", "ℝⁿ 的子集有界当且仅当全有界。直观上：有界的集合装得进一个大方盒；把方盒切成很多小方格，格子足够小时每格能被一个半径 ε 的邻域盖住，而格子只有有限个。"], "code": "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界"}, {"v": "tb", "st": 3, "ess": "本质上是，无限离散空间里每个小圈只盖住一个点，有限个盖不完，所以它有界却不全有界。", "say": ["下图的离散空间里任意两点距离是 1，每个半径 0.5 的邻域只含一个点。", "有限个这样的邻域只能盖住有限个点，盖不住无限多个点，所以它有界却不全有界。"], "code": "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界"}, {"v": "cplt", "st": 1, "ess": "本质上是，Cauchy 列就是后面的项彼此挤得越来越近的数列，说这件事不用提极限。", "pov": "如果不知道 ℝ 存在，我们根本不知道 1, 1.4, 1.41, … 在“靠近”什么。所以定义里只能提到空间里已有的点：Cauchy 列不说出极限，只说这串点彼此越来越近。原型是：ℝ 完备，ℚ 和 (0, 1) 不完备。", "say": ["§6.2 1, 1.4, 1.41, … 在 ℝ 里收敛到 √2，在 ℚ 里没有极限；只看 ℚ 的话，看不出它在“靠近”什么。", "所以只用数列自己的点来描述“各项越来越靠近彼此”。", "Definition 6.2.1：xₙ 叫 Cauchy 列，是指对任意 ε > 0，m、n 足够大时 d(xₘ, xₙ) < ε。"], "code": "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛"}, {"v": "cplt", "st": 2, "ess": "本质上是，收敛的数列一定是 Cauchy 列；每个 Cauchy 列都收敛的空间叫完备。", "say": ["收敛的数列一定是 Cauchy 列：各项都靠近极限 x，由三角不等式 d(xₘ, xₙ) ≤ d(xₘ, x) + d(x, xₙ)，两项之间也靠近。", "Definition 6.2.3：每个 Cauchy 列都收敛的度量空间叫完备的。"], "code": "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛"}, {"v": "cplt", "st": 3, "ess": "本质上是，ℝ、[0, 1]、离散空间完备；ℚ 和 (0, 1) 不完备，因为它们“缺点”。", "say": ["例：ℝ、ℝⁿ、[0, 1] 完备；离散空间完备，因为它的 Cauchy 列从某项起都是同一个点。", "反例：图里 0.9, 0.99, 0.999, … 是 (0, 1) 里的 Cauchy 列，它想收敛到的 1 不在 (0, 1) 里，所以 (0, 1) 不完备；ℚ 也不完备。"], "code": "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛"}, {"v": "cplt", "st": 4, "ess": "本质上是，把缺的点补上，任何度量空间都能变成完备的；有理数补完就是实数。", "say": ["Theorem 6.2.6：每个度量空间都能添上一些点补成完备空间；ℚ 补完就是 ℝ，很多书就这样定义 ℝ。"], "code": "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛"}, {"v": "beware", "st": 1, "ess": "本质上是，(0, 1) 能被连续地拉成整条实数线；可一个全有界不完备，一个完备不有界。", "pov": "有界和完备都不在同胚下保持，这是度量出问题的第一个信号；它暴露了同胚的定义里有些不对劲，这就是下一章引入拓扑空间的动机。作者仍坚持先讲度量，这样开集和闭集的标准图像才有意义。", "say": ["§6.3 “买者当心”：(0, 1) 和 ℝ 同胚，例如用 x ↦ tan(π(x − 1/2))。", "(0, 1) 全有界，但不完备：0.9, 0.99, … 是不收敛的 Cauchy 列。", "ℝ 完备，但不有界。"], "code": "Example 6.3.1：(0, 1) ≅ ℝ，但完备性和有界性不同"}, {"v": "beware", "st": 2, "ess": "本质上是，所以有界和完备都不是同胚保持的性质，真正重要的是开集。", "say": ["同胚的两个空间，一个完备一个不完备，一个有界一个不有界；所以完备和有界都不是同胚保持的性质。", "这提示：真正重要的是开集和闭集，下一章就只用开集来定义空间。"], "code": "Example 6.3.1：(0, 1) ≅ ℝ，但完备性和有界性不同"}, {"v": "sub", "st": 1, "ess": "本质上是，空间的任何一部分沿用原来的尺子，就是子空间；完备、有界可以直接问子空间本身。", "pov": "完备、有界是“绝对”形容词；开、闭是“相对”形容词，只在指定了所在空间时才有意义，尽管人们常常偷懒把它省掉。所以问“[0, 1] 是开集吗？”一般没有意义。一串数“应该”收敛却不收敛，这很怪也很糟，这正是定义完备空间的原因。", "say": ["§6.4 Definition 6.4.1：度量空间 M 的任何子集 S 用同一个距离函数也是度量空间，叫 M 的子空间；例如圆周 S¹ 是 ℝ² 的子空间。", "有两种形容词。完备、有界直接问子空间本身，例如“[0, 1] 完备”有意义。"], "code": "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚"}, {"v": "sub", "st": 2, "ess": "本质上是，开、闭必须说清在哪个空间里：[0, 1/2) 在 [0, 1] 里开，在实数线上不开。", "say": ["开、闭必须说“在哪个空间里”：[0, 1] 在 ℝ 里不是开集，在 [0, 1] 里是开集，因为每个空间在自己里面都是开集。", "同理 [0, 1/2) 在 [0, 1] 里是开集，它就是 [0, 1] 里以 0 为中心、半径 1/2 的邻域。"], "code": "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚"}, {"v": "sub", "st": 3, "ess": "本质上是，在完备的空间里，子集完备就是子集闭。", "say": ["Exercise 6.4.2：M 完备时，S 完备当且仅当 S 在 M 里是闭集。"], "code": "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚"}, {"v": "sub", "st": 4, "ess": "本质上是，[0, 1] ∪ (2, 3) 里两段中间隔着空，所以每一段在这个空间里既开又闭。", "say": ["Example 6.4.3：M = [0, 1] ∪ (2, 3) 时，[0, 1] 和 (2, 3) 在 M 里都既开又闭。", "例如 [0, 1] 在 M 里是开集：0.5 以内的点只有 [0, 1] 里的点，所以 [0, 1] 里每点的 0.5-邻域在 M 里都落在 [0, 1] 中。", "下一章用“有非平凡的既开又闭集”定义不连通。"], "code": "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚"}];
+  function fig(A, root, v, st) {
+    if (v === "bdd" && st === 1) { oldDraw(A, root, OLD[0]);
+      return; }
+    if (v === "bdd" && st === 2) { var c = [300, 240], R = 160; disk(A, root, c[0], c[1], R, AC, 0.06); ring(A, root, c[0], c[1], R, AC, "6 4"); DOT(A, root, c[0], c[1], INK, false, 6); T(A, root, c[0] + 8, c[1] + 22, "p", { code: true, bold: true });
+ var q = [c[0] - 120, c[1] - 70], q2 = [c[0] + 130, c[1] + 60]; DOT(A, root, q[0], q[1], WM, false, 6); DOT(A, root, q2[0], q2[1], WM, false, 6); T(A, root, q[0] - 18, q[1] - 10, "q", { code: true, color: WM, bold: true }); T(A, root, q2[0] + 10, q2[1] + 18, "q′", { code: true, color: WM, bold: true });
+ LINE(A, root, "M" + q.join(" ") + " L" + c.join(" ") + " L" + q2.join(" "), MU, 1.5, "4 3"); LINE(A, root, "M" + q.join(" ") + " L" + q2.join(" "), WM, 2.5);
+ lab(A, root, 540, 180, "到 p 都不超过 R", AC, { code: true }); lab(A, root, 540, 214, "q 到 q′ 绕道 p：≤ R + R = 2R", WM, { code: true }); T(A, root, 540, 248, "所以直径 D = 2R 就够", { code: true, color: MU });
+      return; }
+    if (v === "bdd" && st === 3) { oldDraw(A, root, OLD[1]);
+      return; }
+    if (v === "bdd" && st === 4) { var X = function (n) { return 80 + n * 80; }; LINE(A, root, "M60 150 H860", MU, 1.2); for (var n = 0; n <= 9; n++) { DOT(A, root, X(n), 150, AC, false, 6); A.mk("rect", { x: X(n) - 40, y: 135, width: 80, height: 30, fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-dasharray": "3 3" }, root); T(A, root, X(n), 190, String(n), { code: true, anchor: "middle" }); } T(A, root, 60, 110, "ℕ：虚框是 1/2-邻域，只框住一个点", { code: true, color: AC, bold: true });
+ var R = rnd(9); for (var i = 0; i < 16; i++) { var x = 100 + (i % 8) * 100 + R() * 20, y = 290 + Math.floor(i / 8) * 80 + R() * 20; DOT(A, root, x, y, WM, false, 6); ring(A, root, x, y, 20, WM, "3 3", 1); } T(A, root, 60, 260, "无限离散空间：也是每点的 1/2-邻域只有自己", { color: WM, bold: true });
+      return; }
+    if (v === "bdd" && st === 5) { var X = function (n) { return 80 + n * 80; }; LINE(A, root, "M60 120 H860", MU, 1.2); for (var n = 0; n <= 9; n++) { DOT(A, root, X(n), 120, AC, false, 6); T(A, root, X(n), 100, String(n), { code: true, anchor: "middle", size: 12 }); } A.mk("path", { d: "M" + X(0) + " 108 Q" + X(4.5) + " 30 " + X(9) + " 108", fill: "none", stroke: AC, "stroke-width": 2 }, root); T(A, root, X(4.5), 60, "ℕ 里 d(0, 9) = 9：越往后越远", { code: true, anchor: "middle", color: AC });
+ for (var n = 0; n <= 9; n++) { var a = Math.PI - n * Math.PI / 9, x = 440 + 330 * Math.cos(a), y = 420 - 120 * Math.sin(a); DOT(A, root, x, y, WM, false, 6); ring(A, root, x, y, 16, WM, "3 3", 1); A.arrow(root, "M" + X(n) + " 134 L" + x.toFixed(1) + " " + (y - 18).toFixed(1)); } T(A, root, 440, 445, "离散空间里任意两点都相距 1", { color: WM, bold: true, anchor: "middle" });
+      return; }
+    if (v === "tb" && st === 1) { oldDraw(A, root, OLD[3]);
+      return; }
+    if (v === "tb" && st === 2) { var o = [140, 420], u = 300; A.mk("rect", { x: o[0], y: o[1] - u, width: u, height: u, fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2.5 }, root); LINE(A, root, "M" + (o[0] + u / 2) + " " + (o[1] - u) + " V" + o[1] + " M" + o[0] + " " + (o[1] - u / 2) + " H" + (o[0] + u), MU, 1, "4 4");
+ [[0.25, 0.25], [0.75, 0.25], [0.25, 0.75], [0.75, 0.75]].forEach(function (c, i) { var x = o[0] + c[0] * u, y = o[1] - c[1] * u; disk(A, root, x, y, 0.5 * u, COL[i], 0.08); DOT(A, root, x, y, COL[i], false, 5); });
+ T(A, root, o[0], o[1] + 26, "0", { code: true }); T(A, root, o[0] + u, o[1] + 26, "1", { code: true }); lab(A, root, 560, 200, "4 个半径 1/2 的圆盘", INK, { code: true }); T(A, root, 560, 234, "盖住 [0, 1]²", { code: true, color: MU });
+      return; }
+    if (v === "tb" && st === 3) { var C = [[180, 200], [320, 150], [430, 260], [270, 320]]; C.forEach(function (c, i) { disk(A, root, c[0], c[1], 80, COL[i], 0.08); DOT(A, root, c[0], c[1], COL[i], false, 5); }); T(A, root, 170, 190, "cᵢ", { code: true }); T(A, root, 420, 252, "cⱼ", { code: true });
+ var p = [130, 240], q = [490, 290]; DOT(A, root, p[0], p[1], INK, false, 7); DOT(A, root, q[0], q[1], INK, false, 7); T(A, root, p[0] - 20, p[1] + 5, "p", { code: true, bold: true }); T(A, root, q[0] + 10, q[1] + 5, "q", { code: true, bold: true });
+ LINE(A, root, "M" + p.join(" ") + " L180 200 L430 260 L" + q.join(" "), WM, 2.5);
+ lab(A, root, 600, 180, "p → cᵢ：不到 1", WM, { code: true }); lab(A, root, 600, 214, "cᵢ → cⱼ：有限个中心里的最大距离", WM, { code: true }); lab(A, root, 600, 248, "cⱼ → q：不到 1", WM, { code: true });
+      return; }
+    if (v === "tb" && st === 4) { oldDraw(A, root, OLD[4]);
+      return; }
+    if (v === "tb" && st === 5) { oldDraw(A, root, OLD[5]);
+      return; }
+    if (v === "cplt" && st === 1) { oldDraw(A, root, OLD[6]);
+      return; }
+    if (v === "cplt" && st === 2) { var X = function (t) { return 100 + t * 700; }; LINE(A, root, "M80 200 H860", MU, 1.2); var v = []; for (var n = 1; n <= 14; n++) v.push(1 - Math.pow(0.6, n)); v.forEach(function (t, i) { DOT(A, root, X(t * 0.9), 200, i >= 5 ? AC : MU, false, i >= 5 ? 5 : 4); if (i < 4) T(A, root, X(t * 0.9), 180, "x" + "₁₂₃₄"[i], { code: true, anchor: "middle", size: 12 }); });
+ var a = X(v[5] * 0.9), b = X(0.9); A.mk("rect", { x: a - 6, y: 220, width: b - a + 12, height: 22, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC }, root); T(A, root, (a + b) / 2, 270, "第 6 项以后：任意两项距离 < ε", { code: true, anchor: "middle", color: AC, bold: true });
+ T(A, root, 80, 360, "只看点和点之间的距离，没说它们要靠近谁", { color: MU });
+      return; }
+    if (v === "cplt" && st === 3) { oldDraw(A, root, OLD[7]);
+      return; }
+    if (v === "cplt" && st === 4) { oldDraw(A, root, OLD[8]);
+      return; }
+    if (v === "cplt" && st === 5) { oldDraw(A, root, OLD[9]);
+      return; }
+    if (v === "beware" && st === 1) { var X = function (x) { return 120 + x * 300; }, Y = function (y) { return 240 - y * 35; }; LINE(A, root, "M" + X(0) + " 240 H" + X(1), AC, 5); DOT(A, root, X(0), 240, AC, true, 6); DOT(A, root, X(1), 240, AC, true, 6); LINE(A, root, "M" + X(0.5) + " " + Y(5.5) + " V" + Y(-5.5), MU, 1);
+ PLOT(A, root, function (x) { return Math.tan(Math.PI * (x - 0.5)); }, 0.06, 0.94, X, Y, { color: WM }); [0.9, 0.99].forEach(function (t, i) { DOT(A, root, X(t), 240, INK, false, 4); });
+ T(A, root, X(0), 270, "0", { code: true, anchor: "middle" }); T(A, root, X(1), 270, "1", { code: true, anchor: "middle" }); T(A, root, X(0.8), Y(4.6), "tan(π(x − 1/2))", { code: true, color: WM });
+ lab(A, root, 540, 180, "(0, 1)：短，但右端缺一个点", AC, { code: true }); lab(A, root, 540, 220, "ℝ：不缺点，但无限长", WM, { code: true }); T(A, root, 540, 260, "两者却是同一个拓扑空间", { color: MU });
+      return; }
+    if (v === "beware" && st === 2) { A.chip(root, 80, 120, "有界", ""); A.chip(root, 80, 190, "完备", ""); LINE(A, root, "M70 130 L160 150 M70 200 L160 220", BD, 3); T(A, root, 200, 170, "同胚下会变：不是拓扑性质", { color: BD, bold: true });
+ A.chip(root, 80, 300, "开集", "new"); A.chip(root, 180, 300, "闭集", "new"); T(A, root, 300, 318, "同胚下不变：下一章只用它们", { color: GD, bold: true });
+      return; }
+    if (v === "sub" && st === 1) { oldDraw(A, root, OLD[12]);
+      return; }
+    if (v === "sub" && st === 2) { A.mk("rect", { x: 60, y: 80, width: 360, height: 300, rx: 16, fill: "var(--good)", "fill-opacity": 0.06, stroke: GD, "stroke-width": 2 }, root); T(A, root, 80, 112, "绝对：只看 S 自己", { bold: true, color: GD }); ["完备", "有界", "全有界"].forEach(function (t, i) { A.chip(root, 90, 140 + i * 60, t, "found"); }); T(A, root, 90, 350, "“[0, 1] 完备”：有意义", { code: true, color: MU });
+ A.mk("rect", { x: 520, y: 80, width: 380, height: 300, rx: 16, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-width": 2 }, root); T(A, root, 540, 112, "相对：要说在哪个空间里", { bold: true, color: WM }); ["开（在 M 里）", "闭（在 M 里）", "收敛（在 M 里）"].forEach(function (t, i) { A.chip(root, 550, 140 + i * 60, t, "new"); }); T(A, root, 550, 350, "“[0, 1] 开吗？”：问得不完整", { code: true, color: MU });
+      return; }
+    if (v === "sub" && st === 3) { var X = function (t) { return 120 + t * 600; }; [[0, "(0, 1)：1 不在里面", true], [1, "[0, 1]：1 在里面", false]].forEach(function (q, j) { var y = 150 + j * 170; LINE(A, root, "M" + X(0) + " " + y + " H" + X(1), j ? GD : AC, 5); DOT(A, root, X(0), y, j ? GD : AC, q[2], 6); DOT(A, root, X(1), y, j ? GD : BD, q[2], 8); for (var k = 1; k <= 6; k++) DOT(A, root, X(1 - Math.pow(0.1, k) * 3), y, WM, false, 4); T(A, root, X(0), y - 30, q[1], { code: true, bold: true, color: j ? GD : BD }); });
+ T(A, root, X(1) + 20, 155, "不收敛", { color: BD }); T(A, root, X(1) + 20, 325, "收敛到 1", { color: GD });
+      return; }
+    if (v === "sub" && st === 4) { oldDraw(A, root, OLD[13]);
+      return; }
+    if (v === "sub" && st === 5) { blob(A, root, 230, 240, 180, 150, MU, 0.04); T(A, root, 70, 110, "M 完备", { code: true, bold: true }); A.mk("ellipse", { cx: 230, cy: 250, rx: 110, ry: 80, fill: "var(--good)", "fill-opacity": 0.15, stroke: GD, "stroke-width": 3 }, root); T(A, root, 230, 360, "S 闭：边界在里面", { anchor: "middle", color: GD, bold: true }); for (var k = 1; k <= 6; k++) DOT(A, root, 230 + 110 * (1 - Math.pow(0.55, k)) - 20, 250 - 4 * k, WM, false, 4); DOT(A, root, 340, 250, GD, false, 7);
+ blob(A, root, 690, 240, 180, 150, MU, 0.04); A.mk("ellipse", { cx: 690, cy: 250, rx: 110, ry: 80, fill: "var(--bad)", "fill-opacity": 0.1, stroke: BD, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); T(A, root, 690, 360, "S 不闭：极限跑到 S 外", { anchor: "middle", color: BD, bold: true }); for (var k = 1; k <= 6; k++) DOT(A, root, 690 + 110 * (1 - Math.pow(0.55, k)) - 20, 250 - 4 * k, WM, false, 4); DOT(A, root, 800, 250, BD, true, 7);
+      return; }
+    if (v === "sub" && st === 6) { oldDraw(A, root, OLD[15]);
+      return; }
+    if (v === "prob" && st === 1) { var X = function (t) { return 100 + t * 700; }; LINE(A, root, "M80 200 H860", MU, 1.2); var x = 0, pts = []; for (var n = 0; n < 9; n++) { pts.push(x); x = 0.7 + 0.5 * (x - 0.7) * (n % 2 ? 1 : -1); } pts.forEach(function (t, i) { DOT(A, root, X(t), 200, i ? AC : WM, false, i ? 5 : 7); if (i < 4) T(A, root, X(t), 180, "x" + "₀₁₂₃"[i], { code: true, anchor: "middle", size: 12 }); if (i) A.mk("path", { d: "M" + X(pts[i - 1]) + " 215 Q" + X((pts[i - 1] + t) / 2) + " " + (260 - 30 / (i)) + " " + X(t) + " 215", fill: "none", stroke: MU, "stroke-width": 1.2 }, root); });
+ lab(A, root, 80, 340, "每跳一次，步长乘不超过 0.999", INK); T(A, root, 80, 374, "步长越来越小：这串点是 Cauchy 列吗？", { color: MU });
+      return; }
+    if (v === "prob" && st === 2) { var X = function (x) { return 300 + x * 60; }; LINE(A, root, "M" + X(-4) + " 140 H" + X(4), MU, 1.2); for (var x = -4; x <= 4; x++) { DOT(A, root, X(x), 140, AC, false, 4); T(A, root, X(x), 166, String(x), { code: true, anchor: "middle", size: 12 }); } T(A, root, 60, 110, "d_M：距离超过 1 的一律算 1", { code: true, color: AC, bold: true });
+ LINE(A, root, "M60 320 H860", MU, 1.2); [-3, -2, -1, 0, 1, 1.5].forEach(function (x) { var p = 80 + Math.exp(x) * 150; DOT(A, root, p, 320, WM, false, 4); if (x >= -1) T(A, root, p, 346, String(x), { code: true, anchor: "middle", size: 12 }); }); T(A, root, 90, 370, "−2, −3, … 都挤在 0 附近", { code: true, color: MU, size: 12 }); T(A, root, 60, 280, "d_N：把 x 放到 eˣ 的位置量距离，负数挤向 0", { code: true, color: WM, bold: true });
+      return; }
+    if (v === "prob" && st === 3) { var X = function (t) { return 120 + t * 600; }; [[1, 1.4, 1.41, 1.414, 1.4142], [2, 1.5, 1.42, 1.415, 1.4143]].forEach(function (s, j) { var y = 140 + j * 70; s.forEach(function (v) { DOT(A, root, X(v - 1), y, j ? WM : AC, false, 5); }); T(A, root, 70, y + 5, j ? "(yₙ)" : "(xₙ)", { code: true, color: j ? WM : AC, bold: true }); });
+ DOT(A, root, X(Math.SQRT2 - 1), 300, GD, false, 8); T(A, root, X(Math.SQRT2 - 1), 330, "新加的一个点", { anchor: "middle", color: GD, bold: true }); A.arrow(root, "M" + X(0.414) + " 230 L" + X(0.414) + " 285");
+ T(A, root, 70, 400, "两串数的距离趋于 0：算同一个新点（这里就是 √2）", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 4) { var o = [140, 400], u = 320; A.mk("rect", { x: o[0], y: o[1] - u, width: u, height: u, fill: "none", stroke: MU, "stroke-width": 2 }, root); for (var k = 1; k < 4; k++) { LINE(A, root, "M" + (o[0] + k * u / 4) + " " + (o[1] - u) + " V" + o[1] + " M" + o[0] + " " + (o[1] - k * u / 4) + " H" + (o[0] + u), MU, 1, "4 4"); }
+ var R = rnd(13); for (var i = 0; i < 30; i++) { var hot = i % 3 === 0; var x = hot ? o[0] + u / 4 + R() * u / 4 : o[0] + R() * u, y = hot ? o[1] - 3 * u / 4 + R() * u / 4 : o[1] - R() * u; DOT(A, root, x, y, hot ? WM : AC, false, hot ? 5 : 3.5); }
+ lab(A, root, 560, 200, "有限个小格子装无限多项", INK); T(A, root, 560, 234, "总有一格装了无限多项（橙）", { color: WM }); T(A, root, 560, 268, "格子再切小，一层层挑下去", { color: MU });
+      return; }
+    if (v === "prob" && st === 5) { var X = function (t) { return 100 + t * 700; }; LINE(A, root, "M80 200 H860", MU, 1.2); var R = rnd(21); for (var i = 0; i < 200; i++) DOT(A, root, X(R()), 200, AC, false, 1.6); for (var k = 1; k <= 6; k++) { var t = k / 7; A.mk("rect", { x: X(t) - 3, y: 185, width: 6, height: 30, fill: "var(--warm)", "fill-opacity": 0.6 }, root); }
+ T(A, root, 80, 260, "ℚ = 可数个单点 {q₁}, {q₂}, … 的并", { code: true, bold: true }); T(A, root, 80, 294, "每个单点都“很薄”：Baire 说完备空间不能是可数个薄集的并", { color: MU });
+      return; }
+  }
   var STEPS = [
     { v: "bdd", st: 1, ess: "本质上是，有界就是空间里任意两点的距离都不超过某个固定的数；等价地，一个足够大的圈能把整个空间圈住。",
       pov: "本章的开集和闭集以后会长成一般拓扑空间的定义；有界和完备会长成紧致性，作者引用 Pugh 的书，称紧致性是实分析里最重要的概念。“半径”和“直径”这两个名字已经提示了两种有界定义为什么等价。ℕ 不有界，却和无限离散空间同胚：有界依赖度量，不只依赖空间的形状。",
-      say: ["§6.1 Definition 6.1.1：度量空间 M 有界，是指有一个常数 D，使任意两点 p、q 的距离 d(p, q) ≤ D。", "等价说法：对每个点 p 都有半径 R，使所有点到 p 的距离不超过 R。用三角不等式 d(q, q′) ≤ d(q, p) + d(p, q′) ≤ 2R 就能在两种说法之间转换。"],
+      say: ["原书开头说：上一章末尾引入了“开”和“闭”两个形容词，从度量空间毕业以后，它们会成为一般拓扑空间的定义。这一章再给两个适用于整个度量空间（而不是相对于某个大空间的子集）的形容词：“（全）有界”和“完备”。它们只对度量空间有意义，但以后会长成“紧致”这个概念。到本章末尾，我们会发现同胚的定义有点不对劲，这是下一章定义一般拓扑空间的出发点。这一节的原型：⟦[0, 1]⟧ 有界，⟦\\mathbb{R}⟧ 不有界。", "§6.1 Definition 6.1.1：度量空间 M 有界，是指有一个常数 D，使任意两点 p、q 的距离 d(p, q) ≤ D。"],
       code: "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D" },
-    { v: "bdd", st: 2, ess: "本质上是，[0, 1] 有界，整条实数线不有界，因为 0 和 n 的距离可以任意大。",
-      say: ["原型：[0, 1] 有界，任意两点距离不超过 1；ℝ 不有界，0 和 n 的距离是 n，可以任意大。", "例：有限区间 (a, b)、单位正方形 [0, 1]² 有界；ℝⁿ（n ≥ 1）不有界。"],
+    { v: "bdd", st: 2, ess: "换一种说法：用半径代替直径。",
+      say: ["等价说法：对每个点 p 都有半径 R，使所有点到 p 的距离不超过 R。用三角不等式 d(q, q′) ≤ d(q, p) + d(p, q′) ≤ 2R 就能在两种说法之间转换。原书说：“半径”和“直径”这两个名字就是很大的提示。另一个方向（本页补）：任意两点距离 ⟦\\le D⟧ 时，取 ⟦R = D⟧ 就行。"],
       code: "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D" },
-    { v: "bdd", st: 3, ess: "本质上是，ℕ 和无限离散空间的开集完全一样，却一个不有界、一个有界，所以有界不是同胚保持的性质。",
-      say: ["表里最后两行是作者特意举的例子：无限集上的离散空间里任意两点距离是 1，所以有界。", "ℕ 用通常的距离不有界。但 ℕ 里每个点的 1/2-邻域只含它自己，所以 ℕ 的每个子集都是开集；离散空间也是每个子集都开。", "两边的开集完全一样，恒等映射就是同胚：ℕ 和无限离散空间同胚，一个不有界、一个有界。所以有界不是同胚保持的性质。"],
+    { v: "bdd", st: 3, ess: "原型和例子。",
+      say: ["原型：[0, 1] 有界，任意两点距离不超过 1；ℝ 不有界，0 和 n 的距离是 n，可以任意大。原书说：这是一种防止度量空间“太大”的办法。", "例：有限区间 (a, b)、单位正方形 [0, 1]² 有界；ℝⁿ（n ≥ 1）不有界。"],
+      code: "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D" },
+    { v: "bdd", st: 4, ess: "无限离散空间有界；ℕ 每个子集都开。",
+      say: ["表里最后两行是作者特意举的例子：无限集上的离散空间里任意两点距离是 1，所以有界。", "ℕ 用通常的距离不有界。但 ℕ 里每个点的 1/2-邻域只含它自己，所以 ℕ 的每个子集都是开集；离散空间也是每个子集都开。"],
+      code: "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D" },
+    { v: "bdd", st: 5, ess: "有界不是同胚保持的性质。",
+      say: ["两边的开集完全一样，恒等映射就是同胚：ℕ 和无限离散空间同胚，一个不有界、一个有界。所以有界不是同胚保持的性质。原书说：ℕ 不有界，尽管它和离散空间同胚！"],
       code: "Definition 6.1.1：∃D，∀p, q ∈ M：d(p, q) ≤ D" },
     { v: "tb", st: 1, ess: "本质上是，全有界就是不管圈多小，都只要有限个这样的小圈就能把整个空间盖满。",
       pov: "无限集上的离散空间居然“有界”，这可能让你不舒服，所以要一个更强的概念：全有界。在 ℝⁿ 里有界和全有界是一回事，这是欧氏几何的原因：大圆盘能被有限个小圆盘盖住。",
-      say: ["§6.1 离散空间的“有界”不太符合直觉，所以再定义一个更强的条件。", "Definition 6.1.5：M 全有界，是指对每个 ε > 0，都能用有限个 ε-邻域盖住 M。", "上图用 5 个半径 0.15 的邻域盖住 [0, 1]：中心取 0.1, 0.3, 0.5, 0.7, 0.9，相邻两个邻域重叠，所以没有空隙。"],
+      say: ["§6.1 离散空间的“有界”不太符合直觉，所以再定义一个更强的条件。原书说：无限集上的离散空间是“有界”的，这可能会让你不舒服。", "Definition 6.1.5：M 全有界，是指对每个 ε > 0，都能用有限个 ε-邻域盖住 M。", "上图用 5 个半径 0.15 的邻域盖住 [0, 1]：中心取 0.1, 0.3, 0.5, 0.7, 0.9，相邻两个邻域重叠，所以没有空隙。"],
       code: "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界" },
-    { v: "tb", st: 2, ess: "本质上是，全有界一定有界；在 ℝⁿ 里两者一样，因为大方盒能切成有限个小格。",
-      say: ["Exercise 6.1.6：全有界推出有界。取 ε = 1，有限个 1-邻域盖住 M，任意两点的距离不超过这些中心之间的最大距离再加 2。", "ℝⁿ 的子集有界当且仅当全有界。直观上：有界的集合装得进一个大方盒；把方盒切成很多小方格，格子足够小时每格能被一个半径 ε 的邻域盖住，而格子只有有限个。"],
+    { v: "tb", st: 2, ess: "原书的图：用 1/2-邻域盖住单位正方形。",
+      say: ["原书的例子：⟦\\varepsilon = \\tfrac12⟧ 时，可以用 ⟦\\varepsilon⟧-邻域盖住 ⟦[0, 1]^2⟧。右图（本页补的具体摆法）：圆心取在 ⟦\\{0.25, 0.75\\}^2⟧ 的四个点，每个小方格 ⟦[0, 0.5]^2⟧ 等的最远角离圆心 ⟦\\tfrac{\\sqrt2}{4} \\approx 0.35 < 0.5⟧，四个圆盘盖住整个正方形。"],
       code: "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界" },
-    { v: "tb", st: 3, ess: "本质上是，无限离散空间里每个小圈只盖住一个点，有限个盖不完，所以它有界却不全有界。",
+    { v: "tb", st: 3, ess: "全有界推出有界。",
+      say: ["Exercise 6.1.6：全有界推出有界。取 ε = 1，有限个 1-邻域盖住 M，任意两点的距离不超过这些中心之间的最大距离再加 2。展开（本页补）：⟦p⟧ 落在中心 ⟦c_i⟧ 的邻域里，⟦q⟧ 落在 ⟦c_j⟧ 的邻域里，⟦d(p, q) \\le d(p, c_i) + d(c_i, c_j) + d(c_j, q) < 1 + d(c_i, c_j) + 1⟧。"],
+      code: "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界" },
+    { v: "tb", st: 4, ess: "ℝⁿ 里有界等于全有界。",
+      say: ["ℝⁿ 的子集有界当且仅当全有界。直观上：有界的集合装得进一个大方盒；把方盒切成很多小方格，格子足够小时每格能被一个半径 ε 的邻域盖住，而格子只有有限个。原书的说法：例如在 ⟦\\mathbb{R}^2⟧ 里，能用一个半径 ⟦2⟧ 的圆盘盖住的集合，当然也能用有限个半径 ⟦\\tfrac12⟧ 的圆盘盖住（原书不严格证明）。所以 ⟦[0, 1]⟧、⟦[0, 2] \\times [0, 3]⟧ 都全有界。"],
+      code: "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界" },
+    { v: "tb", st: 5, ess: "无限离散空间：有界但不全有界。",
       say: ["下图的离散空间里任意两点距离是 1，每个半径 0.5 的邻域只含一个点。", "有限个这样的邻域只能盖住有限个点，盖不住无限多个点，所以它有界却不全有界。"],
       code: "Definition 6.1.5：∀ε > 0，有限个 ε-邻域盖住 M        Exercise 6.1.6：全有界 ⇒ 有界" },
     { v: "cplt", st: 1, ess: "本质上是，Cauchy 列就是后面的项彼此挤得越来越近的数列，说这件事不用提极限。",
       pov: "如果不知道 ℝ 存在，我们根本不知道 1, 1.4, 1.41, … 在“靠近”什么。所以定义里只能提到空间里已有的点：Cauchy 列不说出极限，只说这串点彼此越来越近。原型是：ℝ 完备，ℚ 和 (0, 1) 不完备。",
-      say: ["§6.2 1, 1.4, 1.41, … 在 ℝ 里收敛到 √2，在 ℚ 里没有极限；只看 ℚ 的话，看不出它在“靠近”什么。", "所以只用数列自己的点来描述“各项越来越靠近彼此”。", "Definition 6.2.1：xₙ 叫 Cauchy 列，是指对任意 ε > 0，m、n 足够大时 d(xₘ, xₙ) < ε。"],
+      say: ["这一节的原型：⟦\\mathbb{R}⟧ 完备，⟦\\mathbb{Q}⟧ 和 ⟦(0, 1)⟧ 不完备。原书说：到目前为止，只有点列有极限时才能谈收敛。§6.2 1, 1.4, 1.41, … 在 ℝ 里收敛到 √2，在 ℚ 里没有极限；只看 ℚ 的话，看不出它在“靠近”什么。原书说：如果不知道 ⟦\\mathbb{R}⟧ 存在，我们根本不知道这串数在“靠近”什么，这很可惜。", "所以只用数列自己的点来描述“各项越来越靠近彼此”。"],
       code: "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛" },
-    { v: "cplt", st: 2, ess: "本质上是，收敛的数列一定是 Cauchy 列；每个 Cauchy 列都收敛的空间叫完备。",
-      say: ["收敛的数列一定是 Cauchy 列：各项都靠近极限 x，由三角不等式 d(xₘ, xₙ) ≤ d(xₘ, x) + d(x, xₙ)，两项之间也靠近。", "Definition 6.2.3：每个 Cauchy 列都收敛的度量空间叫完备的。"],
+    { v: "cplt", st: 2, ess: "Cauchy 列的定义。",
+      say: ["Definition 6.2.1：xₙ 叫 Cauchy 列，是指对任意 ε > 0，m、n 足够大时 d(xₘ, xₙ) < ε。读法（本页补）：给定 ⟦\\varepsilon⟧，从某一项起，后面任意两项都挤在一段长不到 ⟦\\varepsilon⟧ 的范围里；定义里没提任何极限点。"],
       code: "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛" },
-    { v: "cplt", st: 3, ess: "本质上是，ℝ、[0, 1]、离散空间完备；ℚ 和 (0, 1) 不完备，因为它们“缺点”。",
-      say: ["例：ℝ、ℝⁿ、[0, 1] 完备；离散空间完备，因为它的 Cauchy 列从某项起都是同一个点。", "反例：图里 0.9, 0.99, 0.999, … 是 (0, 1) 里的 Cauchy 列，它想收敛到的 1 不在 (0, 1) 里，所以 (0, 1) 不完备；ℚ 也不完备。"],
+    { v: "cplt", st: 3, ess: "收敛列都是 Cauchy 列；完备的定义。",
+      say: ["收敛的数列一定是 Cauchy 列：各项都靠近极限 x，由三角不等式 d(xₘ, xₙ) ≤ d(xₘ, x) + d(x, xₙ)，两项之间也靠近。原书说：画个图。", "Definition 6.2.3：每个 Cauchy 列都收敛的度量空间叫完备的。"],
       code: "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛" },
-    { v: "cplt", st: 4, ess: "本质上是，把缺的点补上，任何度量空间都能变成完备的；有理数补完就是实数。",
-      say: ["Theorem 6.2.6：每个度量空间都能添上一些点补成完备空间；ℚ 补完就是 ℝ，很多书就这样定义 ℝ。"],
+    { v: "cplt", st: 4, ess: "完备和不完备的例子。",
+      say: ["例：ℝ、ℝⁿ、[0, 1] 完备；离散空间完备，因为它的 Cauchy 列从某项起都是同一个点。原书补充：⟦\\mathbb{R}⟧ 完备，看你怎么定义 ⟦\\mathbb{R}⟧，要么按定义成立，要么要花点功夫，这里不讲；⟦\\mathbb{R}^n⟧ 完备可以对 ⟦n⟧ 归纳证明。", "反例：图里 0.9, 0.99, 0.999, … 是 (0, 1) 里的 Cauchy 列，它想收敛到的 1 不在 (0, 1) 里，所以 (0, 1) 不完备；ℚ 也不完备。"],
+      code: "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛" },
+    { v: "cplt", st: 5, ess: "补完：ℚ 补完就是 ℝ。",
+      say: ["原书说：度量空间不一定完备，比如 ⟦\\mathbb{Q}⟧；但我们当然希望它们完备，下面的定理说明这要求并不过分。Theorem 6.2.6：每个度量空间都能添上一些点补成完备空间；ℚ 补完就是 ℝ，很多书就这样定义 ℝ。原书说：后面用不到这个构造，所以留作习题 6C；别的作者常用稍加修改的补完定义来定义 ⟦\\mathbb{R}⟧。"],
       code: "Definition 6.2.1：∀ε > 0 ∃N ∀m, n ≥ N：d(xₘ, xₙ) < ε        Definition 6.2.3：完备 ⇔ 每个 Cauchy 列都收敛" },
     { v: "beware", st: 1, ess: "本质上是，(0, 1) 能被连续地拉成整条实数线；可一个全有界不完备，一个完备不有界。",
       pov: "有界和完备都不在同胚下保持，这是度量出问题的第一个信号；它暴露了同胚的定义里有些不对劲，这就是下一章引入拓扑空间的动机。作者仍坚持先讲度量，这样开集和闭集的标准图像才有意义。",
-      say: ["§6.3 “买者当心”：(0, 1) 和 ℝ 同胚，例如用 x ↦ tan(π(x − 1/2))。", "(0, 1) 全有界，但不完备：0.9, 0.99, … 是不收敛的 Cauchy 列。", "ℝ 完备，但不有界。"],
+      say: ["原书说：这两个概念都有点可疑：它们都不被同胚保持！§6.3 “买者当心”：(0, 1) 和 ℝ 同胚，例如用 x ↦ tan(π(x − 1/2))。", "(0, 1) 全有界，但不完备：0.9, 0.99, … 是不收敛的 Cauchy 列。", "ℝ 完备，但不有界。"],
       code: "Example 6.3.1：(0, 1) ≅ ℝ，但完备性和有界性不同" },
-    { v: "beware", st: 2, ess: "本质上是，所以有界和完备都不是同胚保持的性质，真正重要的是开集。",
-      say: ["同胚的两个空间，一个完备一个不完备，一个有界一个不有界；所以完备和有界都不是同胚保持的性质。", "这提示：真正重要的是开集和闭集，下一章就只用开集来定义空间。"],
+    { v: "beware", st: 2, ess: "所以真正重要的是开集和闭集。",
+      say: ["同胚的两个空间，一个完备一个不完备，一个有界一个不有界；所以完备和有界都不是同胚保持的性质。原书说：这是度量出了问题的第一个迹象。", "这提示：真正重要的是开集和闭集，下一章就只用开集来定义空间。原书说：先讲度量，是为了让开集和闭集的标准图像有意义；但总有一天要把这副“辅助轮”卸掉。"],
       code: "Example 6.3.1：(0, 1) ≅ ℝ，但完备性和有界性不同" },
     { v: "sub", st: 1, ess: "本质上是，空间的任何一部分沿用原来的尺子，就是子空间；完备、有界可以直接问子空间本身。",
       pov: "完备、有界是“绝对”形容词；开、闭是“相对”形容词，只在指定了所在空间时才有意义，尽管人们常常偷懒把它省掉。所以问“[0, 1] 是开集吗？”一般没有意义。一串数“应该”收敛却不收敛，这很怪也很糟，这正是定义完备空间的原因。",
-      say: ["§6.4 Definition 6.4.1：度量空间 M 的任何子集 S 用同一个距离函数也是度量空间，叫 M 的子空间；例如圆周 S¹ 是 ℝ² 的子空间。", "有两种形容词。完备、有界直接问子空间本身，例如“[0, 1] 完备”有意义。"],
+      say: ["原书说：例子里其实已经在这么做了，现在明说。这一节的原型：圆周是 ⟦\\mathbb{R}^2⟧ 的子空间。§6.4 Definition 6.4.1：度量空间 M 的任何子集 S 用同一个距离函数也是度量空间，叫 M 的子空间；例如圆周 S¹ 是 ℝ² 的子空间。"],
       code: "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚" },
-    { v: "sub", st: 2, ess: "本质上是，开、闭必须说清在哪个空间里：[0, 1/2) 在 [0, 1] 里开，在实数线上不开。",
-      say: ["开、闭必须说“在哪个空间里”：[0, 1] 在 ℝ 里不是开集，在 [0, 1] 里是开集，因为每个空间在自己里面都是开集。", "同理 [0, 1/2) 在 [0, 1] 里是开集，它就是 [0, 1] 里以 0 为中心、半径 1/2 的邻域。"],
+    { v: "sub", st: 2, ess: "绝对形容词和相对形容词。",
+      say: ["有两种形容词。完备、有界直接问子空间本身，例如“[0, 1] 完备”有意义。原书把它们叫“绝对”形容词：既能用于空间，也能（通过取子空间）用于子集，所以“⟦[0, 1]⟧ 是 ⟦\\mathbb{R}⟧ 的完备子集”就是说子空间 ⟦[0, 1]⟧ 完备。“开（在 ⟦M⟧ 里）”“闭（在 ⟦M⟧ 里）”是“相对”形容词，只有相对于一个空间才有意义，尽管人们常偷懒省掉。"],
       code: "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚" },
-    { v: "sub", st: 3, ess: "本质上是，在完备的空间里，子集完备就是子集闭。",
-      say: ["Exercise 6.4.2：M 完备时，S 完备当且仅当 S 在 M 里是闭集。"],
+    { v: "sub", st: 3, ess: "收敛也要看在哪个空间里。",
+      say: ["原书举的第一个例子：⟦1, 1.4, 1.41, 1.414, \\dots⟧ 看成 ⟦\\mathbb{R}⟧ 里的点列收敛到 ⟦\\sqrt2⟧，看成 ⟦\\mathbb{Q}⟧ 里的点列不收敛；同样，⟦0.9, 0.99, 0.999, \\dots⟧ 在 ⟦(0, 1)⟧ 里不收敛，在 ⟦[0, 1]⟧ 里收敛。原书说：这些“本该”收敛却不收敛的点列又怪又糟，这正是定义完备空间的原因。"],
       code: "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚" },
-    { v: "sub", st: 4, ess: "本质上是，[0, 1] ∪ (2, 3) 里两段中间隔着空，所以每一段在这个空间里既开又闭。",
-      say: ["Example 6.4.3：M = [0, 1] ∪ (2, 3) 时，[0, 1] 和 (2, 3) 在 M 里都既开又闭。", "例如 [0, 1] 在 M 里是开集：0.5 以内的点只有 [0, 1] 里的点，所以 [0, 1] 里每点的 0.5-邻域在 M 里都落在 [0, 1] 中。", "下一章用“有非平凡的既开又闭集”定义不连通。"],
-      code: "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚" }
+    { v: "sub", st: 4, ess: "开不开，要说在哪个空间里。",
+      say: ["开、闭必须说“在哪个空间里”：[0, 1] 在 ℝ 里不是开集，在 [0, 1] 里是开集，因为每个空间在自己里面都是开集。原书说：一般地问“⟦[0, 1]⟧ 是开集吗”没有意义。", "同理 [0, 1/2) 在 [0, 1] 里是开集，它就是 [0, 1] 里以 0 为中心、半径 1/2 的邻域。原书说：对偶地，问“⟦[0, 1]⟧ 是闭集吗”也没有意义；它在 ⟦\\mathbb{R}⟧ 里闭，在自己里面也闭（每个空间在自己里面都是闭的）。"],
+      code: "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚" },
+    { v: "sub", st: 5, ess: "完备空间里：完备的子集就是闭子集。",
+      say: ["原书说：为确认你理解了上面的话，下面两道练习帮你练相对形容词。Exercise 6.4.2：M 完备时，S 完备当且仅当 S 在 M 里是闭集。原书说：特别地 ⟦[0, 1]⟧ 完备。思路（本页补）：⟦S⟧ 里的 Cauchy 列在 ⟦M⟧ 里收敛到某个 ⟦x⟧；⟦S⟧ 闭，⟦x⟧ 就在 ⟦S⟧ 里，⟦S⟧ 完备；反过来 ⟦S⟧ 里收敛到 ⟦x⟧ 的点列是 Cauchy 列，⟦S⟧ 完备就在 ⟦S⟧ 里有极限，极限唯一，所以 ⟦x \\in S⟧。"],
+      code: "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚" },
+    { v: "sub", st: 6, ess: "一个集合可以既开又闭。",
+      say: ["Example 6.4.3：M = [0, 1] ∪ (2, 3) 时，[0, 1] 和 (2, 3) 在 M 里都既开又闭。", "例如 [0, 1] 在 M 里是开集：0.5 以内的点只有 [0, 1] 里的点，所以 [0, 1] 里每点的 0.5-邻域在 M 里都落在 [0, 1] 中。原书说这说明了第三点：非平凡的集合可以既开又闭（脚注：这总被人拿来取笑）。", "下一章用“有非平凡的既开又闭集”定义不连通。原书说：那时会看到，这样的例子都和上面这个很像。"],
+      code: "Definition 6.4.1：S ⊆ M 用同一个 d 是子空间        §6.5 习题：6A Banach 不动点定理，6C 补完，6E ℚ 不和任何完备空间同胚" },
+    { v: "prob", st: 1, ess: "本质上是，这一章的习题拿有界、全有界、完备去检验具体的空间，并看出这些性质在同胚下会不会变。",
+      say: ["§6.5 习题 6A（Banach 不动点定理）：⟦M = (M, d)⟧ 是完备度量空间，⟦T: M \\to M⟧ 连续，并且对任意 ⟦p, q \\in M⟧ 有 ⟦d(T(p), T(q)) \\le 0.999\\, d(p, q)⟧（这样的 ⟦T⟧ 叫压缩）。证明 ⟦T⟧ 有唯一的不动点。原书提示：主要任务是证明不动点存在；从某个点 ⟦x_0⟧ 出发，看 ⟦x_1 = T(x_0)⟧，⟦x_2 = T(x_1)⟧，⟦x_3 = T(x_2)⟧，……"],
+      code: "§6.5 习题：6A Banach 不动点定理，6B 两种度量的 ℝ，6C 补完，6D 全有界 ⇔ 有 Cauchy 子列，6E ℚ 不和任何完备空间同胚" },
+    { v: "prob", st: 2, ess: "习题 6B：给 ℝ 换两种度量。",
+      say: ["习题 6B（Henning Makholm，math.SE）：给 ⟦\\mathbb{R}⟧ 配上两种度量得到 ⟦M⟧ 和 ⟦N⟧：⟦d_M(x, y) = \\min\\{1, |x - y|\\}⟧，⟦d_N(x, y) = |e^x - e^y|⟧。(a) 在一张 ⟦2 \\times 3⟧ 的表里填“是”或“不是”：⟦M⟧、⟦N⟧ 各自完备吗、有界吗、全有界吗？(b) ⟦M⟧ 和 ⟦N⟧ 同胚吗？原书提示：(a) ⟦M⟧ 完备、有界但不全有界，⟦N⟧ 全是“不是”；(b) 证明 ⟦M \\cong \\mathbb{R} \\cong N⟧。"],
+      code: "§6.5 习题：6A Banach 不动点定理，6B 两种度量的 ℝ，6C 补完，6D 全有界 ⇔ 有 Cauchy 子列，6E ℚ 不和任何完备空间同胚" },
+    { v: "prob", st: 3, ess: "习题 6C：度量空间的补完。",
+      say: ["习题 6C（补完，一颗辣椒）：⟦M⟧ 是度量空间。构造一个完备度量空间 ⟦\\overline{M}⟧，使 ⟦M⟧ 是 ⟦\\overline{M}⟧ 的子空间，并且 ⟦\\overline{M}⟧ 的每个非空开集都含有 ⟦M⟧ 的点（这叫 ⟦M⟧ 在 ⟦\\overline{M}⟧ 里稠密）。原书提示：作为集合，⟦\\overline{M}⟧ 取 ⟦M⟧ 里所有 Cauchy 列，再规定 ⟦\\lim_n d(x_n, y_n) = 0⟧ 时 ⟦(x_n) \\sim (y_n)⟧。"],
+      code: "§6.5 习题：6A Banach 不动点定理，6B 两种度量的 ℝ，6C 补完，6D 全有界 ⇔ 有 Cauchy 子列，6E ℚ 不和任何完备空间同胚" },
+    { v: "prob", st: 4, ess: "习题 6D：全有界 ⇔ 每个点列有 Cauchy 子列。",
+      say: ["习题 6D：证明度量空间全有界，当且仅当每个点列都有 Cauchy 子列。（原书这题没给提示。）"],
+      code: "§6.5 习题：6A Banach 不动点定理，6B 两种度量的 ℝ，6C 补完，6D 全有界 ⇔ 有 Cauchy 子列，6E ℚ 不和任何完备空间同胚" },
+    { v: "prob", st: 5, ess: "习题 6E：ℚ 不和任何完备空间同胚。",
+      say: ["习题 6E（三颗辣椒）：证明 ⟦\\mathbb{Q}⟧ 不和任何完备度量空间同胚。原书提示：标准解法似乎要用所谓的 Baire 范畴定理。"],
+      code: "§6.5 习题：6A Banach 不动点定理，6B 两种度量的 ℝ，6C 补完，6D 全有界 ⇔ 有 Cauchy 子列，6E ℚ 不和任何完备空间同胚" }
   ];
   makeView({ P: "p3a-", key: "p3-props", steps: STEPS, notes: {}, draw: draw, legend: [] });
 })();
