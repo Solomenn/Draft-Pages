@@ -2315,7 +2315,8 @@ var ZONES = {
 "crit": "判定紧致",
 "cover": "开覆盖",
 "app": "应用",
-"equiv": "三种说法等价"
+"equiv": "三种说法等价",
+"prob": "习题"
 },
 "p4-vec": {
 "def": "向量空间",
@@ -7127,6 +7128,7 @@ function NUMLINE(A, root, x0, x1, y, opts) {
 
 /* ===== 第 8 章 紧致性 ===== */
 (function () {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
   function plot(A, root, f, a, b, ymin, ymax, bx, by, bw, bh, color) {
     LINE(A, root, "M" + bx + " " + (by + bh) + " H" + (bx + bw), MU, 1.2); LINE(A, root, "M" + bx + " " + (by + bh) + " V" + by, MU, 1.2);
     var d = "", px = function (x) { return bx + (x - a) / (b - a) * bw; }, py = function (y) { return by + bh - (y - ymin) / (ymax - ymin) * bh; };
@@ -7134,7 +7136,7 @@ function NUMLINE(A, root, x0, x1, y, opts) {
     A.mk("path", { d: d, fill: "none", stroke: color || AC, "stroke-width": 3 }, root);
     return { px: px, py: py };
   }
-  function draw(A, root, s) {
+  function oldDraw(A, root, s) {
     var X = function (x) { return 140 + x * 420; }, st = s.st || 1;
     if (s.v === "seq") {
       if (st === 1) {
@@ -7286,84 +7288,245 @@ function NUMLINE(A, root, x0, x1, y, opts) {
       TEXTS(A, root, 40, 200, st === 3 ? ["给开覆盖 {U_α}，取 Lebesgue 数 δ；", "全有界：有限个 δ-邻域盖住 M；", "每个 δ-邻域落在某个 U_α 里；", "这有限个 U_α 盖住 M：紧致。"] : ["全有界：开覆盖 {所有 ε-邻域} 取有限个。", "完备（反证）：Cauchy 列不收敛 ⇒ 每点 p 有邻域 U_p 只含有限多项；", "U_p 盖住 M，取有限个，只含有限多项，", "可数列有无穷多项：矛盾。"], INK);
     }
   }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  function ringX(A, root, cx, cy, r, col, dash, w) { var o = { cx: cx, cy: cy, r: r, fill: "none", stroke: col, "stroke-width": w || 2 }; if (dash) o["stroke-dasharray"] = dash; A.mk("circle", o, root); }
+  function blobX(A, root, cx, cy, rx, ry, col, op, dash) { var o = { cx: cx, cy: cy, rx: rx, ry: ry, fill: col, "fill-opacity": op == null ? 0.08 : op, stroke: col, "stroke-width": 2 }; if (dash) o["stroke-dasharray"] = dash; A.mk("ellipse", o, root); }
+
+  var OLD = [{"v": "seq", "st": 1, "ess": "本质上是，子列就是从一串点里挑出无穷多项、顺序不变；序列紧就是任何点列都能挑出一个收敛的子列。", "pov": "紧致性把欧氏空间里“有界闭集”的概念推广到任意拓扑空间，它是度量空间能拥有的最好的性质之一。理解 [0, 1] 为什么紧致：想象单位区间里放了一大堆点。", "say": ["§8.1 Definition 8.1.1：数列 x₁, x₂, … 的子列是 x_{i₁}, x_{i₂}, …，其中 i₁ < i₂ < ⋯；子列仍是无穷多项，相当于删掉一些项。", "Definition 8.1.2：度量空间 M 叫序列紧，是指 M 里每个点列都有收敛子列。"], "code": "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧"}, {"v": "seq", "st": 2, "ess": "本质上是，点列跑到无穷远，或者挤向一个不在空间里的点，就挑不出收敛子列。", "say": ["反例：ℝ 里的点列 1, 2, 3, … 跑向无穷，任何子列都不收敛，所以 ℝ 不序列紧；不有界的空间都不序列紧。", "反例：(0, 1) 有界，但点列 1/2, 1/3, 1/4, … 挤向 0，任何子列都只能收敛到 0，而 0 不在 (0, 1) 里，所以 (0, 1) 不序列紧；不完备的空间都不序列紧。", "对照：图里 [0, 1] 里的同一串点收敛到 0，0 在 [0, 1] 里。"], "code": "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧"}, {"v": "seq", "st": 3, "ess": "本质上是，有限集、[0, 1]、球面、闭圆盘都序列紧；序列紧空间里的闭子集也序列紧。", "say": ["例：有限集序列紧：无穷个项落在有限个点上，由抽屉原理有一个点出现无穷多次，这些项组成常数子列。", "球面 S²、闭圆盘 B² 也序列紧，下一节证明；还有 Hawaiian 耳环：平面上半径 1, 1/2, 1/3, … 的一串圆，全部在同一点相切。", "Proposition 8.1.6：序列紧空间的闭子集序列紧：子列在大空间里收敛，极限又因为子集是闭的而落在子集里。"], "code": "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧"}, {"v": "crit", "st": 1, "ess": "本质上是，把 [0, 1] 对半分，总有一半里有无穷多项，就从那一半里挑。", "pov": "必须在 ℝⁿ 里，“紧致 ⇔ 闭且有界”才成立。Bolzano–Weierstraß 定理在 ℝⁿ 里用几何的方式准确说出哪些集合紧致。", "say": ["§8.2 这一节的“紧致”先指上一步的序列紧，下一步再给只用开集的一般定义，两者在度量空间里等价。", "Theorem 8.2.2：[0, 1] 紧致。证明用对半分。", "第一步：把 [0, 1] 分成 [0, 1/2] 和 [1/2, 1]。由抽屉原理，有一半含点列的无穷多项；取这一半里的一项当 x₁，之后只保留这一半里排在 x₁ 后面的项。"], "code": "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界"}, {"v": "crit", "st": 2, "ess": "本质上是，一直对半分下去，挑出的项挤进越来越短的区间，彼此越来越近。", "say": ["第二步：把这一半再对半分，长度 1/4，同样取一项 x₂；如此重复，第 k 次选出的 xₖ 落在长度 1/2ᵏ 的区间里。", "第三步：之后选出的项都在同一个长度 1/2ᵏ 的区间里，两两距离不超过 1/2ᵏ，所以 x₁, x₂, … 是 Cauchy 子列。上图选了 4 次。"], "code": "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界"}, {"v": "crit", "st": 3, "ess": "本质上是，[0, 1] 不缺点，挑出的这串项一定收敛。", "say": ["第四步：[0, 1] 完备，所以这个子列收敛。"], "code": "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界"}, {"v": "crit", "st": 4, "ess": "本质上是，在 ℝⁿ 里，闭且有界就是紧致：有界的集合装进一个紧致的盒子，闭的部分还是紧致的。", "say": ["Theorem 8.2.1（Tychonoff）：X、Y 紧致时 X × Y 紧致。", "Theorem 8.2.3（Bolzano–Weierstraß）：ℝⁿ 的子集 S 紧致当且仅当它闭且有界。", "⇐ 的证明：S 有界，所以落在某个盒子 [a₁, b₁] × ⋯ × [aₙ, bₙ] 里；由 Tychonoff 这个盒子紧致；S 是这个紧致盒子的闭子集，所以紧致。"], "code": "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界"}, {"v": "crit", "st": 5, "ess": "本质上是，离开 ℝⁿ 就不行了：无限离散空间闭且有界，点和点之间永远隔着 1，挑不出收敛子列。", "say": ["离开 ℝⁿ 这个判别法会失败：无限集上的离散空间闭且有界，但 s₁, s₂, … 没有收敛子列。"], "code": "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界"}, {"v": "cover", "st": 1, "ess": "本质上是，紧致就是不管用多少开集盖住空间，都能只挑出有限个照样盖住。", "pov": "开覆盖的定义看起来毫无动机，作者请读者耐心。一般拓扑空间里的点列很糟，所以一般空间用开覆盖来定义紧致；在度量空间里两种说法等价，但现在更偏爱开覆盖版本，因为它只用开集叙述，在同胚下保持。Hausdorff 条件是合理性假设，除非读代数几何章节，否则不必在意。从此不再说“序列紧”。", "say": ["§8.3 Definition 8.3.1：X 的开覆盖是一族开集 {U_α}，每个点至少落在其中一个里，也就是 X = ⋃ U_α；只取其中一部分、仍然盖住 X 的叫子覆盖。", "Definition 8.3.2：每个开覆盖都有有限子覆盖时，X 叫拟紧；拟紧再加上 Hausdorff 叫紧致。度量空间都是 Hausdorff 的，可以不管这一条。"], "code": "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致"}, {"v": "cover", "st": 2, "ess": "本质上是，正方形上每点放一个圆盘是无穷多个，但挑 4 个就盖住了。", "say": ["右图：[0, 1]² 上每点放一个直径 1 的开圆盘，这是开覆盖，因为每个点至少在以它为中心的圆盘里；但挑 4 个圆盘就够了，这就是有限子覆盖。"], "code": "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致"}, {"v": "cover", "st": 3, "ess": "本质上是，[0, 1) 能被越来越长的区间一个个盖住，但有限个里最长的那个总留下靠近 1 的点。", "say": ["左图：Uₘ = [0, 1 − 1/(m + 1))（m = 1, 2, …）盖住 [0, 1)，因为每个 x < 1 都小于某个 1 − 1/(m + 1)。", "有限个 Uₘ 的并就是其中最大的那个 [0, 1 − 1/(M + 1))，盖不住 1 − 1/(M + 2) 这样的点，所以 [0, 1) 不紧致。"], "code": "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致"}, {"v": "cover", "st": 4, "ess": "本质上是，在度量空间里紧致和序列紧是一回事，而紧致只用开集说得出，所以是拓扑性质。", "say": ["[0, 1) 也不序列紧：xₙ = 1 − 1/n 的子列都趋向不在里面的 1。", "Theorem 8.3.5：度量空间序列紧当且仅当紧致，证明在 §8.5。", "开覆盖的说法只用开集，所以紧致是拓扑性质；以后只说“紧致”，不再说“序列紧”。"], "code": "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致"}, {"v": "app", "st": 1, "ess": "本质上是，紧致能把每点一个小邻域这种无穷多的覆盖缩成有限个，所以紧致一定全有界。", "say": ["§8.4 紧致性能把任意的开覆盖缩成有限个，即使覆盖“蠢得离谱”，例如每个点用它自己的一个邻域。", "Proposition 8.4.1：紧致推出全有界。对每个点 p 取它的 ε-邻域，这些邻域盖住 M；由紧致取有限个，就是全有界的定义。"], "code": "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续"}, {"v": "app", "st": 2, "ess": "本质上是，紧致空间被连续映射送出去，像还是紧致的：盖住像的开集拉回来盖住原空间，挑有限个再推回去。", "say": ["Theorem 8.4.2：f 连续、X 紧致时，像 f(X) 紧致。f(X) 的开覆盖 {V_α} 的原像 {f⁻¹(V_α)} 是 X 的开覆盖；取有限子覆盖，对应的有限个 V_α 就盖住 f(X)。"], "code": "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续"}, {"v": "app", "st": 3, "ess": "本质上是，紧致空间上的连续函数一定取到最大值。", "say": ["Corollary 8.4.4（最值定理）：X 紧致、f: X → ℝ 连续时，f(X) 是 ℝ 里的紧致集，所以闭且有界，f 取到最大值。"], "code": "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续"}, {"v": "app", "st": 4, "ess": "本质上是，[0, 1] 上的连续函数，像是一个闭区间，所以取到最小值和最大值之间的每个值。", "say": ["Corollary 8.4.5（介值定理）：f: [0, 1] → ℝ 连续时，f 的像是紧致的（Theorem 8.4.2）；它也是连通的，因为连通空间的连续像连通（第 7 章习题 7B），而 [0, 1] 连通。", "ℝ 里又紧致又连通的集合只能是一个闭区间 [a, b]，所以 f 取到 a、b 之间的每个值。"], "code": "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续"}, {"v": "app", "st": 5, "ess": "本质上是，去掉紧致就不行：1/x 在 (0, 1) 上靠近 0 时无限变大，没有最大值。", "say": ["紧致不能去掉：x ↦ 1/x 在 (0, 1) 上无界，因为它不能延拓成 [0, 1] 上的函数，在 0 附近爆掉。"], "code": "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续"}, {"v": "app", "st": 6, "ess": "本质上是，一致连续就是一个 δ 对所有点都管用；x² 在整条实数线上越往外越陡，做不到。", "say": ["Definition 8.4.7：f 一致连续，是指对每个 ε > 0 有一个只依赖 ε 的 δ，对所有点都满足 d(x, y) < δ 推出 d(f(x), f(y)) < ε。", "表里 x² 在 ℝ 上不一致连续：x 从 100 动到 100.01，x² 变了 100.01² − 100² ≈ 2；x 越大，同样的 δ 让 x² 变得越多。"], "code": "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续"}, {"v": "app", "st": 7, "ess": "本质上是，紧致空间上的连续函数一定一致连续：否则能挑出两串越来越近、函数值却总隔着 ε 的点，取极限就矛盾。", "say": ["Proposition 8.4.9：紧致度量空间上的连续函数一致连续。反证：设对每个 δ = 1/k 有 xₖ、yₖ 距离小于 1/k，但 f(xₖ)、f(yₖ) 相距至少 ε。", "由紧致取收敛子列 x_{iₖ} → p，yₖ 和 xₖ 越来越近，所以 y_{iₖ} → p；由连续，f(x_{iₖ}) 和 f(y_{iₖ}) 都趋于 f(p)，和相距至少 ε 矛盾。"], "code": "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续"}, {"v": "equiv", "st": 1, "ess": "本质上是，在度量空间里，序列紧、完备且全有界、紧致，三种说法是一回事。", "say": ["§8.5（选读）Theorem 8.5.1：对度量空间 M，三种说法等价：⟦(\\mathrm{i})⟧ 每个点列都有收敛子列；⟦(\\mathrm{ii})⟧ M 完备且全有界；⟦(\\mathrm{iii})⟧ 每个开覆盖都有有限子覆盖。", "⟦(\\mathrm{i})⟧ ⇔ ⟦(\\mathrm{ii})⟧ 留作习题，想法和 [0, 1] 的对半分证明一样。"], "code": "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界"}, {"v": "equiv", "st": 2, "ess": "本质上是，紧致空间的任何开覆盖都有一个统一的小半径 δ：每个点的 δ-邻域都整个落在某一个开集里。", "say": ["Lemma 8.5.2（Lebesgue 数引理）：M 紧致时，任何开覆盖 {U_α} 都有一个 δ > 0，使每个点的 δ-邻域整个落在某一个 U_α 里。", "引理的证明：假设对每个 δ = 1/k 都有一点 xₖ，它的 1/k-邻域不落在任何 U_α 里；取收敛子列，极限 x 的每个邻域都不落在任何 U_α 里，但 x 被某个开集 U_α 盖住，矛盾。"], "code": "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界"}, {"v": "equiv", "st": 3, "ess": "本质上是，有了统一的 δ，全有界给出有限个 δ-邻域，每个落在一个开集里，这有限个开集就盖住全部。", "say": ["⟦(\\mathrm{i})⟧⟦(\\mathrm{ii})⟧ ⇒ ⟦(\\mathrm{iii})⟧：取 Lebesgue 数 δ；M 全有界，有限个 δ-邻域盖住 M；每个 δ-邻域落在某个 U_α 里，所以有限个 U_α 就盖住 M。"], "code": "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界"}, {"v": "equiv", "st": 4, "ess": "本质上是，反过来，如果有一串彼此越来越近却不收敛的点，有限个开集只能装下其中有限项，矛盾。", "say": ["⟦(\\mathrm{iii})⟧ ⇒ ⟦(\\mathrm{ii})⟧：全有界和 §8.4 一样。完备用反证：设 Cauchy 列 (xₖ) 不收敛，则每点 p 有一个邻域 U_p 只含有限多项。", "这些 U_p 盖住 M，取有限个，它们只能含有限多项，但数列有无穷多项，矛盾。"], "code": "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界"}];
+  function fig(A, root, v, st) {
+    if (v === "seq" && st === 1) { oldDraw(A, root, OLD[0]);
+      return; }
+    if (v === "seq" && st === 2) { var X = function (n) { return 80 + n * 34; }, Y = function (v) { return 380 - v * 300; }; LINE(A, root, "M60 380 H800 M70 " + Y(1) + " V390", MU, 1.2); for (var n = 1; n <= 20; n++) { var hi = n % 2 === 0, v = hi ? 0.8 + 0.25 / n : 0.2 - 0.12 / n; DOT(A, root, X(n), Y(v), hi ? WM : AC, false, hi ? 6 : 4); if (n > 1) LINE(A, root, "M" + X(n - 1) + " " + Y(n % 2 ? 0.8 + 0.25 / (n - 1) : 0.2 - 0.12 / (n - 1)) + " L" + X(n) + " " + Y(v), MU, 0.8, "3 3"); }
+ LINE(A, root, "M70 " + Y(0.8) + " H800", WM, 1.5, "6 4"); T(A, root, 810, Y(0.8) + 5, "0.8", { code: true, color: WM, bold: true }); T(A, root, 70, Y(1) - 14, "整串来回跳，不收敛；橙色子列收敛到 0.8", { color: WM, bold: true });
+      return; }
+    if (v === "seq" && st === 3) { oldDraw(A, root, OLD[1]);
+      return; }
+    if (v === "seq" && st === 4) { var P = [[160, "a"], [340, "b"], [520, "c"]]; P.forEach(function (p, i) { A.mk("rect", { x: p[0] - 70, y: 220, width: 140, height: 150, rx: 14, fill: COL[i], "fill-opacity": 0.1, stroke: COL[i], "stroke-width": 2 }, root); T(A, root, p[0], 400, p[1], { code: true, anchor: "middle", bold: true, size: 18 }); });
+ var seq = "abacbbcabbab"; for (var k = 0; k < seq.length; k++) { var i = "abc".indexOf(seq[k]); A.chip(root, 60 + (k % 6) * 120, 70 + Math.floor(k / 6) * 50, "x" + (k + 1) + " = " + seq[k], i === 1 ? "new" : ""); } var cnt = [0, 0, 0]; for (var k = 0; k < seq.length; k++) { var i = "abc".indexOf(seq[k]); DOT(A, root, P[i][0] - 50 + (cnt[i] % 6) * 20, 250 + Math.floor(cnt[i] / 6) * 24, COL[i], false, 6); cnt[i]++; }
+ T(A, root, 640, 300, "无穷多项放进 3 个抽屉：", { bold: true }); T(A, root, 640, 334, "总有一个抽屉（这里是 b）装无穷多项", { code: true, color: WM });
+      return; }
+    if (v === "seq" && st === 5) { oldDraw(A, root, OLD[2]);
+      return; }
+    if (v === "seq" && st === 6) { A.mk("rect", { x: 60, y: 80, width: 440, height: 320, rx: 16, fill: "var(--accent)", "fill-opacity": 0.05, stroke: AC, "stroke-width": 2 }, root); T(A, root, 76, 108, "M：序列紧", { code: true, color: AC, bold: true }); blobX(A, root, 280, 250, 150, 100, GD, 0.15); T(A, root, 280, 380, "S：闭子集（含边界）", { code: true, anchor: "middle", color: GD, bold: true });
+ for (var k = 1; k <= 8; k++) { var t = 1 - Math.pow(0.6, k); DOT(A, root, 200 + 230 * t, 280 - 30 * t, WM, false, 4.5); } DOT(A, root, 430, 250, GD, false, 8);
+ lab(A, root, 560, 200, "第 1 步：在 M 里有收敛子列", AC); lab(A, root, 560, 240, "第 2 步：S 闭，极限留在 S 里", GD);
+      return; }
+    if (v === "crit" && st === 1) { oldDraw(A, root, OLD[3]);
+      return; }
+    if (v === "crit" && st === 2) { oldDraw(A, root, OLD[4]);
+      return; }
+    if (v === "crit" && st === 3) { oldDraw(A, root, OLD[5]);
+      return; }
+    if (v === "crit" && st === 4) { oldDraw(A, root, OLD[6]);
+      return; }
+    if (v === "crit" && st === 5) { oldDraw(A, root, OLD[7]);
+      return; }
+    if (v === "cover" && st === 1) { oldDraw(A, root, OLD[8]);
+      return; }
+    if (v === "cover" && st === 2) { oldDraw(A, root, OLD[9]);
+      return; }
+    if (v === "cover" && st === 3) { oldDraw(A, root, OLD[10]);
+      return; }
+    if (v === "cover" && st === 4) { oldDraw(A, root, OLD[11]);
+      return; }
+    if (v === "cover" && st === 5) { A.chip(root, 80, 150, "序列紧：讲得通", "found"); A.chip(root, 560, 150, "开覆盖：看着怪", "found"); A.arrow(root, "M280 160 L540 160"); A.arrow(root, "M540 180 L280 180"); T(A, root, 410, 140, "度量空间里等价", { anchor: "middle", color: GD, bold: true });
+ A.arrow(root, "M640 200 L640 280", "warm"); A.chip(root, 520, 290, "只用开集 → 拓扑性质", "new"); T(A, root, 520, 370, "所以以后用开覆盖当定义", { color: MU });
+      return; }
+    if (v === "app" && st === 1) { oldDraw(A, root, OLD[12]);
+      return; }
+    if (v === "app" && st === 2) { oldDraw(A, root, OLD[13]);
+      return; }
+    if (v === "app" && st === 3) { oldDraw(A, root, OLD[14]);
+      return; }
+    if (v === "app" && st === 4) { oldDraw(A, root, OLD[15]);
+      return; }
+    if (v === "app" && st === 5) { oldDraw(A, root, OLD[16]);
+      return; }
+    if (v === "app" && st === 6) { var X = function (x) { return 100 + x * 70; }, Y = function (y) { return 400 - y * 40; }; AXES(A, root, 90, 400, 620, 60); PLOT(A, root, function (x) { return 0.8 * x + 1; }, 0, 7, X, Y, { color: AC });
+ [1, 3.5, 6].forEach(function (x0) { var d = 0.6; A.mk("rect", { x: X(x0 - d), y: Y(0.8 * (x0 + d) + 1), width: X(x0 + d) - X(x0 - d), height: Y(0.8 * (x0 - d) + 1) - Y(0.8 * (x0 + d) + 1), fill: "var(--warm)", "fill-opacity": 0.25, stroke: WM }, root); });
+ lab(A, root, 640, 180, "三处用同一个宽度 δ 的盒子", WM); T(A, root, 640, 214, "直线斜率处处一样：盒子高度也一样", { color: MU }); T(A, root, 640, 248, "δ = ε / |a|", { code: true, color: AC });
+      return; }
+    if (v === "app" && st === 7) { oldDraw(A, root, OLD[17]);
+      return; }
+    if (v === "app" && st === 8) { var p = [260, 240]; for (var k = 1; k <= 6; k++) { var r = 200 / k, a = 0.9 * k; var x = [p[0] + r * Math.cos(a), p[1] + r * 0.7 * Math.sin(a)], y = [x[0] + 30 / k, x[1] + 18 / k]; DOT(A, root, x[0], x[1], AC, false, 5); DOT(A, root, y[0], y[1], WM, false, 5); LINE(A, root, "M" + x.join(" ") + " L" + y.join(" "), MU, 1); }
+ DOT(A, root, p[0], p[1], INK, false, 7); T(A, root, p[0] + 10, p[1] + 20, "p", { code: true, bold: true }); T(A, root, 80, 80, "M：xₖ（蓝）和 yₖ（橙）成对靠近 p", { code: true, bold: true });
+ LINE(A, root, "M640 80 V400", MU, 1.2); for (var k = 1; k <= 6; k++) { DOT(A, root, 640, 240 - 60 - 10 / k, AC, false, 5); DOT(A, root, 640, 240 + 60 + 10 / k, WM, false, 5); } A.mk("rect", { x: 625, y: 180, width: 30, height: 120, fill: "none", stroke: BD, "stroke-dasharray": "4 3" }, root); T(A, root, 670, 245, "f 值始终隔着 ≥ ε：不可能都趋于 f(p)", { code: true, color: BD });
+      return; }
+    if (v === "equiv" && st === 1) { oldDraw(A, root, OLD[19]);
+      return; }
+    if (v === "equiv" && st === 2) { oldDraw(A, root, OLD[20]);
+      return; }
+    if (v === "equiv" && st === 3) { A.mk("rect", { x: 60, y: 80, width: 480, height: 320, rx: 16, fill: "none", stroke: MU, "stroke-width": 2 }, root); [[170, 180, 130, 0], [400, 170, 140, 1], [200, 320, 120, 2], [420, 330, 130, 3]].forEach(function (u) { ringX(A, root, u[0], u[1], u[2], COL[u[3]], "8 5", 2); });
+ for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) { var x = 120 + i * 110, y = 140 + j * 110; ringX(A, root, x, y, 50, INK, null, 1.2); DOT(A, root, x, y, INK, false, 3); }
+ lab(A, root, 580, 180, "虚线：开覆盖 U_α（可以有无穷多个）", MU, { code: true }); lab(A, root, 580, 214, "实线：有限个 δ-邻域（全有界）", INK, { code: true }); T(A, root, 580, 248, "每个小圆装进某个 U_α：挑出有限个 U_α", { code: true, color: GD });
+      return; }
+    if (v === "equiv" && st === 4) { var X = function (t) { return 100 + t * 600; }; LINE(A, root, "M80 220 H760", MU, 1.2); for (var k = 1; k <= 16; k++) DOT(A, root, X(1 - Math.pow(0.75, k)), 220, AC, false, 4); DOT(A, root, X(1), 220, BD, true, 7); T(A, root, X(1), 255, "缺的极限", { anchor: "middle", color: BD });
+ [[0.15, 0.12], [0.45, 0.12], [0.75, 0.08], [0.9, 0.03]].forEach(function (q, i) { A.mk("ellipse", { cx: X(q[0]), cy: 220, rx: q[1] * 600, ry: 40, fill: COL[i], "fill-opacity": 0.08, stroke: COL[i], "stroke-width": 2, "stroke-dasharray": "5 4" }, root); });
+ T(A, root, 80, 330, "每个 U_p 只装得下有限多项（Cauchy 列不往 p 去）", { code: true, bold: true }); T(A, root, 80, 364, "有限个 U_p 装不下无穷多项：矛盾", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 1) { var X = function (t) { return 120 + t * 300; }; LINE(A, root, "M" + X(0) + " 150 H" + X(1), AC, 6); DOT(A, root, X(0), 150, AC, false, 7); DOT(A, root, X(1), 150, AC, false, 7); T(A, root, X(0.5), 120, "[0, 1]：紧致", { code: true, anchor: "middle", color: AC, bold: true });
+ LINE(A, root, "M" + (X(0) + 420) + " 150 H" + (X(1) + 420), WM, 6); DOT(A, root, X(0) + 420, 150, WM, true, 7); DOT(A, root, X(1) + 420, 150, WM, true, 7); T(A, root, X(0.5) + 420, 120, "(0, 1)：不紧致", { code: true, anchor: "middle", color: WM, bold: true });
+ T(A, root, 120, 280, "紧致是拓扑性质：同胚的两个空间要么都紧致，要么都不", { bold: true });
+      return; }
+    if (v === "prob" && st === 2) { var R = rnd(3); for (var i = 0; i < 18; i++) { var x = 100 + (i % 9) * 80 + R() * 10, y = 160 + Math.floor(i / 9) * 100; DOT(A, root, x, y, AC, false, 5); ringX(A, root, x, y, 22, AC, "3 3", 1.2); } T(A, root, 860, 215, "…", { size: 24, color: MU });
+ T(A, root, 80, 340, "每个单点 {x} 都是开集：这本身就是一个开覆盖", { code: true, bold: true }); T(A, root, 80, 374, "去掉任何一个都漏掉那个点", { color: MU });
+      return; }
+    if (v === "prob" && st === 3) { A.mk("rect", { x: 60, y: 80, width: 480, height: 320, rx: 16, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 2 }, root); [[150, 150], [380, 200], [250, 320], [460, 330]].forEach(function (p) { DOT(A, root, p[0], p[1], BD, true, 8); }); T(A, root, 80, 108, "一个开集：只挖掉有限个点（红圈）", { color: AC, bold: true });
+ lab(A, root, 580, 180, "任何开覆盖：先拿一个开集", INK); T(A, root, 580, 214, "它只漏掉有限个点，再各补一个", { color: MU }); T(A, root, 580, 270, "两个非空开集一定相交：不 Hausdorff", { color: BD });
+      return; }
+    if (v === "prob" && st === 4) { for (var k = 0; k < 6; k++) { var w = 480 - k * 70, h = 320 - k * 48; A.mk("rect", { x: 300 - w / 2 + k * 10, y: 240 - h / 2 + k * 6, width: w, height: h, rx: 14, fill: COL[k % 4], "fill-opacity": 0.07, stroke: COL[k % 4], "stroke-width": 2 }, root); T(A, root, 300 - w / 2 + k * 10 + 12, 240 - h / 2 + k * 6 + 22, "K" + "₀₁₂₃₄₅"[k], { code: true, color: COL[k % 4], bold: true }); }
+ lab(A, root, 600, 200, "一层套一层，都不空", INK); T(A, root, 600, 234, "补集 X \\ Kₙ 是开集：若交集为空，它们盖住 X", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 5) { var N = 16; for (var i = 1; i <= N; i++) { var a = i === 1 || i === 4 || i === 9 || i === 16 || i % 3 === 1, b = i === 1 || i === 16; A.chip(root, 30 + (i - 1) * 54, 100, "p" + i, ""); if (a) A.chip(root, 30 + (i - 1) * 54, 200, "p" + i, "found"); if (b) A.chip(root, 30 + (i - 1) * 54, 300, "p" + i, "new"); }
+ T(A, root, 30, 80, "原点列", { bold: true }); T(A, root, 30, 180, "第一次筛：x 坐标收敛", { bold: true, color: AC }); T(A, root, 30, 280, "在第一次的结果里再筛：y 坐标也收敛", { bold: true, color: WM });
+      return; }
+    if (v === "prob" && st === 6) { A.mk("rect", { x: 60, y: 80, width: 440, height: 320, rx: 16, fill: "none", stroke: MU, "stroke-width": 2 }, root); for (var i = 0; i < 4; i++) for (var j = 0; j < 3; j++) ringX(A, root, 115 + i * 110, 135 + j * 110, 60, i === 1 && j === 1 ? WM : MU, i === 1 && j === 1 ? null : "4 3", i === 1 && j === 1 ? 3 : 1.2);
+ var R = rnd(8); for (var k = 0; k < 40; k++) { var c = k % 3 === 0; DOT(A, root, c ? 225 + (R() - 0.5) * 70 : 80 + R() * 400, c ? 245 + (R() - 0.5) * 70 : 100 + R() * 280, c ? WM : AC, false, c ? 4.5 : 3); }
+ lab(A, root, 560, 180, "有限个 1-邻域盖住 M", INK); T(A, root, 560, 214, "有一个装了无穷多项（橙）", { color: WM }); T(A, root, 560, 248, "再用 1/2、1/4……的邻域往下挑", { color: MU });
+      return; }
+    if (v === "prob" && st === 7) { var X = function (x) { return 100 + x * 500; }, Y = function (y) { return 240 - y * 1.4; }; LINE(A, root, "M90 " + Y(100) + " H620 M90 " + Y(-100) + " H620", MU, 1, "4 4"); LINE(A, root, "M90 240 H620", MU, 1); for (var n = 1; n <= 7; n++) PLOT(A, root, function (x) { return 70 * Math.sin(3 * x + n) * (0.6 + 0.4 * Math.cos(n)); }, 0, 1, X, Y, { color: COL[n % 4], w: 1.6 });
+ T(A, root, 620, Y(100) + 5, "100", { code: true, color: MU }); T(A, root, 620, Y(-100) + 5, "−100", { code: true, color: MU }); lab(A, root, 660, 200, "一列函数都夹在 ±100 之间", INK, { code: true }); T(A, root, 660, 234, "等度连续：都不能陡到同一个 δ 管不住", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 8) { var X = function (i) { return 120 + i * 120; }; LINE(A, root, "M80 380 H820", MU, 1.2); for (var i = 1; i <= 5; i++) { var r = 40 - i * 4, h = i * 55; A.mk("path", { d: "M" + (X(i) - r) + " 380 L" + X(i) + " " + (380 - h) + " L" + (X(i) + r) + " 380", fill: "var(--warm)", "fill-opacity": 0.25, stroke: WM, "stroke-width": 2 }, root); DOT(A, root, X(i), 380, AC, false, 5); T(A, root, X(i), 405, "a" + "₁₂₃₄₅"[i - 1], { code: true, anchor: "middle" }); }
+ lab(A, root, 80, 80, "没有收敛子列的点 aᵢ 周围各立一个越来越高的帐篷", WM, { code: true }); T(A, root, 80, 114, "帐篷外 F = 0：F 连续但无界", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 9) { var c = [280, 240], r = 170; for (var k = 0; k < 5; k++) { ringX(A, root, c[0], c[1], r, COL[k % 4], null, 2); DOT(A, root, c[0], c[1], COL[k % 4], false, 3); var r2 = r * 0.45; c = [c[0] + r2 * 0.8, c[1] - r2 * 0.6]; r = r2; }
+ lab(A, root, 600, 180, "取一个圆，再取过它圆心的那个圆", INK); T(A, root, 600, 214, "半径每次至少减半：闭圆盘一层套一层", { color: MU }); T(A, root, 600, 248, "Cantor 交定理给出一个公共点……", { color: WM });
+      return; }
+  }
   var STEPS = [
     { v: "seq", st: 1, ess: "本质上是，子列就是从一串点里挑出无穷多项、顺序不变；序列紧就是任何点列都能挑出一个收敛的子列。",
       pov: "紧致性把欧氏空间里“有界闭集”的概念推广到任意拓扑空间，它是度量空间能拥有的最好的性质之一。理解 [0, 1] 为什么紧致：想象单位区间里放了一大堆点。",
-      say: ["§8.1 Definition 8.1.1：数列 x₁, x₂, … 的子列是 x_{i₁}, x_{i₂}, …，其中 i₁ < i₂ < ⋯；子列仍是无穷多项，相当于删掉一些项。", "Definition 8.1.2：度量空间 M 叫序列紧，是指 M 里每个点列都有收敛子列。"],
+      say: ["原书开头说：紧致性把欧氏空间里“有界闭”的概念推广到任何拓扑空间。对度量空间有两种等价的说法：用点列的“自然”定义，叫序列紧；用开覆盖的不那么自然的定义。点列在度量空间里很好用，在一般拓扑空间里却很糟（糟到作者都懒得定义一般点列的收敛），所以一般空间用第二种。这一节的原型：⟦[0, 1]⟧ 紧致，⟦(0, 1)⟧ 不紧致。§8.1 Definition 8.1.1：数列 x₁, x₂, … 的子列是 x_{i₁}, x_{i₂}, …，其中 i₁ < i₂ < ⋯；子列仍是无穷多项，相当于删掉一些项。原书说：看你觉得杯子半空还是半满，可以说“挑出无穷多项”，也可以说“删掉一些项”。"],
       code: "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧" },
-    { v: "seq", st: 2, ess: "本质上是，点列跑到无穷远，或者挤向一个不在空间里的点，就挑不出收敛子列。",
-      say: ["反例：ℝ 里的点列 1, 2, 3, … 跑向无穷，任何子列都不收敛，所以 ℝ 不序列紧；不有界的空间都不序列紧。", "反例：(0, 1) 有界，但点列 1/2, 1/3, 1/4, … 挤向 0，任何子列都只能收敛到 0，而 0 不在 (0, 1) 里，所以 (0, 1) 不序列紧；不完备的空间都不序列紧。", "对照：图里 [0, 1] 里的同一串点收敛到 0，0 在 [0, 1] 里。"],
+    { v: "seq", st: 2, ess: "序列紧的定义。",
+      say: ["原书强调：紧致性是度量空间可能拥有的最好的性质之一。Definition 8.1.2：度量空间 M 叫序列紧，是指 M 里每个点列都有收敛子列。例（本页补）：⟦[0, 1]⟧ 里 ⟦x_n⟧ 在 ⟦0.2⟧ 附近和 ⟦0.8⟧ 附近来回跳，整串不收敛，但只挑跳到 ⟦0.8⟧ 附近的那些项，就得到收敛子列。"],
       code: "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧" },
-    { v: "seq", st: 3, ess: "本质上是，有限集、[0, 1]、球面、闭圆盘都序列紧；序列紧空间里的闭子集也序列紧。",
-      say: ["例：有限集序列紧：无穷个项落在有限个点上，由抽屉原理有一个点出现无穷多次，这些项组成常数子列。", "球面 S²、闭圆盘 B² 也序列紧，下一节证明；还有 Hawaiian 耳环：平面上半径 1, 1/2, 1/3, … 的一串圆，全部在同一点相切。", "Proposition 8.1.6：序列紧空间的闭子集序列紧：子列在大空间里收敛，极限又因为子集是闭的而落在子集里。"],
+    { v: "seq", st: 3, ess: "反例先行：ℝ 和 (0, 1)。",
+      say: ["原书说：这次先举反例。反例：ℝ 里的点列 1, 2, 3, … 跑向无穷，任何子列都不收敛，所以 ℝ 不序列紧；不有界的空间都不序列紧。", "反例：(0, 1) 有界，但点列 1/2, 1/3, 1/4, … 挤向 0，任何子列都只能收敛到 0，而 0 不在 (0, 1) 里，所以 (0, 1) 不序列紧；不完备的空间都不序列紧。", "对照：图里 [0, 1] 里的同一串点收敛到 0，0 在 [0, 1] 里。"],
+      code: "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧" },
+    { v: "seq", st: 4, ess: "有限集序列紧：抽屉原理。",
+      say: ["原书说：现在看例子。例：有限集序列紧：无穷个项落在有限个点上，由抽屉原理有一个点出现无穷多次，这些项组成常数子列。"],
+      code: "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧" },
+    { v: "seq", st: 5, ess: "紧致的例子：球面、闭圆盘、夏威夷耳环。",
+      say: ["原书说：下面这些马上证明，现在先说服自己它们紧致，例如想象单位区间里有一大堆点。球面 S²、闭圆盘 B² 也序列紧，下一节证明；还有 Hawaiian 耳环：平面上半径 1, 1/2, 1/3, … 的一串圆，全部在同一点相切。"],
+      code: "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧" },
+    { v: "seq", st: 6, ess: "紧致集的闭子集紧致。",
+      say: ["原书说：为了造出更多例子，注意下面这条。Proposition 8.1.6：序列紧空间的闭子集序列紧：子列在大空间里收敛，极限又因为子集是闭的而落在子集里。原书说：这应该很容易从定义得出。"],
       code: "Definition 8.1.2：每个点列都有收敛子列        Proposition 8.1.6：序列紧空间的闭子集序列紧" },
     { v: "crit", st: 1, ess: "本质上是，把 [0, 1] 对半分，总有一半里有无穷多项，就从那一半里挑。",
       pov: "必须在 ℝⁿ 里，“紧致 ⇔ 闭且有界”才成立。Bolzano–Weierstraß 定理在 ℝⁿ 里用几何的方式准确说出哪些集合紧致。",
-      say: ["§8.2 这一节的“紧致”先指上一步的序列紧，下一步再给只用开集的一般定义，两者在度量空间里等价。", "Theorem 8.2.2：[0, 1] 紧致。证明用对半分。", "第一步：把 [0, 1] 分成 [0, 1/2] 和 [1/2, 1]。由抽屉原理，有一半含点列的无穷多项；取这一半里的一项当 x₁，之后只保留这一半里排在 x₁ 后面的项。"],
+      say: ["§8.2 这一节的“紧致”先指上一步的序列紧，下一步再给只用开集的一般定义，两者在度量空间里等价。", "Theorem 8.2.2：[0, 1] 紧致。证明用对半分。原书说：它可以直接由习题 8F 得到，这里给一个直接证明的梗概。", "第一步：把 [0, 1] 分成 [0, 1/2] 和 [1/2, 1]。由抽屉原理，有一半含点列的无穷多项；取这一半里的一项当 x₁，之后只保留这一半里排在 x₁ 后面的项。"],
       code: "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界" },
-    { v: "crit", st: 2, ess: "本质上是，一直对半分下去，挑出的项挤进越来越短的区间，彼此越来越近。",
-      say: ["第二步：把这一半再对半分，长度 1/4，同样取一项 x₂；如此重复，第 k 次选出的 xₖ 落在长度 1/2ᵏ 的区间里。", "第三步：之后选出的项都在同一个长度 1/2ᵏ 的区间里，两两距离不超过 1/2ᵏ，所以 x₁, x₂, … 是 Cauchy 子列。上图选了 4 次。"],
+    { v: "crit", st: 2, ess: "一直对半分下去。",
+      say: ["第二步：把这一半再对半分，长度 1/4，同样取一项 x₂；如此重复，第 k 次选出的 xₖ 落在长度 1/2ᵏ 的区间里。原书说：洗净，重复。", "第三步：之后选出的项都在同一个长度 1/2ᵏ 的区间里，两两距离不超过 1/2ᵏ，所以 x₁, x₂, … 是 Cauchy 子列。上图选了 4 次。"],
       code: "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界" },
-    { v: "crit", st: 3, ess: "本质上是，[0, 1] 不缺点，挑出的这串项一定收敛。",
+    { v: "crit", st: 3, ess: "完备推出收敛。",
       say: ["第四步：[0, 1] 完备，所以这个子列收敛。"],
       code: "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界" },
-    { v: "crit", st: 4, ess: "本质上是，在 ℝⁿ 里，闭且有界就是紧致：有界的集合装进一个紧致的盒子，闭的部分还是紧致的。",
-      say: ["Theorem 8.2.1（Tychonoff）：X、Y 紧致时 X × Y 紧致。", "Theorem 8.2.3（Bolzano–Weierstraß）：ℝⁿ 的子集 S 紧致当且仅当它闭且有界。", "⇐ 的证明：S 有界，所以落在某个盒子 [a₁, b₁] × ⋯ × [aₙ, bₙ] 里；由 Tychonoff 这个盒子紧致；S 是这个紧致盒子的闭子集，所以紧致。"],
+    { v: "crit", st: 4, ess: "ℝⁿ 里紧致 ⇔ 闭且有界。",
+      say: ["Theorem 8.2.1（Tychonoff）：X、Y 紧致时 X × Y 紧致。证明见习题 8E。", "Theorem 8.2.3（Bolzano–Weierstraß）：ℝⁿ 的子集 S 紧致当且仅当它闭且有界。原书问：为什么这推出前面那些例子紧致？（本页补：⟦S^2⟧、⟦B^2⟧ 都是闭且有界的。）", "⇐ 的证明：S 有界，所以落在某个盒子 [a₁, b₁] × ⋯ × [aₙ, bₙ] 里；由 Tychonoff 这个盒子紧致；S 是这个紧致盒子的闭子集，所以紧致。"],
       code: "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界" },
-    { v: "crit", st: 5, ess: "本质上是，离开 ℝⁿ 就不行了：无限离散空间闭且有界，点和点之间永远隔着 1，挑不出收敛子列。",
-      say: ["离开 ℝⁿ 这个判别法会失败：无限集上的离散空间闭且有界，但 s₁, s₂, … 没有收敛子列。"],
+    { v: "crit", st: 5, ess: "离开 ℝⁿ 就不灵了。",
+      say: ["原书说：一定要在 ⟦\\mathbb{R}^n⟧ 里这才成立，别的空间里这个判别法很容易失效。离开 ℝⁿ 这个判别法会失败：无限集上的离散空间闭且有界，但 s₁, s₂, … 没有收敛子列。原书说：它闭，是因为收敛的点列都是常数列；有界，是因为任意两点距离都是 ⟦1⟧；习题 8F 才用几何的方式说清度量空间里哪些集合紧致。"],
       code: "Theorem 8.2.2：[0, 1] 紧致        Theorem 8.2.3：ℝⁿ 里 紧致 ⇔ 闭且有界" },
     { v: "cover", st: 1, ess: "本质上是，紧致就是不管用多少开集盖住空间，都能只挑出有限个照样盖住。",
       pov: "开覆盖的定义看起来毫无动机，作者请读者耐心。一般拓扑空间里的点列很糟，所以一般空间用开覆盖来定义紧致；在度量空间里两种说法等价，但现在更偏爱开覆盖版本，因为它只用开集叙述，在同胚下保持。Hausdorff 条件是合理性假设，除非读代数几何章节，否则不必在意。从此不再说“序列紧”。",
-      say: ["§8.3 Definition 8.3.1：X 的开覆盖是一族开集 {U_α}，每个点至少落在其中一个里，也就是 X = ⋃ U_α；只取其中一部分、仍然盖住 X 的叫子覆盖。", "Definition 8.3.2：每个开覆盖都有有限子覆盖时，X 叫拟紧；拟紧再加上 Hausdorff 叫紧致。度量空间都是 Hausdorff 的，可以不管这一条。"],
+      say: ["这一节的原型：⟦[0, 1]⟧ 紧致。原书说：下面这些定义看起来毫无动机，但请耐心。§8.3 Definition 8.3.1：X 的开覆盖是一族开集 {U_α}，每个点至少落在其中一个里，也就是 X = ⋃ U_α；只取其中一部分、仍然盖住 X 的叫子覆盖。原书说：开集可以有无穷多个，甚至不可数个。", "Definition 8.3.2：每个开覆盖都有有限子覆盖时，X 叫拟紧；拟紧再加上 Hausdorff 叫紧致。度量空间都是 Hausdorff 的，可以不管这一条。原书说：除非做代数几何那几章，否则不用操心这条健全性条件；有些作者干脆不要它。"],
       code: "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致" },
-    { v: "cover", st: 2, ess: "本质上是，正方形上每点放一个圆盘是无穷多个，但挑 4 个就盖住了。",
-      say: ["右图：[0, 1]² 上每点放一个直径 1 的开圆盘，这是开覆盖，因为每个点至少在以它为中心的圆盘里；但挑 4 个圆盘就够了，这就是有限子覆盖。"],
+    { v: "cover", st: 2, ess: "有限子覆盖的例子。",
+      say: ["右图：[0, 1]² 上每点放一个直径 1 的开圆盘，这是开覆盖，因为每个点至少在以它为中心的圆盘里；但挑 4 个圆盘就够了，这就是有限子覆盖。原书说：超出正方形的部分剪掉；这种覆盖“太过分了”。"],
       code: "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致" },
-    { v: "cover", st: 3, ess: "本质上是，[0, 1) 能被越来越长的区间一个个盖住，但有限个里最长的那个总留下靠近 1 的点。",
+    { v: "cover", st: 3, ess: "[0, 1) 不紧致。",
       say: ["左图：Uₘ = [0, 1 − 1/(m + 1))（m = 1, 2, …）盖住 [0, 1)，因为每个 x < 1 都小于某个 1 − 1/(m + 1)。", "有限个 Uₘ 的并就是其中最大的那个 [0, 1 − 1/(M + 1))，盖不住 1 − 1/(M + 2) 这样的点，所以 [0, 1) 不紧致。"],
       code: "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致" },
-    { v: "cover", st: 4, ess: "本质上是，在度量空间里紧致和序列紧是一回事，而紧致只用开集说得出，所以是拓扑性质。",
-      say: ["[0, 1) 也不序列紧：xₙ = 1 − 1/n 的子列都趋向不在里面的 1。", "Theorem 8.3.5：度量空间序列紧当且仅当紧致，证明在 §8.5。", "开覆盖的说法只用开集，所以紧致是拓扑性质；以后只说“紧致”，不再说“序列紧”。"],
+    { v: "cover", st: 4, ess: "[0, 1) 也不序列紧。",
+      say: ["[0, 1) 也不序列紧：xₙ = 1 − 1/n 的子列都趋向不在里面的 1。原书说：它连完备都不是。"],
+      code: "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致" },
+    { v: "cover", st: 5, ess: "两种定义等价；以后只说“紧致”。",
+      say: ["原书说：为什么要关心开覆盖？因为下面这个定理。Theorem 8.3.5：度量空间序列紧当且仅当紧致，证明在 §8.5。原书说：序列紧是讲得通的条件，开覆盖的定义看着怪，结果两者等价。", "开覆盖的说法只用开集，所以紧致是拓扑性质；以后只说“紧致”，不再说“序列紧”。原书的问题：说服自己 ⟦[0, 1]⟧ 按开覆盖的定义紧致，这比序列紧稍微不直观。"],
       code: "Definition 8.3.2：每个开覆盖都有有限子覆盖 = 拟紧；拟紧 + Hausdorff = 紧致        Theorem 8.3.5：度量空间 序列紧 ⇔ 紧致" },
     { v: "app", st: 1, ess: "本质上是，紧致能把每点一个小邻域这种无穷多的覆盖缩成有限个，所以紧致一定全有界。",
-      say: ["§8.4 紧致性能把任意的开覆盖缩成有限个，即使覆盖“蠢得离谱”，例如每个点用它自己的一个邻域。", "Proposition 8.4.1：紧致推出全有界。对每个点 p 取它的 ε-邻域，这些邻域盖住 M；由紧致取有限个，就是全有界的定义。"],
+      say: ["§8.4 紧致性能把任意的开覆盖缩成有限个，即使覆盖“蠢得离谱”，例如每个点用它自己的一个邻域。原书说：这样的开集多得吓人，紧致性还是能缩成有限个。", "Proposition 8.4.1：紧致推出全有界。对每个点 p 取它的 ε-邻域，这些邻域盖住 M；由紧致取有限个，就是全有界的定义。"],
       code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
-    { v: "app", st: 2, ess: "本质上是，紧致空间被连续映射送出去，像还是紧致的：盖住像的开集拉回来盖住原空间，挑有限个再推回去。",
-      say: ["Theorem 8.4.2：f 连续、X 紧致时，像 f(X) 紧致。f(X) 的开覆盖 {V_α} 的原像 {f⁻¹(V_α)} 是 X 的开覆盖；取有限子覆盖，对应的有限个 V_α 就盖住 f(X)。"],
+    { v: "app", st: 2, ess: "紧致集的连续像紧致。",
+      say: ["Theorem 8.4.2：f 连续、X 紧致时，像 f(X) 紧致。f(X) 的开覆盖 {V_α} 的原像 {f⁻¹(V_α)} 是 X 的开覆盖；取有限子覆盖，对应的有限个 V_α 就盖住 f(X)。原书的问题：用点列的连续和紧致再证一次（更容易）。答案（本页补）：⟦f(X)⟧ 里的点列写成 ⟦f(x_n)⟧，⟦x_n⟧ 有收敛子列 ⟦x_{n_k} \\to x⟧，由连续 ⟦f(x_{n_k}) \\to f(x)⟧。"],
       code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
-    { v: "app", st: 3, ess: "本质上是，紧致空间上的连续函数一定取到最大值。",
-      say: ["Corollary 8.4.4（最值定理）：X 紧致、f: X → ℝ 连续时，f(X) 是 ℝ 里的紧致集，所以闭且有界，f 取到最大值。"],
+    { v: "app", st: 3, ess: "最值定理。",
+      say: ["Corollary 8.4.4（最值定理）：X 紧致、f: X → ℝ 连续时，f(X) 是 ℝ 里的紧致集，所以闭且有界，f 取到最大值。原书的梗概：像在 ⟦\\mathbb{R}⟧ 里紧致，所以闭且有界；你可以说服自己，闭集就是一些闭区间的并（完整证明要用上确界性质，作为睡前故事有点长；作者还觉得 ⟦\\mathbb{R}⟧ 很无聊）。"],
       code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
-    { v: "app", st: 4, ess: "本质上是，[0, 1] 上的连续函数，像是一个闭区间，所以取到最小值和最大值之间的每个值。",
+    { v: "app", st: 4, ess: "介值定理。",
       say: ["Corollary 8.4.5（介值定理）：f: [0, 1] → ℝ 连续时，f 的像是紧致的（Theorem 8.4.2）；它也是连通的，因为连通空间的连续像连通（第 7 章习题 7B），而 [0, 1] 连通。", "ℝ 里又紧致又连通的集合只能是一个闭区间 [a, b]，所以 f 取到 a、b 之间的每个值。"],
       code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
-    { v: "app", st: 5, ess: "本质上是，去掉紧致就不行：1/x 在 (0, 1) 上靠近 0 时无限变大，没有最大值。",
-      say: ["紧致不能去掉：x ↦ 1/x 在 (0, 1) 上无界，因为它不能延拓成 [0, 1] 上的函数，在 0 附近爆掉。"],
+    { v: "app", st: 5, ess: "反例：(0, 1) 上的 1/x。",
+      say: ["紧致不能去掉：x ↦ 1/x 在 (0, 1) 上无界，因为它不能延拓成 [0, 1] 上的函数，在 0 附近爆掉。原书说：画出来是一支双曲线。"],
       code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
-    { v: "app", st: 6, ess: "本质上是，一致连续就是一个 δ 对所有点都管用；x² 在整条实数线上越往外越陡，做不到。",
-      say: ["Definition 8.4.7：f 一致连续，是指对每个 ε > 0 有一个只依赖 ε 的 δ，对所有点都满足 d(x, y) < δ 推出 d(f(x), f(y)) < ε。", "表里 x² 在 ℝ 上不一致连续：x 从 100 动到 100.01，x² 变了 100.01² − 100² ≈ 2；x 越大，同样的 δ 让 x² 变得越多。"],
+    { v: "app", st: 6, ess: "一致连续：一个 δ 管所有点。",
+      say: ["原书说：最后一个应用：紧致度量空间上的连续函数连续得特别“好”。Definition 8.4.7：f 一致连续，是指对每个 ε > 0 有一个只依赖 ε 的 δ，对所有点都满足 d(x, y) < δ 推出 d(f(x), f(y)) < ε。原书说：这个名字的意思是，给定 ⟦\\varepsilon⟧，要一个对 ⟦M⟧ 的每一点都管用的 ⟦\\delta⟧。原书的例子：⟦x \\mapsto ax + b⟧ 一致连续，取 ⟦\\delta = \\varepsilon/|a|⟧（⟦a = 0⟧ 时取 ⟦\\delta = 1⟧）；导数有界的可微函数一致连续（反过来不对，一致连续根本推不出可微）。"],
       code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
-    { v: "app", st: 7, ess: "本质上是，紧致空间上的连续函数一定一致连续：否则能挑出两串越来越近、函数值却总隔着 ε 的点，取极限就矛盾。",
-      say: ["Proposition 8.4.9：紧致度量空间上的连续函数一致连续。反证：设对每个 δ = 1/k 有 xₖ、yₖ 距离小于 1/k，但 f(xₖ)、f(yₖ) 相距至少 ε。", "由紧致取收敛子列 x_{iₖ} → p，yₖ 和 xₖ 越来越近，所以 y_{iₖ} → p；由连续，f(x_{iₖ}) 和 f(y_{iₖ}) 都趋于 f(p)，和相距至少 ε 矛盾。"],
+    { v: "app", st: 7, ess: "x² 在 ℝ 上不一致连续。",
+      say: ["表里 x² 在 ℝ 上不一致连续：x 从 100 动到 100.01，x² 变了 100.01² − 100² ≈ 2；x 越大，同样的 δ 让 x² 变得越多。原书举的数是 ⟦f(2017.01) - f(2017) > 40⟧。原书还说：限制在 ⟦(0, 1)⟧ 或 ⟦[0, 1]⟧ 上 ⟦x^2⟧ 就一致连续（例如取 ⟦\\delta = \\min\\{1, \\varepsilon\\}/3⟧）；⟦(0, 1)⟧ 上的 ⟦1/x⟧ 不一致连续，理由同上。"],
+      code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
+    { v: "app", st: 8, ess: "紧致空间上的连续函数一致连续。",
+      say: ["原书说：现在兑现承诺。Proposition 8.4.9：紧致度量空间上的连续函数一致连续。反证：设对每个 δ = 1/k 有 xₖ、yₖ 距离小于 1/k，但 f(xₖ)、f(yₖ) 相距至少 ε。", "由紧致取收敛子列 x_{iₖ} → p，yₖ 和 xₖ 越来越近，所以 y_{iₖ} → p；由连续，f(x_{iₖ}) 和 f(y_{iₖ}) 都趋于 f(p)，和相距至少 ε 矛盾。"],
       code: "Corollary 8.4.4：紧致 X 上连续 f 取到最大值        Proposition 8.4.9：紧致 ⇒ 连续即一致连续" },
     { v: "equiv", st: 1, ess: "本质上是，在度量空间里，序列紧、完备且全有界、紧致，三种说法是一回事。",
-      say: ["§8.5（选读）Theorem 8.5.1：对度量空间 M，三种说法等价：⟦(\\mathrm{i})⟧ 每个点列都有收敛子列；⟦(\\mathrm{ii})⟧ M 完备且全有界；⟦(\\mathrm{iii})⟧ 每个开覆盖都有有限子覆盖。", "⟦(\\mathrm{i})⟧ ⇔ ⟦(\\mathrm{ii})⟧ 留作习题，想法和 [0, 1] 的对半分证明一样。"],
+      say: ["§8.5（选读）Theorem 8.5.1：对度量空间 M，三种说法等价：⟦(\\mathrm{i})⟧ 每个点列都有收敛子列；⟦(\\mathrm{ii})⟧ M 完备且全有界；⟦(\\mathrm{iii})⟧ 每个开覆盖都有有限子覆盖。原书把它叫一般度量空间的 Heine–Borel 定理。", "⟦(\\mathrm{i})⟧ ⇔ ⟦(\\mathrm{ii})⟧ 留作习题，想法和 [0, 1] 的对半分证明一样。"],
       code: "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界" },
-    { v: "equiv", st: 2, ess: "本质上是，紧致空间的任何开覆盖都有一个统一的小半径 δ：每个点的 δ-邻域都整个落在某一个开集里。",
-      say: ["Lemma 8.5.2（Lebesgue 数引理）：M 紧致时，任何开覆盖 {U_α} 都有一个 δ > 0，使每个点的 δ-邻域整个落在某一个 U_α 里。", "引理的证明：假设对每个 δ = 1/k 都有一点 xₖ，它的 1/k-邻域不落在任何 U_α 里；取收敛子列，极限 x 的每个邻域都不落在任何 U_α 里，但 x 被某个开集 U_α 盖住，矛盾。"],
+    { v: "equiv", st: 2, ess: "Lebesgue 数引理。",
+      say: ["原书说：先证一个本身就有意思的引理。Lemma 8.5.2（Lebesgue 数引理）：M 紧致时，任何开覆盖 {U_α} 都有一个 δ > 0，使每个点的 δ-邻域整个落在某一个 U_α 里。原书把这个 ⟦\\delta⟧ 叫这个覆盖的 Lebesgue 数。", "引理的证明：假设对每个 δ = 1/k 都有一点 xₖ，它的 1/k-邻域不落在任何 U_α 里；取收敛子列，极限 x 的每个邻域都不落在任何 U_α 里，但 x 被某个开集 U_α 盖住，矛盾。"],
       code: "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界" },
-    { v: "equiv", st: 3, ess: "本质上是，有了统一的 δ，全有界给出有限个 δ-邻域，每个落在一个开集里，这有限个开集就盖住全部。",
+    { v: "equiv", st: 3, ess: "(i)(ii) ⇒ (iii)。",
       say: ["⟦(\\mathrm{i})⟧⟦(\\mathrm{ii})⟧ ⇒ ⟦(\\mathrm{iii})⟧：取 Lebesgue 数 δ；M 全有界，有限个 δ-邻域盖住 M；每个 δ-邻域落在某个 U_α 里，所以有限个 U_α 就盖住 M。"],
       code: "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界" },
-    { v: "equiv", st: 4, ess: "本质上是，反过来，如果有一串彼此越来越近却不收敛的点，有限个开集只能装下其中有限项，矛盾。",
-      say: ["⟦(\\mathrm{iii})⟧ ⇒ ⟦(\\mathrm{ii})⟧：全有界和 §8.4 一样。完备用反证：设 Cauchy 列 (xₖ) 不收敛，则每点 p 有一个邻域 U_p 只含有限多项。", "这些 U_p 盖住 M，取有限个，它们只能含有限多项，但数列有无穷多项，矛盾。"],
-      code: "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界" }
+    { v: "equiv", st: 4, ess: "(iii) ⇒ (ii)。",
+      say: ["⟦(\\mathrm{iii})⟧ ⇒ ⟦(\\mathrm{ii})⟧：全有界和 §8.4 一样。完备用反证：设 Cauchy 列 (xₖ) 不收敛，则每点 p 有一个邻域 U_p 只含有限多项。原书把这一步留作问题：要用到 ⟦x_k \\not\\to p⟧ 和 ⟦(x_k)⟧ 是 Cauchy 列。", "这些 U_p 盖住 M，取有限个，它们只能含有限多项，但数列有无穷多项，矛盾。"],
+      code: "Theorem 8.5.1：(i) 序列紧 ⇔ (ii) 完备且全有界 ⇔ (iii) 紧致        §8.6 习题：8A [0, 1] ≇ (0, 1)，8D Cantor 交定理，8F 序列紧 ⇔ 完备且全有界" },
+    { v: "prob", st: 1, ess: "本质上是，这一章的习题拿紧致性去区分空间、证明 Tychonoff 和 Bolzano–Weierstraß，最后几题有 IMO 难题的味道。",
+      say: ["§8.6 原书说：后面几题相当难，有些有 IMO 第 3、6 题那种构造的味道；其中作者最喜欢的是习题 8F。习题 8A：证明闭区间 ⟦[0, 1]⟧ 和开区间 ⟦(0, 1)⟧ 不同胚。原书提示：⟦[0, 1]⟧ 紧致。"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 2, ess: "习题 8B：离散空间何时紧致。",
+      say: ["习题 8B：⟦X⟧ 带离散拓扑。什么条件下 ⟦X⟧ 紧致？原书提示：当且仅当 ⟦X⟧ 有限。"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 3, ess: "习题 8C：余有限拓扑只是拟紧。",
+      say: ["习题 8C（余有限拓扑只是拟紧）：⟦X⟧ 是无限集，配上余有限拓扑：开集是空集和有限集的补集。证明 ⟦X⟧ 拟紧但不 Hausdorff。（原书这题没给提示。）"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 4, ess: "习题 8D：Cantor 交定理。",
+      say: ["习题 8D（Cantor 交定理）：⟦X⟧ 是紧致拓扑空间，⟦X = K_0 \\supseteq K_1 \\supseteq K_2 \\supseteq \\cdots⟧ 是一串嵌套的非空闭子集。证明 ⟦\\bigcap_{n \\ge 0} K_n \\ne \\varnothing⟧。（原书这题没给提示。）"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 5, ess: "习题 8E：Tychonoff 定理。",
+      say: ["习题 8E（Tychonoff 定理）：⟦X⟧、⟦Y⟧ 是紧致度量空间，证明 ⟦X \\times Y⟧ 紧致。原书说：一般拓扑空间也成立，但证明出奇地难，而且一般的 ⟦X \\times Y⟧ 还没定义。原书提示：设 ⟦p_i = (x_i, y_i)⟧ 是 ⟦X \\times Y⟧ 里的点列，先取子列使 ⟦x⟧ 坐标收敛（扔掉一些项），再在这个子列里取子列使 ⟦y⟧ 坐标收敛（再扔掉一些项）。"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 6, ess: "习题 8F：一般度量空间的 Bolzano–Weierstraß。",
+      say: ["习题 8F（一般度量空间的 Bolzano–Weierstraß 定理，一颗辣椒）：证明度量空间 ⟦M⟧ 序列紧当且仅当它完备且全有界。原书提示：模仿 ⟦[0, 1]⟧ 紧致的证明；全有界让你能用抽屉原理。"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 7, ess: "习题 8G：几乎是 Arzelà–Ascoli。",
+      say: ["习题 8G（几乎是 Arzelà–Ascoli 定理，一颗辣椒）：⟦f_1, f_2, \\ldots : [0, 1] \\to [-100, 100]⟧ 是一列等度连续的函数，即 ⟦\\forall \\varepsilon > 0\\ \\exists \\delta > 0\\ \\forall n\\ \\forall x, y\\ (|x - y| < \\delta \\Rightarrow |f_n(x) - f_n(y)| < \\varepsilon)⟧。证明能抽出子列 ⟦f_{i_1}, f_{i_2}, \\dots⟧，使对每个 ⟦x \\in [0, 1]⟧，⟦f_{i_1}(x), f_{i_2}(x), \\dots⟧ 都收敛。（原书这题没给提示。）"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 8, ess: "习题 8H：所有等价度量都有界，则紧致。",
+      say: ["习题 8H（一颗辣椒）：⟦M = (M, d)⟧ 是有界度量空间。假设只要 ⟦d'⟧ 是 ⟦M⟧ 上另一个度量，并且 ⟦(M, d)⟧ 和 ⟦(M, d')⟧ 同胚（开集相同），⟦d'⟧ 就也有界。证明 ⟦M⟧ 紧致。原书提示：假设 ⟦M⟧ 不紧致，构造一个无界的连续函数 ⟦F: M \\to \\mathbb{R}⟧；有了 ⟦F⟧，度量 ⟦d'(x, y) = d(x, y) + |F(x) - F(y)|⟧ 就给出原命题的逆否命题。"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" },
+    { v: "prob", st: 9, ess: "习题 8I：用圆划分平面。",
+      say: ["习题 8I（两颗辣椒）：这里“圆”指半径非零的圆盘的边界。(a) 能把平面 ⟦\\mathbb{R}^2⟧ 划分成互不相交的圆吗？(b) 从平面上去掉两个不同的点 ⟦p⟧、⟦q⟧，剩下的点能划分成互不相交的圆吗？原书提示：两问都不能。(a) 用习题 8D；(b) 按每个圆含 ⟦p⟧ 不含 ⟦q⟧、含 ⟦q⟧ 不含 ⟦p⟧、两个都含，给圆染色。"],
+      code: "§8.6 习题：8A [0, 1] ≇ (0, 1)，8B 离散空间何时紧致，8C 余有限拓扑，8D Cantor 交定理，8E Tychonoff，8F 序列紧 ⇔ 完备且全有界，8G 近 Arzelà–Ascoli，8H 有界度量与紧致，8I 用圆划分平面" }
   ];
   makeView({ P: "p3c-", key: "p3-compact", steps: STEPS, notes: {}, draw: draw, legend: [] });
 })();
 
 })();
+
 /* ===== 第 IV 部分 Linear Algebra ===== */
 (function () {
 /* 通用小工具：文字、点、线、一排小块 */
