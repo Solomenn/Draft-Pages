@@ -11841,12 +11841,13 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
 
 /* ===== 第 41 章 大数定律 ===== */
 (function () {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
   function logX(n, x0, w, nmax) { return x0 + Math.log10(n) / Math.log10(nmax) * w; }
   var PL = {"as": ["μ({ω：lim Xₙ(ω) = X(ω)}) = 1", "μ(第 n 箭射中靶心) = 1 − 1/n", "∑ μ(第 n 箭射偏) = ∑ 1/n = ∞", "μ({ω：lim Xₙ(ω) = 10}) = 0", null], "prob": ["n 足够大 ⇒ μ(|Xₙ − X| < ε) ≥ 1 − δ", null, "lim μ(|Xₙ − X| < ε) = 1", "几乎必然 ⇒ 依概率；反过来不成立", "41A：允许 δ = 0 ⇔ 几乎必然", "41B：没有度量恰好对应几乎必然收敛"], "law": ["F_(Xₙ)(x) → F_X(x)（x 是 F_X 的连续点）", "Xₙ = 1/n：F_(Xₙ)(0) = 0，F_X(0) = 1", "E[g(Xₙ)] → E[g(X)]（g 有界连续）", "F_(Xₙ)(x) ≤ F_X(x + ε) + μ(|Xₙ − X| > ε)", "F_X(x − ε) ≤ F_(Xₙ)(x) + μ(|Xₙ − X| > ε)", "n → ∞，再 ε → 0：F_(Xₙ)(x) → F_X(x)", "Xₙ = −X：同分布，但 |Xₙ − X| = 2", "Xₙ ⇒ X ⇔ φ_(Xₙ)(t) → φ_X(t)", "Sₙ/√n ⇒ N(0, 1)", "φ_(Sₙ/√n)(t) = φ(t/√n)ⁿ", "(1 − t²/(2n) + o(1/n))ⁿ → e^(−t²/2)", null], "wlln": ["Mₙ = (X₁ + ⋯ + Xₙ)/n → m（依概率）", "E[Mₙ] = m", "Var(Mₙ) = Var(X₁ + ⋯ + Xₙ)/n²", "Var(Mₙ) = nσ²/n² = σ²/n", "μ(|Y| ≥ a) ≤ Var(Y)/a²", "μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²)", "n > σ²/(ε²δ) ⇒ μ(|Mₙ − m| < ε) > 1 − δ", "强大数定律 ⇒ 弱大数定律", null, "只假设 E|X₁| < ∞ 也成立（要截断）"], "weier": ["|f(x) − P(x)| < ε 对所有 x ∈ [0, 1]", "Sₙ ~ Bin(n, x)", "Bₙ(x) = E[f(Sₙ/n)]：x 的多项式", "|f| ≤ K；|a − b| < η ⇒ |f(a) − f(b)| < ε/2", "|Bₙ(x) − f(x)| ≤ E|f(Sₙ/n) − f(x)|", "E|f(Sₙ/n) − f(x)| ≤ ε/2 + 2K · μ(|Sₙ/n − x| ≥ η)", "μ(|Sₙ/n − x| ≥ η) ≤ x(1 − x)/(nη²) ≤ 1/(4nη²)", "|Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²) < ε", null], "walk": ["X₀ = 1：以 0.6 下降 1，以 0.4 上升 1", "f(1) = 1 + 0.6 f(0) + 0.4 f(2)，……无穷多项", "x = 从 1 第一次到 0 的期望步数", "从 2 到 0 的期望步数 = x + x = 2x", "x = 1 + 0.6 · 0 + 0.4 · 2x", null, "p = 0.4：x = 1 + 0.4 · 0 + 0.6 · 2x ⇒ x = −5", "μ(永远到不了 0) = 1/3：期望步数不存在", "强大数定律：p = 0.6 时几乎必然到达 0"], "slln": ["Mₙ → 0（几乎必然）", "对 Xᵢ − m 用定理 ⇒ Mₙ → m", "μ(Xᵢ = 2ᵏ) = μ(Xᵢ = −2ᵏ) = 2^(−k−2)", "E|Xᵢ| = ∑ 1/2 = ∞", "前 16 项里平均一项 |Xᵢ| = 4，把 M₁₆ 拉偏 1/4", null], "proof": ["Yᵢ = sgn(Xᵢ)√|Xᵢ|：E[Yᵢ] = 0，E[Yᵢ²] = ∞", "Tₙ = X₁ + X₂/2 + ⋯ + Xₙ/n 几乎必然收敛", "∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞", "Var(T₂₀₀₀ − T₁₀₀₀) = ∑_(i=1001)^2000 Var(Xᵢ)/i² 很小", "μ(某个 i ≤ n 有 |Sᵢ| ≥ a) ≤ Var(Sₙ)/a²", "a² μ(Aᵢ) ≤ E[Sᵢ² 1_(Aᵢ)]", "E[Sₙ² 1_(Aᵢ)] ≥ E[Sᵢ² 1_(Aᵢ)]", "a² ∑ μ(Aᵢ) ≤ E[Sₙ²] = Var(Sₙ)", "μ(某个 i 有 |Sᵢ| ≥ a) ≤ ∑ Var(Xᵢ)/a²", "μ(某个 i > m 有 |Tᵢ − Tₘ| ≥ ε/2) → 0 ⇒ Tₙ 是 Cauchy 列", "Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0", null], "general": ["Yᵢ = Xᵢ · 1_(|Xᵢ| ≤ i)", "∑ μ(|Xᵢ| > i) ≤ E|X₁| < ∞", "概率之和有限 ⇒ 几乎必然只发生有限个", "只有有限个 i 使 Xᵢ ≠ Yᵢ", "E[Yᵢ] → 0 ⇒ (E[Y₁] + ⋯ + E[Yₙ])/n → 0", "∑ X₁² 1_(|X₁|≤i)/i² ≤ 2|X₁| + 2", "∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞", "Zᵢ = Yᵢ − E[Yᵢ]：(Z₁ + ⋯ + Zₙ)/n → 0", "Mₙ → 0 + 0（几乎必然）", null]};
-  function draw(A, root, s) {
+  function oldDraw(A, root, s) {
     var st = s.st || 1, L = PL[s.v];
     if (L && L[st - 1] === null) return orig(A, root, s);
-    return fig(A, root, s.v, st);
+    return oldFig(A, root, s.v, st);
   }
   function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
   function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: y0 - h, width: w, height: Math.max(0, h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
@@ -11856,7 +11857,7 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
   function ticksLog(A, root, X, y, nmax) { for (var e = 0; Math.pow(10, e) <= nmax; e++) T(A, root, X(Math.pow(10, e)), y, e === 0 ? "1" : "10" + "¹²³⁴⁵"[e - 1], { code: true, anchor: "middle" }); }
   var F = function (x) { return Math.abs(x - 0.4) + 0.15 * Math.sin(10 * x); };
   function Bn(n, x) { var t = 0; for (var k = 0; k <= n; k++) t += F(k / n) * BINP(n, k, x); return t; }
-  function fig(A, root, v, st) {
+  function oldFig(A, root, v, st) {
     var X, Y, i, k, n, pts;
     if (v === "as") {
       if (st === 1) {
@@ -12139,40 +12140,390 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       T(A, root, 580, 300, "剪完后 ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞。", { code: true, color: MU });
     }
   }
+  function fig(A, root, v, st) {
+    if (v === "as" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "as" && st === 2) { A.mk("ellipse", { cx: 260, cy: 250, rx: 210, ry: 160, fill: "var(--good)", "fill-opacity": 0.12, stroke: GD, "stroke-width": 2 }, root);
+ var r = RNG(4); for (var i = 0; i < 30; i++) { var a = r() * 6.283, q = Math.sqrt(r()); DOT(A, root, 260 + 180 * q * Math.cos(a), 250 + 130 * q * Math.sin(a), GD, false, 3); }
+ DOT(A, root, 330, 200, BD, false, 5); DOT(A, root, 180, 300, BD, false, 5); lab(A, root, 60, 70, "Ω", AC, { code: true });
+ lab(A, root, 540, 150, "绿点：Xₙ(ω) → X(ω) 的世界", GD); lab(A, root, 540, 184, "红点：不收敛的世界", BD); T(A, root, 540, 218, "要求：绿点集合的测度 = 1", { code: true }); T(A, root, 540, 248, "红点可以有，合起来测度 0", { color: MU });
+      return; }
+    if (v === "as" && st === 3) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "as" && st === 4) { var X = function (n) { return 80 + n * 22; }, Y = function (y) { return 380 - y * 26; }; LINE(A, root, "M70 380 H560", MU, 1.2); LINE(A, root, "M70 " + Y(10) + " H560", AC, 1.5, "5 4");
+ var sc = [7, 10, 4, 10, 10, 8, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10]; sc.forEach(function (s, i) { DOT(A, root, X(i + 1), Y(s), s === 10 ? AC : BD, false, 5); });
+ LINE(A, root, "M" + X(7) + " 110 V390", GD, 2, "4 4"); T(A, root, X(7), 100, "从第 7 箭起箭箭 10 分", { code: true, anchor: "middle", color: GD, bold: true }); T(A, root, 60, Y(10) + 4, "10", { code: true, anchor: "end" });
+ lab(A, root, 600, 170, "一个世界里的 Xₙ(ω)", INK); T(A, root, 600, 204, "整数列收敛 ⇔ 最终不变", { color: MU }); T(A, root, 600, 234, "这个世界里 Xₙ(ω) → 10", { code: true, color: AC });
+      return; }
+    if (v === "as" && st === 5) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "as" && st === 6) { var r = RNG(12); for (var w = 0; w < 6; w++) { var y = 90 + w * 46; LINE(A, root, "M80 " + y + " H880", MU, 1); for (var n = 1; n <= 400; n++) if (r() < 1 / n || n === 1) { var x = 80 + Math.log(n) / Math.log(400) * 800; LINE(A, root, "M" + x.toFixed(1) + " " + (y - 12) + " V" + (y + 12), BD, 2); } T(A, root, 70, y + 5, "ω" + "₁₂₃₄₅₆"[w], { code: true, anchor: "end" }); }
+ T(A, root, 80, 400, "6 个世界，红线 = 这一箭射偏（横轴是对数刻度，到第 400 箭）：每个世界里红线越来越稀，但一直有", { color: MU });
+      return; }
+    if (v === "as" && st === 7) { var X = function (N) { return 80 + (N - 5) * 18; }, Y = function (p) { return 380 - p * 300; }; AXES(A, root, 70, 380, 560, 60);
+ for (var N = 5; N <= 30; N++) { var p = 4 / N; A.mk("rect", { x: X(N) - 6, y: Y(p), width: 12, height: Y(0) - Y(p), fill: "var(--accent)", "fill-opacity": 0.35, stroke: AC }, root); }
+ [5, 10, 20, 30].forEach(function (N) { T(A, root, X(N), 402, String(N), { code: true, anchor: "middle" }); }); T(A, root, 60, Y(0.8) + 4, "0.8", { code: true, anchor: "end" });
+ lab(A, root, 600, 150, "m = 5：第 5 到第 N 箭全中的概率", INK); T(A, root, 600, 184, "= 4/5 · 5/6 ⋯ (N − 1)/N = 4/N", { code: true }); T(A, root, 600, 218, "N → ∞ 时 → 0", { code: true, color: AC, bold: true }); T(A, root, 600, 250, "分子分母一路约掉，只剩首尾", { color: MU });
+      return; }
+    if (v === "as" && st === 8) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "as" && st === 9) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "prob" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "prob" && st === 2) { [10, 30, 100, 300].forEach(function (n, j) { var x = 120 + j * 130, r = RNG(50 + j), bad = 0; for (var w = 0; w < 14; w++) { var b = r() < 3 / n * 3; if (b) bad++; A.mk("rect", { x: x, y: 80 + w * 22, width: 60, height: 18, fill: b ? BD : GD, "fill-opacity": b ? 0.6 : 0.2 }, root); } T(A, root, x + 30, 70, "n = " + n, { code: true, anchor: "middle", bold: true }); });
+ T(A, root, 120, 420, "每一列是同一批世界在第 n 步的状态，红 = |Xₙ − X| ≥ ε；只看每列红的比例是否 → 0", { color: MU });
+      return; }
+    if (v === "prob" && st === 3) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "prob" && st === 4) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "prob" && st === 5) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "prob" && st === 6) { for (var i = 0; i < 4; i++) { var w = 600 - i * 130; A.mk("rect", { x: 80, y: 90 + i * 70, width: w, height: 44, fill: "var(--accent)", "fill-opacity": 0.12 + i * 0.08, stroke: AC }, root); T(A, root, 70, 117 + i * 70, "Bₙ, n = " + (1 + i * 3), { code: true, anchor: "end", size: 12 }); A.mk("rect", { x: 80 + w * 0.3, y: 96 + i * 70, width: w * 0.25, height: 32, fill: "var(--warm)", "fill-opacity": 0.5, stroke: WM }, root); }
+ T(A, root, 720, 130, "蓝：Bₙ = {某个 m ≥ n 有 |Xₘ − X| ≥ ε}", { code: true, color: AC }); T(A, root, 720, 160, "橙：{|Xₙ − X| ≥ ε}，在 Bₙ 里面", { code: true, color: WM }); T(A, root, 720, 194, "Bₙ 越来越小，测度 → 0", { bold: true });
+      return; }
+    if (v === "prob" && st === 7) { A.chip(root, 100, 180, "几乎必然收敛", "found"); A.chip(root, 560, 180, "依概率收敛", "new"); A.arrow(root, "M290 186 L540 186"); T(A, root, 415, 170, "⇒", { code: true, anchor: "middle", bold: true });
+ LINE(A, root, "M540 250 L290 250", BD, 2.5, "8 6"); T(A, root, 415, 242, "⇍", { code: true, anchor: "middle", bold: true, color: BD }); T(A, root, 415, 290, "骷髅射手：依概率收敛到 10，却几乎必然不收敛", { anchor: "middle", color: BD });
+      return; }
+    if (v === "prob" && st === 8) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "prob" && st === 9) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "law" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "law" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "law" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "law" && st === 4) { [0, 1, 2].forEach(function (j) { var cx = 130 + j * 160; A.mk("ellipse", { cx: cx, cy: 150, rx: 60, ry: 50, fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 1.5 }, root); T(A, root, cx, 156, "Ω" + "₁₂₃"[j], { code: true, anchor: "middle", bold: true }); A.arrow(root, "M" + cx + " 205 L" + (cx + 40) + " 300"); });
+ LINE(A, root, "M80 330 H620", MU, 1.2); for (var k = 0; k < 3; k++) { var c = 280 + k * 40; A.mk("path", { d: "M" + (c - 90) + " 330 Q" + c + " " + (230 - k * 20) + " " + (c + 90) + " 330", fill: "none", stroke: [MU, WM, AC][k], "stroke-width": 2 }, root); }
+ lab(A, root, 660, 170, "X₁、X₂、X₃ 各住一个 Ω", INK); T(A, root, 660, 204, "比较的只是 ℝ 上的分布", { color: MU }); T(A, root, 660, 234, "没法逐个世界比较 Xₙ(ω) 和 X(ω)", { color: BD });
+      return; }
+    if (v === "law" && st === 5) { var X = function (x) { return 290 + x * 70; }, Y = function (y) { return 380 - y * 280; }; AXES(A, root, 70, 380, 520, 80); PLOT(A, root, PHI, -3, 3, X, Y, { color: AC });
+ var x0 = 0.5, e = 0.6; A.mk("rect", { x: X(x0 - e), y: 90, width: X(x0 + e) - X(x0 - e), height: 290, fill: "var(--warm)", "fill-opacity": 0.12 }, root); LINE(A, root, "M" + X(x0) + " 385 V90", WM, 2);
+ T(A, root, X(x0), 402, "x", { code: true, anchor: "middle", bold: true }); T(A, root, X(x0 - e), 402, "x − ε", { code: true, anchor: "middle", size: 12 }); T(A, root, X(x0 + e), 402, "x + ε", { code: true, anchor: "middle", size: 12 });
+ lab(A, root, 570, 150, "目标：F_(Xₙ)(x) → F_X(x)", INK, { code: true }); T(A, root, 570, 184, "办法：用 F_X(x ± ε) 两边夹", { code: true, color: WM });
+      return; }
+    if (v === "law" && st === 6) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "law" && st === 7) { A.mk("ellipse", { cx: 230, cy: 240, rx: 150, ry: 120, fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC, "stroke-width": 2 }, root); A.mk("ellipse", { cx: 390, cy: 240, rx: 110, ry: 90, fill: "var(--bad)", "fill-opacity": 0.12, stroke: BD, "stroke-width": 2 }, root);
+ A.mk("path", { d: "M200 180 Q300 150 380 200 Q420 260 340 300 Q240 320 190 270 Z", fill: "var(--warm)", "fill-opacity": 0.4, stroke: WM, "stroke-width": 2.5 }, root);
+ T(A, root, 130, 170, "X ≤ x + ε", { code: true, color: AC, bold: true }); T(A, root, 420, 170, "|Xₙ − X| > ε", { code: true, color: BD, bold: true }); T(A, root, 290, 250, "Xₙ ≤ x", { code: true, anchor: "middle", color: WM, bold: true });
+ lab(A, root, 560, 170, "橙色装在蓝、红的并里", INK); T(A, root, 560, 204, "μ(橙) ≤ μ(蓝) + μ(红)", { code: true });
+      return; }
+    if (v === "law" && st === 8) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "law" && st === 9) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "law" && st === 10) { var X = function (x) { return 290 + x * 70; }, Y = function (y) { return 380 - y * 280; }; AXES(A, root, 70, 380, 520, 80); PLOT(A, root, PHI, -3, 3, X, Y, { color: AC });
+ var x0 = 0.5; [1, 0.5, 0.2].forEach(function (e, j) { var c = [MU, WM, GD][j]; LINE(A, root, "M70 " + Y(PHI(x0 - e)) + " H" + X(x0 + 1.4), c, 1.5, "4 4"); LINE(A, root, "M70 " + Y(PHI(x0 + e)) + " H" + X(x0 + 1.4), c, 1.5, "4 4"); });
+ DOT(A, root, X(x0), Y(PHI(x0)), AC, false, 6); lab(A, root, 570, 150, "ε = 1、0.5、0.2：两条虚线越夹越紧", INK); T(A, root, 570, 184, "F_X 在 x 连续 ⇒ 夹到 F_X(x)", { code: true, color: AC });
+      return; }
+    if (v === "law" && st === 11) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "law" && st === 12) { [[60, 70, 560, 340, GD, "依分布"], [120, 120, 440, 250, WM, "依概率"], [180, 170, 320, 160, AC, "几乎必然"]].forEach(function (q) { A.mk("rect", { x: q[0], y: q[1], width: q[2], height: q[3], rx: 16, fill: q[4], "fill-opacity": 0.1, stroke: q[4], "stroke-width": 2 }, root); T(A, root, q[0] + 16, q[1] + 28, q[5], { bold: true, color: q[4] }); });
+ T(A, root, 340, 290, "里面的推出外面的", { anchor: "middle", color: MU }); T(A, root, 680, 150, "骷髅射手：在橙框里、蓝框外", { color: WM }); T(A, root, 680, 184, "Xₙ = −X：在绿框里、橙框外", { color: GD });
+      return; }
+    if (v === "law" && st === 13) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "law" && st === 14) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "law" && st === 15) { var cx = 230, cy = 240, R = 150; A.mk("circle", { cx: cx, cy: cy, r: R, fill: "none", stroke: MU, "stroke-width": 1.5 }, root);
+ [[0.7, AC, "e^(itX)"], [1.1, WM, "e^(itY)"], [1.8, GD, "e^(it(X+Y))"]].forEach(function (q) { LINE(A, root, "M" + cx + " " + cy + " L" + (cx + R * Math.cos(q[0])).toFixed(1) + " " + (cy - R * Math.sin(q[0])).toFixed(1), q[1], 2.5); DOT(A, root, cx + R * Math.cos(q[0]), cy - R * Math.sin(q[0]), q[1], false, 6); T(A, root, cx + (R + 16) * Math.cos(q[0]), cy - (R + 16) * Math.sin(q[0]), q[2], { code: true, color: q[1], size: 12, anchor: Math.cos(q[0]) < 0 ? "end" : "start" }); });
+ lab(A, root, 470, 150, "转角相加：e^(it(X+Y)) = e^(itX) · e^(itY)", INK, { code: true }); T(A, root, 470, 184, "独立 ⇒ 期望也相乘：φ_(X+Y) = φ_X φ_Y", { code: true }); T(A, root, 470, 218, "aX 的转角是 tX 再乘 a：φ_(aX)(t) = φ_X(at)", { code: true, color: MU });
+      return; }
+    if (v === "law" && st === 16) { oldDraw(A, root, { v: v, st: 10 });
+      return; }
+    if (v === "law" && st === 17) { oldDraw(A, root, { v: v, st: 11 });
+      return; }
+    if (v === "law" && st === 18) { var X = function (n) { return 80 + n * 22; }, Y = function (y) { return 380 - y * 700; }; AXES(A, root, 70, 380, 560, 60); LINE(A, root, "M70 " + Y(Math.exp(-1)) + " H560", AC, 1.5, "6 4");
+ for (var n = 2; n <= 20; n++) DOT(A, root, X(n), Y(Math.pow(1 - 1 / n, n)), WM, false, 5);
+ [2, 5, 10, 20].forEach(function (n) { T(A, root, X(n), 402, String(n), { code: true, anchor: "middle" }); }); T(A, root, 565, Y(Math.exp(-1)) + 4, "e^(−1) ≈ 0.368", { code: true, color: AC });
+ lab(A, root, 600, 150, "c = −1：(1 − 1/n)ⁿ", WM, { code: true }); T(A, root, 600, 184, "n = 2：0.25，n = 20：0.358", { code: true, color: MU });
+      return; }
+    if (v === "law" && st === 19) { A.chip(root, 60, 120, "φ_(Sₙ/√n)(t) → e^(−t²/2)（每个 t）", "found"); A.arrow(root, "M240 170 L240 230"); T(A, root, 260, 206, "Lévy 连续性定理", { bold: true });
+ A.chip(root, 60, 250, "Sₙ/√n ⇒ N(0, 1)", "new"); T(A, root, 520, 150, "上一行：特征函数逐点收敛", { color: MU }); T(A, root, 520, 280, "下一行：分布函数在每点收敛", { color: MU });
+      return; }
+    if (v === "law" && st === 20) { oldDraw(A, root, { v: v, st: 12 });
+      return; }
+    if (v === "wlln" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "wlln" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "wlln" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "wlln" && st === 4) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "wlln" && st === 5) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "wlln" && st === 6) { var X = function (y) { return 290 + y * 70; }, Y = function (v) { return 380 - v * 140; }; LINE(A, root, "M60 380 H540", MU, 1.2); LINE(A, root, "M290 385 V80", MU, 1);
+ PLOT(A, root, function (y) { return y * y / 4; }, -3.2, 3.2, X, Y, { color: AC }); LINE(A, root, "M" + X(-3.2) + " " + Y(1) + " H" + X(-2) + " M" + X(-2) + " " + Y(0) + " H" + X(2) + " M" + X(2) + " " + Y(1) + " H" + X(3.2), WM, 4);
+ T(A, root, X(-2), 402, "−a", { code: true, anchor: "middle" }); T(A, root, X(2), 402, "a", { code: true, anchor: "middle" }); T(A, root, X(2.6), Y(1) - 10, "1_(|y|≥a)", { code: true, color: WM, anchor: "middle" }); T(A, root, X(1.3), Y(0.7), "y²/a²", { code: true, color: AC });
+ lab(A, root, 580, 150, "a = 2：蓝曲线处处在橙线上方", INK); T(A, root, 580, 184, "两边对 Y 的分布取期望", { color: MU }); T(A, root, 580, 214, "μ(|Y| ≥ a) ≤ E[Y²]/a²", { code: true, color: AC, bold: true });
+      return; }
+    if (v === "wlln" && st === 7) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "wlln" && st === 8) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "wlln" && st === 9) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "wlln" && st === 10) { A.chip(root, 80, 140, "强大数定律：Mₙ → m 几乎必然", "found"); A.arrow(root, "M240 190 L240 260"); T(A, root, 260, 232, "几乎必然收敛 ⇒ 依概率收敛", { color: MU });
+ A.chip(root, 80, 280, "弱大数定律：Mₙ → m 依概率", "new"); T(A, root, 560, 170, "强的那个要到 §41.3 才证", { color: AC }); T(A, root, 560, 204, "弱的这个用 Chebyshev 一步就证完", { color: WM });
+      return; }
+    if (v === "wlln" && st === 11) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "wlln" && st === 12) { oldDraw(A, root, { v: v, st: 10 });
+      return; }
+    if (v === "weier" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "weier" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "weier" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "weier" && st === 4) { var X = function (x) { return 80 + x * 440; }, Y = function (y) { return 380 - y * 280; }; AXES(A, root, 70, 380, 540, 60); var C = [AC, WM, GD, BD, "var(--purple)", MU];
+ for (var k = 0; k <= 5; k++) (function (k) { PLOT(A, root, function (x) { return BINP(5, k, x); }, 0, 1, X, Y, { color: C[k], w: 2 }); T(A, root, X(k / 5), Y(BINP(5, k, k / 5)) - 8, "k = " + k, { code: true, anchor: "middle", color: C[k], size: 11 }); })(k);
+ [0, 0.5, 1].forEach(function (t) { T(A, root, X(t), 402, String(t), { code: true, anchor: "middle" }); });
+ lab(A, root, 580, 150, "n = 5：六个小山包", INK); T(A, root, 580, 184, "第 k 个在 x = k/5 附近最高", { code: true, color: MU }); T(A, root, 580, 218, "B₅(x) = ∑ f(k/5) × 第 k 个山包", { code: true, color: AC });
+      return; }
+    if (v === "weier" && st === 5) { var X = function (x) { return 80 + x * 440; }, Y = function (y) { return 380 - y * 260; }; AXES(A, root, 70, 380, 540, 60); PLOT(A, root, F, 0, 1, X, function (y) { return 380 - y * 260; }, { color: INK, w: 2 });
+ var x0 = 0.3, n = 40; for (var k = 0; k <= n; k++) { var p = BINP(n, k, x0); if (p > 0.002) A.mk("rect", { x: X(k / n) - 4, y: 380 - p * 900, width: 8, height: p * 900, fill: "var(--accent)", "fill-opacity": 0.45 }, root); }
+ LINE(A, root, "M" + X(x0) + " 385 V" + Y(F(x0)), WM, 2, "4 4"); DOT(A, root, X(x0), Y(F(x0)), WM, false, 6); T(A, root, X(x0), 402, "x = 0.3", { code: true, anchor: "middle", color: WM });
+ lab(A, root, 580, 150, "蓝柱：S₄₀/40 的分布，挤在 0.3 附近", AC, { code: true }); T(A, root, 580, 184, "黑线：f；f 在这些点上的平均 ≈ f(0.3)", { code: true });
+      return; }
+    if (v === "weier" && st === 6) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "weier" && st === 7) { var X = function (x) { return 80 + x * 440; }, Y = function (y) { return 380 - y * 260; }; AXES(A, root, 70, 380, 540, 60); PLOT(A, root, F, 0, 1, X, Y, { color: INK, w: 2 });
+ [0.15, 0.55, 0.85].forEach(function (a) { var e = 0.05; A.mk("rect", { x: X(a - e), y: Y(F(a) + 0.09), width: X(a + e) - X(a - e), height: Y(F(a) - 0.09) - Y(F(a) + 0.09), fill: "var(--good)", "fill-opacity": 0.25, stroke: GD, "stroke-width": 1.5 }, root); });
+ lab(A, root, 580, 150, "同样大小的小框套在三个地方", GD); T(A, root, 580, 184, "框宽 2η，框高 ε", { code: true }); T(A, root, 580, 218, "曲线在每个框里都不出上下边", { color: MU });
+      return; }
+    if (v === "weier" && st === 8) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "weier" && st === 9) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "weier" && st === 10) { var X = function (x) { return 80 + x * 440; }; LINE(A, root, "M70 380 H540", MU, 1.2); var x0 = 0.4, n = 30, eta = 0.12;
+ for (var k = 0; k <= n; k++) { var p = BINP(n, k, x0), near = Math.abs(k / n - x0) < eta; A.mk("rect", { x: X(k / n) - 5, y: 380 - p * 1500, width: 10, height: p * 1500, fill: near ? GD : BD, "fill-opacity": 0.5 }, root); }
+ LINE(A, root, "M" + X(x0 - eta) + " 390 V120 M" + X(x0 + eta) + " 390 V120", MU, 1.5, "4 4"); T(A, root, X(x0), 110, "|Sₙ/n − x| < η", { code: true, anchor: "middle", color: GD });
+ lab(A, root, 580, 150, "绿：误差 < ε/2，总概率 ≤ 1", GD); lab(A, root, 580, 184, "红：误差 ≤ 2K，总概率 μ(|Sₙ/n − x| ≥ η)", BD, { code: true }); T(A, root, 580, 218, "合计 ≤ ε/2 + 2K · μ(红)", { code: true });
+      return; }
+    if (v === "weier" && st === 11) { var X = function (n) { return 80 + n * 4.4; }, Y = function (v) { return 380 - v * 2400; }; AXES(A, root, 70, 380, 540, 60);
+ [[0.5, AC], [0.2, WM], [0.05, GD]].forEach(function (q, i) { var pts = []; for (var n = 2; n <= 100; n++) pts.push([n, q[0] * (1 - q[0]) / n]); pth(A, root, pts, X, Y, q[1], 2.5); LINE(A, root, "M580 " + (260 + i * 30) + " h30", q[1], 3); T(A, root, 620, 265 + i * 30, "x = " + q[0], { code: true, color: q[1] }); });
+ [10, 50, 100].forEach(function (n) { T(A, root, X(n), 402, "n = " + n, { code: true, anchor: "middle", size: 12 }); });
+ lab(A, root, 580, 150, "Var(Sₙ/n) = x(1 − x)/n", INK, { code: true }); T(A, root, 580, 184, "x = 0.5 时最大", { color: AC });
+      return; }
+    if (v === "weier" && st === 12) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "weier" && st === 13) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "weier" && st === 14) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "walk" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "walk" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "walk" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "walk" && st === 4) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "walk" && st === 5) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "walk" && st === 6) { var parts = [[80, "x", INK, "从 1 到 0 的期望步数"], [200, "= 1", AC, "第一步本身"], [340, "+ 0.6 · 0", GD, "直接到 0：不用再走"], [560, "+ 0.4 · 2x", WM, "到 2：还要 2x 步"]];
+ parts.forEach(function (q) { T(A, root, q[0], 200, q[1], { code: true, bold: true, size: 30, color: q[2] }); LINE(A, root, "M" + q[0] + " 214 h" + (q[1].length * 15), q[2], 3); T(A, root, q[0], 250 + (q === parts[2] ? 30 : 0), q[3], { color: q[2] }); });
+ T(A, root, 80, 360, "每一项对应第一步之后的一种情况，按概率加权", { color: MU });
+      return; }
+    if (v === "walk" && st === 7) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "walk" && st === 8) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "walk" && st === 9) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "walk" && st === 10) { A.chip(root, 80, 120, "x = 1 + 1.2x", "found"); A.arrow(root, "M200 170 L200 230"); A.chip(root, 80, 250, "x − 1.2x = 1  ⇒  x = −5", "new");
+ LINE(A, root, "M70 245 L420 310", BD, 3); LINE(A, root, "M70 310 L420 245", BD, 3);
+ lab(A, root, 520, 150, "x 有限时：移项没问题", GD); lab(A, root, 520, 184, "这里 x = ∞：∞ = 1 + ∞ 成立，但不能移项", BD); T(A, root, 520, 218, "前提先要证明：一定能走到 0，且期望有限", { color: MU });
+      return; }
+    if (v === "walk" && st === 11) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "slln" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "slln" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "slln" && st === 3) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "slln" && st === 4) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "slln" && st === 5) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "slln" && st === 6) { A.grid(root, 160, 50, [["2", "1/8", "16", "2", "1/4"], ["3", "1/16", "32", "2", "1/4"], ["4", "1/32", "64", "2", "1/4"], ["k", "2^(−k−1)", "2^(k+2)", "2", "1/4"]], { title: "每一级大数值", rows: ["|X| = 4", "|X| = 8", "|X| = 16", "|X| = 2ᵏ"], cols: ["k", "概率", "前几项", "平均个数", "拉动 M"], cws: [50, 90, 80, 80, 80], hiCols: [4] });
+ T(A, root, 160, 330, "每一级都把平均值拉动约 1/4，而级数无穷：拉偏永远不停", { bold: true });
+      return; }
+    if (v === "slln" && st === 7) { var X = function (n) { return 80 + Math.log(n) / Math.log(100000) * 800; }; LINE(A, root, "M80 240 H880", MU, 1.5);
+ [3, 7, 20, 45, 130, 300, 900, 2100, 6000, 15000, 40000, 90000].forEach(function (n) { LINE(A, root, "M" + X(n).toFixed(1) + " 210 V270", BD, 2.5); });
+ [1, 10, 100, 1000, 10000, 100000].forEach(function (n) { T(A, root, X(n), 300, String(n), { code: true, anchor: "middle", size: 12 }); });
+ T(A, root, 80, 180, "红线：这一步 |Mₙ| > 1/4（示意，对数刻度）", { color: BD, bold: true }); T(A, root, 80, 360, "越来越稀，但永远还有下一条", { color: MU });
+      return; }
+    if (v === "slln" && st === 8) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "proof" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "proof" && st === 2) { var X = function (k) { return 100 + k * 50; }; LINE(A, root, "M80 380 H560", MU, 1.2);
+ for (var k = 0; k <= 8; k++) { var a = Math.pow(2, -k / 2) / 2, b = 0.5; A.mk("rect", { x: X(k) - 18, y: 380 - a * 400, width: 16, height: a * 400, fill: "var(--accent)", "fill-opacity": 0.5 }, root); A.mk("rect", { x: X(k), y: 380 - b * 400, width: 16, height: b * 400, fill: "var(--warm)", "fill-opacity": 0.5 }, root); T(A, root, X(k), 402, String(k), { code: true, anchor: "middle" }); }
+ lab(A, root, 600, 150, "蓝：E|Y| 的第 k 项，越来越小，和有限", AC); lab(A, root, 600, 184, "橙：E[Y²] 的第 k 项，每项 1/2，和是 ∞", WM); T(A, root, 600, 218, "横轴 k：|X| = 2ᵏ 那一级", { color: MU });
+      return; }
+    if (v === "proof" && st === 3) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "proof" && st === 4) { var X = function (n) { return 80 + n * 2.2; }, Y = function (y) { return 230 - y * 60; }; LINE(A, root, "M70 230 H540", MU, 1.2);
+ [[13, AC], [29, WM], [41, GD], [57, BD]].forEach(function (q) { var r = RNG(q[0]), t = 0, pts = []; for (var n = 1; n <= 200; n++) { t += (r() < 0.5 ? 1 : -1) / n; pts.push([n, t]); } pth(A, root, pts, X, Y, q[1], 2); LINE(A, root, "M" + X(200) + " " + Y(t).toFixed(1) + " H550", q[1], 1, "3 3"); });
+ lab(A, root, 580, 150, "四个世界里的 Tₙ（Xᵢ = ±1）", INK); T(A, root, 580, 184, "每条线最终停在某个数附近", { color: MU }); T(A, root, 580, 214, "不同世界停的位置不同", { color: MU });
+      return; }
+    if (v === "proof" && st === 5) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "proof" && st === 6) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "proof" && st === 7) { var X = function (n) { return 80 + (n - 1000) * 0.44; }, Y = function (y) { return 230 - y * 1500; }; LINE(A, root, "M70 230 H540", MU, 1.2);
+ var pts = []; for (var n = 1000; n <= 2000; n += 10) { var u = (n - 1000) / 1000; pts.push([n, 0.06 * Math.sin(u * Math.PI) * Math.sin(u * 9)]); } pth(A, root, pts, X, Y, AC, 2.5);
+ DOT(A, root, X(1000), 230, WM, false, 6); DOT(A, root, X(2000), 230, WM, false, 6); T(A, root, X(1000), 254, "T₁₀₀₀", { code: true, anchor: "middle", color: WM }); T(A, root, X(2000), 254, "T₂₀₀₀", { code: true, anchor: "middle", color: WM });
+ lab(A, root, 580, 150, "两端很近，中间却可能跑远", INK); T(A, root, 580, 184, "Chebyshev 只看一个时刻", { color: MU }); T(A, root, 580, 214, "需要：同时管住 1000 到 2000 的每一步", { color: AC });
+      return; }
+    if (v === "proof" && st === 8) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "proof" && st === 9) { var X = function (i) { return 80 + i * 22; }, Y = function (y) { return 230 - y * 25; }; function pane(x0, title, only) { LINE(A, root, "M" + x0 + " 230 H" + (x0 + 300), MU, 1); LINE(A, root, "M" + x0 + " " + Y(3) + " H" + (x0 + 300) + " M" + x0 + " " + Y(-3) + " H" + (x0 + 300), BD, 1.5, "5 4"); var s = [0, 1, 2, 3.4, 2, 1, 2, 1, 0, 1, 2, 1, 0.5], pts = s.map(function (v, i) { return [i, v]; }); pth(A, root, pts, function (i) { return x0 + i * 24; }, Y, AC, 2); if (only) DOT(A, root, x0 + 12 * 24, Y(0.5), WM, false, 6); else DOT(A, root, x0 + 3 * 24, Y(3.4), BD, false, 6); T(A, root, x0, 110, title, { bold: true, color: only ? WM : BD }); }
+ pane(80, "Chebyshev 只看终点 Sₙ：没越界", true); pane(520, "Kolmogorov 看每个 Sᵢ：第 3 步越界", false);
+ T(A, root, 80, 360, "两个不等式右边都是 Var(Sₙ)/a²", { code: true, bold: true });
+      return; }
+    if (v === "proof" && st === 10) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "proof" && st === 11) { var X = function (i) { return 80 + i * 40; }, Y = function (y) { return 230 - y * 30; }; LINE(A, root, "M70 230 H560", MU, 1.2); LINE(A, root, "M70 " + Y(3) + " H560", BD, 1.5, "5 4"); T(A, root, 62, Y(3) + 4, "a", { code: true, anchor: "end", color: BD });
+ var s = [0, 1, 0, 1, 2, 3.6, 2.6], pts = s.map(function (v, i) { return [i, v]; }); pth(A, root, pts, X, Y, AC, 2.5); DOT(A, root, X(5), Y(3.6), WM, false, 7);
+ A.mk("rect", { x: X(5) + 14, y: Y(3.6), width: 60, height: 60, fill: "var(--warm)", "fill-opacity": 0.3, stroke: WM }, root); T(A, root, X(5) + 44, Y(3.6) + 36, "Sᵢ²", { code: true, anchor: "middle", color: WM });
+ lab(A, root, 600, 150, "i = 5：第一次越过 a", WM); T(A, root, 600, 184, "这个世界在 A₅ 里，S₅² ≥ a²", { code: true }); T(A, root, 600, 214, "对 A₅ 取期望：a² μ(A₅) ≤ E[S₅² 1_(A₅)]", { code: true, color: AC });
+      return; }
+    if (v === "proof" && st === 12) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "proof" && st === 13) { A.mk("rect", { x: 80, y: 160, width: 260, height: 60, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); A.mk("rect", { x: 350, y: 160, width: 260, height: 60, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2 }, root);
+ T(A, root, 210, 196, "X₁, …, Xᵢ", { code: true, anchor: "middle", bold: true, color: AC }); T(A, root, 480, 196, "Xᵢ₊₁, …, Xₙ", { code: true, anchor: "middle", bold: true, color: WM });
+ T(A, root, 210, 250, "决定 Sᵢ 1_(Aᵢ)", { code: true, anchor: "middle", color: AC }); T(A, root, 480, 250, "决定 Sₙ − Sᵢ，均值 0", { code: true, anchor: "middle", color: WM });
+ lab(A, root, 660, 170, "两块互不相干（独立）", INK); T(A, root, 660, 204, "E[乘积] = E[Sᵢ 1_(Aᵢ)] · 0 = 0", { code: true, color: GD });
+      return; }
+    if (v === "proof" && st === 14) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "proof" && st === 15) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "proof" && st === 16) { oldDraw(A, root, { v: v, st: 10 });
+      return; }
+    if (v === "proof" && st === 17) { var X = function (n) { return 80 + n * 2.2; }, Y = function (y) { return 230 - y * 160; }; LINE(A, root, "M70 230 H540", MU, 1.2);
+ var r = RNG(29), t = 0, pts = [], tm = 0; for (var n = 1; n <= 200; n++) { t += (r() < 0.5 ? 1 : -1) / n; pts.push([n, t]); if (n === 60) tm = t; }
+ A.mk("rect", { x: X(60), y: Y(tm + 0.15), width: X(200) - X(60), height: Y(tm - 0.15) - Y(tm + 0.15), fill: "var(--good)", "fill-opacity": 0.2, stroke: GD }, root); pth(A, root, pts, X, Y, AC, 2); LINE(A, root, "M" + X(60) + " 100 V360", WM, 1.5, "4 4"); T(A, root, X(60), 92, "m = 60", { code: true, anchor: "middle", color: WM });
+ lab(A, root, 580, 150, "绿带：Tₘ ± ε/2", GD, { code: true }); T(A, root, 580, 184, "m 之后 Tᵢ 都在带里 ⇒ 两两相差 < ε", { code: true }); T(A, root, 580, 214, "Cauchy 列在 ℝ 里收敛", { color: AC });
+      return; }
+    if (v === "proof" && st === 18) { oldDraw(A, root, { v: v, st: 11 });
+      return; }
+    if (v === "proof" && st === 19) { var X = function (n) { return 80 + n * 4.4; }, Y = function (y) { return 230 - y * 120; }; LINE(A, root, "M70 230 H540", MU, 1.2);
+ var a = [], c = [], s = 0; for (var n = 1; n <= 100; n++) { var v = 0.8 + 1.2 * Math.cos(n * 0.7) / Math.sqrt(n); a.push([n, v]); s += v; c.push([n, s / n]); } LINE(A, root, "M70 " + Y(0.8) + " H540", GD, 1.5, "6 4");
+ a.forEach(function (p) { DOT(A, root, X(p[0]), Y(p[1]), WM, false, 2.5); }); pth(A, root, c, X, Y, AC, 3.5);
+ lab(A, root, 580, 150, "橙点：一个收敛到 0.8 的数列", WM); lab(A, root, 580, 184, "蓝：它前 n 项的平均", AC); T(A, root, 580, 214, "两条线趋于同一个数", { color: MU }); T(A, root, 580, 244, "Mₙ = Tₙ − 平均 → L − L = 0", { code: true, bold: true });
+      return; }
+    if (v === "proof" && st === 20) { oldDraw(A, root, { v: v, st: 12 });
+      return; }
+    if (v === "general" && st === 1) { oldDraw(A, root, { v: v, st: 1 });
+      return; }
+    if (v === "general" && st === 2) { oldDraw(A, root, { v: v, st: 2 });
+      return; }
+    if (v === "general" && st === 3) { var X = function (t) { return 100 + t * 90; }; var W = [3.4, 1.2, 4.5, 0.6, 2.3];
+ W.forEach(function (w, k) { var y = 100 + k * 50; A.mk("rect", { x: X(0), y: y, width: X(w) - X(0), height: 30, fill: "var(--accent)", "fill-opacity": 0.3, stroke: AC }, root); T(A, root, 90, y + 20, "ω" + "₁₂₃₄₅"[k], { code: true, anchor: "end" }); T(A, root, X(w) + 8, y + 20, "|X₁| = " + w, { code: true, size: 12 }); });
+ LINE(A, root, "M" + X(2) + " 90 V350", WM, 2.5, "5 4"); T(A, root, X(2), 372, "t = 2", { code: true, anchor: "middle", color: WM }); for (var t = 0; t <= 5; t++) T(A, root, X(t), 400, String(t), { code: true, anchor: "middle", size: 12 });
+ lab(A, root, 640, 150, "每行：1_(t<|X₁|) 在 [0, |X₁|) 上是 1", AC, { code: true }); T(A, root, 640, 184, "横着积分：得到这个世界的 |X₁|", { code: true }); T(A, root, 640, 214, "竖着看（固定 t）：穿过的比例 = μ(|X₁| > t)", { code: true, color: WM }); T(A, root, 640, 244, "两种顺序面积一样：E|X₁| = ∫ μ(|X₁| > t) dt", { code: true, bold: true });
+      return; }
+    if (v === "general" && st === 4) { oldDraw(A, root, { v: v, st: 3 });
+      return; }
+    if (v === "general" && st === 5) { var r = RNG(31), H = [0, 0, 0, 0, 0, 0, 0, 0], tot = 0; for (var w = 0; w < 400; w++) { var c = 0; for (var i = 1; i <= 60; i++) if (r() < Math.min(1, 2.7 / (i * i))) c++; tot += c; H[Math.min(c, 7)]++; }
+ var X = function (k) { return 100 + k * 55; }; LINE(A, root, "M80 380 H560", MU, 1.2); H.forEach(function (h, k) { A.mk("rect", { x: X(k) - 20, y: 380 - h * 1.6, width: 40, height: h * 1.6, fill: "var(--accent)", "fill-opacity": 0.4, stroke: AC }, root); T(A, root, X(k), 402, k === 7 ? "7+" : String(k), { code: true, anchor: "middle" }); });
+ var m = tot / 400; LINE(A, root, "M" + X(m) + " 390 V100", WM, 2.5, "5 4"); T(A, root, X(m), 92, "平均 ≈ " + m.toFixed(2), { code: true, anchor: "middle", color: WM, bold: true });
+ lab(A, root, 600, 150, "400 个世界里 N 的分布", INK); T(A, root, 600, 184, "μ(Aᵢ) = 2.7/i²（i ≥ 2），概率之和有限", { code: true, color: MU }); T(A, root, 600, 218, "N 的期望有限：没有一个世界 N = ∞", { code: true, color: AC });
+      return; }
+    if (v === "general" && st === 6) { oldDraw(A, root, { v: v, st: 4 });
+      return; }
+    if (v === "general" && st === 7) { oldDraw(A, root, { v: v, st: 5 });
+      return; }
+    if (v === "general" && st === 8) { var X = function (i) { return 80 + i * 40; }; LINE(A, root, "M70 380 H560", MU, 1.2);
+ for (var i = 1; i <= 11; i++) { var e2 = Math.min(2.4, 0.5 + Math.log(i)), m2 = 0.12 * Math.log(1 + i); A.mk("rect", { x: X(i) - 14, y: 380 - e2 * 100, width: 28, height: e2 * 100, fill: "var(--accent)", "fill-opacity": 0.3, stroke: AC }, root); A.mk("rect", { x: X(i) - 14, y: 380 - e2 * 100, width: 28, height: m2 * 100, fill: "var(--warm)", "fill-opacity": 0.6 }, root); T(A, root, X(i), 402, String(i), { code: true, anchor: "middle", size: 12 }); }
+ lab(A, root, 600, 150, "整根柱：E[Yᵢ²]（示意）", AC, { code: true }); lab(A, root, 600, 184, "顶上橙色：E[Yᵢ]²", WM, { code: true }); T(A, root, 600, 218, "去掉橙色剩下的是 Var(Yᵢ) ≤ 整根柱", { code: true });
+      return; }
+    if (v === "general" && st === 9) { oldDraw(A, root, { v: v, st: 6 });
+      return; }
+    if (v === "general" && st === 10) { var X = function (t) { return 80 + (t - 2) * 60; }, Y = function (y) { return 380 - y * 1000; }; AXES(A, root, 70, 380, 560, 80);
+ A.mk("rect", { x: X(3) - 20, y: Y(1 / 9), width: 40, height: Y(0) - Y(1 / 9), fill: "var(--accent)", "fill-opacity": 0.5, stroke: AC }, root);
+ for (var i = 4; i <= 9; i++) A.mk("rect", { x: X(i - 1), y: Y(1 / (i * i)), width: X(i) - X(i - 1), height: Y(0) - Y(1 / (i * i)), fill: "var(--warm)", "fill-opacity": 0.4, stroke: WM }, root);
+ PLOT(A, root, function (t) { return 1 / (t * t); }, 2.6, 9.5, X, Y, { color: INK, w: 2 }); for (var j = 3; j <= 9; j++) T(A, root, X(j), 402, String(j), { code: true, anchor: "middle" });
+ lab(A, root, 600, 150, "m = 3：蓝柱是 1/m²，单独留下", AC); lab(A, root, 600, 184, "橙柱都在曲线 1/t² 下面", WM); T(A, root, 600, 218, "橙柱之和 ≤ ∫₃^∞ dt/t² = 1/3", { code: true });
+      return; }
+    if (v === "general" && st === 11) { oldDraw(A, root, { v: v, st: 7 });
+      return; }
+    if (v === "general" && st === 12) { oldDraw(A, root, { v: v, st: 8 });
+      return; }
+    if (v === "general" && st === 13) { A.chip(root, 60, 110, "Zᵢ 独立、均值 0、∑ Var(Zᵢ/i) < ∞", "found"); A.arrow(root, "M200 160 L200 210"); T(A, root, 220, 190, "Kolmogorov 不等式", { bold: true });
+ A.chip(root, 60, 225, "∑ Zᵢ/i 几乎必然收敛", "found"); A.arrow(root, "M200 275 L200 325"); T(A, root, 220, 305, "Mₙ = Tₙ − 平均", { code: true, bold: true });
+ A.chip(root, 60, 340, "(Z₁ + ⋯ + Zₙ)/n → 0", "new"); T(A, root, 600, 220, "每一步都是方差有限情形里做过的", { color: MU });
+      return; }
+    if (v === "general" && st === 14) { oldDraw(A, root, { v: v, st: 9 });
+      return; }
+    if (v === "general" && st === 15) { oldDraw(A, root, { v: v, st: 10 });
+      return; }
+  }
   var STEPS = [
     { v: "as", st: 1, ess: "本质上是，固定一个世界，看它的整串结果最终是否稳定下来；几乎所有世界都稳定，才叫几乎必然收敛。",
       pov: "几乎必然收敛是很强的收敛：它说在几乎每个世界里，Xₙ 的值都收敛到 X。作者觉得最好先给一个反例：一个不死的骷髅弓箭手在练习，第 n 箭射中靶心的概率是 1 − 1/n，越射越好、逐渐趋于完美；可是几乎没有一个世界里，他只射偏有限次。",
       say: ["§41.1.i Definition 41.1.1：Xₙ 几乎必然收敛到 X，是指 μ({ω ∈ Ω：lim Xₙ(ω) = X(ω)}) = 1。"],
       code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
-    { v: "as", st: 2, ess: "骷髅射手：第 n 箭射中靶心的概率是 1 − 1/n。",
+    { v: "as", st: 2, ess: "读定义：先固定世界，再看一串普通实数。",
+      say: ["读这个定义的顺序：先固定一个世界 ω，这时 X₁(ω), X₂(ω), … 只是一串普通实数，问它收不收敛到 X(ω)；把收敛的世界收集起来，要求这个集合的测度是 1。不收敛的世界可以有，但它们合起来测度为 0。（本页补写。）"],
+      code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
+    { v: "as", st: 3, ess: "骷髅射手：第 n 箭射中靶心的概率是 1 − 1/n。",
       say: ["Example 41.1.2：一个不死的骷髅弓箭手在练习，第 n 箭射中靶心的概率是 1 − 1/n。Xₙ ∈ {0, 1, …, 10} 是第 n 箭的分数，靶心是 10 分。"],
       code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
-    { v: "as", st: 3, ess: "射偏的概率加起来是无穷，几乎每个世界里都会射偏无穷多次。",
+    { v: "as", st: 4, ess: "收敛到 10 等于从某一箭起箭箭命中。",
+      say: ["这里的 X 是常数 10（每个世界里都是 10）。分数只取整数，所以 Xₙ(ω) → 10 等于说：这个世界里从某一箭起，以后每一箭都射中靶心。（本页补写。）"],
+      code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
+    { v: "as", st: 5, ess: "射偏的概率加起来是无穷。",
       say: ["射偏的概率 1/n 加起来是 ∑ 1/n = ∞；如果各箭独立，几乎每个世界里他会射偏无穷多次（第二 Borel–Cantelli 引理；原书没写这一步的理由）。"],
       code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
-    { v: "as", st: 4, ess: "所以分数不几乎必然收敛到 10。",
+    { v: "as", st: 6, ess: "第二 Borel–Cantelli 引理：独立且概率之和无穷，就发生无穷多次。",
+      say: ["第二 Borel–Cantelli 引理：独立事件 A₁, A₂, … 的概率之和是 ∞ 时，几乎每个世界里有无穷多个 Aₙ 发生。（本页和下一页的说明是补写的。）"],
+      code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
+    { v: "as", st: 7, ess: "证明：从第 m 箭起一次都不射偏的概率是 0。",
+      say: ["用在骷髅射手上：从第 m 箭（m ≥ 2）到第 N 箭一次都不射偏的概率，由独立性是 (1 − 1/m)(1 − 1/(m+1))⋯(1 − 1/N) = (m−1)/m · m/(m+1) ⋯ (N−1)/N = (m − 1)/N → 0。所以对每个 m，几乎每个世界里第 m 箭以后还会射偏；对所有 m 都这样，就是射偏无穷多次。"],
+      code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
+    { v: "as", st: 8, ess: "所以分数不几乎必然收敛到 10。",
       say: ["所以 μ({ω：lim Xₙ(ω) = 10}) = 0：Xₙ 不几乎必然收敛到 10。"],
       code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
-    { v: "as", st: 5, ess: "一个世界里的模拟：射偏越来越稀，却一直出现。",
+    { v: "as", st: 9, ess: "一个世界里的模拟：射偏越来越稀，却一直出现。",
       say: ["上图在一个世界里模拟到第 100000 箭：射偏的轮次（红线）越来越稀，却一直出现。右表对比这个世界里的射偏次数和期望次数 ∑_(k≤n) 1/k，期望次数随 n 无限增长。"],
       code: "Definition 41.1.1：μ({ω：lim_n Xₙ(ω) = X(ω)}) = 1        骷髅射手：μ({ω：lim Xₙ(ω) = 10}) = 0" },
     { v: "prob", st: 1, ess: "本质上是，固定第 n 步，看出现大偏差的世界占多少；这个比例趋于 0，就叫依概率收敛。",
       pov: "所以很多场合需要一种更弱的收敛。在依概率收敛的意义下，骷髅射手确实成功了：对任何 δ > 0，n > 1/δ 时，在 1 − δ 比例的世界里他射中靶心。一般地，可以这样理解：对任何 δ > 0，第 n 步出现 ε-异常的概率最终降到 δ 以下。有人把 δ 藏起来写成“概率的极限 = 1”，作者说差别不大，只是他个人不喜欢那种不对称。",
       say: ["§41.1.ii Definition 41.1.3：Xₙ 依概率收敛到 X，是指对每个 ε > 0 和 δ > 0，只要 n 足够大（依赖于 ε、δ），就有 μ({ω：|Xₙ(ω) − X(ω)| < ε}) ≥ 1 − δ。"],
       code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
-    { v: "prob", st: 2, ess: "骷髅射手在这个意义下成功了。",
+    { v: "prob", st: 2, ess: "读定义：先固定 n，再数坏世界。",
+      say: ["读这个定义的顺序和几乎必然收敛相反：先固定第 n 步，把世界分成“偏差 < ε”和“偏差 ≥ ε”两类，要求后一类的测度最终小于 δ。它不追踪同一个世界在不同的 n 上怎样。（本页补写。）"],
+      code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
+    { v: "prob", st: 3, ess: "骷髅射手在这个意义下成功了。",
       say: ["骷髅射手在这个意义下成功了：对任意 δ > 0，n > 1/δ 时，第 n 箭射中靶心的世界占 1 − 1/n > 1 − δ（上表）。"],
       code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
-    { v: "prob", st: 3, ess: "也可以写成概率的极限是 1。",
+    { v: "prob", st: 4, ess: "也可以写成概率的极限是 1。",
       say: ["Remark 41.1.4：也可以把 δ 藏起来，写成对每个 ε 都有 lim μ({ω：|Xₙ(ω) − X(ω)| < ε}) = 1。"],
       code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
-    { v: "prob", st: 4, ess: "几乎必然收敛推出依概率收敛，反过来不行。",
-      say: ["几乎必然收敛 ⇒ 依概率收敛（本页补的理由）：固定 ε，1_(某个 m ≥ n 有 |Xₘ − X| ≥ ε) 在几乎每个世界里最终变成 0，由控制收敛定理它的期望趋于 0，而这个期望 ≥ μ(|Xₙ − X| ≥ ε)。骷髅射手说明反过来不成立。"],
+    { v: "prob", st: 5, ess: "几乎必然收敛时，“以后还会偏”的指示函数最终变成 0。",
+      say: ["几乎必然收敛 ⇒ 依概率收敛（本页补的理由）：固定 ε，1_(某个 m ≥ n 有 |Xₘ − X| ≥ ε) 在几乎每个世界里最终变成 0，"],
       code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
-    { v: "prob", st: 5, ess: "习题：允许 δ = 0 就等于几乎必然收敛。",
+    { v: "prob", st: 6, ess: "控制收敛：期望趋于 0，而它管住了第 n 步的坏世界。",
+      say: ["由控制收敛定理它的期望趋于 0，而这个期望 ≥ μ(|Xₙ − X| ≥ ε)。说明：控制收敛定理在第 38 章，这里用常数 1 控制；这个期望就是 μ(某个 m ≥ n 有 |Xₘ − X| ≥ ε)，事件 {|Xₙ − X| ≥ ε} 包含在里面。"],
+      code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
+    { v: "prob", st: 7, ess: "反过来不成立：骷髅射手。",
+      say: ["骷髅射手说明反过来不成立。"],
+      code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
+    { v: "prob", st: 8, ess: "习题：允许 δ = 0 就等于几乎必然收敛。",
       say: ["§41.4 习题 41A：如果定义里允许 δ = 0，就和几乎必然收敛等价。"],
       code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
-    { v: "prob", st: 6, ess: "习题：几乎必然收敛不能用度量描述。",
+    { v: "prob", st: 9, ess: "习题：几乎必然收敛不能用度量描述。",
       say: ["41B：在 Ω = [0, 1] 上的全体随机变量中，不存在一个度量，使“几乎必然收敛”恰好等于“按这个度量收敛”。"],
       code: "Definition 41.1.3：∀ε, δ > 0，n 充分大时 μ(|Xₙ − X| < ε) ≥ 1 − δ        几乎必然收敛 ⇒ 依概率收敛（反之不成立）" },
     { v: "law", st: 1, ess: "本质上是，不管各个世界，只看分布函数是否越来越接近；这是三种收敛里最弱的。",
@@ -12183,34 +12534,58 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       say: ["为什么放过 F_X 的间断点：取常数 Xₙ = 1/n，它理应收敛到 X = 0。可 F_(Xₙ)(0) = 0，F_X(0) = 1，只在 x = 0 这一点对不上，而 x = 0 正是 F_X 的间断点。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
     { v: "law", st: 3, ess: "等价说法：有界连续函数的期望收敛。",
-      say: ["等价的说法：对每个有界连续函数 g，E[g(Xₙ)] → E[g(X)]（这里不证）。这个说法只用到分布，所以 Xₙ 甚至可以住在不同的概率空间上。"],
+      say: ["等价的说法：对每个有界连续函数 g，E[g(Xₙ)] → E[g(X)]（这里不证）。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 4, ess: "依概率推出依分布：先给分布函数一个上界。",
-      say: ["依概率收敛 ⇒ 依分布收敛。固定 F_X 的连续点 x 和 ε > 0。如果 Xₙ ≤ x，那么 X ≤ x + ε 或 |Xₙ − X| > ε，所以 F_(Xₙ)(x) ≤ F_X(x + ε) + μ(|Xₙ − X| > ε)。"],
+    { v: "law", st: 4, ess: "只用到分布，所以可以住在不同的概率空间上。",
+      say: ["这个说法只用到分布，所以 Xₙ 甚至可以住在不同的概率空间上。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 5, ess: "再给一个下界。",
+    { v: "law", st: 5, ess: "依概率推出依分布：固定连续点 x 和 ε。",
+      say: ["依概率收敛 ⇒ 依分布收敛。固定 F_X 的连续点 x 和 ε > 0。"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 6, ess: "上界：Xₙ ≤ x 时，要么 X ≤ x + ε，要么偏差超过 ε。",
+      say: ["如果 Xₙ ≤ x，那么 X ≤ x + ε 或 |Xₙ − X| > ε（X > x + ε 又 Xₙ ≤ x 时，两者相差超过 ε；括号里的理由是本页补的），"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 7, ess: "并的测度不超过测度之和，得到上界。",
+      say: ["所以 F_(Xₙ)(x) ≤ F_X(x + ε) + μ(|Xₙ − X| > ε)：事件 {Xₙ ≤ x} 包含在 {X ≤ x + ε} 和 {|Xₙ − X| > ε} 的并里，并的测度不超过两个测度之和（这句理由是本页补的）。"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 8, ess: "同理得到下界。",
       say: ["同理，如果 X ≤ x − ε，那么 Xₙ ≤ x 或 |Xₙ − X| > ε，所以 F_X(x − ε) ≤ F_(Xₙ)(x) + μ(|Xₙ − X| > ε)。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 6, ess: "两边夹住，得到依分布收敛。",
-      say: ["先令 n → ∞：μ(|Xₙ − X| > ε) → 0，F_(Xₙ)(x) 最终夹在 F_X(x − ε) 和 F_X(x + ε) 之间；再令 ε → 0：F_X 在 x 连续，两边都趋于 F_X(x)。"],
+    { v: "law", st: 9, ess: "先令 n 趋于无穷：夹在两个值之间。",
+      say: ["先令 n → ∞：μ(|Xₙ − X| > ε) → 0，F_(Xₙ)(x) 最终夹在 F_X(x − ε) 和 F_X(x + ε) 之间；"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 7, ess: "反过来不行：同分布却处处不接近。",
-      say: ["反过来不成立：X 等概率取 ±1，令 Xₙ = −X。每个 Xₙ 和 X 同分布，所以 Xₙ ⇒ X；可每个世界里都有 |Xₙ − X| = 2。三种收敛从强到弱：几乎必然 ⇒ 依概率 ⇒ 依分布。"],
+    { v: "law", st: 10, ess: "再令 ε 趋于 0：两边都趋于 F_X(x)。",
+      say: ["再令 ε → 0：F_X 在 x 连续，两边都趋于 F_X(x)。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 8, ess: "Lévy 连续性定理：依分布收敛等于特征函数收敛。",
+    { v: "law", st: 11, ess: "反过来不行：同分布却处处不接近。",
+      say: ["反过来不成立：X 等概率取 ±1，令 Xₙ = −X。每个 Xₙ 和 X 同分布，所以 Xₙ ⇒ X；可每个世界里都有 |Xₙ − X| = 2。"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 12, ess: "三种收敛从强到弱。",
+      say: ["三种收敛从强到弱：几乎必然 ⇒ 依概率 ⇒ 依分布。"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 13, ess: "Lévy 连续性定理：依分布收敛等于特征函数收敛。",
       say: ["Lévy 连续性定理：Xₙ ⇒ X 当且仅当每个 t 都满足 φ_(Xₙ)(t) → φ_X(t)。这里不证，想学可看 Durrett《Probability: Theory and Examples》第 5 版 §3.3.2。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 9, ess: "中心极限定理：标准化的和依分布收敛到标准正态。",
+    { v: "law", st: 14, ess: "中心极限定理：标准化的和依分布收敛到标准正态。",
       say: ["中心极限定理是依分布收敛最重要的例子：X₁, X₂, … 独立同分布，E[Xᵢ] = 0，Var(Xᵢ) = 1，Sₙ = X₁ + ⋯ + Xₙ，则 Sₙ/√n ⇒ N(0, 1)。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 10, ess: "证明第一步：独立，特征函数相乘。",
+    { v: "law", st: 15, ess: "要用的两条特征函数性质。",
+      say: ["证明要用第 40 章特征函数的两条性质：X、Y 独立时 φ_(X+Y)(t) = φ_X(t)φ_Y(t)；伸缩时 φ_(aX)(t) = φ_X(at)。（本页补写。）"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 16, ess: "证明第一步：独立，特征函数相乘。",
       say: ["证明思路，第一步：由独立，φ_(Sₙ/√n)(t) = φ(t/√n)ⁿ，φ 是 X₁ 的特征函数。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 11, ess: "第二步：展开取极限，得到正态的特征函数。",
+    { v: "law", st: 17, ess: "第二步：展开取极限，得到正态的特征函数。",
       say: ["第二步：φ(s) = 1 − s²/2 + o(s²)，代入 s = t/√n 得 φ(t/√n)ⁿ = (1 − t²/(2n) + o(1/n))ⁿ → e^(−t²/2)，这正是 N(0, 1) 的特征函数。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
-    { v: "law", st: 12, ess: "第三步：用 Lévy 定理；抛硬币的分布函数贴近正态。",
-      say: ["第三步：用 Lévy 连续性定理得到 Sₙ/√n ⇒ N(0, 1)。完整的写法见 Durrett《Probability: Theory and Examples》第 5 版 §3.4.1。左图：抛 n 次公平硬币（Xᵢ = ±1），Sₙ/√n 的分布函数在 n = 1、4、16、64 时逐渐贴近正态分布函数（虚线）；右表是两条曲线之间的最大差。"],
+    { v: "law", st: 18, ess: "极限的来由：(1 + c/n)ⁿ → eᶜ。",
+      say: ["最后的极限来自 (1 + c/n)ⁿ → eᶜ，这里 c = −t²/2；o(1/n) 那一小项乘 n 后仍趋于 0，所以不改变极限（严格写要多一步估计，这里不展开）。（本页补写。）"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 19, ess: "第三步：用 Lévy 定理。",
+      say: ["第三步：用 Lévy 连续性定理得到 Sₙ/√n ⇒ N(0, 1)。完整的写法见 Durrett《Probability: Theory and Examples》第 5 版 §3.4.1。"],
+      code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
+    { v: "law", st: 20, ess: "抛硬币的分布函数贴近正态。",
+      say: ["左图：抛 n 次公平硬币（Xᵢ = ±1），Sₙ/√n 的分布函数在 n = 1、4、16、64 时逐渐贴近正态分布函数（虚线）；右表是两条曲线之间的最大差。"],
       code: "Xₙ ⇒ X：F_(Xₙ)(x) → F_X(x)（F_X 的连续点）        几乎必然 ⇒ 依概率 ⇒ 依分布        中心极限定理：Sₙ/√n ⇒ N(0, 1)" },
     { v: "wlln", st: 1, ess: "本质上是，平均值的方差按 1/n 缩小，于是平均值偏离均值的概率趋于 0。",
       pov: "原书这一节只写了一句：顾名思义，弱大数定律是强大数定律的直接推论；但它的证明简单得多，有些应用只需要弱的版本。证明留了“待写”，下面补写有限方差的情形。",
@@ -12220,27 +12595,33 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       say: ["均值：由期望的线性性，E[Mₙ] = (E[X₁] + ⋯ + E[Xₙ])/n = m。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
     { v: "wlln", st: 3, ess: "平均值的方差：常数提出来要平方。",
-      say: ["方差：常数提出方差时要平方，Var(Mₙ) = Var(X₁ + ⋯ + Xₙ)/n²。"],
+      say: ["方差：常数提出方差时要平方，Var(Mₙ) = Var(X₁ + ⋯ + Xₙ)/n²。理由：Var(cY) = E[(cY − cE[Y])²] = c² E[(Y − E[Y])²] = c² Var(Y)（理由是本页补的）。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
     { v: "wlln", st: 4, ess: "独立方差可加，平均值的方差是 σ²/n。",
       say: ["独立的随机变量方差可加，Var(X₁ + ⋯ + Xₙ) = nσ²，所以 Var(Mₙ) = σ²/n。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
-    { v: "wlln", st: 5, ess: "Chebyshev 不等式：偏离大的概率不超过方差除以偏离的平方。",
-      say: ["Chebyshev 不等式（Theorem 41.3.5）：均值为 0 的 Y 满足 μ(|Y| ≥ a) ≤ Var(Y)/a²。证明：每个世界里 1_(|Y|≥a) ≤ Y²/a²，两边取期望。"],
+    { v: "wlln", st: 5, ess: "Chebyshev 不等式。",
+      say: ["Chebyshev 不等式（Theorem 41.3.5）：均值为 0 的 Y 满足 μ(|Y| ≥ a) ≤ Var(Y)/a²。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
-    { v: "wlln", st: 6, ess: "代入平均值。",
+    { v: "wlln", st: 6, ess: "证明：指示函数被抛物线压住。",
+      say: ["证明：每个世界里 1_(|Y|≥a) ≤ Y²/a²，两边取期望。逐个世界看：|Y| ≥ a 时左边是 1，右边 ≥ 1；其余世界左边是 0，右边 ≥ 0。取期望后左边是 μ(|Y| ≥ a)，右边是 E[Y²]/a² = Var(Y)/a²（逐个世界的说明是本页补的）。"],
+      code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
+    { v: "wlln", st: 7, ess: "代入平均值。",
       say: ["把 Y = Mₙ − m 代入：μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²)。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
-    { v: "wlln", st: 7, ess: "n 足够大时，偏离的概率小于 δ。",
+    { v: "wlln", st: 8, ess: "n 足够大时，偏离的概率小于 δ。",
       say: ["对给定的 ε、δ，只要 n > σ²/(ε²δ)，右边就小于 δ，于是 μ(|Mₙ − m| < ε) > 1 − δ：这正是依概率收敛的定义。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
-    { v: "wlln", st: 8, ess: "为什么叫弱：它不管同一个世界里是否最终不再偏离。",
-      say: ["它为什么“弱”：它只说每个固定的 n 上，出现大偏差的世界很少；不说同一个世界里最终不再出现大偏差（对比骷髅射手）。几乎必然收敛 ⇒ 依概率收敛，所以强大数定律推出它。"],
+    { v: "wlln", st: 9, ess: "为什么叫弱：它不管同一个世界里是否最终不再偏离。",
+      say: ["它为什么“弱”：它只说每个固定的 n 上，出现大偏差的世界很少；不说同一个世界里最终不再出现大偏差（对比骷髅射手）。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
-    { v: "wlln", st: 9, ess: "Bernoulli(0.3) 的平均值越来越集中在 0.3。",
+    { v: "wlln", st: 10, ess: "强大数定律推出弱大数定律。",
+      say: ["几乎必然收敛 ⇒ 依概率收敛，所以强大数定律（§41.3）推出它。"],
+      code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
+    { v: "wlln", st: 11, ess: "Bernoulli(0.3) 的平均值越来越集中在 0.3。",
       say: ["左图：Xᵢ 是 Bernoulli(0.3)，Mₙ 的分布在 n = 10、100、1000 时越来越窄地挤在 0.3 附近，阴影是 |Mₙ − 0.3| < 0.05；右表对比这个概率的真实值和 Chebyshev 给的下界 1 − σ²/(nε²)。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
-    { v: "wlln", st: 10, ess: "只要均值存在也成立。",
+    { v: "wlln", st: 12, ess: "只要均值存在也成立。",
       say: ["只假设 E|X₁| < ∞ 的版本也成立，证明要截断，想学可看 Durrett《Probability: Theory and Examples》第 5 版 §2.2。"],
       code: "E[Mₙ] = m        Var(Mₙ) = σ²/n        μ(|Mₙ − m| ≥ ε) ≤ σ²/(nε²) → 0" },
     { v: "weier", st: 1, ess: "本质上是，用抛硬币的正面比例去采样 f，平均下来得到一个多项式，它处处贴着 f。",
@@ -12250,25 +12631,40 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
     { v: "weier", st: 2, ess: "固定 x，抛 n 次正面概率为 x 的硬币。",
       say: ["固定 x ∈ [0, 1]，抛 n 次正面概率为 x 的硬币，Sₙ 是正面次数，服从 Bin(n, x)。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
-    { v: "weier", st: 3, ess: "Bernstein 多项式：f(正面比例) 的期望。",
-      say: ["令 Bₙ(x) = E[f(Sₙ/n)] = ∑_(k=0)^n f(k/n) ⟦\\binom{n}{k}⟧ xᵏ(1 − x)^(n−k)。右边是 x 的多项式，叫 Bernstein 多项式。"],
+    { v: "weier", st: 3, ess: "f(正面比例) 的期望。",
+      say: ["令 Bₙ(x) = E[f(Sₙ/n)] = ∑_(k=0)^n f(k/n) ⟦\\binom{n}{k}⟧ xᵏ(1 − x)^(n−k)：Sₙ = k 的概率是 ⟦\\binom{n}{k}⟧ xᵏ(1 − x)^(n−k)，这时 f(Sₙ/n) = f(k/n)，按概率加权求和就是期望（后半句是本页补的）。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
-    { v: "weier", st: 4, ess: "f 有界，并且一致连续。",
-      say: ["f 在紧集 [0, 1] 上连续，所以有界，设 |f| ≤ K；而且一致连续：有 η > 0，使 |a − b| < η 时 |f(a) − f(b)| < ε/2。"],
+    { v: "weier", st: 4, ess: "右边是 x 的多项式：Bernstein 多项式。",
+      say: ["右边是 x 的多项式，叫 Bernstein 多项式。它是 n + 1 个小山包 ⟦\\binom{n}{k}⟧ xᵏ(1 − x)^(n−k) 的加权和，权重是 f(k/n)（后半句是本页补的）。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
-    { v: "weier", st: 5, ess: "误差不超过绝对值的期望。",
+    { v: "weier", st: 5, ess: "直观：正面比例集中在 x 附近。",
+      say: ["直观：Sₙ/n 是正面比例，弱大数定律说它集中在 x 附近，所以 f(Sₙ/n) 的平均接近 f(x)。下面把“接近”做成对所有 x 同时成立的估计。（本页补写。）"],
+      code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
+    { v: "weier", st: 6, ess: "f 有界。",
+      say: ["f 在紧集 [0, 1] 上连续，所以有界，设 |f| ≤ K；"],
+      code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
+    { v: "weier", st: 7, ess: "f 一致连续：同一个 η 管所有位置。",
+      say: ["而且一致连续：有 η > 0，使 |a − b| < η 时 |f(a) − f(b)| < ε/2。“一致”是说同一个 η 对 [0, 1] 上所有位置都管用（这句解释是本页补的）。"],
+      code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
+    { v: "weier", st: 8, ess: "误差不超过绝对值的期望。",
       say: ["|Bₙ(x) − f(x)| = |E[f(Sₙ/n) − f(x)]| ≤ E|f(Sₙ/n) − f(x)|。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
-    { v: "weier", st: 6, ess: "离 x 近的世界误差小，离得远的世界很少。",
-      say: ["把世界分成两类：|Sₙ/n − x| < η 的世界里，被积函数 < ε/2；其余世界里，被积函数 ≤ 2K。所以 E|f(Sₙ/n) − f(x)| ≤ ε/2 + 2K · μ(|Sₙ/n − x| ≥ η)。"],
+    { v: "weier", st: 9, ess: "把世界分成两类。",
+      say: ["把世界分成两类：|Sₙ/n − x| < η 的世界里，被积函数 < ε/2；其余世界里，被积函数 ≤ 2K。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
-    { v: "weier", st: 7, ess: "Chebyshev 管住离得远的概率，界和 x 无关。",
-      say: ["Chebyshev 不等式：μ(|Sₙ/n − x| ≥ η) ≤ Var(Sₙ/n)/η² = x(1 − x)/(nη²) ≤ 1/(4nη²)。最后一步用 x(1 − x) ≤ 1/4，这个界和 x 无关，“处处贴着”就来自这里。"],
+    { v: "weier", st: 10, ess: "两类分别估计后相加。",
+      say: ["所以 E|f(Sₙ/n) − f(x)| ≤ ε/2 + 2K · μ(|Sₙ/n − x| ≥ η)。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
-    { v: "weier", st: 8, ess: "n 足够大，误差处处小于 ε。",
+    { v: "weier", st: 11, ess: "Chebyshev 管住离得远的概率。",
+      say: ["Chebyshev 不等式：μ(|Sₙ/n − x| ≥ η) ≤ Var(Sₙ/n)/η² = x(1 − x)/(nη²)。这里 Var(Sₙ) = n x(1 − x)（n 个独立 Bernoulli(x) 的方差相加），除以 n² 得 Var(Sₙ/n) = x(1 − x)/n（这句是本页补的）。"],
+      code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
+    { v: "weier", st: 12, ess: "界和 x 无关：处处贴着。",
+      say: ["≤ 1/(4nη²)。最后一步用 x(1 − x) ≤ 1/4，这个界和 x 无关，“处处贴着”就来自这里。"],
+      code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
+    { v: "weier", st: 13, ess: "n 足够大，误差处处小于 ε。",
       say: ["所以 |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)。取 n > K/(εη²)，右边小于 ε，而且对所有 x 同时成立。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
-    { v: "weier", st: 9, ess: "B₅、B₂₀、B₁₀₀ 越来越贴近 f。",
+    { v: "weier", st: 14, ess: "B₅、B₂₀、B₁₀₀ 越来越贴近 f。",
       say: ["左图：f(x) = |x − 0.4| + 0.15 sin 10x（黑）和它的 Bernstein 多项式 B₅、B₂₀、B₁₀₀；右表是最大误差 max |Bₙ − f|。"],
       code: "Bₙ(x) = E[f(Sₙ/n)]，Sₙ ~ Bin(n, x)        |Bₙ(x) − f(x)| ≤ ε/2 + K/(2nη²)，对所有 x 成立" },
     { v: "walk", st: 1, ess: "本质上是，从 2 走到 0 等于走两次“从 1 走到 0”，于是期望步数满足一个方程；但前提是一定能走到 0。",
@@ -12284,19 +12680,25 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
     { v: "walk", st: 4, ess: "从 2 到 0 要 2x 步。",
       say: ["从 2 出发要到 0，必须先经过 1。从 2 走到 1，和从 1 走到 0 规则完全一样，只是整体平移了一格，所以期望步数也是 x；从 1 再到 0 又是 x，合计 2x。"],
       code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
-    { v: "walk", st: 5, ess: "列出方程。",
+    { v: "walk", st: 5, ess: "第一步的两种走法。",
       say: ["第一步以概率 0.6 直接到 0，以概率 0.4 到 2，到 2 后还要 2x 步。"],
       code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
-    { v: "walk", st: 6, ess: "解出 x = 5，模拟平均 4.906。",
-      say: ["所以 x = 1 + 0.6 · 0 + 0.4 · 2x，解出 x = 5。右表的模拟平均是 4.906。"],
+    { v: "walk", st: 6, ess: "方程的每一项。",
+      say: ["所以 x = 1 + 0.6 · 0 + 0.4 · 2x。三项分别是：1 是第一步本身；0.6 · 0 是直接到 0、不用再走；0.4 · 2x 是到 2 以后还要走的期望步数（逐项说明是本页补的）。"],
       code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
-    { v: "walk", st: 7, ess: "下降概率 0.4 时，方程给出 −5。",
+    { v: "walk", st: 7, ess: "解出 x = 5，模拟平均 4.906。",
+      say: ["解出 x = 5（移项得 0.2x = 1）。右表的模拟平均是 4.906。"],
+      code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
+    { v: "walk", st: 8, ess: "下降概率 0.4 时，方程给出 −5。",
       say: ["同样的做法用在下降概率 p = 0.4 上：x = 1 + 0.4 · 0 + 0.6 · 2x，解出 x = −5，显然是胡说。"],
       code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
-    { v: "walk", st: 8, ess: "错在：有 1/3 的概率永远到不了 0。",
-      say: ["错在哪里：p = 0.4 时有正的概率永远到不了 0（原书脚注：恰好是 1 − 0.4/0.6 = 1/3，下一章用鞅可以证明；右表模拟到 2000 步仍未到 0 的比例是 0.333）。期望步数没有定义，推导里其实在算 ∞ − ∞。"],
+    { v: "walk", st: 9, ess: "错在：有 1/3 的概率永远到不了 0。",
+      say: ["错在哪里：p = 0.4 时有正的概率永远到不了 0（原书脚注：恰好是 1 − 0.4/0.6 = 1/3，下一章用鞅可以证明；右表模拟到 2000 步仍未到 0 的比例是 0.333）。"],
       code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
-    { v: "walk", st: 9, ess: "强大数定律保证 p = 0.6 时一定到达。",
+    { v: "walk", st: 10, ess: "期望步数是无穷，移项就成了 ∞ − ∞。",
+      say: ["期望步数没有定义，推导里其实在算 ∞ − ∞：解方程 x = 1 + 1.2x 时要把 1.2x 移到左边，这要求 x 是一个有限的数；x = ∞ 时两边都是 ∞，移项就是 ∞ − ∞（后半句是本页补的）。"],
+      code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
+    { v: "walk", st: 11, ess: "强大数定律保证 p = 0.6 时一定到达。",
       say: ["强大数定律能补上这个洞：它说明 p = 0.6 时，几乎每个世界里序列最终都会到达 0。"],
       code: "x = 1 + p · 0 + (1 − p) · 2x  ⇒  x = 1/(2p − 1)：p = 0.6 时 x = 5，p = 0.4 时 x = −5（期望不存在）" },
     { v: "slln", st: 1, ess: "本质上是，均值存在时，几乎每个世界里的平均值最终都稳定在均值上。",
@@ -12313,46 +12715,76 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       say: ["分布看起来对称，但 E|Xᵢ| = ∑_k 2ᵏ · 2 · 2^(−k−2) = ∑_k 1/2 = ∞，所以 E[Xᵢ] 没有定义；而且几乎没有一个世界里 Mₙ 收敛到 0。"],
       code: "Theorem 41.3.1：Xᵢ i.i.d.，E[Xᵢ] = 0 ⇒ Mₙ = (X₁ + ⋯ + Xₙ)/n → 0 几乎必然        E[Xᵢ] 无定义时可以失败" },
     { v: "slln", st: 5, ess: "大数值隔一阵就出现一次，把平均值拉偏。",
-      say: ["原书的直观解释：前 16 项里平均有一项 |Xᵢ| = 4，把 M₁₆ 拉偏 1/4；前 32 项里平均有一项 |Xᵢ| = 8，把 M₃₂ 拉偏 1/4；依此类推。（严格算，|Xᵢ| = 4 的概率是 2 · 1/16 = 1/8，前 16 项里平均有两项；作者说的是量级。）"],
+      say: ["原书的直观解释：前 16 项里平均有一项 |Xᵢ| = 4，把 M₁₆ 拉偏 1/4；前 32 项里平均有一项 |Xᵢ| = 8，把 M₃₂ 拉偏 1/4；依此类推。"],
       code: "Theorem 41.3.1：Xᵢ i.i.d.，E[Xᵢ] = 0 ⇒ Mₙ = (X₁ + ⋯ + Xₙ)/n → 0 几乎必然        E[Xᵢ] 无定义时可以失败" },
-    { v: "slln", st: 6, ess: "模拟：±1 的平均值趋于 0，±2ᵏ 的乱跳。",
-      say: ["和骷髅射手一样，Mₙ 偏离超过 1/4 的次数几乎必然有无穷多次。左图在一个世界里模拟到 n = 100000：蓝线（Xᵢ = ±1）趋于 0，橙线（这个分布）在 3 左右乱跳。"],
+    { v: "slln", st: 6, ess: "严格算：每一级都拉偏 1/4 左右。",
+      say: ["严格算，|Xᵢ| = 4 的概率是 2 · 1/16 = 1/8，前 16 项里平均有两项；作者说的是量级。一般地，|Xᵢ| = 2ᵏ 的概率是 2^(−k−1)，前 2^(k+2) 项里平均有 2 项，每项把平均值拉动 2ᵏ/2^(k+2) = 1/4（一般情形是本页补的）。"],
+      code: "Theorem 41.3.1：Xᵢ i.i.d.，E[Xᵢ] = 0 ⇒ Mₙ = (X₁ + ⋯ + Xₙ)/n → 0 几乎必然        E[Xᵢ] 无定义时可以失败" },
+    { v: "slln", st: 7, ess: "偏离超过 1/4 的次数有无穷多次。",
+      say: ["和骷髅射手一样，Mₙ 偏离超过 1/4 的次数几乎必然有无穷多次。"],
+      code: "Theorem 41.3.1：Xᵢ i.i.d.，E[Xᵢ] = 0 ⇒ Mₙ = (X₁ + ⋯ + Xₙ)/n → 0 几乎必然        E[Xᵢ] 无定义时可以失败" },
+    { v: "slln", st: 8, ess: "模拟：±1 的平均值趋于 0，±2ᵏ 的乱跳。",
+      say: ["左图在一个世界里模拟到 n = 100000：蓝线（Xᵢ = ±1）趋于 0，橙线（这个分布）在 3 左右乱跳。"],
       code: "Theorem 41.3.1：Xᵢ i.i.d.，E[Xᵢ] = 0 ⇒ Mₙ = (X₁ + ⋯ + Xₙ)/n → 0 几乎必然        E[Xᵢ] 无定义时可以失败" },
     { v: "proof", st: 1, ess: "本质上是，先证带权的和 X₁ + X₂/2 + ⋯ 收敛，再把平均值写成它和它的平均的差。",
       pov: "实际中遇到的分布几乎都有有限方差，所以先证明这种情形。引入 Tₙ = X₁ + X₂/2 + ⋯ + Xₙ/n 这一步不太好说出动机。关键想法是：各项的方差总和有限。为什么方差总和有限就推出几乎必然收敛？直观上是 Chebyshev 不等式，但要证收敛需要更强的东西：Kolmogorov 不等式。它右边和 Chebyshev 一样，左边却白送了“前面任何一步越界”的概率，原因是这些越界事件不独立，而是正相关。",
-      say: ["§41.3.iii 实际中遇到的分布几乎都有有限方差，所以先假设 E[Xᵢ²] < ∞。Example 41.3.3 说明有限均值不保证有限方差：取 Yᵢ = sgn(Xᵢ)√|Xᵢ|（Xᵢ 是圣彼得堡变形的分布），则 E[Yᵢ] = 0，但 E[Yᵢ²] = E|Xᵢ| = ∞。"],
+      say: ["§41.3.iii 实际中遇到的分布几乎都有有限方差，所以先假设 E[Xᵢ²] < ∞。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 2, ess: "引入带权的和 Tₙ。",
-      say: ["引入 Tₙ = X₁ + X₂/2 + ⋯ + Xₙ/n（作者说这一步不太好说出动机）。Claim 41.3.4：几乎每个世界里 Tₙ 收敛。"],
+    { v: "proof", st: 2, ess: "有限均值不保证有限方差。",
+      say: ["Example 41.3.3 说明有限均值不保证有限方差：取 Yᵢ = sgn(Xᵢ)√|Xᵢ|（Xᵢ 是圣彼得堡变形的分布），则 E[Yᵢ] = 0，但 E[Yᵢ²] = E|Xᵢ| = ∞。均值存在是因为 E|Yᵢ| = ∑_k 2^(k/2) · 2^(−k−1) = ∑_k 2^(−k/2)/2 有限，再由对称得 0（这句是本页补的）。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 3, ess: "Tₙ 各项方差之和有限。",
+    { v: "proof", st: 3, ess: "引入带权的和 Tₙ。",
+      say: ["引入 Tₙ = X₁ + X₂/2 + ⋯ + Xₙ/n（作者说这一步不太好说出动机）。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 4, ess: "要证：几乎每个世界里 Tₙ 收敛。",
+      say: ["Claim 41.3.4：几乎每个世界里 Tₙ 收敛。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 5, ess: "Tₙ 各项方差之和有限。",
       say: ["各项的方差之和有限：Var(Xᵢ/i) = Var(X₁)/i²，所以 ∑ Var(Xᵢ/i) = Var(X₁)(1 + 1/4 + 1/9 + ⋯) = Var(X₁) · π²/6 < ∞。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 4, ess: "Chebyshev 只管住一个时刻。",
-      say: ["Theorem 41.3.5（Chebyshev 不等式）的直观：Var(T₂₀₀₀ − T₁₀₀₀) = ∑_(i=1001)^(2000) Var(Xᵢ)/i² 很小，所以 T₂₀₀₀ 离 T₁₀₀₀ 很近。可要证收敛，得同时管住后面的每一步。"],
+    { v: "proof", st: 6, ess: "Chebyshev 的直观：两个时刻离得近。",
+      say: ["Theorem 41.3.5（Chebyshev 不等式）的直观：Var(T₂₀₀₀ − T₁₀₀₀) = ∑_(i=1001)^(2000) Var(Xᵢ)/i² 很小，所以 T₂₀₀₀ 离 T₁₀₀₀ 很近。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 5, ess: "Kolmogorov 不等式同时管住前面每一步。",
-      say: ["Theorem 41.3.6（Kolmogorov 不等式）：X₁, …, Xₙ 独立、均值 0，Sᵢ = X₁ + ⋯ + Xᵢ，则 μ(某个 i ≤ n 有 |Sᵢ| ≥ a) ≤ Var(Sₙ)/a²。右边和 Chebyshev 一样，左边却白送了前面每一步。"],
+    { v: "proof", st: 7, ess: "可中间每一步都要管住。",
+      say: ["可要证收敛，得同时管住后面的每一步。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 6, ess: "证明第一步：第一次越界的时刻。",
-      say: ["证明，第一步：Aᵢ 是“i 是第一个使 |Sᵢ| ≥ a 的下标”这个事件，Aᵢ 两两不交，左边等于 ∑ μ(Aᵢ)。在 Aᵢ 上 Sᵢ² ≥ a²，所以 a² μ(Aᵢ) ≤ E[Sᵢ² 1_(Aᵢ)]。"],
+    { v: "proof", st: 8, ess: "Kolmogorov 不等式。",
+      say: ["Theorem 41.3.6（Kolmogorov 不等式）：X₁, …, Xₙ 独立、均值 0，Sᵢ = X₁ + ⋯ + Xᵢ，则 μ(某个 i ≤ n 有 |Sᵢ| ≥ a) ≤ Var(Sₙ)/a²。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 7, ess: "第二步：后面的增量只会让平方变大。",
-      say: ["第二步：E[Sₙ² 1_(Aᵢ)] = E[Sᵢ² 1_(Aᵢ)] + 2E[Sᵢ 1_(Aᵢ)(Sₙ − Sᵢ)] + E[(Sₙ − Sᵢ)² 1_(Aᵢ)]。中间项为 0，因为 Sᵢ 1_(Aᵢ) 和 Sₙ − Sᵢ = Xᵢ₊₁ + ⋯ + Xₙ 独立且后者均值 0；最后一项 ≥ 0。"],
+    { v: "proof", st: 9, ess: "右边一样，左边白送了前面每一步。",
+      say: ["右边和 Chebyshev 一样，左边却白送了前面每一步。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 8, ess: "第三步：对第一次越界的时刻求和。",
+    { v: "proof", st: 10, ess: "第一步：按第一次越界的时刻分类。",
+      say: ["证明，第一步：Aᵢ 是“i 是第一个使 |Sᵢ| ≥ a 的下标”这个事件，Aᵢ 两两不交，左边等于 ∑ μ(Aᵢ)。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 11, ess: "在 Aᵢ 上 Sᵢ² ≥ a²。",
+      say: ["在 Aᵢ 上 Sᵢ² ≥ a²，所以 a² μ(Aᵢ) ≤ E[Sᵢ² 1_(Aᵢ)]。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 12, ess: "第二步：把 Sₙ 拆成 Sᵢ 加后面的增量再平方。",
+      say: ["第二步：把 Sₙ 写成 Sᵢ + (Sₙ − Sᵢ) 再平方展开（这半句是本页补的），E[Sₙ² 1_(Aᵢ)] = E[Sᵢ² 1_(Aᵢ)] + 2E[Sᵢ 1_(Aᵢ)(Sₙ − Sᵢ)] + E[(Sₙ − Sᵢ)² 1_(Aᵢ)]。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 13, ess: "中间项为 0，最后一项不小于 0。",
+      say: ["中间项为 0，因为 Sᵢ 1_(Aᵢ) 和 Sₙ − Sᵢ = Xᵢ₊₁ + ⋯ + Xₙ 独立且后者均值 0；最后一项 ≥ 0。Sᵢ 1_(Aᵢ) 只由 X₁, …, Xᵢ 决定，所以和后面的 Xᵢ₊₁, …, Xₙ 独立，再用第 40 章“独立时乘积的期望等于期望的乘积”（后一句是本页补的）。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 14, ess: "第三步：对第一次越界的时刻求和。",
       say: ["第三步：所以 a² μ(Aᵢ) ≤ E[Sₙ² 1_(Aᵢ)]，对 i 求和得 a² ∑ μ(Aᵢ) ≤ E[Sₙ²] = Var(Sₙ)。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 9, ess: "令 n 趋于无穷。",
+    { v: "proof", st: 15, ess: "令 n 趋于无穷。",
       say: ["Corollary 41.3.7：令 n → ∞，μ(某个 i 有 |Sᵢ| ≥ a) ≤ ∑ Var(Xᵢ)/a²。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 10, ess: "用在 Tₙ 的尾巴上，Tₙ 是 Cauchy 列。",
-      say: ["用在 Tₙ 的尾巴上：从第 m 项往后，μ(某个 i > m 有 |Tᵢ − Tₘ| ≥ ε/2) ≤ (4/ε²) ∑_(i>m) Var(X₁)/i² → 0。所以几乎每个世界里，对每个 ε 都有 n_ε 使 i, j ≥ n_ε 时 |Tᵢ − Tⱼ| < ε，即 Tₙ 是 Cauchy 列，从而收敛。"],
+    { v: "proof", st: 16, ess: "用在 Tₙ 的尾巴上。",
+      say: ["用在 Tₙ 的尾巴上：从第 m 项往后，μ(某个 i > m 有 |Tᵢ − Tₘ| ≥ ε/2) ≤ (4/ε²) ∑_(i>m) Var(X₁)/i² → 0。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 11, ess: "Tₙ 收敛推出平均值趋于 0。",
-      say: ["Claim 41.3.8：Tₙ 收敛的世界里 Mₙ → 0。由 Xₙ = n(Tₙ − Tₙ₋₁) 整理得 Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n；Tₙ 收敛，它的平均值也收敛到同一个数（Cesàro 平均），所以 Mₙ → 0。"],
+    { v: "proof", st: 17, ess: "Tₙ 是 Cauchy 列，所以收敛。",
+      say: ["所以几乎每个世界里，对每个 ε 都有 n_ε 使 i, j ≥ n_ε 时 |Tᵢ − Tⱼ| < ε，即 Tₙ 是 Cauchy 列，从而收敛。（i、j 都和 Tₘ 相差不到 ε/2，彼此就相差不到 ε；这句是本页补的。）"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
-    { v: "proof", st: 12, ess: "同一个世界里 Tₙ 收敛，平均值趋于 0。",
+    { v: "proof", st: 18, ess: "Tₙ 收敛的世界里，把平均值写成 Tₙ 的式子。",
+      say: ["Claim 41.3.8：Tₙ 收敛的世界里 Mₙ → 0。由 Xₙ = n(Tₙ − Tₙ₋₁) 整理得 Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n；整理的过程是 X₁ + ⋯ + Xₙ = ∑_(k=1)^n k(Tₖ − Tₖ₋₁) = nTₙ − (T₀ + ⋯ + Tₙ₋₁)，T₀ = 0，再除以 n（整理过程是本页补的）。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 19, ess: "收敛数列的平均值收敛到同一个数。",
+      say: ["Tₙ 收敛，它的平均值也收敛到同一个数（Cesàro 平均），所以 Mₙ → 0。"],
+      code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
+    { v: "proof", st: 20, ess: "同一个世界里 Tₙ 收敛，平均值趋于 0。",
       say: ["Exercise 41.3.9：反过来不成立，Mₙ → 0 不保证 Tₙ 收敛。左图在同一个世界里画出 Tₙ（橙）和 Mₙ（蓝）。"],
       code: "Tₙ = ∑_(i≤n) Xᵢ/i        ∑ Var(Xᵢ/i) = Var(X₁) · π²/6 < ∞        Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n → 0" },
     { v: "general", st: 1, ess: "本质上是，把太大的项剪成 0：剪掉的只有有限个，剪完后方差够小，就回到方差有限的情形。",
@@ -12360,30 +12792,45 @@ function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H
       say: ["§41.3.iv（补写）只假设 E|X₁| < ∞，E[X₁] = 0。截断：Yᵢ = Xᵢ · 1_(|Xᵢ|≤i)，也就是第 i 项的绝对值超过 i 时换成 0。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
     { v: "general", st: 2, ess: "被剪的概率之和有限。",
-      say: ["第一步：∑_(i≥1) μ(|Xᵢ| > i) = ∑_(i≥1) μ(|X₁| > i) ≤ ∫₀^∞ μ(|X₁| > t) dt = E|X₁| < ∞。第一个等号用同分布；不等号是因为 t ≤ i 时 μ(|X₁| > i) ≤ μ(|X₁| > t)；最后的等号用 Fubini 定理交换积分。"],
+      say: ["第一步：∑_(i≥1) μ(|Xᵢ| > i) = ∑_(i≥1) μ(|X₁| > i) ≤ ∫₀^∞ μ(|X₁| > t) dt = E|X₁| < ∞。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 3, ess: "Borel–Cantelli 引理。",
-      say: ["Borel–Cantelli 引理：一列事件的概率之和有限，则几乎每个世界里只发生有限个。证明：设 N 是发生的事件个数，E[N] = 概率之和 < ∞，所以 N 几乎必然有限。"],
+    { v: "general", st: 3, ess: "每个符号的理由。",
+      say: ["第一个等号用同分布；不等号是因为 t ≤ i 时 μ(|X₁| > i) ≤ μ(|X₁| > t)；最后的等号用 Fubini 定理交换积分：|X₁| = ∫₀^∞ 1_(t<|X₁|) dt，两边取期望再交换积分顺序（冒号后是本页补的）。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 4, ess: "几乎每个世界里只剪了有限个。",
+    { v: "general", st: 4, ess: "Borel–Cantelli 引理。",
+      say: ["Borel–Cantelli 引理：一列事件的概率之和有限，则几乎每个世界里只发生有限个。"],
+      code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
+    { v: "general", st: 5, ess: "证明：发生个数的期望有限。",
+      say: ["证明：设 N 是发生的事件个数，E[N] = 概率之和 < ∞，所以 N 几乎必然有限。这里 N = 1_(A₁) + 1_(A₂) + ⋯，单调收敛定理让期望和求和交换；如果 N = ∞ 的世界测度为正，E[N] 就会是 ∞（后两句是本页补的）。"],
+      code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
+    { v: "general", st: 6, ess: "几乎每个世界里只剪了有限个。",
       say: ["所以几乎每个世界里只有有限个 i 使 Xᵢ ≠ Yᵢ。有限项的差除以 n 趋于 0，所以 (X₁ + ⋯ + Xₙ)/n 和 (Y₁ + ⋯ + Yₙ)/n 的极限相同。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 5, ess: "剪完后的期望趋于 0。",
+    { v: "general", st: 7, ess: "剪完后的期望趋于 0。",
       say: ["第二步：E[Yᵢ] = E[X₁ 1_(|X₁|≤i)] → E[X₁] = 0（控制收敛定理，用 |X₁| 控制）。收敛数列的平均值收敛到同一个数，所以 (E[Y₁] + ⋯ + E[Yₙ])/n → 0。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 6, ess: "每个世界里的平方和有界。",
-      say: ["第三步：Var(Yᵢ) ≤ E[Yᵢ²] = E[X₁² 1_(|X₁|≤i)]。在每个世界里，令 m 是不小于 |X₁| 的最小正整数，用 ∑_(i≥m) 1/i² ≤ 1/m² + 1/m ≤ 2/m，得 ∑_i X₁² 1_(|X₁|≤i)/i² ≤ 2X₁²/m ≤ 2|X₁| + 2。"],
+    { v: "general", st: 8, ess: "方差不超过平方的期望。",
+      say: ["第三步：Var(Yᵢ) ≤ E[Yᵢ²] = E[X₁² 1_(|X₁|≤i)]。第一个不等号来自 Var(Y) = E[Y²] − E[Y]²（把 (Y − E[Y])² 展开再取期望）；等号用同分布（这两句理由是本页补的）。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 7, ess: "剪完后方差之和有限。",
+    { v: "general", st: 9, ess: "每个世界里的平方和有界。",
+      say: ["在每个世界里，令 m 是不小于 |X₁| 的最小正整数，用 ∑_(i≥m) 1/i² ≤ 1/m² + 1/m ≤ 2/m，得 ∑_i X₁² 1_(|X₁|≤i)/i² ≤ 2X₁²/m ≤ 2|X₁| + 2。"],
+      code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
+    { v: "general", st: 10, ess: "尾和的估计：用积分压住。",
+      say: ["上一步的两个细节（本页补的）：只有 i ≥ |X₁| 的项不为 0，也就是 i ≥ m；第一项 1/m² 单独留下，其余每项 1/i² ≤ ∫_(i−1)^i dt/t²，加起来 ≤ ∫_m^∞ dt/t² = 1/m。"],
+      code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
+    { v: "general", st: 11, ess: "剪完后方差之和有限。",
       say: ["取期望（单调收敛定理交换求和与期望）：∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 8, ess: "中心化后用方差有限的证明。",
-      say: ["第四步：Zᵢ = Yᵢ − E[Yᵢ] 独立、均值 0，∑ Var(Zᵢ/i) < ∞。这正是方差有限的证明里用到的全部条件：Kolmogorov 不等式推出 ∑ Zᵢ/i 几乎必然收敛，再用 Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n 那一步，得到 (Z₁ + ⋯ + Zₙ)/n → 0。"],
+    { v: "general", st: 12, ess: "中心化后满足方差有限证明的全部条件。",
+      say: ["第四步：Zᵢ = Yᵢ − E[Yᵢ] 独立、均值 0，∑ Var(Zᵢ/i) < ∞。这正是方差有限的证明里用到的全部条件："],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 9, ess: "合起来：平均值几乎必然趋于 0。",
+    { v: "general", st: 13, ess: "照搬方差有限的证明。",
+      say: ["Kolmogorov 不等式推出 ∑ Zᵢ/i 几乎必然收敛，再用 Mₙ = Tₙ − (T₀ + ⋯ + Tₙ₋₁)/n 那一步，得到 (Z₁ + ⋯ + Zₙ)/n → 0。"],
+      code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
+    { v: "general", st: 14, ess: "合起来：平均值几乎必然趋于 0。",
       say: ["合起来：(Y₁ + ⋯ + Yₙ)/n = (Z₁ + ⋯ + Zₙ)/n + (E[Y₁] + ⋯ + E[Yₙ])/n → 0 + 0；再由第一步，Mₙ → 0 几乎必然。别的写法可看 Durrett《Probability: Theory and Examples》第 5 版 §2.4。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" },
-    { v: "general", st: 10, ess: "模拟：超出截断线的点只有几个。",
+    { v: "general", st: 15, ess: "模拟：超出截断线的点只有几个。",
       say: ["左图：一个均值有限、方差无限的分布（对称，μ(|X| > t) = t^(−1.5)，t ≥ 1），一个世界里前 2000 项的 |Xᵢ| 和截断线 |x| = i（对数坐标）；超出截断线的点（红）只有几个，期望个数 ∑ i^(−1.5) ≈ 2.61。"],
       code: "Yᵢ = Xᵢ 1_(|Xᵢ|≤i)        ∑ μ(Xᵢ ≠ Yᵢ) ≤ E|X₁| < ∞        ∑ Var(Yᵢ)/i² ≤ 2E|X₁| + 2 < ∞        ⇒ Mₙ → 0 几乎必然" }
   ];
