@@ -28,7 +28,7 @@
   .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
   .view[hidden] { display: none; }
   h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
-  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; }
 
   .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
   svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
@@ -146,18 +146,18 @@
   .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
 
   .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
-  .caption .pov { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); color: var(--ink); font-size: 15.5px; line-height: 1.7; border-radius: 0 6px 6px 0; max-width: 52em; }
+  .caption .pov { margin: 0 0 12px; padding: 10px 14px; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--panel)); color: var(--ink); font-size: 15.5px; line-height: 1.7; border-radius: 0 6px 6px 0; }
   .caption .pov b { color: var(--accent); }
-  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; text-wrap: pretty; }
   .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
-  .caption .say.list { font-size: 17px; font-weight: 400; max-width: 46em; }
+  .caption .say.list { font-size: 17px; font-weight: 400; }
   .caption .say ol.steps { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 6px; }
   .caption .say ol.steps li { padding-left: 4px; line-height: 1.7; }
   .caption .say ol.steps li::marker { color: var(--accent); font-weight: 600; }
   .caption .say .paras p { margin: 0 0 8px; line-height: 1.7; }
   .caption .say .paras p:last-child { margin-bottom: 0; }
   .caption .code .ci { display: block; }
-  .caption .ess { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 600; max-width: 42em; text-wrap: pretty; }
+  .caption .ess { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 600; text-wrap: pretty; }
 
   .nav { display: flex; align-items: center; gap: 14px; }
   .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
@@ -25418,7 +25418,21 @@ if (typeof module !== "undefined") module.exports = TEX;
     window.__texBusy++;
     chain = chain.then(function () { MathJax.typesetClear(); return MathJax.typesetPromise(els); })
       .catch(function (e) { console.error(e); })
-      .then(function () { fitDiagram(P); window.__texBusy--; });
+      .then(function () { glueMath(els); fitDiagram(P); window.__texBusy--; });
+  }
+  /* 公式后面紧跟的中文标点不单独换到下一行开头：把公式和这个标点包进同一个不换行的 span */
+  function glueMath(els) {
+    els.forEach(function (el) {
+      if (el.tagName === "svg" || el.tagName === "g" || el instanceof SVGElement) return;
+      Array.prototype.forEach.call(el.querySelectorAll("mjx-container"), function (mc) {
+        if (mc.parentNode.classList && mc.parentNode.classList.contains("mglue")) return;
+        var nx = mc.nextSibling;
+        if (!nx || nx.nodeType !== 3 || !/^[，。；：、）！？”]/.test(nx.textContent)) return;
+        var sp = document.createElement("span"); sp.className = "mglue"; sp.style.whiteSpace = "nowrap";
+        mc.parentNode.insertBefore(sp, mc); sp.appendChild(mc);
+        sp.appendChild(document.createTextNode(nx.textContent.charAt(0))); nx.textContent = nx.textContent.slice(1);
+      });
+    });
   }
   /* 图按内容裁边：量出画了东西的范围，四周留 28 的白边，把 viewBox 缩到这个范围，图就放大到占满卡片；内容窄于 820 时按 820 算，免得字放得比正文还大 */
   function fitDiagram(P) {
