@@ -2324,7 +2324,8 @@ var ZONES = {
 "matrix": "线性映射和矩阵",
 "rank": "子空间和秩",
 "lagr": "Lagrange 插值",
-"evil": "矩阵的教法"
+"evil": "矩阵的教法",
+"prob": "习题"
 },
 "p4-eigen": {
 "why": "为什么要特征值",
@@ -7567,7 +7568,8 @@ function MAT(A, root, x, y, M, title, o) {
 
 /* ===== 第 9 章 向量空间 ===== */
 (function () {
-  function draw(A, root, s) {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
+  function oldDraw(A, root, s) {
     if (s.v === "def") {
       var st = s.st || 3;
       if (st === 1) {
@@ -7694,102 +7696,363 @@ function MAT(A, root, x, y, M, title, o) {
       TEXTS(A, root, 520, 200, st === 2 ? ["{2}：r · 2 = 0 只有 r = 0，线性无关；", "ℤ 的基只能是 {1} 或 {−1}，加什么都补不成。"] : ["{2, 3}：1 = 3 − 2，张成 ℤ；", "只留 {2} 只能得偶数，只留 {3} 只能得 3 的倍数。", "替代品：有限生成模；自由模（有基，基的大小叫秩），", "例：ℤ[√2] 有基 {1, √2}，秩 2。"], INK);
     }
   }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  function blobX(A, root, cx, cy, rx, ry, col, op) { A.mk("ellipse", { cx: cx, cy: cy, rx: rx, ry: ry, fill: col, "fill-opacity": op == null ? 0.08 : op, stroke: col, "stroke-width": 2 }, root); }
+  function P3(x, y, z) { return [300 + x * 70 - y * 40, 260 - z * 60 + y * 30]; }
+  function L3(A, root, a, b, c, w, d) { var p = P3.apply(null, a), q = P3.apply(null, b); LINE(A, root, "M" + p.join(" ") + " L" + q.join(" "), c, w || 1.5, d); }
+  function A3(A, root, b, cls, lab) { var p = P3(0, 0, 0), q = P3.apply(null, b); A.arrow(root, "M" + p.join(" ") + " L" + q.join(" "), cls || ""); if (lab) T(A, root, q[0] + 8, q[1] - 6, lab, { code: true, bold: true, color: cls === "warm" ? WM : cls === "back" ? GD : AC }); }
+  function axes3(A, root) { L3(A, root, [0, 0, 0], [3, 0, 0], MU); L3(A, root, [0, 0, 0], [0, 3.5, 0], MU); L3(A, root, [0, 0, 0], [0, 0, 3], MU); }
+
+  var OLD = [{"v": "def", "st": 1, "ess": "本质上是，模就是一堆能相加的东西，再规定环里的数怎么去乘它们。", "pov": "这一章的目的是定义向量空间和基，作者说它们是直观的概念。向量空间就是系数取在域里的模；向量和向量之间不必能相乘。", "say": ["§9.1 复习：环是能加、能减、能乘（乘法可交换）的结构，例如 ℤ；如果每个非零元素都能取倒数，环就叫域，例如 ℝ、ℂ。", "§9.2 定义 R-模：先有一个阿贝尔群 M（能加、能减、有 0），再规定 R 里的元素 r 乘 M 里的元素 m 得到 r·m ∈ M。"], "code": "Definition 9.2.5：R-模        向量空间 = 系数取自域的模"}, {"v": "def", "st": 2, "ess": "本质上是，数乘要守四条规矩；系数是域时，模就叫向量空间。", "say": ["这个数乘要满足四条：r₁·(r₂·m) = (r₁r₂)·m；(r₁ + r₂)·m = r₁·m + r₂·m；r·(m₁ + m₂) = r·m₁ + r·m₂；1·m = m。", "R 是域时，R-模就叫 R-向量空间：M 里的元素叫向量，R 里的元素叫标量。"], "code": "Definition 9.2.5：R-模        向量空间 = 系数取自域的模"}, {"v": "def", "st": 3, "ess": "本质上是，二次多项式、复数相加、乘实数都不跑出去，所以是实数上的向量空间；向量之间不必能相乘。", "say": ["第一行的例子：两个二次多项式 ax² + bx + c 相加还是二次多项式，乘一个实数也还是，所以它们组成 ℝ-向量空间；两个二次多项式相乘会变成四次，但向量空间不要求向量之间能相乘。", "ℂ 这一行：(a + bi) + (c + di) 和 r·(a + bi) 都还在 ℂ 里，所以 ℂ 是 ℝ-向量空间。"], "code": "Definition 9.2.5：R-模        向量空间 = 系数取自域的模"}, {"v": "def", "st": 4, "ess": "本质上是，乘的数从哪里取很要紧：ℚ[√2] 乘有理数不出去，乘 √3 就出去了；任何阿贝尔群都能用整数去乘。", "say": ["ℚ[√2] 这一行：a + b√2（a, b ∈ ℚ）乘有理数还在 ℚ[√2] 里，乘 √3 就出去了，所以它是 ℚ-向量空间，不是 ℝ-向量空间。", "最后一行：任何阿贝尔群都是 ℤ-模，n ≥ 0 时 n·g 规定成 g 加 n 次，(−n)·g 规定成 n·(−g)；例如 ℤ/100ℤ 里 3·7 = 7 + 7 + 7 = 21。"], "code": "Definition 9.2.5：R-模        向量空间 = 系数取自域的模"}, {"v": "def", "st": 5, "ess": "本质上是，维数要等有了基才能数：一组基里有几个向量，空间就是几维。", "say": ["表里的维数这一列，等 §9.4 定义了基才能算：维数就是一组基里有几个向量。"], "code": "Definition 9.2.5：R-模        向量空间 = 系数取自域的模"}, {"v": "basis", "st": 1, "ess": "本质上是，二次多项式的 x² 项、x 项、常数项各管各的，所以空间拆成三份 ℝ 的直和。", "pov": "如果你看不出这里的定理为什么“应该”成立，你就做错了，要回去重新找直觉。x²、x、1 三项“互不说话”，所以二次多项式空间最好看成三份 ℝ 的直和。有了基，就能用系数指定任何向量，把向量当成一组数。", "say": ["§9.3 先看二次多项式 ax² + bx + c：x² 项、x 项、常数项各管各的，改 a 不影响 b 和 c。", "所以把它拆成三份：ℝx² = {ax²}，ℝx = {bx}，ℝ = {c}，每一份都像一条 ℝ。", "每个二次多项式都能唯一地写成这三份里各取一个相加，这件事记作 V = ℝx² ⊕ ℝx ⊕ ℝ。"], "code": "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大"}, {"v": "basis", "st": 2, "ess": "本质上是，平面上每个向量唯一地写成 x 轴上一个加 y 轴上一个，这就是直和。", "say": ["M 的子模是 M 的一个子集，对加法和数乘封闭，自己也是模；上面的 ℝx²、ℝx、ℝ 都是 V 的子模。", "Definition 9.3.1：M₁、M₂ 是 M 的子模，如果 M 的每个元素都能唯一地写成 m₁ + m₂（m₁ ∈ M₁，m₂ ∈ M₂），就写 M = M₁ ⊕ M₂；例如 ℝ² = X ⊕ Y，X 是 x 轴，Y 是 y 轴。"], "code": "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大"}, {"v": "basis", "st": 3, "ess": "本质上是，一组向量能用不全为 0 的系数凑出 0，就不线性无关。", "say": ["§9.4 线性组合是 r₁v₁ + ⋯ + rₙvₙ 这样的和；系数全是 0 的叫平凡组合。", "线性无关：等于 0 的线性组合只有平凡组合。例如 3 + x²、x + 1、5 + 2x + x² 不线性无关，因为 (3 + x²) + 2(x + 1) − (5 + 2x + x²) = 0。"], "code": "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大"}, {"v": "basis", "st": 4, "ess": "本质上是，一组向量凑不出某个向量，就不张成整个空间。", "say": ["张成：每个 v 都能写成它们的线性组合。同样这三个也不张成 V，因为 x² 写不出来。"], "code": "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大"}, {"v": "basis", "st": 5, "ess": "本质上是，基就是每个向量都能唯一地用它们拼出来的一组向量，于是向量就变成一组系数。", "say": ["基：每个 v 都能唯一地写成它们的线性组合，等价于既线性无关又张成；例如 1、x、x² 是 V 的一组基。"], "code": "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大"}, {"v": "basis", "st": 6, "ess": "本质上是，线性无关的向量能一个个换掉张成组里的向量，所以张成组不会比无关组少；两组基因此一样大，这个数就是维数。", "say": ["维数定理（Theorem 9.4.7）的证明思路：设 v₁, …, vₙ 张成，w₁, …, wₘ 线性无关；每放进一个 w，就能换掉一个 v，换完仍然张成，所以 n ≥ m。", "两组基都既张成又线性无关，用两次 n ≥ m 就得到两组基一样大；这个个数叫维数，所以二次多项式的空间 V 是 3 维。"], "code": "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大"}, {"v": "matrix", "st": 1, "ess": "本质上是，线性映射就是保持加法和数乘的映射；每个 n 维空间都和 n 元数组一样。", "pov": "矩阵乘法是由映射的复合推出来的定理，不是随便给的配方——作者把高中那张配方图调侃成“信我就行”。“矩阵是指定 V 到 W 的线性映射最懒的方式”：映射由它在基上的值决定，矩阵只是把这些值记下来。单位矩阵叫这个名字，因为它编码恒等映射，它的各列就是基向量本身。", "say": ["§9.5 线性映射 T: V → W 满足两条：T(v₁ + v₂) = T(v₁) + T(v₂)，T(a·v) = a·T(v)；例如 (a, b, c) ↦ 4a + 2b + c 是 ℝ³ → ℝ 的线性映射。", "线性映射是双射时叫同构，记作 V ≅ W。", "取 V 的一组基 e₁, …, eₙ，把 a₁e₁ + ⋯ + aₙeₙ 送到 (a₁, …, aₙ)，这个映射是同构，所以每个 n 维空间都同构于 kⁿ。"], "code": "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)"}, {"v": "matrix", "st": 2, "ess": "本质上是，每个向量都是基向量的组合，所以只要知道基向量送到哪里，整个线性映射就定了。", "say": ["§9.6 在 ℝ² 里，每个向量都写成 (x, y) = x·e₁ + y·e₂，其中 e₁ = (1, 0)，e₂ = (0, 1)。", "对这个式子用线性映射的两条性质，得到 T(x, y) = x·T(e₁) + y·T(e₂)；所以知道 T(e₁) 和 T(e₂)，就能算出 T 在任何点的值。"], "code": "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)"}, {"v": "matrix", "st": 3, "ess": "本质上是，把基向量的去向一列一列记下来，就是矩阵。", "say": ["书里的例子：T(e₁) = (1, 3)，T(e₂) = (2, 4)，于是 T(50, 70) = 50·(1, 3) + 70·(2, 4) = (190, 430)。", "Definition 9.6.1：把 T(e₁) 当第一列、T(e₂) 当第二列，拼成的 2 × 2 数表就是 T 的矩阵，这里是 ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧；图里蓝色箭头是 T(e₁)，橙色箭头是 T(e₂)。"], "code": "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)"}, {"v": "matrix", "st": 4, "ess": "本质上是，两个映射先后做，复合的矩阵也是一列一列算出来的：看基向量先后被送到哪里。", "say": ["再给一个线性映射 S：S(e₁) = (5, 7)，S(e₂) = (6, 8)。复合 S ∘ T 的第一列是 S(T(e₁)) = S(1, 3) = 1·(5, 7) + 3·(6, 8) = (23, 31)。", "第二列是 S(T(e₂)) = S(2, 4) = 2·(5, 7) + 4·(6, 8) = (34, 46)，所以 S ∘ T 的矩阵是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧。"], "code": "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)"}, {"v": "matrix", "st": 5, "ess": "本质上是，高中“行乘列”的规则，算的正是映射复合，所以矩阵乘法满足结合律。", "say": ["按高中的乘法规则算 ⟦\\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}⟧ ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧，第一列做的是 5·1 + 6·3 = 23、7·1 + 8·3 = 31，和上面的乘加一样，结果也是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧：矩阵乘法就是映射复合。"], "code": "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)"}, {"v": "rank", "st": 1, "ess": "本质上是，核和张成的集合都对加法和数乘封闭，所以都是子空间。", "say": ["§9.7 子空间：V 的一个子集，用 V 的加法和数乘，自己也是向量空间。", "两个例子：核 ker T = {v ∈ V | T(v) = 0}，以及 v₁, …, vₘ 张成的集合 {a₁v₁ + ⋯ + aₘvₘ}；两者都对加法和数乘封闭，所以都是子空间。"], "code": "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T"}, {"v": "rank", "st": 2, "ess": "本质上是，先取核的一组基，再补几个向量补成整个空间的一组基。", "say": ["基扩充定理：子空间的一组基，总能在 V 里再补几个向量，变成 V 的一组基。", "给 T: V → W 选基的第一步：取 ker T 的一组基 eₖ₊₁, …, eₙ，再用基扩充补上 e₁, …, eₖ，得到 V 的一组基。"], "code": "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T"}, {"v": "rank", "st": 3, "ess": "本质上是，补上的那几个基向量不会被压成 0，它们的像线性无关，可以当成另一边的基的开头。", "say": ["第二步：e₁, …, eₖ 张成的子空间和 ker T 合起来是 V 的一组基，所以两者只交于 0；也就是说，这个子空间里只有 0 被 T 送到 0。", "所以 a₁T(e₁) + ⋯ + aₖT(eₖ) = T(a₁e₁ + ⋯ + aₖeₖ) = 0 只能是 a₁e₁ + ⋯ + aₖeₖ = 0，系数全是 0：T(e₁), …, T(eₖ) 线性无关。令 fᵢ = T(eᵢ)，再用基扩充补成 W 的一组基 f₁, …, fₘ。"], "code": "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T"}, {"v": "rank", "st": 4, "ess": "本质上是，选好两边的基，任何线性映射都只是把一部分基向量一一送过去、其余全部压成 0。", "say": ["Theorem 9.7.6：在这两组基下，T 的样子最简单：i ≤ k 时 T(eᵢ) = fᵢ，i > k 时 T(eᵢ) = 0。", "T 的像 im T 是所有 T(v) 组成的子空间；在这两组基下，它由 f₁, …, fₖ 张成。"], "code": "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T"}, {"v": "rank", "st": 5, "ess": "本质上是，送过去的维数加上压掉的维数，等于原空间的维数。", "say": ["数一数基向量：ker T 有 n − k 个，im T 有 k 个，加起来是 n = dim V，这就是秩–零化度定理。", "图里 T(a, b, c) = 4a + 2b + c：ker T 的基取 (1, 0, −4)、(0, 1, −2)，再补上 (0, 0, 1) 得到 ℝ³ 的基；T(0, 0, 1) = 1 就是 ℝ 的基 f₁。所以 dim ker T = 2，dim im T = 1，2 + 1 = 3。"], "code": "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T"}, {"v": "lagr", "hi": 1, "ess": "本质上是，把多项式送到它在 n + 1 个点上的取值，这个映射不会把两个不同的多项式送到同一组值，而两边一样大，所以每组值恰好对应一个多项式。", "pov": "证明 Lagrange 插值只需要注意一件事：维数相同的空间之间的单射线性映射，一定是双射。", "say": ["§9.8 要证：给 n + 1 个横坐标互不相同的点 (xᵢ, yᵢ)，恰好有一个次数 ≤ n 的多项式 P 经过它们；n = 1 时就是两点确定一条直线。", "例子：取 ⟦n = 2⟧，三个点 ⟦(0, 1)⟧、⟦(1, 3)⟧、⟦(2, 7)⟧，横坐标 ⟦0, 1, 2⟧ 互不相同；要证恰好有一个次数 ⟦\\le 2⟧ 的 ⟦P⟧ 满足 ⟦P(0) = 1⟧、⟦P(1) = 3⟧、⟦P(2) = 7⟧。", "证明的思路：用一个映射 ⟦T⟧ 把“多项式”送到“它在这几个点上的取值”，再证 ⟦T⟧ 是双射：满射给出存在，单射给出唯一。"], "code": "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）"}, {"v": "lagr", "hi": 2, "ess": "本质上是，次数不超过 n 的多项式由 n + 1 个系数决定，所以它们组成一个 n + 1 维的空间；取值那一边也是 n + 1 维。", "say": ["取 V = 次数 ≤ n 的实多项式，它有基 1, x, …, xⁿ，所以 dim V = n + 1。", "取 W = ℝⁿ⁺¹，dim W = n + 1。", "例子：⟦n = 2⟧ 时，⟦V⟧ 是所有 ⟦ax^2 + bx + c⟧，基是 ⟦1, x, x^2⟧，⟦\\dim V = 3⟧；⟦W = \\mathbb{R}^3⟧，⟦\\dim W = 3⟧。"], "code": "dim V = dim W = n + 1"}, {"v": "lagr", "hi": 3, "ess": "本质上是，T 把一个多项式送到它在 n + 1 个点上的取值；要找的多项式，就是被 T 送到 (y₁, …, yₙ₊₁) 的那一个。", "say": ["定义 T: V → W，P ↦ (P(x₁), …, P(xₙ₊₁))。T 是线性的，因为 (P + Q)(xᵢ) = P(xᵢ) + Q(xᵢ)，(cP)(xᵢ) = c·P(xᵢ)。", "例子：⟦T(ax^2 + bx + c) = (c,\\ a + b + c,\\ 4a + 2b + c)⟧；要找的 ⟦P⟧ 就是满足 ⟦T(P) = (1, 3, 7)⟧ 的那个。"], "code": "T(P) = (P(x₁), …, P(xₙ₊₁))"}, {"v": "lagr", "hi": 4, "ess": "本质上是，一个次数不超过 n 的多项式在 n + 1 个点上都取 0，只能是零多项式，所以两个不同的多项式不会有同一组取值。", "say": ["T 是单射：如果 T(P) = 0，P 在 n + 1 个不同的点上取 0；次数 ≤ n 的非零多项式最多有 n 个根，所以 P 只能是零多项式，ker T = {0}。", "“最多 ⟦n⟧ 个根”的原因：⟦P(r) = 0⟧ 时 ⟦P(x) = (x - r)\\,Q(x)⟧，⟦Q⟧ 的次数比 ⟦P⟧ 少 ⟦1⟧；次数 ⟦\\le n⟧ 的非零多项式最多这样提出 ⟦n⟧ 个因子。", "⟦\\ker T = \\{0\\}⟧ 推出单射：如果 ⟦T(P) = T(Q)⟧，由线性 ⟦T(P - Q) = T(P) - T(Q) = 0⟧，所以 ⟦P - Q = 0⟧，也就是 ⟦P = Q⟧。"], "code": "ker T = {0} ⇒ T 单射：唯一"}, {"v": "lagr", "hi": 5, "ess": "本质上是，T 什么都没压成 0，所以 n + 1 维全部送了过去；W 也只有 n + 1 维，于是每一组取值都被送到了。", "say": ["T 是满射：由秩–零化度定理 dim V = dim ker T + dim im T，得到 dim im T = n + 1 − 0 = n + 1 = dim W，所以 im T = W。", "⟦\\dim \\operatorname{im} T = \\dim W⟧ 推出 ⟦\\operatorname{im} T = W⟧：⟦\\operatorname{im} T⟧ 的一组基有 ⟦n + 1⟧ 个线性无关的向量，在 ⟦n + 1⟧ 维的 ⟦W⟧ 里它们已经是一组基，张成整个 ⟦W⟧。", "满射说明每组 (y₁, …, yₙ₊₁) 都有一个 P 满足 T(P) = (y₁, …, yₙ₊₁)，也就是存在；单射说明这样的 P 只有一个，也就是唯一。"], "code": "dim im T = n + 1 ⇒ T 满射：存在"}, {"v": "lagr", "hi": 6, "ess": "本质上是，存在而且唯一的那个多项式可以直接解出来：三个条件给出三个系数。", "say": ["例子：第一个条件 ⟦P(0) = c = 1⟧；第二个 ⟦P(1) = a + b + 1 = 3⟧，得到 ⟦a + b = 2⟧；第三个 ⟦P(2) = 4a + 2b + 1 = 7⟧，得到 ⟦2a + b = 3⟧。", "两式相减得 ⟦a = 1⟧，再得 ⟦b = 1⟧，所以 ⟦P(x) = x^2 + x + 1⟧；检查：⟦P(0) = 1⟧，⟦P(1) = 3⟧，⟦P(2) = 4 + 2 + 1 = 7⟧。证明本身没有解方程，只用了维数和单射。", "图里的三个点和多项式 x² + x + 1 是我加的演示。"], "code": "P(x) = x² + x + 1"}, {"v": "evil", "st": 1, "ess": "本质上是，矩阵里的数取决于选了哪组基，所以作者主张先讲不依赖基的线性映射。", "pov": "“数组是邪恶的”：矩阵掩盖了它编码的是映射，那些数字本身没有意义。作者认为不依赖基的讲法“在道理上是正确的”，换成他自己选，会毫不犹豫地选它。在一般的环上，维数理论会失效（例如 ℤ 里的 {2}），可用的替代品是有限生成模和自由模。", "say": ["§9.9 是作者的教学观点：高中先把矩阵当成一堆数来教，把乘法规则当成定义背下来。", "这样讲看不见矩阵背后的线性映射，而且矩阵里的每个数都取决于选了哪组基。", "作者更喜欢的讲法：先讲向量空间和线性映射，不依赖基；要计算时再选基，写成矩阵。"], "code": "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P"}, {"v": "evil", "st": 2, "ess": "本质上是，系数换成整数时，线性无关的 {2} 补不成基。", "say": ["§9.10 一般的模：在向量空间里，线性无关的向量组总能补成基，张成的向量组总能删成基；系数取自一般的环时，这两条会失败。", "把 ℤ 看成 ℤ-模：{2} 线性无关（r·2 = 0 只有 r = 0），但补不成基，因为 ℤ 的基只能是 {1} 或 {−1}。"], "code": "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P"}, {"v": "evil", "st": 3, "ess": "本质上是，张成整数的 {2, 3} 也删不成基，所以一般的模不好说维数，只好改说有限生成和自由。", "say": ["{2, 3} 张成 ℤ（因为 1 = 3 − 2），但删掉哪一个都不再张成。所以一般的模不好定义维数。", "可用的替代品：有限生成模是有有限生成集的模；自由模是有基的模，基的大小叫秩。例如 ℤ[√2] 有基 {1, √2}，是秩 2 的自由 ℤ-模。"], "code": "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P"}];
+  function fig(A, root, v, st) {
+    if (v === "def" && st === 1) { oldDraw(A, root, OLD[0]);
+      return; }
+    if (v === "def" && st === 2) { var X = function (x) { return 300 + x * 80; }, Y = function (y) { return 260 - y * 32; }; LINE(A, root, "M" + X(-2.6) + " 260 H" + X(2.6), MU, 1); LINE(A, root, "M300 " + Y(6) + " V" + Y(-4), MU, 1);
+ PLOT(A, root, function (x) { return x * x + 1; }, -2.2, 2.2, X, Y, { color: AC }); PLOT(A, root, function (x) { return x - 2; }, -2.2, 2.2, X, Y, { color: WM }); PLOT(A, root, function (x) { return x * x + x - 1; }, -2.5, 2, X, Y, { color: GD, w: 3.5 });
+ lab(A, root, 560, 160, "x² + 1", AC, { code: true }); lab(A, root, 560, 194, "x − 2", WM, { code: true }); lab(A, root, 560, 228, "相加：x² + x − 1，还是次数 ≤ 2", GD, { code: true }); T(A, root, 560, 262, "两条曲线逐点高度相加", { color: MU });
+      return; }
+    if (v === "def" && st === 3) { var ox = 140, oy = 380, u = 45; PLANE(A, root, ox, oy, u, -1, 8, -1, 7); VEC(A, root, ox, oy, u, 2, 1, "", "m₁", 6, 14); VEC(A, root, ox, oy, u, 1, 2, "warm", "m₂", -24, -4); VEC(A, root, ox, oy, u, 3, 3, "back", "m₁ + m₂", 6, -4);
+ VEC(A, root, ox, oy, u, 4, 2, "", "", 0, 0); VEC(A, root, ox, oy, u, 2, 4, "warm", "", 0, 0); VEC(A, root, ox, oy, u, 6, 6, "back", "2(m₁ + m₂) = 2m₁ + 2m₂", -60, -10);
+ LINE(A, root, "M" + (ox + 4 * u) + " " + (oy - 2 * u) + " L" + (ox + 6 * u) + " " + (oy - 6 * u) + " L" + (ox + 2 * u) + " " + (oy - 4 * u), MU, 1, "4 3");
+ lab(A, root, 560, 180, "先加再放大 2 倍", INK); T(A, root, 560, 214, "= 各自放大 2 倍再加", { color: MU }); T(A, root, 560, 248, "整个平行四边形一起放大", { color: MU });
+      return; }
+    if (v === "def" && st === 4) { A.chip(root, 80, 150, "x² + 1", "found"); T(A, root, 200, 168, "+", { code: true, size: 20 }); A.chip(root, 230, 150, "−x² + x", "found"); T(A, root, 370, 168, "=", { code: true, size: 20 }); A.chip(root, 410, 150, "x + 1", "new"); T(A, root, 530, 168, "次数 1：跑出去了", { color: BD, bold: true });
+ T(A, root, 80, 110, "两个都是“次数恰为 2”", { color: MU }); T(A, root, 80, 280, "“次数恰为 2”的集合对加法不封闭，也不含 0", { bold: true }); T(A, root, 80, 314, "“次数至多为 2”就没这个问题", { color: GD });
+      return; }
+    if (v === "def" && st === 5) { oldDraw(A, root, OLD[2]);
+      return; }
+    if (v === "def" && st === 6) { oldDraw(A, root, OLD[3]);
+      return; }
+    if (v === "def" && st === 7) { axes3(A, root); var C = [[2, -1, -1], [-1, 2, -1], [-1, -1, 2]]; var a = P3(2, -1, -1), b = P3(-1, 2, -1), c = P3(-1, -1, 2); A.mk("path", { d: "M" + a.join(" ") + " L" + b.join(" ") + " L" + c.join(" ") + " Z", fill: "var(--accent)", "fill-opacity": 0.18, stroke: AC, "stroke-width": 2 }, root);
+ A3(A, root, [1, -1, 0], "", "(1, −1, 0)"); A3(A, root, [1, 0, -1], "warm", "(1, 0, −1)"); A3(A, root, [2, -1, -1], "back", "(2, −1, −1)");
+ lab(A, root, 620, 180, "过原点的一片平面", AC); T(A, root, 620, 214, "两个向量相加：仍在平面上", { color: MU }); T(A, root, 620, 248, "(1, −1, 0) + (1, 0, −1) = (2, −1, −1)", { code: true, color: GD });
+      return; }
+    if (v === "def" && st === 8) { oldDraw(A, root, OLD[4]);
+      return; }
+    if (v === "basis" && st === 1) { oldDraw(A, root, OLD[5]);
+      return; }
+    if (v === "basis" && st === 2) { oldDraw(A, root, OLD[6]);
+      return; }
+    if (v === "basis" && st === 3) { LINE(A, root, "M80 160 H380", AC, 4); T(A, root, 80, 140, "M", { code: true, bold: true, color: AC }); DOT(A, root, 260, 160, AC, false, 6); T(A, root, 260, 140, "m", { code: true, color: AC });
+ LINE(A, root, "M80 320 H380", WM, 4); T(A, root, 80, 300, "N", { code: true, bold: true, color: WM }); DOT(A, root, 180, 320, WM, false, 6); T(A, root, 180, 300, "n", { code: true, color: WM });
+ A.arrow(root, "M400 240 L500 240"); var ox = 560, oy = 380, u = 40; LINE(A, root, "M" + ox + " " + oy + " H" + (ox + 7 * u), AC, 3); LINE(A, root, "M" + ox + " " + oy + " V" + (oy - 6 * u), WM, 3); for (var i = 1; i <= 6; i++) for (var j = 1; j <= 5; j++) DOT(A, root, ox + i * u, oy - j * u, MU, false, 2);
+ DOT(A, root, ox + 4.5 * u, oy - 2.5 * u, GD, false, 7); T(A, root, ox + 4.5 * u + 8, oy - 2.5 * u - 8, "(m, n)", { code: true, color: GD, bold: true }); T(A, root, ox, oy + 30, "M ⊕ N：两条互不相干的线配成对", { code: true, color: MU });
+      return; }
+    if (v === "basis" && st === 4) { oldDraw(A, root, OLD[7]);
+      return; }
+    if (v === "basis" && st === 5) { axes3(A, root); T(A, root, P3(3.1, 0, 0)[0], P3(3.1, 0, 0)[1] + 16, "常数项 c", { size: 12, color: MU }); T(A, root, P3(0, 3.6, 0)[0] - 40, P3(0, 3.6, 0)[1] - 6, "x 的系数 b", { size: 12, color: MU }); T(A, root, P3(0, 0, 3.1)[0] + 6, P3(0, 0, 3.1)[1], "x² 的系数 a", { size: 12, color: MU });
+ var u = [1, 0, 1 / 3], v = [1, 1, 0]; var q = [[-1, -1], [3, -1], [3, 2], [-1, 2]].map(function (t) { return P3(t[0] * 0.8 * u[0] + t[1] * v[0], t[1] * v[1], t[0] * 0.8 * u[2] * 3 / 3 + 0); }); A.mk("path", { d: "M" + q.map(function (p) { return p.join(" "); }).join(" L") + " Z", fill: "var(--accent)", "fill-opacity": 0.15, stroke: AC }, root);
+ A3(A, root, [3, 0, 1], "", "3 + x²"); A3(A, root, [1, 1, 0], "", "x + 1"); A3(A, root, [0, 0, 2], "warm", "x²（不在平面上）");
+ lab(A, root, 600, 180, "三个向量共面：组合不出平面外的点", AC); T(A, root, 600, 214, "5 + 2x + x² = (3 + x²) + 2(x + 1) 也在面上", { code: true, color: MU });
+      return; }
+    if (v === "basis" && st === 6) { axes3(A, root); var a = P3(2, -1, -1), b = P3(-1, 2, -1), c = P3(-1, -1, 2); A.mk("path", { d: "M" + a.join(" ") + " L" + b.join(" ") + " L" + c.join(" ") + " Z", fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 1.5 }, root);
+ A3(A, root, [1, -1, 0], "", "(1, −1, 0)"); A3(A, root, [1, 0, -1], "", "(1, 0, −1)"); A3(A, root, [0, 1, -1], "warm", "(0, 1, −1)");
+ lab(A, root, 620, 180, "同一个平面，好几组基", INK); T(A, root, 620, 214, "蓝色一对、换成橙色和另一支蓝色也行", { color: MU }); T(A, root, 620, 248, "没有哪一组是“天生”的", { color: MU });
+      return; }
+    if (v === "basis" && st === 7) { oldDraw(A, root, OLD[9]);
+      return; }
+    if (v === "basis" && st === 8) { var Y = function (n) { return 380 - n * 60; }; LINE(A, root, "M100 380 H700", MU, 1.2); [[1, MU], [2, MU], [3, GD], [4, MU], [5, MU]].forEach(function (q) { var x = 60 + q[0] * 110; bar(A, root, x, 380, 70, q[0] * 50, q[1], q[0] === 3 ? 0.5 : 0.2); T(A, root, x + 35, 408, q[0] + " 个", { anchor: "middle" }); T(A, root, x + 35, 380 - q[0] * 50 - 12, q[0] < 3 ? "无关，不张成" : q[0] === 3 ? "基" : "张成，不无关", { anchor: "middle", size: 12, color: q[0] === 3 ? GD : MU, bold: q[0] === 3 }); });
+ T(A, root, 100, 80, "二次多项式空间里一组向量的个数", { bold: true }); T(A, root, 100, 110, "再多一个就不无关，再少一个就不张成：正好在中间", { color: MU });
+      return; }
+    if (v === "basis" && st === 9) { oldDraw(A, root, OLD[10]);
+      return; }
+    if (v === "basis" && st === 10) { A.chip(root, 80, 150, "7x² − 2x + 5", "found"); A.arrow(root, "M240 163 L340 163"); T(A, root, 290, 148, "基 1, x, x²", { code: true, anchor: "middle", size: 12 }); A.chip(root, 360, 150, "(5, −2, 7)", "new");
+ A.chip(root, 80, 290, "7x² − 2x + 5", "found"); A.arrow(root, "M240 303 L340 303"); T(A, root, 290, 288, "基 x² − 4x, x + 2, 1", { code: true, anchor: "middle", size: 12 }); A.chip(root, 360, 290, "(7, 26, −47)", "new");
+ T(A, root, 520, 168, "换一组基，系数就变", { color: MU }); T(A, root, 520, 308, "但每组基都恰好 3 个", { color: GD, bold: true });
+      return; }
+    if (v === "matrix" && st === 1) { var ox = 120, oy = 380, u = 40; PLANE(A, root, ox, oy, u, -1, 6, -1, 7); VEC(A, root, ox, oy, u, 2, 1, "", "v₁", 6, 14); VEC(A, root, ox, oy, u, 1, 3, "warm", "v₂", -20, 0); VEC(A, root, ox, oy, u, 3, 4, "back", "v₁ + v₂", 6, -4);
+ A.arrow(root, "M420 240 L500 240"); T(A, root, 460, 225, "T", { code: true, anchor: "middle", bold: true });
+ var ox2 = 560, u2 = 40; PLANE(A, root, ox2, oy, u2, -1, 7, -1, 7); VEC(A, root, ox2, oy, u2, 3, 1, "", "T(v₁)", 6, 14); VEC(A, root, ox2, oy, u2, 2, 4, "warm", "T(v₂)", -40, 0); VEC(A, root, ox2, oy, u2, 5, 5, "back", "T(v₁ + v₂)", 6, -4);
+ T(A, root, 120, 440, "平行四边形送过去还是平行四边形：T(v₁ + v₂) = T(v₁) + T(v₂)", { code: true, color: MU });
+      return; }
+    if (v === "matrix" && st === 2) { var ox = 160, oy = 380, u = 50; PLANE(A, root, ox, oy, u, -1, 5, -1, 6); T(A, root, ox + 5.2 * u, oy + 5, "a", { code: true, color: MU }); T(A, root, ox - 14, oy - 6 * u, "b", { code: true, color: MU });
+ [[1, 0], [0, 1], [1, 2], [2, 1]].forEach(function (p, i) { var q = [2 * p[1], p[0]]; DOT(A, root, ox + p[0] * u, oy - p[1] * u, AC, false, 6); DOT(A, root, ox + q[0] * u, oy - q[1] * u, WM, false, 6); A.arrow(root, "M" + (ox + p[0] * u) + " " + (oy - p[1] * u) + " L" + (ox + q[0] * u) + " " + (oy - q[1] * u), "warm"); });
+ lab(A, root, 520, 180, "ℚ[√2] 里 a + b√2 画在 (a, b)", INK, { code: true }); T(A, root, 520, 214, "乘 √2：(a, b) ↦ (2b, a)", { code: true, color: WM, bold: true }); T(A, root, 520, 248, "例：1 ↦ √2，√2 ↦ 2", { code: true, color: MU });
+      return; }
+    if (v === "matrix" && st === 3) { A.chip(root, 80, 160, "x² + x + 1", "found"); A.arrow(root, "M220 173 L340 173"); A.chip(root, 360, 160, "(1, 1, 1)", "new"); T(A, root, 520, 178, "还能问：它在 2 处等于几？它有根吗？", { color: MU });
+ T(A, root, 520, 212, "压成三个数，这些问题就看不出来了", { color: BD });
+ A.chip(root, 80, 320, "x + y + z = 0 上的向量", "found"); A.arrow(root, "M300 333 L380 333"); A.chip(root, 400, 320, "(?, ?)", "new"); T(A, root, 520, 338, "选哪组基？只能随便定一组", { color: MU });
+      return; }
+    if (v === "matrix" && st === 4) { A.chip(root, 60, 120, "(103, 104)", "found"); T(A, root, 190, 138, "=", { code: true }); A.chip(root, 220, 120, "(3, 4)", ""); T(A, root, 300, 138, "+", { code: true }); A.chip(root, 330, 120, "(100, 100)", ""); A.arrow(root, "M450 133 L520 133"); T(A, root, 485, 118, "T", { code: true, anchor: "middle", bold: true }); A.chip(root, 540, 120, "(π, 9) + (0, 12) = (π, 21)", "new");
+ A.chip(root, 60, 270, "(203, 204)", "found"); T(A, root, 190, 288, "=", { code: true }); A.chip(root, 220, 270, "(3, 4)", ""); T(A, root, 300, 288, "+ 2 ·", { code: true }); A.chip(root, 350, 270, "(100, 100)", ""); A.arrow(root, "M470 283 L520 283"); A.chip(root, 540, 270, "(π, 9) + 2(0, 12) = (π, 33)", "new");
+ T(A, root, 60, 400, "先把输入拆成已知的两个向量，输出照样拼", { color: MU });
+      return; }
+    if (v === "matrix" && st === 5) { oldDraw(A, root, OLD[12]);
+      return; }
+    if (v === "matrix" && st === 6) { oldDraw(A, root, OLD[13]);
+      return; }
+    if (v === "matrix" && st === 7) { var ox = 160, oy = 360, u = 70; PLANE(A, root, ox, oy, u, -1, 3, -1, 3); VEC(A, root, ox, oy, u, 1, 0, "", "id(e₁) = e₁", 6, 20); VEC(A, root, ox, oy, u, 0, 1, "warm", "id(e₂) = e₂", 6, -6);
+ MAT(A, root, 560, 160, [[1, 0], [0, 1]], "id 的矩阵：两列就是 e₁、e₂"); T(A, root, 560, 300, "第 1 列 = id(e₁) = (1, 0)", { code: true, color: AC }); T(A, root, 560, 330, "第 2 列 = id(e₂) = (0, 1)", { code: true, color: WM });
+      return; }
+    if (v === "matrix" && st === 8) { oldDraw(A, root, OLD[14]);
+      return; }
+    if (v === "matrix" && st === 9) { oldDraw(A, root, OLD[15]);
+      return; }
+    if (v === "matrix" && st === 10) { [["e₁", "4w₁ + 7w₂", [4, 7]], ["e₂", "2w₁ + 3w₂", [2, 3]], ["e₃", "w₁", [1, 0]]].forEach(function (q, i) { A.chip(root, 60, 90 + i * 80, q[0], "found"); A.arrow(root, "M110 " + (103 + i * 80) + " L200 " + (103 + i * 80)); A.chip(root, 220, 90 + i * 80, q[1], "new"); });
+ MAT(A, root, 540, 150, [[4, 2, 1], [7, 3, 0]], "T 的矩阵：第 j 列 = T(eⱼ) 的系数", { cw: 70 }); T(A, root, 60, 400, "3 个基向量 → 3 列；W 是 2 维 → 每列 2 个数", { color: MU });
+      return; }
+    if (v === "matrix" && st === 11) { MAT(A, root, 100, 140, [[1, 3, 9]], "在 3 处求值", { cw: 60 }); ["T(1) = 1", "T(x) = 3", "T(x²) = 9"].forEach(function (t, i) { T(A, root, 130 + i * 60, 230, t, { code: true, anchor: "middle", size: 11, color: MU }); });
+ T(A, root, 100, 300, "例：2x² + x + 5 ↦ [1 3 9]·(5, 1, 2) = 5 + 3 + 18 = 26", { code: true, bold: true });
+ A.chip(root, 520, 140, "U", "found"); A.arrow(root, "M560 153 L620 153"); T(A, root, 590, 138, "T", { code: true, anchor: "middle" }); A.chip(root, 640, 140, "V", "found"); A.arrow(root, "M680 153 L740 153"); T(A, root, 710, 138, "S", { code: true, anchor: "middle" }); A.chip(root, 760, 140, "W", "found"); T(A, root, 520, 220, "矩阵 ST 就是复合 S ∘ T 的编码", { code: true, color: MU });
+      return; }
+    if (v === "rank" && st === 1) { axes3(A, root); var q = [[-1.5, 1.2], [1.2, 1.2], [1.2, -1.2], [-1.5, -1.2]].map(function (t) { return P3(t[0], t[1], -4 * t[0] - 2 * t[1] > 3 ? 3 : (-4 * t[0] - 2 * t[1]) / 4); });
+ var b1 = [1, 0, -4], b2 = [0, 1, -2]; var c = [[-0.6, -1], [0.6, -1], [0.6, 1], [-0.6, 1]].map(function (t) { return P3(t[0] * b1[0] + t[1] * b2[0], t[0] * b1[1] + t[1] * b2[1], (t[0] * b1[2] + t[1] * b2[2]) / 2.5); }); A.mk("path", { d: "M" + c.map(function (p) { return p.join(" "); }).join(" L") + " Z", fill: "var(--accent)", "fill-opacity": 0.18, stroke: AC, "stroke-width": 2 }, root);
+ DOT(A, root, P3(0, 0, 0)[0], P3(0, 0, 0)[1], WM, false, 7); T(A, root, P3(0, 0, 0)[0] + 10, P3(0, 0, 0)[1] + 20, "0 一定在里面", { color: WM, bold: true });
+ lab(A, root, 600, 180, "ker T：4a + 2b + c = 0 的平面", AC, { code: true }); T(A, root, 600, 214, "过原点：子空间都过原点", { color: MU });
+      return; }
+    if (v === "rank" && st === 2) { oldDraw(A, root, OLD[17]);
+      return; }
+    if (v === "rank" && st === 3) { oldDraw(A, root, OLD[18]);
+      return; }
+    if (v === "rank" && st === 4) { oldDraw(A, root, OLD[19]);
+      return; }
+    if (v === "rank" && st === 5) { oldDraw(A, root, OLD[20]);
+      return; }
+    if (v === "lagr" && st === 1) { oldDraw(A, root, OLD[21]);
+      return; }
+    if (v === "lagr" && st === 2) { A.mk("rect", { x: 60, y: 90, width: 320, height: 300, rx: 16, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 2 }, root); T(A, root, 80, 120, "V：次数 ≤ 2 的多项式", { code: true, bold: true, color: AC }); ["1", "x", "x²"].forEach(function (t, i) { A.chip(root, 100 + i * 90, 170, t, "found"); }); T(A, root, 100, 270, "基有 3 个：dim V = 3", { code: true });
+ A.mk("rect", { x: 540, y: 90, width: 320, height: 300, rx: 16, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-width": 2 }, root); T(A, root, 560, 120, "W = ℝ³：三个取值", { code: true, bold: true, color: WM }); ["(1, 0, 0)", "(0, 1, 0)", "(0, 0, 1)"].forEach(function (t, i) { A.chip(root, 570, 160 + i * 50, t, "new"); }); T(A, root, 570, 340, "dim W = 3", { code: true });
+ T(A, root, 460, 245, "=", { code: true, anchor: "middle", size: 30 });
+      return; }
+    if (v === "lagr" && st === 3) { var X = function (x) { return 100 + x * 110; }, Y = function (y) { return 380 - y * 35; }; AXES(A, root, 80, 380, 400, 60); var f = function (x) { return 0.5 * x * x + 2 * x + 1; }; PLOT(A, root, f, -0.2, 2.4, X, Y, { color: AC }); [0, 1, 2].forEach(function (x) { LINE(A, root, "M" + X(x) + " 380 V" + Y(f(x)), WM, 1.5, "4 3"); DOT(A, root, X(x), Y(f(x)), WM, false, 6); T(A, root, X(x), 400, String(x), { code: true, anchor: "middle" }); });
+ A.arrow(root, "M420 240 L500 240"); T(A, root, 460, 225, "T", { code: true, anchor: "middle", bold: true }); [1, 3.5, 7].forEach(function (v, i) { bar(A, root, 540 + i * 90, 380, 60, v * 35, WM, 0.4); T(A, root, 570 + i * 90, 400, "P(" + i + ")", { code: true, anchor: "middle", size: 12 }); T(A, root, 570 + i * 90, 370 - v * 35, String(v), { code: true, anchor: "middle" }); });
+ T(A, root, 80, 440, "例：P = x²/2 + 2x + 1 送到 (1, 3.5, 7)", { code: true, color: MU });
+      return; }
+    if (v === "lagr" && st === 4) { var X = function (x) { return 100 + x * 110; }, Y = function (y) { return 240 - y * 60; }; LINE(A, root, "M80 240 H420", MU, 1.2); [0, 1, 2].forEach(function (x) { DOT(A, root, X(x), 240, WM, false, 7); T(A, root, X(x), 268, String(x), { code: true, anchor: "middle" }); });
+ PLOT(A, root, function (x) { return (x - 0) * (x - 1); }, -0.4, 2.3, X, Y, { color: AC }); T(A, root, X(2.3), Y(2.99) + 30, "x(x − 1)", { code: true, color: AC }); DOT(A, root, X(2), Y(2), BD, true, 7);
+ lab(A, root, 480, 180, "2 次多项式最多穿过横轴 2 次", INK); T(A, root, 480, 214, "这条过了 0 和 1，在 2 处就不是 0", { code: true, color: BD }); T(A, root, 480, 248, "三个点都取 0：只能是零多项式", { color: MU });
+      return; }
+    if (v === "lagr" && st === 5) { var Y = function (n) { return 380 - n * 80; }; LINE(A, root, "M80 380 H700", MU, 1.2); [["dim V", 3, AC], ["dim ker T", 0, BD], ["dim im T", 3, GD], ["dim W", 3, WM]].forEach(function (q, i) { var x = 110 + i * 150; bar(A, root, x, 380, 90, Math.max(q[1] * 80, 3), q[2], 0.4); T(A, root, x + 45, Y(q[1]) - 12, String(q[1]), { code: true, anchor: "middle", bold: true }); T(A, root, x + 45, 408, q[0], { code: true, anchor: "middle", size: 12 }); });
+ T(A, root, 80, 80, "3 = 0 + 3：像和 W 一样大，就是整个 W", { code: true, bold: true });
+      return; }
+    if (v === "lagr" && st === 6) { oldDraw(A, root, OLD[26]);
+      return; }
+    if (v === "evil" && st === 1) { MAT(A, root, 80, 120, [[4, 2, 1]], "基 1, x, x²", { cw: 50 }); MAT(A, root, 80, 260, [[2, 1, 6]], "基 x, 1, x² + x", { cw: 50 });
+ A.arrow(root, "M280 175 L440 225"); A.arrow(root, "M280 305 L440 255"); A.chip(root, 460, 225, "同一个映射 T(ax² + bx + c) = 4a + 2b + c", "new");
+ T(A, root, 80, 400, "数随基变，映射不变：矩阵里的数本身没有意义", { bold: true });
+      return; }
+    if (v === "evil" && st === 2) { var ox = 260, oy = 260, u = 55; PLANE(A, root, ox, oy, u, -3, 3, -3, 3); VEC(A, root, ox, oy, u, 1, 0, "", "e₁"); VEC(A, root, ox, oy, u, 0, 1, "", "e₂"); VEC(A, root, ox, oy, u, 1, 1, "warm", "e₁′"); VEC(A, root, ox, oy, u, -1, 1, "warm", "e₂′"); VEC(A, root, ox, oy, u, 2, 1, "back", "T(v)", 6, -6);
+ lab(A, root, 520, 180, "同一个 T(v)", GD, { code: true }); T(A, root, 520, 214, "蓝基下写成一组数，橙基下另一组", { color: MU }); T(A, root, 520, 248, "T₂ = ST₁S⁻¹：S 负责换基", { code: true, color: WM });
+      return; }
+    if (v === "evil" && st === 3) { A.mk("rect", { x: 60, y: 100, width: 340, height: 260, rx: 16, fill: "var(--bad)", "fill-opacity": 0.06, stroke: BD, "stroke-width": 2 }, root); T(A, root, 80, 130, "高中：一堆数", { bold: true, color: BD }); MAT(A, root, 110, 170, [[1, 0, 0], [0, 1, 0], [0, 0, 1]], "");
+ A.mk("rect", { x: 520, y: 100, width: 340, height: 260, rx: 16, fill: "var(--good)", "fill-opacity": 0.06, stroke: GD, "stroke-width": 2 }, root); T(A, root, 540, 130, "55a：一个矩阵都不写", { bold: true, color: GD }); A.chip(root, 560, 180, "V", "found"); A.arrow(root, "M600 193 L700 193"); T(A, root, 650, 178, "T", { code: true, anchor: "middle" }); A.chip(root, 720, 180, "W", "found");
+ T(A, root, 460, 410, "Napkin 取中间：用矩阵演示，定义写成不依赖基的形式", { anchor: "middle", color: MU });
+      return; }
+    if (v === "evil" && st === 4) { var X = function (n) { return 460 + n * 50; }; LINE(A, root, "M60 180 H860", MU, 1.2); for (var n = -8; n <= 8; n++) { var e = n % 2 === 0; DOT(A, root, X(n), 180, e ? AC : BD, !e, e ? 6 : 5); T(A, root, X(n), 210, String(n), { code: true, anchor: "middle", size: 11 }); }
+ T(A, root, 60, 130, "{2} 组合出的数：…, −4, −2, 0, 2, 4, …（蓝）", { code: true, color: AC, bold: true }); T(A, root, 60, 280, "奇数（红圈）够不着；想补一个 m 进来，2 和 m 又会线性相关：", { code: true, color: BD }); T(A, root, 60, 314, "m · 2 − 2 · m = 0", { code: true, color: MU });
+      return; }
+    if (v === "evil" && st === 5) { var X = function (n) { return 460 + n * 50; }; [[2, AC, 120], [3, WM, 220]].forEach(function (q) { LINE(A, root, "M60 " + q[2] + " H860", MU, 1); for (var n = -8; n <= 8; n++) if (n % q[0] === 0) DOT(A, root, X(n), q[2], q[1], false, 6); T(A, root, 60, q[2] - 20, "只用 " + q[0] + "：只到 " + q[0] + " 的倍数", { code: true, color: q[1], bold: true }); });
+ LINE(A, root, "M60 330 H860", MU, 1); for (var n = -8; n <= 8; n++) DOT(A, root, X(n), 330, GD, false, 6); T(A, root, 60, 310, "2 和 3 一起：1 = 3 − 2，所有整数都到了", { code: true, color: GD, bold: true });
+      return; }
+    if (v === "prob" && st === 1) { A.grid(root, 160, 90, [["?", "?", "?"], ["?", "?", "?"], ["?", "?", "?"]], { title: "T: V → W", rows: ["dim V > dim W", "dim V = dim W", "dim V < dim W"], cols: ["单射", "满射", "同构"], cws: [90, 90, 90] });
+ T(A, root, 160, 330, "dim V = dim ker T + dim im T，而 dim im T ≤ dim W", { code: true, bold: true }); T(A, root, 160, 364, "零映射说明“有时”的那一半", { color: MU });
+      return; }
+    if (v === "prob" && st === 2) { var Y = function (n) { return 380 - n * 60; }; LINE(A, root, "M80 380 H620", MU, 1.2); [["dim V", 4, AC], ["dim ker T", 0, BD], ["dim im T", 4, GD], ["dim W", 4, WM]].forEach(function (q, i) { var x = 100 + i * 130; bar(A, root, x, 380, 80, Math.max(q[1] * 60, 3), q[2], 0.4); T(A, root, x + 40, 408, q[0], { code: true, anchor: "middle", size: 12 }); });
+ T(A, root, 660, 180, "单射 ⇔ 核是 0", { code: true }); T(A, root, 660, 214, "满射 ⇔ 像是整个 W", { code: true }); T(A, root, 660, 248, "等维时两者互相推出", { color: GD, bold: true });
+      return; }
+    if (v === "prob" && st === 3) { MAT(A, root, 120, 120, [[8, 1, 6], [3, 5, 7], [4, 9, 2]], "每行、每列、两条对角线都是 15", { cw: 60 }); T(A, root, 120, 350, "两个幻方相加、乘常数，还是幻方", { bold: true });
+ MAT(A, root, 560, 120, [[1, 1, 1], [1, 1, 1], [1, 1, 1]], "最简单的幻方之一", { cw: 60 }); T(A, root, 560, 350, "要数清需要几个“自由的格子”", { color: MU });
+      return; }
+    if (v === "prob" && st === 4) { A.chip(root, 80, 150, "1", "found"); A.arrow(root, "M120 163 L240 163"); A.chip(root, 260, 150, "√5", "new"); A.chip(root, 80, 260, "√5", "found"); A.arrow(root, "M130 273 L240 273"); A.chip(root, 260, 260, "5", "new");
+ T(A, root, 360, 168, "第 1 列 = 1 的像的系数", { color: MU }); T(A, root, 360, 278, "第 2 列 = √5 的像的系数", { color: MU }); T(A, root, 80, 380, "把两个像写成 ? · 1 + ? · √5，填进两列", { code: true, bold: true });
+      return; }
+    if (v === "prob" && st === 5) { var o = [140, 380], u = 50; for (var i = 0; i <= 6; i++) for (var j = 0; j <= 5; j++) DOT(A, root, o[0] + i * u, o[1] - j * u, MU, false, 2.5); [[1, 2], [3, 4], [4, 1], [5, 3], [2, 5]].forEach(function (p) { DOT(A, root, o[0] + p[0] * u, o[1] - p[1] * u, WM, false, 7); });
+ lab(A, root, 540, 180, "n 个点 → n 个条件 p = 0", WM); T(A, root, 540, 214, "多项式空间取得足够大（维数 > n）", { color: MU }); T(A, root, 540, 248, "求值映射到 ℝⁿ 就有非零的核", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 6) { [[-1, "1 − x + x²"], [0, "1"], [1, "1 + x + x²"]].forEach(function (q, i) { A.chip(root, 80, 110 + i * 90, "y = " + q[0], "found"); A.arrow(root, "M180 " + (123 + i * 90) + " L260 " + (123 + i * 90)); A.chip(root, 280, 110 + i * 90, q[1], "new"); });
+ T(A, root, 520, 180, "右边每一行都是 a(x)、b(x) 的组合", { code: true }); T(A, root, 520, 214, "三个多项式能不能挤进 2 维？", { color: WM, bold: true });
+      return; }
+    if (v === "prob" && st === 7) { A.chip(root, 60, 200, "(A, B) ∈ V ⊕ V", "found"); A.arrow(root, "M240 213 L380 213"); T(A, root, 310, 198, "A + Q·B 模 P", { code: true, anchor: "middle", size: 12 }); A.chip(root, 400, 200, "W：次数 < d 的余式", "new");
+ T(A, root, 60, 300, "V：次数 ≤ d/2 的多项式", { code: true, color: AC }); T(A, root, 400, 300, "比较 dim (V ⊕ V) 和 dim W", { code: true, color: WM, bold: true });
+      return; }
+    if (v === "prob" && st === 8) { var ox = 300, oy = 260, u = 60; LINE(A, root, "M" + (ox - 3.5 * u) + " " + oy + " H" + (ox + 3.5 * u), AC, 3); LINE(A, root, "M" + (ox + 2 * u) + " " + (oy + 2 * u) + " L" + (ox - 2 * u) + " " + (oy - 2 * u), WM, 3); T(A, root, ox + 3.5 * u, oy + 20, "img P", { code: true, color: AC, bold: true }); T(A, root, ox - 2 * u - 30, oy - 2 * u - 6, "ker P", { code: true, color: WM, bold: true });
+ var v = [ox + 2.5 * u, oy - 1.5 * u], p = [ox + 1 * u, oy]; DOT(A, root, v[0], v[1], INK, false, 6); T(A, root, v[0] + 8, v[1] - 6, "v", { code: true, bold: true }); A.arrow(root, "M" + v.join(" ") + " L" + (p[0] + 4) + " " + (p[1] - 4)); DOT(A, root, p[0], p[1], GD, false, 7); T(A, root, p[0] - 10, p[1] + 24, "P(v)", { code: true, color: GD, bold: true });
+ lab(A, root, 600, 200, "沿 ker P 的方向压到 img P 上", INK, { code: true }); T(A, root, 600, 234, "再压一次不动：P(P(v)) = P(v)", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 9) { var Y = function (n) { return 380 - n * 50; }; LINE(A, root, "M80 380 H700", MU, 1.2); [1, 2, 3, 3, 3].forEach(function (d, i) { bar(A, root, 100 + i * 60, 380, 40, d * 50, AC, 0.45); T(A, root, 120 + i * 60, 405, "k" + (i + 1), { anchor: "middle", size: 11, color: AC }); }); [4, 3, 2, 2, 2].forEach(function (d, i) { bar(A, root, 420 + i * 60, 380, 40, d * 50, WM, 0.45); T(A, root, 440 + i * 60, 405, "i" + (i + 1), { anchor: "middle", size: 11, color: WM }); });
+ T(A, root, 100, 90, "dim ker Tⁿ（蓝）只增不减，dim img Tⁿ（橙）只减不增", { code: true, bold: true }); T(A, root, 100, 124, "都夹在 0 和 dim V 之间：总会停住", { color: MU });
+      return; }
+  }
   var STEPS = [
     { v: "def", st: 1, ess: "本质上是，模就是一堆能相加的东西，再规定环里的数怎么去乘它们。",
       pov: "这一章的目的是定义向量空间和基，作者说它们是直观的概念。向量空间就是系数取在域里的模；向量和向量之间不必能相乘。",
-      say: ["§9.1 复习：环是能加、能减、能乘（乘法可交换）的结构，例如 ℤ；如果每个非零元素都能取倒数，环就叫域，例如 ℝ、ℂ。", "§9.2 定义 R-模：先有一个阿贝尔群 M（能加、能减、有 0），再规定 R 里的元素 r 乘 M 里的元素 m 得到 r·m ∈ M。"],
+      say: ["原书开头说：这是很轻松的一章，目的就是定义向量空间和基，这些直观的概念你可能已经知道。这一节的原型：⟦\\mathbb{Z}⟧、⟦\\mathbb{R}⟧、⟦\\mathbb{C}⟧ 是环，后两个是域。§9.1 复习：环是能加、能减、能乘（乘法可交换）的结构，例如 ℤ；如果每个非零元素都能取倒数，环就叫域，例如 ℝ、ℂ。原书说：下面把“域”都换成“⟦\\mathbb{R}⟧”大概也损失不了多少；环常用字母 ⟦R⟧，域常用 ⟦k⟧ 或 ⟦K⟧；加法阿贝尔群是能交换地加、能减、有 ⟦0⟧ 的结构，不必能乘，例如分量相加的 ⟦\\mathbb{R}^3⟧。", "§9.2 定义 R-模：先有一个阿贝尔群 M（能加、能减、有 0），再规定 R 里的元素 r 乘 M 里的元素 m 得到 r·m ∈ M。"],
       code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
-    { v: "def", st: 2, ess: "本质上是，数乘要守四条规矩；系数是域时，模就叫向量空间。",
-      say: ["这个数乘要满足四条：r₁·(r₂·m) = (r₁r₂)·m；(r₁ + r₂)·m = r₁·m + r₂·m；r·(m₁ + m₂) = r·m₁ + r·m₂；1·m = m。", "R 是域时，R-模就叫 R-向量空间：M 里的元素叫向量，R 里的元素叫标量。"],
+    { v: "def", st: 2, ess: "原书最喜欢的例子：二次多项式。",
+      say: ["原书的一句话版本：⟦R⟧-模就是任何能把两个元素相加、能用 ⟦R⟧ 里的元素放缩的结构；向量空间就是系数取自域的模。这一节的原型是次数至多为 ⟦n⟧ 的多项式。原书说它最喜欢的 ⟦\\mathbb{R}⟧-向量空间是次数至多为 ⟦2⟧ 的多项式 ⟦\\{ax^2 + bx + c \\mid a, b, c \\in \\mathbb{R}\\}⟧：两个二次多项式能相加，能乘常数。例（本页补）：⟦(x^2 + 1) + (x - 2) = x^2 + x - 1⟧，⟦2(x^2 + 1) = 2x^2 + 2⟧。"],
       code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
-    { v: "def", st: 3, ess: "本质上是，二次多项式、复数相加、乘实数都不跑出去，所以是实数上的向量空间；向量之间不必能相乘。",
-      say: ["第一行的例子：两个二次多项式 ax² + bx + c 相加还是二次多项式，乘一个实数也还是，所以它们组成 ℝ-向量空间；两个二次多项式相乘会变成四次，但向量空间不要求向量之间能相乘。", "ℂ 这一行：(a + bi) + (c + di) 和 r·(a + bi) 都还在 ℂ 里，所以 ℂ 是 ℝ-向量空间。"],
+    { v: "def", st: 3, ess: "数乘要守的四条规矩。",
+      say: ["原书说：现在写出这种乘法要满足的规则。这个数乘要满足四条：r₁·(r₂·m) = (r₁r₂)·m；(r₁ + r₂)·m = r₁·m + r₂·m；r·(m₁ + m₂) = r·m₁ + r·m₂；1·m = m。原书还列了第五条 ⟦0_R \\cdot m = 0_M⟧，并说它是多余的，能从前三条推出。原书的记号说明：⟦M⟧ 的加法和 ⟦R⟧ 的加法都用同一个 ⟦+⟧，抱歉，但很难避免，公理的意思正是这两种加法要配合；模的乘法写 ⟦r \\cdot m⟧，⟦R⟧ 里的乘法写 ⟦r_1 r_2⟧。", "R 是域时，R-模就叫 R-向量空间：M 里的元素叫向量，R 里的元素叫标量。"],
       code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
-    { v: "def", st: 4, ess: "本质上是，乘的数从哪里取很要紧：ℚ[√2] 乘有理数不出去，乘 √3 就出去了；任何阿贝尔群都能用整数去乘。",
-      say: ["ℚ[√2] 这一行：a + b√2（a, b ∈ ℚ）乘有理数还在 ℚ[√2] 里，乘 √3 就出去了，所以它是 ℚ-向量空间，不是 ℝ-向量空间。", "最后一行：任何阿贝尔群都是 ℤ-模，n ≥ 0 时 n·g 规定成 g 加 n 次，(−n)·g 规定成 n·(−g)；例如 ℤ/100ℤ 里 3·7 = 7 + 7 + 7 = 21。"],
+    { v: "def", st: 4, ess: "为什么说“次数至多为 2”。",
+      say: ["原书的问题：前面特意说“次数至多为 ⟦2⟧”而不是“次数为 ⟦2⟧”，为什么？也就是说，⟦\\{ax^2 + bx + c \\mid a \\ne 0\\}⟧ 为什么不是 ⟦\\mathbb{R}⟧-向量空间？答案（本页补）：⟦(x^2 + 1) + (-x^2 + x) = x + 1⟧，两个“次数为 ⟦2⟧”的相加变成次数 ⟦1⟧，跑出了集合；而且这个集合连 ⟦0⟧ 都没有。"],
       code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
-    { v: "def", st: 5, ess: "本质上是，维数要等有了基才能数：一组基里有几个向量，空间就是几维。",
+    { v: "def", st: 5, ess: "二次多项式和 ℂ。",
+      say: ["原书还说：所有实系数多项式也是 ⟦\\mathbb{R}⟧-向量空间，因为任意两个多项式能相加、能乘常数；三维向量 ⟦\\{(x, y, z)\\}⟧ 分量相加，也是。第一行的例子：两个二次多项式 ax² + bx + c 相加还是二次多项式，乘一个实数也还是，所以它们组成 ℝ-向量空间；两个二次多项式相乘会变成四次，但向量空间不要求向量之间能相乘。", "ℂ 这一行：(a + bi) + (c + di) 和 r·(a + bi) 都还在 ℂ 里，所以 ℂ 是 ℝ-向量空间。"],
+      code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
+    { v: "def", st: 6, ess: "ℚ[√2] 和 ℤ-模。",
+      say: ["ℚ[√2] 这一行：a + b√2（a, b ∈ ℚ）乘有理数还在 ℚ[√2] 里，乘 √3 就出去了，所以它是 ℚ-向量空间，不是 ℝ-向量空间。", "最后一行：任何阿贝尔群都是 ℤ-模，n ≥ 0 时 n·g 规定成 g 加 n 次，(−n)·g 规定成 n·(−g)；例如 ℤ/100ℤ 里 3·7 = 7 + 7 + 7 = 21。原书还说：二次多项式也是 ⟦\\mathbb{Z}⟧-模（能乘整数）。"],
+      code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
+    { v: "def", st: 7, ess: "平面 x + y + z = 0；每个环都是自己的模。",
+      say: ["原书的另一个例子：⟦\\{(x, y, z) \\mid x + y + z = 0\\}⟧ 也是 ⟦\\mathbb{R}⟧-向量空间（两个满足条件的向量相加、放缩后仍满足条件）。原书 Example 9.2.6：⟦\\mathbb{R}⟧ 可以看成自己上的 ⟦\\mathbb{R}⟧-向量空间；同理任何交换环 ⟦R⟧ 都可以看成自己上的 ⟦R⟧-模（“向量”和“标量”都取自 ⟦R⟧，数乘就是 ⟦R⟧ 的乘法）。"],
+      code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
+    { v: "def", st: 8, ess: "维数这一列。",
       say: ["表里的维数这一列，等 §9.4 定义了基才能算：维数就是一组基里有几个向量。"],
       code: "Definition 9.2.5：R-模        向量空间 = 系数取自域的模" },
     { v: "basis", st: 1, ess: "本质上是，二次多项式的 x² 项、x 项、常数项各管各的，所以空间拆成三份 ℝ 的直和。",
       pov: "如果你看不出这里的定理为什么“应该”成立，你就做错了，要回去重新找直觉。x²、x、1 三项“互不说话”，所以二次多项式空间最好看成三份 ℝ 的直和。有了基，就能用系数指定任何向量，把向量当成一组数。",
-      say: ["§9.3 先看二次多项式 ax² + bx + c：x² 项、x 项、常数项各管各的，改 a 不影响 b 和 c。", "所以把它拆成三份：ℝx² = {ax²}，ℝx = {bx}，ℝ = {c}，每一份都像一条 ℝ。", "每个二次多项式都能唯一地写成这三份里各取一个相加，这件事记作 V = ℝx² ⊕ ℝx ⊕ ℝ。"],
+      say: ["这一节的原型：⟦\\{ax^2 + bx + c\\} = \\mathbb{R} \\oplus \\mathbb{R}x \\oplus \\mathbb{R}x^2⟧，⟦\\mathbb{R}^3⟧ 是它的三根轴的和。§9.3 先看二次多项式 ax² + bx + c：x² 项、x 项、常数项各管各的，改 a 不影响 b 和 c。原书说：它们互不“交谈”。", "所以把它拆成三份：ℝx² = {ax²}，ℝx = {bx}，ℝ = {c}，每一份都像一条 ℝ。", "每个二次多项式都能唯一地写成这三份里各取一个相加，这件事记作 V = ℝx² ⊕ ℝx ⊕ ℝ。"],
       code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
-    { v: "basis", st: 2, ess: "本质上是，平面上每个向量唯一地写成 x 轴上一个加 y 轴上一个，这就是直和。",
-      say: ["M 的子模是 M 的一个子集，对加法和数乘封闭，自己也是模；上面的 ℝx²、ℝx、ℝ 都是 V 的子模。", "Definition 9.3.1：M₁、M₂ 是 M 的子模，如果 M 的每个元素都能唯一地写成 m₁ + m₂（m₁ ∈ M₁，m₂ ∈ M₂），就写 M = M₁ ⊕ M₂；例如 ℝ² = X ⊕ Y，X 是 x 轴，Y 是 y 轴。"],
+    { v: "basis", st: 2, ess: "直和的定义。",
+      say: ["M 的子模是 M 的一个子集，对加法和数乘封闭，自己也是模；上面的 ℝx²、ℝx、ℝ 都是 V 的子模。", "Definition 9.3.1：M₁、M₂ 是 M 的子模，如果 M 的每个元素都能唯一地写成 m₁ + m₂（m₁ ∈ M₁，m₂ ∈ M₂），就写 M = M₁ ⊕ M₂；例如 ℝ² = X ⊕ Y，X 是 x 轴，Y 是 y 轴。原书说：这是把模拆成互不相干的几块的“自上而下”的办法。"],
       code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
-    { v: "basis", st: 3, ess: "本质上是，一组向量能用不全为 0 的系数凑出 0，就不线性无关。",
-      say: ["§9.4 线性组合是 r₁v₁ + ⋯ + rₙvₙ 这样的和；系数全是 0 的叫平凡组合。", "线性无关：等于 0 的线性组合只有平凡组合。例如 3 + x²、x + 1、5 + 2x + x² 不线性无关，因为 (3 + x²) + 2(x + 1) − (5 + 2x + x²) = 0。"],
+    { v: "basis", st: 3, ess: "反过来造：外直和，以及 ⊕ 的两种意思。",
+      say: ["原书说：反过来用这个想法也能造出新的向量空间；很不幸，两个其实不同的东西名字和记号完全一样。原书 Definition 9.3.3：⟦M⟧、⟦N⟧ 是 ⟦R⟧-模，直和 ⟦M \\oplus N⟧ 的元素是对 ⟦(m, n)⟧，运算是 ⟦(m_1, n_1) + (m_2, n_2) = (m_1 + m_2, n_1 + n_2)⟧ 和 ⟦r \\cdot (m, n) = (r \\cdot m, r \\cdot n)⟧。所以 ⟦\\mathbb{R}^2 = X \\oplus Y⟧ 也可以写成 ⟦\\mathbb{R}^2 \\cong \\mathbb{R} \\oplus \\mathbb{R}⟧，二次多项式的 ⟦V \\cong \\mathbb{R} \\oplus \\mathbb{R} \\oplus \\mathbb{R}⟧；记 ⟦M^{\\oplus n} = M \\oplus \\cdots \\oplus M⟧（⟦n⟧ 个）。原书的记号说明：⟦V = W_1 \\oplus W_2⟧ 当 ⟦W_i⟧ 是给定空间 ⟦V⟧ 的子空间时，意思是“⟦V⟧ 拆成”；⟦W_1⟧、⟦W_2⟧ 互不相干时，⟦W_1 \\oplus W_2⟧ 定义成对组成的空间；两种意思“差不多”一致。"],
       code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
-    { v: "basis", st: 4, ess: "本质上是，一组向量凑不出某个向量，就不张成整个空间。",
-      say: ["张成：每个 v 都能写成它们的线性组合。同样这三个也不张成 V，因为 x² 写不出来。"],
+    { v: "basis", st: 4, ess: "线性组合和线性无关。",
+      say: ["原书说：基给出另一种方式来说 ⟦V⟧ 是 ⟦\\{1, x, x^2\\}⟧ 的“若干份之和”；这一节应该很直观，如果你看不出这些定理“为什么应该”成立，就是做错了。这一节的原型：⟦\\{1, x, x^2\\}⟧ 是二次多项式空间的基。§9.4 线性组合是 r₁v₁ + ⋯ + rₙvₙ 这样的和；系数全是 0 的叫平凡组合。", "线性无关：等于 0 的线性组合只有平凡组合。例如 3 + x²、x + 1、5 + 2x + x² 不线性无关，因为 (3 + x²) + 2(x + 1) − (5 + 2x + x²) = 0。原书提醒：⟦0 = 0 \\cdot v_1 + \\cdots + 0 \\cdot v_n⟧ 总是成立，线性无关说的是没有别的写法。"],
       code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
-    { v: "basis", st: 5, ess: "本质上是，基就是每个向量都能唯一地用它们拼出来的一组向量，于是向量就变成一组系数。",
-      say: ["基：每个 v 都能唯一地写成它们的线性组合，等价于既线性无关又张成；例如 1、x、x² 是 V 的一组基。"],
+    { v: "basis", st: 5, ess: "张成：这三个凑不出 x²。",
+      say: ["张成：每个 v 都能写成它们的线性组合。同样这三个也不张成 V，因为 x² 写不出来。原书说：对一般的模叫“生成集”，向量空间才说“张成”。右图（本页补）：把 ⟦ax^2 + bx + c⟧ 画成点 ⟦(c, b, a)⟧，⟦3 + x^2⟧、⟦x + 1⟧、⟦5 + 2x + x^2⟧ 三个点都在同一个过原点的平面上，它们的线性组合也只在这个平面上，⟦x^2⟧ 对应的 ⟦(0, 0, 1)⟧ 不在平面上。"],
       code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
-    { v: "basis", st: 6, ess: "本质上是，线性无关的向量能一个个换掉张成组里的向量，所以张成组不会比无关组少；两组基因此一样大，这个数就是维数。",
-      say: ["维数定理（Theorem 9.4.7）的证明思路：设 v₁, …, vₙ 张成，w₁, …, wₘ 线性无关；每放进一个 w，就能换掉一个 v，换完仍然张成，所以 n ≥ m。", "两组基都既张成又线性无关，用两次 n ≥ m 就得到两组基一样大；这个个数叫维数，所以二次多项式的空间 V 是 3 维。"],
+    { v: "basis", st: 6, ess: "基的更多例子。",
+      say: ["原书说：⟦\\{1, x, x^2\\}⟧ 不是唯一的基，⟦\\{2, x, x^2\\}⟧ 和 ⟦\\{x + 4, x - 2, x^2 + x\\}⟧ 也是，只是不那么自然。原书 Example 9.4.3：⟦\\mathbb{Q}[\\sqrt2]⟧ 作为 ⟦\\mathbb{Q}⟧-向量空间有基 ⟦\\{1, \\sqrt2\\}⟧；所有多项式组成的空间有无限基 ⟦\\{1, x, x^2, \\dots\\}⟧（和只允许有限项，正好对应多项式次数有限）；平面 ⟦x + y + z = 0⟧ 应该有大小为 ⟦2⟧ 的基，但没有“显然”的选择，⟦(1, -1, 0)⟧ 和 ⟦(1, 0, -1)⟧、⟦(0, 1, -1)⟧ 和 ⟦(1, 0, -1)⟧、⟦(5, 3, -8)⟧ 和 ⟦(2, -1, -1)⟧ 都行。"],
+      code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
+    { v: "basis", st: 7, ess: "基：既无关又张成。",
+      say: ["基：每个 v 都能唯一地写成它们的线性组合，等价于既线性无关又张成；例如 1、x、x² 是 V 的一组基。“等价于”这一条是原书的练习，原书提示：卡住了就想想多项式的例子。"],
+      code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
+    { v: "basis", st: 8, ess: "基是最小的张成组、最大的无关组。",
+      say: ["原书 Theorem 9.4.5：⟦V⟧ 是域 ⟦k⟧ 上的向量空间，⟦e_1, \\dots, e_n \\in V⟧，下面三条等价：(a) ⟦e_i⟧ 是基；(b) ⟦e_i⟧ 张成，但去掉任何一个就不张成；(c) ⟦e_i⟧ 线性无关，但再添任何一个向量就不无关。原书说：证明直截了当；关键是反方向要用到除以标量，所以 ⟦V⟧ 必须是向量空间；一般的模上只有 (a) ⇒ (b) 和 (a) ⇒ (c)。"],
+      code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
+    { v: "basis", st: 9, ess: "维数定理。",
+      say: ["原书说：下面几条结果说明，向量空间里的基表现得要多好有多好。维数定理（Theorem 9.4.7）的证明思路：设 v₁, …, vₙ 张成，w₁, …, wₘ 线性无关；每放进一个 w，就能换掉一个 v，换完仍然张成，所以 n ≥ m。", "两组基都既张成又线性无关，用两次 n ≥ m 就得到两组基一样大；这个个数叫维数，所以二次多项式的空间 V 是 3 维。原书还说：无限基时把“个数”理解成基数也成立；对任何交换环上的模也成立，证明是化归到向量空间的情形。"],
+      code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
+    { v: "basis", st: 10, ess: "维数的用处：向量变成一组系数。",
+      say: ["原书说：不管怎么刻意挑生成组，比如写成 ⟦\\{a(x^2 - 4x) + b(x + 2) + c\\}⟧，得到的是同一个空间，基总是恰好三个，所以说 ⟦V⟧ 是 ⟦3⟧ 维才有意义；所有多项式组成的 ⟦\\mathbb{R}[x]⟧ 是无穷维的。有了基 ⟦e_1, \\dots, e_n⟧，指定 ⟦v⟧ 只需给出 ⟦a_1, \\dots, a_n \\in k⟧，令 ⟦v = a_1e_1 + \\cdots + a_ne_n⟧，甚至可以把 ⟦v⟧ 想成 ⟦(a_1, \\dots, a_n)⟧；换句话说 ⟦V = e_1k \\oplus e_2k \\oplus \\cdots \\oplus e_nk⟧。"],
       code: "Definition 9.3.1：M = M₁ ⊕ M₂        Theorem 9.4.7：所有有限基一样大" },
     { v: "matrix", st: 1, ess: "本质上是，线性映射就是保持加法和数乘的映射；每个 n 维空间都和 n 元数组一样。",
       pov: "矩阵乘法是由映射的复合推出来的定理，不是随便给的配方——作者把高中那张配方图调侃成“信我就行”。“矩阵是指定 V 到 W 的线性映射最懒的方式”：映射由它在基上的值决定，矩阵只是把这些值记下来。单位矩阵叫这个名字，因为它编码恒等映射，它的各列就是基向量本身。",
-      say: ["§9.5 线性映射 T: V → W 满足两条：T(v₁ + v₂) = T(v₁) + T(v₂)，T(a·v) = a·T(v)；例如 (a, b, c) ↦ 4a + 2b + c 是 ℝ³ → ℝ 的线性映射。", "线性映射是双射时叫同构，记作 V ≅ W。", "取 V 的一组基 e₁, …, eₙ，把 a₁e₁ + ⋯ + aₙeₙ 送到 (a₁, …, aₙ)，这个映射是同构，所以每个 n 维空间都同构于 kⁿ。"],
+      say: ["原书说：见过同态和连续映射了，现在来看向量空间之间保持结构的映射；你能猜出定义吗？这一节的原型：在 ⟦x = 3⟧ 处求值 ⟦\\{ax^2 + bx + c\\} \\to \\mathbb{R}⟧。§9.5 线性映射 T: V → W 满足两条：T(v₁ + v₂) = T(v₁) + T(v₂)，T(a·v) = a·T(v)；例如 (a, b, c) ↦ 4a + 2b + c 是 ℝ³ → ℝ 的线性映射。原书脚注：用群的语言，第一条就是说 ⟦T⟧ 是 ⟦(V, +) \\to (W, +)⟧ 的同态。", "线性映射是双射时叫同构，记作 V ≅ W。", "取 V 的一组基 e₁, …, eₙ，把 a₁e₁ + ⋯ + aₙeₙ 送到 (a₁, …, aₙ)，这个映射是同构，所以每个 n 维空间都同构于 kⁿ。原书问：这个同构是什么？你的第一个猜测大概就对。"],
       code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
-    { v: "matrix", st: 2, ess: "本质上是，每个向量都是基向量的组合，所以只要知道基向量送到哪里，整个线性映射就定了。",
-      say: ["§9.6 在 ℝ² 里，每个向量都写成 (x, y) = x·e₁ + y·e₂，其中 e₁ = (1, 0)，e₂ = (0, 1)。", "对这个式子用线性映射的两条性质，得到 T(x, y) = x·T(e₁) + y·T(e₂)；所以知道 T(e₁) 和 T(e₂)，就能算出 T 在任何点的值。"],
+    { v: "matrix", st: 2, ess: "线性映射的例子。",
+      say: ["原书 Example 9.5.2：把一切送到 ⟦0_W⟧ 的平凡线性映射；恒等同构 ⟦\\mathrm{id}: V \\to V⟧；⟦(a, b, c) \\mapsto ax^2 + bx + c⟧ 是 ⟦\\mathbb{R}^3 \\to V⟧ 的同构；⟦ax^2 + bx + c \\mapsto 9a + 3b + c⟧ 是“在 ⟦3⟧ 处求值”；所有函数 ⟦\\mathbb{R} \\to \\mathbb{R}⟧ 组成的空间上 ⟦f \\mapsto f(0)⟧；⟦\\mathbb{Q}[\\sqrt2]⟧ 上“乘 ⟦\\sqrt2⟧”把 ⟦a + b\\sqrt2⟧ 送到 ⟦2b + a\\sqrt2⟧，它是同构，逆是“乘 ⟦1/\\sqrt2⟧”。原书提醒：⟦T(a \\cdot v) = a \\cdot T(v)⟧ 里，左边的 ⟦\\cdot⟧ 是 ⟦V⟧ 的数乘，右边的是 ⟦W⟧ 的。"],
       code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
-    { v: "matrix", st: 3, ess: "本质上是，把基向量的去向一列一列记下来，就是矩阵。",
-      say: ["书里的例子：T(e₁) = (1, 3)，T(e₂) = (2, 4)，于是 T(50, 70) = 50·(1, 3) + 70·(2, 4) = (190, 430)。", "Definition 9.6.1：把 T(e₁) 当第一列、T(e₂) 当第二列，拼成的 2 × 2 数表就是 T 的矩阵，这里是 ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧；图里蓝色箭头是 T(e₁)，橙色箭头是 T(e₂)。"],
+    { v: "matrix", st: 3, ess: "空间有自己的“本质”。",
+      say: ["原书的说明：技术上可以说有限维向量空间都只是 ⟦k^{\\oplus n}⟧，别的空间不值得关心，但这有点粗鲁。空间常常不只是一组三元数：⟦ax^2 + bx + c⟧ 是个多项式，压缩成 ⟦(a, b, c)⟧ 会丢掉它的“本质”；而且很多空间，比如 ⟦x + y + z = 0⟧ 的向量，没有显然的基，把它塞进 ⟦k^{\\oplus n}⟧ 就得做任意的选择。"],
       code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
-    { v: "matrix", st: 4, ess: "本质上是，两个映射先后做，复合的矩阵也是一列一列算出来的：看基向量先后被送到哪里。",
+    { v: "matrix", st: 4, ess: "小测验 1：线性映射算得出别处的值。",
+      say: ["原书说：现在终于可以讲矩阵是什么，而且能推导出矩阵乘法的规则，而不是被告知；先用 ⟦\\mathbb{R}^2⟧ 和很多数讲一遍（作者给没有证明经验的大一学生就是这样讲的），再用现代语言讲一遍。小测验 1：线性映射 ⟦T: \\mathbb{R}^2 \\to \\mathbb{R}^2⟧ 满足 ⟦T(3, 4) = (\\pi, 9)⟧，⟦T(100, 100) = (0, 12)⟧，求 ⟦T(103, 104)⟧ 和 ⟦T(203, 204)⟧。答案：直接相加，⟦T(103, 104) = (\\pi, 9) + (0, 12) = (\\pi, 21)⟧，⟦T(203, 204) = (\\pi, 9) + 2(0, 12) = (\\pi, 33)⟧。"],
+      code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
+    { v: "matrix", st: 5, ess: "小测验 2：知道 e₁、e₂ 的像就够了。",
+      say: ["§9.6 在 ℝ² 里，每个向量都写成 (x, y) = x·e₁ + y·e₂，其中 e₁ = (1, 0)，e₂ = (0, 1)。", "对这个式子用线性映射的两条性质，得到 T(x, y) = x·T(e₁) + y·T(e₂)；所以知道 T(e₁) 和 T(e₂)，就能算出 T 在任何点的值。原书说：任何两个基向量都行（小测验 1 的输入换成更难看的数也能解），只是 ⟦(1, 0)⟧、⟦(0, 1)⟧ 特别方便。"],
+      code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
+    { v: "matrix", st: 6, ess: "矩阵就是把两列拼起来。",
+      say: ["书里的例子：T(e₁) = (1, 3)，T(e₂) = (2, 4)，于是 T(50, 70) = 50·(1, 3) + 70·(2, 4) = (190, 430)。", "Definition 9.6.1：把 T(e₁) 当第一列、T(e₂) 当第二列，拼成的 2 × 2 数表就是 T 的矩阵，这里是 ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧；图里蓝色箭头是 T(e₁)，橙色箭头是 T(e₂)。原书说：用高中的规则算 ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix} \\begin{bmatrix} 50 \\\\ 70 \\end{bmatrix} = \\begin{bmatrix} 1 \\cdot 50 + 2 \\cdot 70 \\\\ 3 \\cdot 50 + 4 \\cdot 70 \\end{bmatrix} = \\begin{bmatrix} 190 \\\\ 430 \\end{bmatrix}⟧，做的正是小测验 2；所以矩阵乘列向量，按定义就等于 ⟦T(v)⟧。"],
+      code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
+    { v: "matrix", st: 7, ess: "单位矩阵名副其实。",
+      say: ["原书的说明：这也给了单位矩阵是 ⟦\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix}⟧ 一个更自然的理由，而不是高中的“乘一下，发现结果不变”：恒等映射把 ⟦(1, 0)⟧ 送到 ⟦(1, 0)⟧，这就是第一列；把 ⟦(0, 1)⟧ 送到 ⟦(0, 1)⟧，这就是第二列。"],
+      code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
+    { v: "matrix", st: 8, ess: "小测验 3：复合的两列。",
       say: ["再给一个线性映射 S：S(e₁) = (5, 7)，S(e₂) = (6, 8)。复合 S ∘ T 的第一列是 S(T(e₁)) = S(1, 3) = 1·(5, 7) + 3·(6, 8) = (23, 31)。", "第二列是 S(T(e₂)) = S(2, 4) = 2·(5, 7) + 4·(6, 8) = (34, 46)，所以 S ∘ T 的矩阵是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧。"],
       code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
-    { v: "matrix", st: 5, ess: "本质上是，高中“行乘列”的规则，算的正是映射复合，所以矩阵乘法满足结合律。",
-      say: ["按高中的乘法规则算 ⟦\\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}⟧ ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧，第一列做的是 5·1 + 6·3 = 23、7·1 + 8·3 = 31，和上面的乘加一样，结果也是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧：矩阵乘法就是映射复合。"],
+    { v: "matrix", st: 9, ess: "矩阵乘法是定理，不是定义。",
+      say: ["按高中的乘法规则算 ⟦\\begin{bmatrix} 5 & 6 \\\\ 7 & 8 \\end{bmatrix}⟧ ⟦\\begin{bmatrix} 1 & 2 \\\\ 3 & 4 \\end{bmatrix}⟧，第一列做的是 5·1 + 6·3 = 23、7·1 + 8·3 = 31，和上面的乘加一样，结果也是 ⟦\\begin{bmatrix} 23 & 34 \\\\ 31 & 46 \\end{bmatrix}⟧：矩阵乘法就是映射复合。原书说：高中把乘法规则当作不自然的定义给出（书里配了一张图，题注是“这是配方，信我，兄弟”）；对我们来说它是定理：能由 ⟦S⟧、⟦T⟧ 的编码推出 ⟦S \\circ T⟧ 的编码。"],
+      code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
+    { v: "matrix", st: 10, ess: "一般情形：矩阵是指定线性映射最懒的办法。",
+      say: ["原书说：回到现代语言，有限维空间、任意域、任意基。⟦V⟧ 有基 ⟦e_1, \\dots, e_m⟧，⟦W⟧ 有基 ⟦w_1, \\dots, w_n⟧；只需告诉你 ⟦T(e_1), \\dots, T(e_m)⟧，因为 ⟦T(a_1e_1 + \\cdots + a_me_m) = a_1T(e_1) + \\cdots + a_mT(e_m)⟧；每个 ⟦T(e_j)⟧ 又唯一地写成 ⟦a_{1j}w_1 + \\cdots + a_{nj}w_n⟧，把这 ⟦mn⟧ 个数排成 ⟦n⟧ 行 ⟦m⟧ 列，第 ⟦j⟧ 列是 ⟦T(e_j)⟧，就是 ⟦T⟧ 的矩阵。原书的例子：⟦V = \\mathbb{R}^3⟧，⟦W = \\mathbb{R}^2⟧，⟦T(e_1) = 4w_1 + 7w_2⟧，⟦T(e_2) = 2w_1 + 3w_2⟧，⟦T(e_3) = w_1⟧，矩阵是 ⟦\\begin{bmatrix} 4 & 2 & 1 \\\\ 7 & 3 & 0 \\end{bmatrix}⟧。原书的结论：矩阵是指定 ⟦V \\to W⟧ 线性映射最懒的办法。"],
+      code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
+    { v: "matrix", st: 11, ess: "在 3 处求值的矩阵；矩阵乘法有结合律。",
+      say: ["原书 Example 9.6.5：仍取 ⟦V = \\{ax^2 + bx + c\\}⟧，基 ⟦1, x, x^2⟧，“在 ⟦3⟧ 处求值” ⟦V \\to \\mathbb{R}⟧，右边取基 ⟦1⟧，写成 ⟦1 \\times 3⟧ 矩阵 ⟦\\begin{bmatrix} 1 & 3 & 9 \\end{bmatrix}⟧，三列对应 ⟦T(1)⟧、⟦T(x)⟧、⟦T(x^2)⟧。原书说：矩阵乘法 ⟦ST⟧ 定义成和复合 ⟦S \\circ T⟧ 一致的东西，函数复合满足结合律，所以矩阵乘法也满足；行列式、迹都能用不提基的映射来定义，于是用矩阵的数定义它们时，结果自动不依赖基。"],
       code: "Definition 9.5.1：T(v + w) = T(v) + T(w)，T(cv) = cT(v)        Definition 9.6.1：第 j 列 = T(eⱼ)" },
     { v: "rank", st: 1, ess: "本质上是，核和张成的集合都对加法和数乘封闭，所以都是子空间。",
-      say: ["§9.7 子空间：V 的一个子集，用 V 的加法和数乘，自己也是向量空间。", "两个例子：核 ker T = {v ∈ V | T(v) = 0}，以及 v₁, …, vₘ 张成的集合 {a₁v₁ + ⋯ + aₘvₘ}；两者都对加法和数乘封闭，所以都是子空间。"],
+      say: ["这一节的原型：⟦\\mathbb{R}^3⟧ 里任意两个线性无关的向量。§9.7 子空间：V 的一个子集，用 V 的加法和数乘，自己也是向量空间。原书说：对一般的模叫子模。", "两个例子：核 ker T = {v ∈ V | T(v) = 0}，以及 v₁, …, vₘ 张成的集合 {a₁v₁ + ⋯ + aₘvₘ}；两者都对加法和数乘封闭，所以都是子空间。原书的问题：为什么 ⟦0_V⟧ 在这两个例子里？为什么任何子空间都含 ⟦0_V⟧？答案（本页补）：子空间对数乘封闭，取 ⟦0 \\cdot v = 0_V⟧ 就行。"],
       code: "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T" },
-    { v: "rank", st: 2, ess: "本质上是，先取核的一组基，再补几个向量补成整个空间的一组基。",
-      say: ["基扩充定理：子空间的一组基，总能在 V 里再补几个向量，变成 V 的一组基。", "给 T: V → W 选基的第一步：取 ker T 的一组基 eₖ₊₁, …, eₙ，再用基扩充补上 e₁, …, eₖ，得到 V 的一组基。"],
+    { v: "rank", st: 2, ess: "基扩充定理。",
+      say: ["原书 Theorem 9.7.4 还有一条：⟦V⟧ 有限维时，子空间 ⟦V'⟧ 也有限维。原书说证明直观但不太有启发，所以省略，但以后会反复用，要花时间消化。基扩充定理：子空间的一组基，总能在 V 里再补几个向量，变成 V 的一组基。", "给 T: V → W 选基的第一步：取 ker T 的一组基 eₖ₊₁, …, eₙ，再用基扩充补上 e₁, …, eₖ，得到 V 的一组基。原书说：选基之前可以先自己试试，这是反复用基扩充。"],
       code: "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T" },
-    { v: "rank", st: 3, ess: "本质上是，补上的那几个基向量不会被压成 0，它们的像线性无关，可以当成另一边的基的开头。",
+    { v: "rank", st: 3, ess: "核外的部分不会被压成 0。",
       say: ["第二步：e₁, …, eₖ 张成的子空间和 ker T 合起来是 V 的一组基，所以两者只交于 0；也就是说，这个子空间里只有 0 被 T 送到 0。", "所以 a₁T(e₁) + ⋯ + aₖT(eₖ) = T(a₁e₁ + ⋯ + aₖeₖ) = 0 只能是 a₁e₁ + ⋯ + aₖeₖ = 0，系数全是 0：T(e₁), …, T(eₖ) 线性无关。令 fᵢ = T(eᵢ)，再用基扩充补成 W 的一组基 f₁, …, fₘ。"],
       code: "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T" },
-    { v: "rank", st: 4, ess: "本质上是，选好两边的基，任何线性映射都只是把一部分基向量一一送过去、其余全部压成 0。",
-      say: ["Theorem 9.7.6：在这两组基下，T 的样子最简单：i ≤ k 时 T(eᵢ) = fᵢ，i > k 时 T(eᵢ) = 0。", "T 的像 im T 是所有 T(v) 组成的子空间；在这两组基下，它由 f₁, …, fₖ 张成。"],
+    { v: "rank", st: 4, ess: "线性映射最简单的样子。",
+      say: ["Theorem 9.7.6：在这两组基下，T 的样子最简单：i ≤ k 时 T(eᵢ) = fᵢ，i > k 时 T(eᵢ) = 0。原书说：这个定理要记住，不只因为应用，还因为它给出线性映射在脑子里该有的图像；特别地可以写 ⟦V = \\ker T \\oplus V'⟧，⟦T⟧ 把核压成 ⟦0⟧，把 ⟦V'⟧ 送到 ⟦W⟧ 里的一个同构的拷贝。", "T 的像 im T 是所有 T(v) 组成的子空间；在这两组基下，它由 f₁, …, fₖ 张成。"],
       code: "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T" },
-    { v: "rank", st: 5, ess: "本质上是，送过去的维数加上压掉的维数，等于原空间的维数。",
-      say: ["数一数基向量：ker T 有 n − k 个，im T 有 k 个，加起来是 n = dim V，这就是秩–零化度定理。", "图里 T(a, b, c) = 4a + 2b + c：ker T 的基取 (1, 0, −4)、(0, 1, −2)，再补上 (0, 0, 1) 得到 ℝ³ 的基；T(0, 0, 1) = 1 就是 ℝ 的基 f₁。所以 dim ker T = 2，dim im T = 1，2 + 1 = 3。"],
+    { v: "rank", st: 5, ess: "秩–零化度定理。",
+      say: ["原书说：一个推论（你本来就该料到）是秩–零化度定理，它是第一同构定理的类比；原书的问题：从上一页的定理推出它。数一数基向量：ker T 有 n − k 个，im T 有 k 个，加起来是 n = dim V，这就是秩–零化度定理。", "图里 T(a, b, c) = 4a + 2b + c：ker T 的基取 (1, 0, −4)、(0, 1, −2)，再补上 (0, 0, 1) 得到 ℝ³ 的基；T(0, 0, 1) = 1 就是 ℝ 的基 f₁。所以 dim ker T = 2，dim im T = 1，2 + 1 = 3。"],
       code: "Theorem 9.7.7（秩–零化度）：dim V = dim ker T + dim im T" },
-    { v: "lagr", hi: 1, ess: "本质上是，把多项式送到它在 n + 1 个点上的取值，这个映射不会把两个不同的多项式送到同一组值，而两边一样大，所以每组值恰好对应一个多项式。",
+    { v: "lagr", st: 1, ess: "本质上是，把多项式送到它在 n + 1 个点上的取值，这个映射不会把两个不同的多项式送到同一组值，而两边一样大，所以每组值恰好对应一个多项式。",
       pov: "证明 Lagrange 插值只需要注意一件事：维数相同的空间之间的单射线性映射，一定是双射。",
-      say: ["§9.8 要证：给 n + 1 个横坐标互不相同的点 (xᵢ, yᵢ)，恰好有一个次数 ≤ n 的多项式 P 经过它们；n = 1 时就是两点确定一条直线。", "例子：取 ⟦n = 2⟧，三个点 ⟦(0, 1)⟧、⟦(1, 3)⟧、⟦(2, 7)⟧，横坐标 ⟦0, 1, 2⟧ 互不相同；要证恰好有一个次数 ⟦\\le 2⟧ 的 ⟦P⟧ 满足 ⟦P(0) = 1⟧、⟦P(1) = 3⟧、⟦P(2) = 7⟧。", "证明的思路：用一个映射 ⟦T⟧ 把“多项式”送到“它在这几个点上的取值”，再证 ⟦T⟧ 是双射：满射给出存在，单射给出唯一。"],
+      say: ["原书说这是线性代数对一个高中定理的可爱应用（脚注：Joe Harris 在第一届 Harvard–MIT 本科数学研讨会上告诉作者的）。§9.8 要证：给 n + 1 个横坐标互不相同的点 (xᵢ, yᵢ)，恰好有一个次数 ≤ n 的多项式 P 经过它们；n = 1 时就是两点确定一条直线。", "例子：取 ⟦n = 2⟧，三个点 ⟦(0, 1)⟧、⟦(1, 3)⟧、⟦(2, 7)⟧，横坐标 ⟦0, 1, 2⟧ 互不相同；要证恰好有一个次数 ⟦\\le 2⟧ 的 ⟦P⟧ 满足 ⟦P(0) = 1⟧、⟦P(1) = 3⟧、⟦P(2) = 7⟧。", "证明的思路：用一个映射 ⟦T⟧ 把“多项式”送到“它在这几个点上的取值”，再证 ⟦T⟧ 是双射：满射给出存在，单射给出唯一。"],
       code: "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）" },
-    { v: "lagr", hi: 2, ess: "本质上是，次数不超过 n 的多项式由 n + 1 个系数决定，所以它们组成一个 n + 1 维的空间；取值那一边也是 n + 1 维。",
-      say: ["取 V = 次数 ≤ n 的实多项式，它有基 1, x, …, xⁿ，所以 dim V = n + 1。", "取 W = ℝⁿ⁺¹，dim W = n + 1。", "例子：⟦n = 2⟧ 时，⟦V⟧ 是所有 ⟦ax^2 + bx + c⟧，基是 ⟦1, x, x^2⟧，⟦\\dim V = 3⟧；⟦W = \\mathbb{R}^3⟧，⟦\\dim W = 3⟧。"],
-      code: "dim V = dim W = n + 1" },
-    { v: "lagr", hi: 3, ess: "本质上是，T 把一个多项式送到它在 n + 1 个点上的取值；要找的多项式，就是被 T 送到 (y₁, …, yₙ₊₁) 的那一个。",
+    { v: "lagr", st: 2, ess: "两个 n + 1 维的空间。",
+      say: ["取 V = 次数 ≤ n 的实多项式，它有基 1, x, …, xⁿ，所以 dim V = n + 1。原书说：数维数时选一组基最方便，但数完就可以马上忘掉这组基。", "取 W = ℝⁿ⁺¹，dim W = n + 1。", "例子：⟦n = 2⟧ 时，⟦V⟧ 是所有 ⟦ax^2 + bx + c⟧，基是 ⟦1, x, x^2⟧，⟦\\dim V = 3⟧；⟦W = \\mathbb{R}^3⟧，⟦\\dim W = 3⟧。"],
+      code: "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）" },
+    { v: "lagr", st: 3, ess: "映射 T：多项式 ↦ 它的取值。",
       say: ["定义 T: V → W，P ↦ (P(x₁), …, P(xₙ₊₁))。T 是线性的，因为 (P + Q)(xᵢ) = P(xᵢ) + Q(xᵢ)，(cP)(xᵢ) = c·P(xᵢ)。", "例子：⟦T(ax^2 + bx + c) = (c,\\ a + b + c,\\ 4a + 2b + c)⟧；要找的 ⟦P⟧ 就是满足 ⟦T(P) = (1, 3, 7)⟧ 的那个。"],
-      code: "T(P) = (P(x₁), …, P(xₙ₊₁))" },
-    { v: "lagr", hi: 4, ess: "本质上是，一个次数不超过 n 的多项式在 n + 1 个点上都取 0，只能是零多项式，所以两个不同的多项式不会有同一组取值。",
+      code: "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）" },
+    { v: "lagr", st: 4, ess: "T 是单射。",
       say: ["T 是单射：如果 T(P) = 0，P 在 n + 1 个不同的点上取 0；次数 ≤ n 的非零多项式最多有 n 个根，所以 P 只能是零多项式，ker T = {0}。", "“最多 ⟦n⟧ 个根”的原因：⟦P(r) = 0⟧ 时 ⟦P(x) = (x - r)\\,Q(x)⟧，⟦Q⟧ 的次数比 ⟦P⟧ 少 ⟦1⟧；次数 ⟦\\le n⟧ 的非零多项式最多这样提出 ⟦n⟧ 个因子。", "⟦\\ker T = \\{0\\}⟧ 推出单射：如果 ⟦T(P) = T(Q)⟧，由线性 ⟦T(P - Q) = T(P) - T(Q) = 0⟧，所以 ⟦P - Q = 0⟧，也就是 ⟦P = Q⟧。"],
-      code: "ker T = {0} ⇒ T 单射：唯一" },
-    { v: "lagr", hi: 5, ess: "本质上是，T 什么都没压成 0，所以 n + 1 维全部送了过去；W 也只有 n + 1 维，于是每一组取值都被送到了。",
-      say: ["T 是满射：由秩–零化度定理 dim V = dim ker T + dim im T，得到 dim im T = n + 1 − 0 = n + 1 = dim W，所以 im T = W。", "⟦\\dim \\operatorname{im} T = \\dim W⟧ 推出 ⟦\\operatorname{im} T = W⟧：⟦\\operatorname{im} T⟧ 的一组基有 ⟦n + 1⟧ 个线性无关的向量，在 ⟦n + 1⟧ 维的 ⟦W⟧ 里它们已经是一组基，张成整个 ⟦W⟧。", "满射说明每组 (y₁, …, yₙ₊₁) 都有一个 P 满足 T(P) = (y₁, …, yₙ₊₁)，也就是存在；单射说明这样的 P 只有一个，也就是唯一。"],
-      code: "dim im T = n + 1 ⇒ T 满射：存在" },
-    { v: "lagr", hi: 6, ess: "本质上是，存在而且唯一的那个多项式可以直接解出来：三个条件给出三个系数。",
+      code: "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）" },
+    { v: "lagr", st: 5, ess: "T 是满射：维数一数就够。",
+      say: ["T 是满射：由秩–零化度定理 dim V = dim ker T + dim im T，得到 dim im T = n + 1 − 0 = n + 1 = dim W，所以 im T = W。原书引用的是习题 9B：等维空间之间的单射就是双射。", "⟦\\dim \\operatorname{im} T = \\dim W⟧ 推出 ⟦\\operatorname{im} T = W⟧：⟦\\operatorname{im} T⟧ 的一组基有 ⟦n + 1⟧ 个线性无关的向量，在 ⟦n + 1⟧ 维的 ⟦W⟧ 里它们已经是一组基，张成整个 ⟦W⟧。", "满射说明每组 (y₁, …, yₙ₊₁) 都有一个 P 满足 T(P) = (y₁, …, yₙ₊₁)，也就是存在；单射说明这样的 P 只有一个，也就是唯一。"],
+      code: "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）" },
+    { v: "lagr", st: 6, ess: "解出这个例子。",
       say: ["例子：第一个条件 ⟦P(0) = c = 1⟧；第二个 ⟦P(1) = a + b + 1 = 3⟧，得到 ⟦a + b = 2⟧；第三个 ⟦P(2) = 4a + 2b + 1 = 7⟧，得到 ⟦2a + b = 3⟧。", "两式相减得 ⟦a = 1⟧，再得 ⟦b = 1⟧，所以 ⟦P(x) = x^2 + x + 1⟧；检查：⟦P(0) = 1⟧，⟦P(1) = 3⟧，⟦P(2) = 4 + 2 + 1 = 7⟧。证明本身没有解方程，只用了维数和单射。", "图里的三个点和多项式 x² + x + 1 是我加的演示。"],
-      code: "P(x) = x² + x + 1" },
+      code: "Theorem 9.8.1：存在唯一 deg P ≤ n，使 P(xᵢ) = yᵢ（i = 1, …, n + 1）" },
     { v: "evil", st: 1, ess: "本质上是，矩阵里的数取决于选了哪组基，所以作者主张先讲不依赖基的线性映射。",
       pov: "“数组是邪恶的”：矩阵掩盖了它编码的是映射，那些数字本身没有意义。作者认为不依赖基的讲法“在道理上是正确的”，换成他自己选，会毫不犹豫地选它。在一般的环上，维数理论会失效（例如 ℤ 里的 {2}），可用的替代品是有限生成模和自由模。",
-      say: ["§9.9 是作者的教学观点：高中先把矩阵当成一堆数来教，把乘法规则当成定义背下来。", "这样讲看不见矩阵背后的线性映射，而且矩阵里的每个数都取决于选了哪组基。", "作者更喜欢的讲法：先讲向量空间和线性映射，不依赖基；要计算时再选基，写成矩阵。"],
+      say: ["原书说：这一整节是作者在谈怎样“教”线性代数，可以跳过。§9.9 是作者的教学观点：高中先把矩阵当成一堆数来教，把乘法规则当成定义背下来。原书说：高中生被告知单位矩阵乘别的矩阵不变，行列式是这些数的某种神奇组合，除了 ⟦\\det(AB) = \\det A \\det B⟧ 和面积、行变换、Cramer 法则之类，没人知道它在干什么。", "这样讲看不见矩阵背后的线性映射，而且矩阵里的每个数都取决于选了哪组基。", "作者更喜欢的讲法：先讲向量空间和线性映射，不依赖基；要计算时再选基，写成矩阵。"],
       code: "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P" },
-    { v: "evil", st: 2, ess: "本质上是，系数换成整数时，线性无关的 {2} 补不成基。",
-      say: ["§9.10 一般的模：在向量空间里，线性无关的向量组总能补成基，张成的向量组总能删成基；系数取自一般的环时，这两条会失败。", "把 ℤ 看成 ℤ-模：{2} 线性无关（r·2 = 0 只有 r = 0），但补不成基，因为 ℤ 的基只能是 {1} 或 {−1}。"],
+    { v: "evil", st: 2, ess: "相似矩阵只是换了基。",
+      say: ["原书接着说：大学里你被告知 ⟦T_2 = ST_1S^{-1}⟧ 时两个矩阵“相似”，迹 ⟦\\operatorname{Tr} T⟧ 是对角线之和，它在相似下不变，却不知道为什么；特征多项式 ⟦p_T(X) = \\det(XI - T)⟧ 也不变，更不知道为什么；然后是 Cayley–Hamilton 定理 ⟦p_T(T) = 0⟧ 的“黑魔法”，搜到的证明也只是临时的技巧。只有知道矩阵是线性映射，这才讲得通：⟦T_2⟧ 就是 ⟦T_1⟧ 换一组基重写。原书把线性代数比作历史：矩阵里的数是很方便的编码，但不是研究对象本身，就像日期不是历史研究的主要对象。"],
       code: "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P" },
-    { v: "evil", st: 3, ess: "本质上是，张成整数的 {2, 3} 也删不成基，所以一般的模不好说维数，只好改说有限生成和自由。",
-      say: ["{2, 3} 张成 ℤ（因为 1 = 3 − 2），但删掉哪一个都不再张成。所以一般的模不好定义维数。", "可用的替代品：有限生成模是有有限生成集的模；自由模是有基的模，基的大小叫秩。例如 ℤ[√2] 有基 {1, √2}，是秩 2 的自由 ℤ-模。"],
-      code: "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P" }
+    { v: "evil", st: 3, ess: "作者的选择：Math 55a。",
+      say: ["原书说：另一个大坏处是，人们以为唯一存在的（实）向量空间是 ⟦\\mathbb{R}^{\\oplus n}⟧；你“可以”这样做，如果你是没有灵魂的机器人，但对人来说很不自然。作者大一在哈佛上 Math 55a 时得到了完全相反的对待：整门线性代数没写过一个矩阵，当时作者很困惑“基有什么错？”，后来才体会到这才是道理上正确的讲法。原书说：Napkin 试图在两者之间取平衡，合适时用矩阵来演示映射、简化证明，但定理和定义最终写成道理上正确的形式；如果非得在高中的讲法和 55a 之间选，作者会毫不犹豫选 55a。"],
+      code: "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P" },
+    { v: "evil", st: 4, ess: "一般的模：{2} 补不成基。",
+      say: ["这一节的原型：⟦\\mathbb{Z}[\\sqrt2]⟧ 是秩为 ⟦2⟧ 的 ⟦\\mathbb{Z}⟧-模。原书说：对一般的模说“生成集”而不说“张成组”（耸肩）。§9.10 一般的模：在向量空间里，线性无关的向量组总能补成基，张成的向量组总能删成基；系数取自一般的环时，这两条会失败。", "把 ℤ 看成 ℤ-模：{2} 线性无关（r·2 = 0 只有 r = 0），但补不成基，因为 ℤ 的基只能是 {1} 或 {−1}。"],
+      code: "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P" },
+    { v: "evil", st: 5, ess: "{2, 3} 删不成基；有限生成和自由模。",
+      say: ["{2, 3} 张成 ℤ（因为 1 = 3 − 2），但删掉哪一个都不再张成。所以一般的模不好定义维数。", "可用的替代品：有限生成模是有有限生成集的模；自由模是有基的模，基的大小叫秩。例如 ℤ[√2] 有基 {1, √2}，是秩 2 的自由 ℤ-模。原书说：和以前一样有同构 ⟦M \\cong R^{\\oplus n}⟧，⟦n⟧ 是秩。原书的记号约定：阿贝尔群可以看成 ⟦\\mathbb{Z}⟧-模（反过来也行），所以这些词也用于阿贝尔群；两个阿贝尔群的笛卡儿积记作 ⟦G \\oplus H⟧，以后在代数数论和同调群里会用到。"],
+      code: "Definition 9.10.2：自由模 = 有基的模，基的大小叫秩        §9.11 习题：9B 维数相同时 单射 ⇔ 满射 ⇔ 双射，9H P² = P ⇒ V = ker P ⊕ im P" },
+    { v: "prob", st: 1, ess: "本质上是，这一章的习题拿维数和秩–零化度定理去回答“能不能单射、满射”，并用线性代数解几道多项式题。",
+      say: ["§9.11 原书的总提示：Theorem 9.7.6（线性映射选基）会是你做很多题的最好朋友。习题 9A（重要）：⟦V⟧、⟦W⟧ 是非零有限维向量空间，⟦T: V \\to W⟧ 线性。在表里填“有时”“总是”“从不”：⟦\\dim V > \\dim W⟧、⟦=⟧、⟦<⟧ 三种情况下，⟦T⟧ 单射？满射？同构？原书提示：用秩–零化度定理，也想想零映射。"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 2, ess: "习题 9B：等维时单射、满射、双射一样。",
+      say: ["习题 9B（重要，等维的向量空间之间的映射通常是同构）：⟦V⟧、⟦W⟧ 是有限维向量空间，⟦\\dim V = \\dim W⟧。证明对映射 ⟦T: V \\to W⟧，下面三条等价：⟦T⟧ 单射；⟦T⟧ 满射；⟦T⟧ 双射。（原书这题没给提示，解答说基本上由 Theorem 9.7.6 得到。）"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 3, ess: "习题 9C：幻方的维数。",
+      say: ["习题 9C：称 ⟦3 \\times 3⟧ 实矩阵为幻方，如果所有行、列、两条对角线的和都相等，例如 ⟦\\begin{bmatrix} 8 & 1 & 6 \\\\ 3 & 5 & 7 \\\\ 4 & 9 & 2 \\end{bmatrix}⟧。求幻方组成的实向量空间（用矩阵加法）的维数。（原书这题没给提示。）"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 4, ess: "习题 9D：乘 √5 的矩阵。",
+      say: ["习题 9D（乘 ⟦\\sqrt5⟧）：⟦V = \\mathbb{Q}[\\sqrt5] = \\{a + b\\sqrt5\\}⟧ 是二维 ⟦\\mathbb{Q}⟧-向量空间，取基 ⟦\\{1, \\sqrt5\\}⟧。写出“乘 ⟦\\sqrt5⟧”对应的 ⟦2 \\times 2⟧ 有理矩阵。原书提示：⟦a + b\\sqrt5 \\mapsto \\sqrt5 a + 5b⟧。"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 5, ess: "习题 9E：多元的插值。",
+      say: ["习题 9E（多元 Lagrange 插值）：⟦S \\subset \\mathbb{Z}^2⟧ 是 ⟦n⟧ 个格点组成的集合。证明存在一个非零的二元多项式 ⟦p⟧，使 ⟦p(x, y) = 0⟧ 对每个 ⟦(x, y) \\in S⟧ 成立。（原书这题没给提示。）"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 6, ess: "习题 9F：Putnam 2003。",
+      say: ["习题 9F（Putnam 2003）：是否存在多项式 ⟦a(x)⟧、⟦b(x)⟧、⟦c(y)⟧、⟦d(y)⟧，使 ⟦1 + xy + (xy)^2 = a(x)c(y) + b(x)d(y)⟧ 恒成立？原书提示：代入 ⟦y = -1, 0, 1⟧；用 ⟦\\mathbb{R}[x]⟧ 的维数。"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 7, ess: "习题 9G：TSTST 2014。",
+      say: ["习题 9G（TSTST 2014，一颗辣椒）：⟦P(x)⟧、⟦Q(x)⟧ 是任意实系数多项式，⟦d⟧ 是 ⟦P⟧ 的次数，⟦P⟧ 不是零多项式。证明存在多项式 ⟦A(x)⟧、⟦B(x)⟧，满足：(i) 两者次数都至多 ⟦d/2⟧；(ii) 至多一个是零多项式；(iii) ⟦P⟧ 整除 ⟦A + Q \\cdot B⟧。原书提示：把它看成某个 ⟦V \\oplus V \\to W⟧。"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 8, ess: "习题 9H：幂等映射是投影。",
+      say: ["习题 9H（重要，幂等映射是投影）：⟦P: V \\to V⟧ 是线性映射，⟦V⟧ 不一定有限维。设 ⟦P⟧ 幂等，即对每个 ⟦v⟧ 有 ⟦P(P(v)) = P(v)⟧，等价地 ⟦P⟧ 在它的像上是恒等映射。证明 ⟦V = \\ker P \\oplus \\operatorname{img} P⟧。原书说：于是可以把 ⟦P⟧ 想成往子空间 ⟦\\operatorname{img} P⟧ 上的投影。（原书这题没给提示。）"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" },
+    { v: "prob", st: 9, ess: "习题 9I：V = ker Tᴺ ⊕ img Tᴺ。",
+      say: ["习题 9I（重要，一颗辣椒）：⟦V⟧ 是有限维向量空间，⟦T: V \\to V⟧ 线性，⟦T^n⟧ 表示把 ⟦T⟧ 用 ⟦n⟧ 次。证明存在整数 ⟦N⟧，使 ⟦V = \\ker T^N \\oplus \\operatorname{img} T^N⟧。原书提示：子空间链 ⟦\\ker T \\subseteq \\ker T^2 \\subseteq \\ker T^3 \\subseteq \\cdots⟧ 和 ⟦\\operatorname{img} T⟧ 那条类似的链，由维数原因最后必须稳定。"],
+      code: "§9.11 习题：9A 单射满射同构表，9B 等维时单射 ⇔ 满射，9C 幻方的维数，9D 乘 √5 的矩阵，9E 多元插值，9F Putnam 2003，9G TSTST 2014，9H 幂等映射是投影，9I V = ker Tᴺ ⊕ img Tᴺ" }
   ];
   makeView({ P: "p4a-", key: "p4-vec", steps: STEPS, notes: {}, draw: draw, legend: [] });
 })();
