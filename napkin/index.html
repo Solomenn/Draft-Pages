@@ -2583,9 +2583,10 @@ function makeView(cfg) {
     es.textContent = essTxt; es.hidden = !essTxt;
     var pv = $("pov");
     if (pv) { pv.textContent = ""; pv.hidden = !s.pov; if (s.pov) { var pb = document.createElement("b"); pb.textContent = "作者的观点："; pv.appendChild(pb); pv.appendChild(document.createTextNode(s.pov)); } }
-    /* say 是数组时：每一项一步，排成编号列表；是字符串时照旧一段 */
+    /* say 是数组时：多于一项排成编号列表，只有一项时不编号；是字符串时照旧一段 */
     var sayEl = $("say"); sayEl.textContent = "";
-    if (Array.isArray(s.say)) {
+    if (Array.isArray(s.say) && s.say.length === 1) { sayEl.textContent = s.say[0]; sayEl.classList.add("list"); }
+    else if (Array.isArray(s.say)) {
       var ol = document.createElement("ol"); ol.className = "steps";
       s.say.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ol.appendChild(li); });
       sayEl.appendChild(ol); sayEl.classList.add("list");
