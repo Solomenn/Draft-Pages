@@ -2699,123 +2699,565 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
 
 /* ===== 第 0 章 推销 ===== */
 (function () {
-  /* 每一节：标题，以及这一节推销的各个部分 [部分名, 作者的核心观点, 作者举的例子] */
-  var SEC = [
-    ["§0.1 基础", [
-      ["第 I 部分 Starting Out（第 1–2 章）", "作者有意同时从代数和拓扑开头，让读者先见到两种“带有额外结构的集合”。", "第 1 章定义群，第 2 章定义度量空间。"],
-      ["第 II 部分 Basic Abstract Algebra", "环和域推广了 ℤ、ℚ、ℝ、ℂ；关键概念是理想，理想推广了最大公约数。", "gcd(3, 5) = 1 改写成“在 ℤ 里 (3, 5) = 1”，这个说法可以推广到多项式。"],
-      ["第 III 部分 Basic Topology", "度量空间太具体，更好的基础是用开集定义的拓扑空间；关键概念是紧致性。", "[0, 1] 上的连续函数取到最大值，1/x 在 (0, 1) 上取不到，因为 [0, 1] 紧致。"]]],
-    ["§0.2 抽象代数", [
-      ["第 IV 部分 Linear Algebra", "线性代数研究的不是矩阵，而是线性映射；矩阵只是把线性映射写下来的形式。", "解释行列式公式和 det(AB) = det A · det B、列秩 = 行秩、迹、点积；附加一章用向量空间讲 Fourier 分析。"],
-      ["第 V 部分 More on Groups", "先讲群作用，再把 Sylow 定理当作给群分类的工具。", "Sylow 定理"],
-      ["第 VI 部分 Representation Theory", "把群 G 表示成矩阵，也就是嵌入 G ↪ GL_n(ℂ)。", "|G| = (dim V₁)² + … + (dim V_r)²，r 等于共轭类的个数；Frobenius 行列式能分解。"],
-      ["第 VII 部分 Quantum Algorithms", "用前面讲好的线性代数解释 Shor 算法。", "Shor 算法"]]],
-    ["§0.3 实分析和复分析", [
-      ["第 VIII 部分 Calculus 101", "用度量和拓扑的工具严格重做高中微积分；难的工作前面已经做完，所以大多数证明很短。", "极限、级数、导数、积分；读其他部分可以跳过这一部分。"],
-      ["第 IX 部分 Complex Analysis", "全纯函数（复可微函数）几乎是最好的东西：它们由 Taylor 级数给出。", "少数取值决定整个函数，围道积分等于 0，有界的全纯函数是常数；留数定理能算实积分。"],
-      ["第 X 部分 Measure Theory", "测度论升级了积分，在任何空间上给出面积和体积的严格概念。", "有理数的指示函数积分应该是 0：Riemann 积分做不到，Lebesgue 积分能做到，因为 ℚ 的测度是 0。"],
-      ["第 XI 部分 Probability（TO DO）", "随机变量是一个函数：从由“各种可能的世界”组成的测度空间，到 ℝ。", "有了这个定义，大数定律和中心极限定理可以严格叙述。"],
-      ["第 XII 部分 Differential Geometry", "关键是全导数：f: ℝⁿ → ℝ 在每一点有一个线性映射 Df，它一次装下所有偏导数。", "微分形式、Stokes 定理、“dx”是什么意思、流形。"]]],
-    ["§0.4 代数数论", [
-      ["第 XIV 部分 Algebraic NT I: Rings of Integers", "研究数域，例如 ℚ(√5) 和 ℤ[√5]；关键结果是理想唯一分解成素理想。", "3 + √5 的共轭；Pell 方程用到的乘法范数 a² − 5b²；ℤ[i] 有唯一分解而 ℤ[√−5] 没有。"],
-      ["第 XV 部分 Algebraic NT II: Galois and Ramification", "讲 Galois 群和 Frobenius 元；二次互反律只是 Frobenius 行为的一个“影子”。", "Chebotarev 密度定理推广 Dirichlet 的等差数列素数定理；类域论里的 Artin 互反律。"]]],
-    ["§0.5 代数拓扑", [
-      ["第 XVI 部分 Algebraic Topology I: Homotopy", "基本群 π₁(X) 检查套在空间上的绳圈能不能收回来，以此探测“洞”。", "π₁(S¹) = ℤ；π₁(X) 的子群对应 X 的覆叠空间，例如螺旋线把 ℝ 绕到 S¹ 上。"],
-      ["第 XVII 部分 Category Theory", "很多数学对象都是“带有额外结构的对象，加上它们之间的映射”，范畴论把这一点抽象出来。", "函子：π₁ 把空间送到群；积和极限统一 G × H、X × Y、R × S；蛇引理和五引理。"],
-      ["第 XVIII 部分 Algebraic Topology II: Homology", "同调群也探测洞，定义更长，但计算更容易；把构造反过来得到上同调环，它是更细的不变量。", "同调群、上同调环"]]],
-    ["§0.6 代数几何", [
-      ["第 XIX 部分 Algebraic Geometry I: Classical Varieties", "研究 ℂ 上多项式方程组的公共零点。", "环的几何、理想的图像、Hilbert 零点定理、Zariski 拓扑、射影簇和拟射影簇、Bézout 定理。"],
-      ["第 XX 部分 Algebraic Geometry II: Affine Schemes", "Grothendieck 的定义：任意环 A 都对应一个空间 Spec A，它带有 Zariski 拓扑和函数层。", "素理想 ↔ 不可约闭子集；根理想 ↔ 闭子集；极大理想 ↔ 闭点。"]]],
-    ["§0.7 集合论", [
-      ["第 XXI 部分 Set Theory I: ZFC, Ordinals, and Cardinals", "从 Russell 悖论和它的解决办法讲起。", "Zorn 引理、ZF 公理和选择公理、序数和基数、超限归纳。"],
-      ["第 XXII 部分 Set Theory II: Model Theory and Forcing", "连续统假设独立于集合论的公理。", "用模型论和力迫法分别构造它成立和不成立的模型。"]]]
-  ];
-  function draw(A, root, s) {
-    var sec = SEC[s.i];
-    T(A, root, 30, 30, sec[0], { bold: true, size: 16 });
-    sec[1].forEach(function (p, j) {
-      if (s.k !== undefined && j > s.k) return;
-      var y = 48 + j * 92, g = A.mk("g", { "class": "node" + (s.k === undefined || s.k === j ? " on" : "") + (s.k === j ? " hot" : "") }, root);
-      A.mk("rect", { "class": "box", x: 30, y: y, width: 940, height: 82, rx: 10 }, g);
-      T(A, g, 46, y + 24, p[0], { bold: true });
-      var cur = s.k === j;
-      T(A, g, 46, y + 47, "作者的观点：" + p[1], { color: cur && s.em === "ex" ? MU : AC, bold: cur && s.em === "pov" });
-      T(A, g, 46, y + 69, "例子：" + p[2], { color: cur && s.em === "ex" ? AC : MU, bold: cur && s.em === "ex" });
-    });
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  function fig(A, root, v, st) {
+    if (v === "i0" && st === 1) { var N = { aa: [140, 70, "抽象代数"], top: [520, 70, "拓扑"], la: [330, 70, "线性代数"], ga: [60, 170, "群作用"], rep: [300, 170, "表示论"], qu: [470, 170, "量子"], calc: [700, 150, "微积分"], ca: [700, 250, "复分析"], ms: [560, 330, "测度/概率"], dg: [440, 260, "微分几何"], cat: [200, 260, "范畴论"], at: [200, 350, "代数拓扑"], nt: [360, 370, "代数数论"], ag: [60, 300, "代数几何"], st: [60, 70, "集合论"] };
+ [["aa", "rep"], ["aa", "la"], ["la", "rep"], ["la", "qu"], ["aa", "cat"], ["aa", "ga"], ["la", "dg"], ["top", "calc"], ["calc", "ca"], ["top", "ms"], ["calc", "dg"], ["top", "at"], ["at", "ca"], ["aa", "ag"], ["cat", "ag"], ["aa", "nt"], ["la", "nt"]].forEach(function (e) { var a = N[e[0]], b = N[e[1]]; A.arrow(root, "M" + (a[0] + 40) + " " + (a[1] + 30) + " L" + (b[0] + 40) + " " + (b[1] - 2)); });
+ for (var k in N) { var q = N[k]; A.mk("rect", { x: q[0], y: q[1], width: 92, height: 28, rx: 6, fill: "var(--panel)", stroke: ["aa", "top", "st"].indexOf(k) >= 0 ? AC : MU, "stroke-width": 2 }, root); T(A, root, q[0] + 46, q[1] + 19, q[2], { anchor: "middle", size: 12, bold: true }); }
+ lab(A, root, 820, 80, "蓝框：必读的起点", AC); T(A, root, 820, 110, "箭头：前置 → 后续", { color: MU });
+      return; }
+    if (v === "i0" && st === 2) { A.mk("ellipse", { cx: 480, cy: 110, rx: 120, ry: 40, fill: "var(--accent)", "fill-opacity": 0.1, stroke: AC, "stroke-width": 2 }, root); T(A, root, 480, 116, "一个集合", { anchor: "middle", bold: true });
+ A.arrow(root, "M420 150 L260 250"); A.arrow(root, "M540 150 L700 250", "warm"); T(A, root, 300, 200, "+ 一种运算", { color: AC, bold: true }); T(A, root, 640, 200, "+ 一种距离", { color: WM, bold: true });
+ A.chip(root, 160, 260, "群（第 1 章，代数）", "found"); A.chip(root, 600, 260, "度量空间（第 2 章，拓扑）", "new");
+      return; }
+    if (v === "i0" && st === 3) { var rows = ["群", "环", "域", "向量空间", "度量空间", "拓扑空间", "测度空间", "流形"]; rows.forEach(function (r, i) { var x = 80 + (i % 4) * 220, y = 120 + Math.floor(i / 4) * 120; A.mk("rect", { x: x, y: y, width: 180, height: 70, rx: 10, fill: i === 0 || i === 4 ? "var(--accent)" : "var(--panel)", "fill-opacity": i === 0 || i === 4 ? 0.15 : 1, stroke: i === 0 || i === 4 ? AC : MU, "stroke-width": 2 }, root); T(A, root, x + 90, y + 32, r, { anchor: "middle", bold: true }); T(A, root, x + 90, y + 54, "集合 + 结构", { anchor: "middle", color: MU, size: 12 }); });
+ T(A, root, 80, 400, "后面反复出现同一种定义方式；第 I 部分先给两个（蓝框）", { bold: true });
+      return; }
+    if (v === "i0" && st === 4) { var X = function (n) { return 100 + n * 70; }; LINE(A, root, "M60 240 H860", MU, 1.5); for (var n = -1; n <= 10; n++) { LINE(A, root, "M" + X(n) + " 234 V246", MU, 1.5); T(A, root, X(n), 270, String(n), { code: true, anchor: "middle" }); }
+ A.mk("path", { d: "M" + X(3) + " 230 Q" + X(5.5) + " 140 " + X(8) + " 230", fill: "none", stroke: AC, "stroke-width": 2.5 }, root); A.arrow(root, "M" + (X(8) - 6) + " 222 L" + X(8) + " 230"); T(A, root, X(5.5), 160, "+5", { code: true, anchor: "middle", bold: true, color: AC });
+ A.mk("path", { d: "M" + X(8) + " 250 Q" + X(5.5) + " 340 " + X(3) + " 250", fill: "none", stroke: WM, "stroke-width": 2.5 }, root); T(A, root, X(5.5), 330, "+(−5)：撤销", { code: true, anchor: "middle", bold: true, color: WM });
+ DOT(A, root, X(3), 240, AC, false, 6); DOT(A, root, X(8), 240, AC, false, 6);
+      return; }
+    if (v === "i0" && st === 5) { var X = function (x) { return 120 + x * 70; }, Y = function (y) { return 380 - y * 70; }; AXES(A, root, 100, 380, 520, 60);
+ LINE(A, root, "M" + X(0) + " " + Y(0) + " H" + X(3) + " V" + Y(4), MU, 2, "5 4"); LINE(A, root, "M" + X(0) + " " + Y(0) + " L" + X(3) + " " + Y(4), AC, 3.5);
+ DOT(A, root, X(0), Y(0), INK, false, 6); DOT(A, root, X(3), Y(4), INK, false, 6); T(A, root, X(1.5), Y(0) + 24, "3", { code: true, anchor: "middle" }); T(A, root, X(3) + 14, Y(2), "4", { code: true }); T(A, root, X(1.2), Y(2.3), "5", { code: true, bold: true, color: AC, size: 20 });
+ T(A, root, X(3) + 10, Y(4) - 8, "(3, 4)", { code: true }); T(A, root, X(0) - 10, Y(0) + 22, "(0, 0)", { code: true, anchor: "end" });
+ lab(A, root, 600, 170, "距离 = √(3² + 4²) = 5", AC, { code: true }); T(A, root, 600, 204, "集合：平面上所有点", { color: MU });
+      return; }
+    if (v === "i0" && st === 6) { [["群", "群", "同构", AC, 120], ["空间", "空间", "同胚", WM, 290]].forEach(function (q) { var y = q[4]; A.chip(root, 80, y, q[0], "found"); A.chip(root, 380, y, q[1], "found"); A.arrow(root, "M150 " + (y + 13) + " L370 " + (y + 13)); A.arrow(root, "M370 " + (y + 24) + " L150 " + (y + 24), "warm"); T(A, root, 260, y - 6, q[2] + "：一一对应、来回都保持结构", { anchor: "middle", color: q[3], bold: true }); });
+ A.mk("path", { d: "M480 160 Q560 215 480 290", fill: "none", stroke: GD, "stroke-width": 2.5, "stroke-dasharray": "6 5" }, root); T(A, root, 580, 220, "第 1 章的同构 → 帮你理解第 2 章的同胚", { color: GD, bold: true });
+      return; }
+    if (v === "i0" && st === 7) { [[60, 60, 760, 330, "ℂ", BD], [110, 100, 560, 260, "ℝ", WM], [160, 140, 360, 190, "ℚ", GD], [210, 180, 170, 120, "ℤ", AC]].forEach(function (q) { A.mk("rect", { x: q[0], y: q[1], width: q[2], height: q[3], rx: 14, fill: q[5], "fill-opacity": 0.07, stroke: q[5], "stroke-width": 2 }, root); T(A, root, q[0] + 16, q[1] + 28, q[4], { code: true, bold: true, color: q[5], size: 18 }); });
+ T(A, root, 295, 250, "环：+ − ×", { anchor: "middle", color: AC }); T(A, root, 470, 300, "域：还能 ÷（除 0 外）", { color: GD }); T(A, root, 860, 150, "第 II 部分把这些", { color: MU }); T(A, root, 860, 176, "推广成环和域", { color: MU });
+      return; }
+    if (v === "i0" && st === 8) { var X = function (n) { return 80 + (n + 6) * 38; }; LINE(A, root, "M60 240 H900", MU, 1.5);
+ for (var n = -6; n <= 15; n++) { var ok = true; DOT(A, root, X(n), 240, AC, false, 6); T(A, root, X(n), 270, String(n), { code: true, anchor: "middle", size: 12 }); }
+ [[1, 2, -1], [2, -1, 1], [4, 3, -1], [7, -1, 2]].forEach(function (q, i) { T(A, root, X(q[0]), 190 - (i % 2) * 34, q[0] + " = 3·" + q[1] + " + 5·" + q[2], { code: true, anchor: "middle", size: 12, color: WM }); });
+ T(A, root, 80, 360, "每个整数都能写成 3a + 5b：蓝点全亮", { bold: true, color: AC });
+      return; }
+    if (v === "i0" && st === 9) { var X = function (n) { return 140 + n * 80; }; LINE(A, root, "M100 260 H820", MU, 1.5); for (var n = 0; n <= 7; n++) { LINE(A, root, "M" + X(n) + " 254 V266", MU, 1.5); T(A, root, X(n), 290, String(n), { code: true, anchor: "middle" }); }
+ [[0, 3, AC, 200], [3, 6, AC, 200], [6, 1, WM, 150]].forEach(function (q) { var y = q[3]; A.mk("path", { d: "M" + X(q[0]) + " 250 Q" + ((X(q[0]) + X(q[1])) / 2) + " " + y + " " + X(q[1]) + " 250", fill: "none", stroke: q[2], "stroke-width": 2.5 }, root); });
+ T(A, root, X(1.5), 196, "+3", { code: true, color: AC, bold: true }); T(A, root, X(4.5), 196, "+3", { code: true, color: AC, bold: true }); T(A, root, X(3.5), 150, "−5", { code: true, color: WM, bold: true }); DOT(A, root, X(1), 260, GD, false, 8);
+ lab(A, root, 100, 380, "3 + 3 − 5 = 1：落到 1；再乘 n 就能到任何整数", GD, { code: true });
+      return; }
+    if (v === "i0" && st === 10) { [["整数 ℤ", "3", "5", "3·2 + 5·(−1) = 1", AC, 110], ["多项式", "x", "x + 1", "(x + 1)·1 + x·(−1) = 1", WM, 260]].forEach(function (q) { var y = q[5]; A.chip(root, 80, y, q[0], "found"); A.chip(root, 230, y, q[1], "new"); A.chip(root, 300, y, q[2], "new"); A.arrow(root, "M400 " + (y + 13) + " L480 " + (y + 13)); T(A, root, 500, y + 18, q[3], { code: true, color: q[4], bold: true }); T(A, root, 500, y + 48, "⇒ 理想 = (1)", { code: true, color: q[4] }); });
+      return; }
+    if (v === "i0" && st === 11) { var X = function (x) { return 100 + x * 700; }; LINE(A, root, "M60 240 H880", MU, 1.5); LINE(A, root, "M" + X(0) + " 240 H" + X(1), AC, 7); DOT(A, root, X(0), 240, AC, true, 7); DOT(A, root, X(1), 240, AC, true, 7);
+ [0.15, 0.5, 0.93].forEach(function (p) { var w = Math.min(p, 1 - p) * 0.8; A.mk("rect", { x: X(p - w), y: 200, width: X(p + w) - X(p - w), height: 22, rx: 8, fill: "var(--good)", "fill-opacity": 0.3, stroke: GD }, root); DOT(A, root, X(p), 240, INK, false, 5); });
+ T(A, root, X(0), 274, "0", { code: true, anchor: "middle" }); T(A, root, X(1), 274, "1", { code: true, anchor: "middle" });
+ T(A, root, 100, 340, "每个点左右都还能放下一小段（绿），越靠近端点那一段越短，但总有", { color: GD, bold: true });
+      return; }
+    if (v === "i0" && st === 12) { var X = function (x) { return 140 + x * 600; }; [[160, true, "[0, 1]：紧致", GD], [300, false, "(0, 1)：不紧致", BD]].forEach(function (q) { var y = q[0]; LINE(A, root, "M100 " + y + " H800", MU, 1.2); LINE(A, root, "M" + X(0) + " " + y + " H" + X(1), q[3], 7); DOT(A, root, X(0), y, q[3], !q[1], 8); DOT(A, root, X(1), y, q[3], !q[1], 8); T(A, root, 820, y + 6, q[2], { code: true, bold: true, color: q[3] }); });
+ T(A, root, X(0), 340, "缺端点 0", { anchor: "middle", color: BD }); T(A, root, X(1), 340, "缺端点 1", { anchor: "middle", color: BD });
+      return; }
+    if (v === "i0" && st === 13) { var X = function (x) { return 100 + x * 450; }, Y = function (y) { return 380 - y * 250; }; AXES(A, root, 90, 380, 600, 80);
+ var f = function (x) { return 0.4 + 0.5 * Math.sin(5 * x) * x + 0.3 * x; }; PLOT(A, root, f, 0, 1, X, Y, { color: AC }); var bx = 0, bv = -9; for (var x = 0; x <= 1; x += 0.001) if (f(x) > bv) { bv = f(x); bx = x; }
+ DOT(A, root, X(bx), Y(bv), WM, false, 7); LINE(A, root, "M90 " + Y(bv) + " H" + X(1), WM, 1.5, "5 4"); DOT(A, root, X(0), Y(f(0)), AC, false, 5); DOT(A, root, X(1), Y(f(1)), AC, false, 5);
+ T(A, root, X(bx), Y(bv) - 14, "最大值，取到了", { anchor: "middle", color: WM, bold: true }); T(A, root, X(0), 402, "0", { code: true, anchor: "middle" }); T(A, root, X(1), 402, "1", { code: true, anchor: "middle" });
+      return; }
+    if (v === "i0" && st === 14) { var X = function (x) { return 100 + x * 450; }, Y = function (y) { return 380 - y * 28; }; AXES(A, root, 90, 380, 600, 60);
+ PLOT(A, root, function (x) { return 1 / x; }, 0.09, 1, X, Y, { color: AC, n: 200 }); A.arrow(root, "M" + X(0.1) + " " + Y(10) + " L" + X(0.08) + " 70"); DOT(A, root, X(1), Y(1), AC, false, 5); DOT(A, root, X(0), 380, BD, true, 7);
+ T(A, root, X(0.12), 70, "→ ∞", { code: true, color: BD, bold: true }); T(A, root, X(0), 402, "0（不在定义域里）", { color: BD }); T(A, root, X(1), 402, "1", { code: true, anchor: "middle" });
+ lab(A, root, 640, 170, "越靠近 0 越大，没有最大值", BD);
+      return; }
+    if (v === "i1" && st === 1) { for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) { A.mk("rect", { x: 120 + c * 70, y: 110 + r * 70, width: 62, height: 62, fill: "var(--panel)", stroke: MU }, root); T(A, root, 151 + c * 70, 148 + r * 70, String([2, 7, 1, 8, 2, 8, 1, 8, 3][r * 3 + c]), { code: true, anchor: "middle", size: 18 }); }
+ ["行变换？", "代数余子式？", "转置？"].forEach(function (t, i) { T(A, root, 480, 150 + i * 60, t, { color: BD, bold: true, size: 18 }); });
+ T(A, root, 120, 380, "高中：一堆数和一套规则，不知道为什么", { color: MU });
+      return; }
+    if (v === "i1" && st === 2) { var v = [["a", "b", "c"], ["d", "e", "f"], ["g", "h", "i"]]; for (var r = 0; r < 3; r++) for (var c = 0; c < 5; c++) T(A, root, 120 + c * 60, 150 + r * 60, v[r][c % 3], { code: true, anchor: "middle", size: 20, color: c > 2 ? MU : INK });
+ [0, 1, 2].forEach(function (k) { LINE(A, root, "M" + (110 + k * 60) + " 130 L" + (240 + k * 60) + " 260", GD, 2); LINE(A, root, "M" + (240 + k * 60) + " 130 L" + (110 + k * 60) + " 260", BD, 2, "5 4"); });
+ T(A, root, 480, 170, "aei + bfg + cdh − ceg − bdi − afh", { code: true, bold: true }); T(A, root, 480, 210, "绿线相加，红线相减：为什么？", { color: MU });
+      return; }
+    if (v === "i1" && st === 3) { [["群", "同态", 100], ["度量空间", "连续映射", 200], ["向量空间", "线性映射", 300]].forEach(function (q, i) { var y = q[2]; A.chip(root, 100, y, q[0], i === 2 ? "new" : "found"); A.chip(root, 420, y, q[0], i === 2 ? "new" : "found"); A.arrow(root, "M250 " + (y + 13) + " L410 " + (y + 13), i === 2 ? "warm" : ""); T(A, root, 330, y + 2, q[1], { anchor: "middle", bold: true, color: i === 2 ? WM : AC }); });
+ T(A, root, 600, 200, "同一个模式：集合 + 结构，以及保持结构的映射", { color: MU });
+      return; }
+    if (v === "i1" && st === 4) { var o = [200, 320], s = 30; function P(x, y) { return [o[0] + x * s, o[1] - y * s]; } for (var i = -2; i <= 4; i++) { var a = P(i, -2), b = P(i, 7); LINE(A, root, "M" + a[0] + " " + a[1] + " L" + b[0] + " " + b[1], MU, 0.6); var c = P(-2, i), d = P(4, i); LINE(A, root, "M" + c[0] + " " + c[1] + " L" + d[0] + " " + d[1], MU, 0.6); }
+ function Q(x, y) { return P(x + 2 * y, 3 * x + 4 * y); } var sq = [[0, 0], [1, 0], [1, 1], [0, 1]]; A.mk("path", { d: "M" + sq.map(function (p) { var q = P(p[0], p[1]); return q.join(" "); }).join(" L") + " Z", fill: "var(--accent)", "fill-opacity": 0.3, stroke: AC, "stroke-width": 2 }, root);
+ A.mk("path", { d: "M" + sq.map(function (p) { var q = Q(p[0], p[1]); return q.join(" "); }).join(" L") + " Z", fill: "var(--warm)", "fill-opacity": 0.25, stroke: WM, "stroke-width": 2 }, root);
+ lab(A, root, 520, 170, "蓝：单位正方形", AC); lab(A, root, 520, 204, "橙：经过 T 之后", WM); T(A, root, 520, 238, "直线还是直线，原点不动，格子变成平行四边形", { color: MU });
+      return; }
+    if (v === "i1" && st === 5) { var o = [120, 380], s = 55; function P(x, y) { return [o[0] + x * s, o[1] - y * s]; } AXES(A, root, 100, 380, 420, 60);
+ [[1, 0, 1, 3, AC], [0, 1, 2, 4, WM]].forEach(function (q) { var a = P(q[0], q[1]), b = P(q[2], q[3]); LINE(A, root, "M" + o[0] + " " + o[1] + " L" + a[0] + " " + a[1], q[4], 2, "4 4"); A.arrow(root, "M" + o[0] + " " + o[1] + " L" + b[0] + " " + b[1], q[4] === WM ? "warm" : ""); T(A, root, b[0] + 8, b[1], "(" + q[2] + ", " + q[3] + ")", { code: true, color: q[4] }); });
+ [[1, 3, AC], [2, 4, WM]].forEach(function (c, j) { for (var r = 0; r < 2; r++) { A.mk("rect", { x: 560 + j * 60, y: 150 + r * 60, width: 54, height: 54, fill: c[2], "fill-opacity": 0.2, stroke: c[2] }, root); T(A, root, 587 + j * 60, 184 + r * 60, String(c[r]), { code: true, anchor: "middle", size: 20 }); } });
+ T(A, root, 560, 300, "第 1 列 = T(1, 0)，第 2 列 = T(0, 1)", { code: true });
+      return; }
+    if (v === "i1" && st === 6) { A.chip(root, 100, 180, "线性映射 T（不依赖坐标）", "found"); A.arrow(root, "M320 193 L480 193"); T(A, root, 400, 176, "选一组基", { anchor: "middle", bold: true }); A.chip(root, 490, 180, "矩阵（一排数）", "new");
+ A.arrow(root, "M490 230 Q400 300 320 230", "warm"); T(A, root, 400, 310, "换一组基：矩阵变了，T 没变", { anchor: "middle", color: WM });
+      return; }
+    if (v === "i1" && st === 7) { var o = [200, 360], s = 38; function P(x, y) { return [o[0] + x * s, o[1] - y * s]; } AXES(A, root, 180, 360, 480, 60);
+ var sq = [[0, 0], [1, 0], [1, 1], [0, 1]], pg = [[0, 0], [1, 3], [3, 7], [2, 4]]; [[sq, AC, 0.35], [pg, WM, 0.25]].forEach(function (q) { A.mk("path", { d: "M" + q[0].map(function (p) { return P(p[0], p[1]).join(" "); }).join(" L") + " Z", fill: q[1], "fill-opacity": q[2], stroke: q[1], "stroke-width": 2 }, root); });
+ T(A, root, P(0.5, 0.5)[0], P(0.5, 0.5)[1] + 5, "1", { code: true, anchor: "middle", bold: true }); T(A, root, P(1.6, 3.6)[0], P(1.6, 3.6)[1], "2", { code: true, anchor: "middle", bold: true, color: WM });
+ lab(A, root, 560, 170, "面积 1 → 面积 2", WM, { code: true }); T(A, root, 560, 204, "(1,0) 转到 (0,1) 本来是逆时针", { color: MU }); T(A, root, 560, 230, "变换后变成顺时针：翻了面，记负号", { color: MU });
+      return; }
+    if (v === "i1" && st === 8) { [[100, 1, "面积 1"], [380, 2, "做 B：× det B = 2"], [700, 6, "再做 A：× det A = 3"]].forEach(function (q, i) { var w = 60 * Math.sqrt(q[1]); A.mk("rect", { x: q[0], y: 240 - w, width: w, height: w, fill: [AC, WM, GD][i], "fill-opacity": 0.3, stroke: [AC, WM, GD][i], "stroke-width": 2 }, root); T(A, root, q[0], 270, q[2], { code: true, color: [AC, WM, GD][i], bold: true }); if (i < 2) A.arrow(root, "M" + (q[0] + w + 20) + " 200 L" + (q[0] + w + 100) + " 200"); });
+ T(A, root, 100, 360, "det(AB) = 6 = 3 × 2：放大倍数一步一步相乘", { code: true, bold: true });
+      return; }
+    if (v === "i1" && st === 9) { var M = [[1, 2, 3], [2, 4, 6], [1, 0, 1]]; for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) { var dg = r === c; A.mk("rect", { x: 120 + c * 64, y: 120 + r * 64, width: 58, height: 58, fill: dg ? "var(--warm)" : "var(--panel)", "fill-opacity": dg ? 0.3 : 1, stroke: MU }, root); T(A, root, 149 + c * 64, 156 + r * 64, String(M[r][c]), { code: true, anchor: "middle", size: 18 }); }
+ lab(A, root, 400, 140, "第 2 行 = 2 × 第 1 行：行秩 = 2", AC); lab(A, root, 400, 174, "第 3 列 = 第 1 列 + 第 2 列/2：列秩 = 2", GD); lab(A, root, 400, 220, "对角线（橙）：迹 = 1 + 4 + 1 = 6", WM, { code: true });
+      return; }
+    if (v === "i1" && st === 10) { var o = [160, 340], s = 50; function P(x, y) { return [o[0] + x * s, o[1] - y * s]; } AXES(A, root, 140, 340, 520, 60);
+ [[1, 0, 2, 0, AC, "(1,0) → (2,0)：方向不变"], [0, 1, 0, 3, GD, "(0,1) → (0,3)：方向不变"], [1, 1, 2, 3, BD, "(1,1) → (2,3)：方向变了"]].forEach(function (q, i) { var a = P(q[0], q[1]), b = P(q[2], q[3]); LINE(A, root, "M" + o[0] + " " + o[1] + " L" + b[0] + " " + b[1], q[4], 1.5, "5 4"); A.arrow(root, "M" + o[0] + " " + o[1] + " L" + a[0] + " " + a[1]); DOT(A, root, b[0], b[1], q[4], false, 5); T(A, root, 560, 160 + i * 36, q[5], { code: true, color: q[4], bold: true }); });
+ T(A, root, 560, 290, "前两个是特征向量", { color: MU });
+      return; }
+    if (v === "i1" && st === 11) { var c = [260, 240], R = 120; var P = function (k) { var a = Math.PI / 4 + k * Math.PI / 2; return [c[0] + R * Math.cos(a), c[1] - R * Math.sin(a)]; };
+ A.mk("path", { d: "M" + [0, 1, 2, 3].map(function (k) { return P(k).join(" "); }).join(" L") + " Z", fill: "var(--accent)", "fill-opacity": 0.1, stroke: AC, "stroke-width": 2 }, root);
+ for (var k = 0; k < 4; k++) { var p = P(k), q = P(k + 1); DOT(A, root, p[0], p[1], INK, false, 6); T(A, root, c[0] + 1.25 * (p[0] - c[0]), c[1] + 1.25 * (p[1] - c[1]) + 5, String(k + 1), { code: true, anchor: "middle", bold: true }); A.mk("path", { d: "M" + (c[0] + 0.85 * (p[0] - c[0])).toFixed(1) + " " + (c[1] + 0.85 * (p[1] - c[1])).toFixed(1) + " Q" + c[0] + " " + c[1] + " " + (c[0] + 0.85 * (q[0] - c[0])).toFixed(1) + " " + (c[1] + 0.85 * (q[1] - c[1])).toFixed(1), fill: "none", stroke: WM, "stroke-width": 1.5, "stroke-dasharray": "4 4" }, root); }
+ lab(A, root, 480, 170, "转 90°：1 → 2 → 3 → 4 → 1", WM); T(A, root, 480, 204, "群的元素：4 个旋转", { color: MU }); T(A, root, 480, 230, "被移动的集合：4 个顶点", { color: MU });
+      return; }
+    if (v === "i1" && st === 12) { for (var i = 0; i < 12; i++) { var x = 120 + (i % 6) * 70, y = 150 + Math.floor(i / 6) * 90, inA = i < 4, inB = i === 0 || i === 6 || i === 7; A.mk("circle", { cx: x, cy: y, r: 22, fill: inA ? "var(--accent)" : inB ? "var(--warm)" : "var(--panel)", "fill-opacity": inA || inB ? 0.35 : 1, stroke: MU }, root); }
+ A.mk("rect", { x: 88, y: 118, width: 276, height: 64, rx: 30, fill: "none", stroke: AC, "stroke-width": 2.5 }, root); T(A, root, 226, 106, "4 个元素的子群", { anchor: "middle", color: AC, bold: true });
+ T(A, root, 120, 300, "单位元同时在两个子群里；另一个 3 元子群用橙色标出（示意）", { color: WM }); lab(A, root, 600, 170, "12 = 2² · 3", INK, { code: true }); T(A, root, 600, 204, "⇒ 必有 4 元子群、3 元子群", { color: MU });
+      return; }
+    if (v === "i1" && st === 13) { var c = [250, 240], R = 130; A.mk("circle", { cx: c[0], cy: c[1], r: R, fill: "none", stroke: MU, "stroke-width": 1.5 }, root); LINE(A, root, "M" + (c[0] - 160) + " " + c[1] + " H" + (c[0] + 160) + " M" + c[0] + " " + (c[1] - 160) + " V" + (c[1] + 160), MU, 1);
+ [["1", 0], ["i", 1], ["−1", 2], ["−i", 3]].forEach(function (q) { var a = q[1] * Math.PI / 2, x = c[0] + R * Math.cos(a), y = c[1] - R * Math.sin(a); DOT(A, root, x, y, AC, false, 7); T(A, root, c[0] + 1.22 * R * Math.cos(a), c[1] - 1.22 * R * Math.sin(a) + 5, "k = " + q[1] + " ↦ " + q[0], { code: true, anchor: q[1] === 2 ? "end" : q[1] === 0 ? "start" : "middle", size: 12, bold: true }); });
+ lab(A, root, 480, 170, "加 1 ↔ 乘 i：转 90°", AC); T(A, root, 480, 204, "1 + 3 = 4 ≡ 0 ↔ i · (−i) = 1", { code: true });
+      return; }
+    if (v === "i1" && st === 14) { function sq(x, y, n, c) { for (var i = 0; i < n; i++) for (var j = 0; j < n; j++) A.mk("rect", { x: x + i * 30, y: y + j * 30, width: 28, height: 28, fill: c, "fill-opacity": 0.4, stroke: c }, root); }
+ T(A, root, 80, 100, "ℤ/4ℤ：", { code: true, bold: true }); for (var k = 0; k < 4; k++) sq(200 + k * 60, 80, 1, AC); T(A, root, 460, 100, "= 4 格 = |G|", { code: true });
+ T(A, root, 80, 230, "S₃：", { code: true, bold: true }); sq(200, 210, 1, WM); sq(260, 210, 1, WM); sq(320, 210, 2, GD); T(A, root, 460, 240, "= 6 格 = |G|", { code: true });
+ T(A, root, 80, 360, "每个方块：一个不可约表示，边长 = 维数", { color: MU });
+      return; }
+    if (v === "i1" && st === 15) { var L = ["x₀", "x₁", "x₁", "x₀"]; T(A, root, 150, 90, "h = 0", { code: true, anchor: "middle", size: 12 }); T(A, root, 220, 90, "h = 1", { code: true, anchor: "middle", size: 12 }); for (var r = 0; r < 2; r++) { T(A, root, 100, 136 + r * 70, "g = " + r, { code: true, anchor: "end", size: 12 }); for (var c = 0; c < 2; c++) { A.mk("rect", { x: 120 + c * 70, y: 105 + r * 70, width: 62, height: 62, fill: (r + c) % 2 ? "var(--warm)" : "var(--accent)", "fill-opacity": 0.2, stroke: MU }, root); T(A, root, 151 + c * 70, 143 + r * 70, L[r * 2 + c], { code: true, anchor: "middle", size: 18 }); } }
+ T(A, root, 120, 290, "第 (g, h) 格写 x_(g+h)", { code: true, color: MU }); A.arrow(root, "M300 170 L400 170"); A.chip(root, 420, 130, "x₀ + x₁", "found"); A.chip(root, 560, 130, "x₀ − x₁", "found"); T(A, root, 420, 200, "两个 1 次因子 ↔ 两个 1 维不可约表示", { color: AC });
+      return; }
+    if (v === "i1" && st === 16) { var c = [220, 260], R = 130; A.mk("circle", { cx: c[0], cy: c[1], r: R, fill: "none", stroke: MU }, root); var a1 = 0.3, a2 = 1.1; [[a1, AC, "量子态 v"], [a2, WM, "Mv"]].forEach(function (q) { A.arrow(root, "M" + c[0] + " " + c[1] + " L" + (c[0] + R * Math.cos(q[0])).toFixed(1) + " " + (c[1] - R * Math.sin(q[0])).toFixed(1), q[1] === WM ? "warm" : ""); T(A, root, c[0] + (R + 14) * Math.cos(q[0]), c[1] - (R + 14) * Math.sin(q[0]), q[2], { code: true, color: q[1], bold: true }); });
+ lab(A, root, 470, 170, "电路的一步 = 乘一个矩阵 M", WM); T(A, root, 470, 204, "长度保持为 1：只是转动", { color: MU }); T(A, root, 470, 260, "15 = 3 × 5", { code: true, bold: true, size: 20 });
+      return; }
+    if (v === "i2" && st === 1) { ["极限", "级数", "导数", "积分"].forEach(function (t, i) { A.mk("rect", { x: 80 + i * 200, y: 230, width: 170, height: 70, rx: 12, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 2 }, root); T(A, root, 165 + i * 200, 272, t, { anchor: "middle", bold: true, size: 18 }); });
+ A.chip(root, 300, 100, "度量空间 + 拓扑（第 2、6–8 章）", "found"); for (var i = 0; i < 4; i++) A.arrow(root, "M480 130 L" + (165 + i * 200) + " 225");
+      return; }
+    if (v === "i2" && st === 2) { [["极限", 80], ["开集", 230], ["紧致性", 380]].forEach(function (q) { A.chip(root, q[1], 120, q[0], "found"); A.arrow(root, "M" + (q[1] + 40) + " 150 L420 250"); });
+ A.mk("rect", { x: 330, y: 255, width: 200, height: 60, rx: 10, fill: "var(--good)", "fill-opacity": 0.15, stroke: GD, "stroke-width": 2 }, root); T(A, root, 430, 291, "微积分的证明", { anchor: "middle", bold: true, color: GD });
+ T(A, root, 600, 200, "工具已经备好，拼起来就行", { color: MU });
+      return; }
+    if (v === "i2" && st === 3) { var X = function (n) { return 100 + n * 40; }, Y = function (y) { return 380 - y * 280; }; AXES(A, root, 90, 380, 900, 70); var e = 0.15;
+ A.mk("rect", { x: 90, y: Y(e), width: 810, height: Y(0) - Y(e), fill: "var(--good)", "fill-opacity": 0.15 }, root); for (var n = 1; n <= 20; n++) DOT(A, root, X(n), Y(1 / n), n > 1 / e ? GD : AC, false, 5);
+ LINE(A, root, "M" + X(1 / e) + " 390 V70", WM, 2, "5 4"); T(A, root, X(1 / e), 62, "n = 1/ε ≈ 6.7", { code: true, anchor: "middle", color: WM }); T(A, root, 905, Y(e) + 4, "ε = 0.15", { code: true, color: GD });
+ T(A, root, X(10), Y(0.6), "从 n = 7 起，点都在绿带里", { color: GD, bold: true });
+      return; }
+    if (v === "i2" && st === 4) { var X = function (x) { return 100 + x * 700; }; LINE(A, root, "M80 240 H860", MU, 1.5); DOT(A, root, X(0), 240, INK, false, 6); DOT(A, root, X(0.25), 240, AC, false, 6);
+ LINE(A, root, "M" + X(0) + " 200 H" + X(0.25), WM, 3); LINE(A, root, "M" + X(0) + " 192 V208 M" + X(0.25) + " 192 V208", WM, 2); T(A, root, X(0.125), 186, "d(1/4, 0) = |1/4 − 0| = 1/4", { code: true, anchor: "middle", color: WM, bold: true });
+ T(A, root, X(0), 270, "0", { code: true, anchor: "middle" }); T(A, root, X(0.25), 270, "1/4", { code: true, anchor: "middle" }); T(A, root, 100, 360, "ℝ 上的度量：d(x, y) = |x − y|（第 2 章）", { code: true, color: MU });
+      return; }
+    if (v === "i2" && st === 5) { A.chip(root, 80, 200, "第 III 部分 拓扑", "found"); A.chip(root, 380, 120, "第 VIII 部分 微积分", "new"); A.chip(root, 700, 200, "后面各部分", "found");
+ A.arrow(root, "M240 200 L370 140"); A.arrow(root, "M560 140 L690 200", "warm"); LINE(A, root, "M240 220 H690", MU, 2, "8 6"); T(A, root, 465, 250, "也可以先跳过，暂时相信结论", { anchor: "middle", color: MU });
+      return; }
+    if (v === "i2" && st === 6) { var c1 = [200, 240], c2 = [620, 240], s = 90; [c1, c2].forEach(function (c) { LINE(A, root, "M" + (c[0] - 160) + " " + c[1] + " H" + (c[0] + 160) + " M" + c[0] + " " + (c[1] - 160) + " V" + (c[1] + 160), MU, 1); });
+ var r = 1.2; [0, 0.3, 0.6, 0.9, 1.2].forEach(function (a, i) { var z = [r * Math.cos(a), r * Math.sin(a)], w = [z[0] * z[0] - z[1] * z[1], 2 * z[0] * z[1]]; DOT(A, root, c1[0] + z[0] * s, c1[1] - z[1] * s, AC, false, 5); DOT(A, root, c2[0] + w[0] * s * 0.6, c2[1] - w[1] * s * 0.6, WM, false, 5); });
+ A.arrow(root, "M370 200 L450 200"); T(A, root, 410, 186, "z ↦ z²", { code: true, anchor: "middle", bold: true }); T(A, root, 200, 430, "z 平面", { anchor: "middle", color: AC }); T(A, root, 620, 430, "z² 平面：角度翻倍", { anchor: "middle", color: WM });
+      return; }
+    if (v === "i2" && st === 7) { var X = function (x) { return 300 + x * 90; }, Y = function (y) { return 380 - y * 35; }; AXES(A, root, 100, 380, 560, 60); LINE(A, root, "M" + X(0) + " 385 V60", MU, 1);
+ PLOT(A, root, Math.exp, -2.2, 2.3, X, Y, { color: INK, w: 3 }); var fac = [1, 1, 2, 6, 24]; [1, 2, 4].forEach(function (n, j) { PLOT(A, root, function (x) { var s = 0; for (var k = 0; k <= n; k++) s += Math.pow(x, k) / fac[k]; return s; }, -2.2, 2.3, X, Y, { color: [BD, WM, GD][j], dash: "5 4" }); T(A, root, 600, 160 + j * 30, "前 " + (n + 1) + " 项", { color: [BD, WM, GD][j], bold: true }); });
+ T(A, root, 600, 270, "黑：eˣ；项越多越贴近", { color: MU });
+      return; }
+    if (v === "i2" && st === 8) { A.mk("path", { d: "M150 240 C150 120 330 90 380 170 C430 250 360 360 240 350 C160 340 150 300 150 240 Z", fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2.5 }, root); A.arrow(root, "M380 170 L384 180"); T(A, root, 270, 240, "∮ f(z) dz = 0", { code: true, anchor: "middle", bold: true, color: AC, size: 18 });
+ [[600, 150], [640, 190], [680, 160]].forEach(function (p) { DOT(A, root, p[0], p[1], WM, false, 6); }); A.mk("ellipse", { cx: 700, cy: 250, rx: 190, ry: 140, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-dasharray": "6 5" }, root); T(A, root, 700, 300, "几个点上的值 → 整个函数都确定", { anchor: "middle", color: WM, bold: true });
+      return; }
+    if (v === "i2" && st === 9) { var c = [260, 240]; LINE(A, root, "M" + (c[0] - 180) + " " + c[1] + " H" + (c[0] + 180) + " M" + c[0] + " " + (c[1] - 170) + " V" + (c[1] + 170), MU, 1); A.mk("circle", { cx: c[0], cy: c[1], r: 120, fill: "none", stroke: AC, "stroke-width": 2.5 }, root); A.arrow(root, "M" + (c[0] + 120) + " " + (c[1] + 4) + " L" + (c[0] + 120) + " " + (c[1] - 6));
+ A.mk("circle", { cx: c[0], cy: c[1], r: 7, fill: BD }, root); T(A, root, c[0] + 12, c[1] - 12, "0：1/z 在这里爆掉", { color: BD, bold: true });
+ lab(A, root, 500, 170, "圈里有“坏点”：∮ dz/z = 2πi", AC, { code: true }); T(A, root, 500, 204, "圈里没有坏点（全纯）：积分为 0", { color: MU });
+      return; }
+    if (v === "i2" && st === 10) { var X = function (x) { return 100 + x * 700; }; LINE(A, root, "M80 320 H860", MU, 1.5); for (var q = 2; q <= 14; q++) for (var p = 1; p < q; p++) { var g = function (a, b) { return b ? g(b, a % b) : a; }; if (g(p, q) === 1) DOT(A, root, X(p / q), 150, AC, false, 2.5); }
+ T(A, root, 80, 140, "1", { code: true, anchor: "end" }); T(A, root, 80, 324, "0", { code: true, anchor: "end" }); LINE(A, root, "M" + X(0) + " 318 H" + X(1), WM, 4);
+ T(A, root, 100, 380, "上面一排点：分母不超过 14 的有理数处取 1；其余（无理数）处取 0（橙）", { color: MU });
+      return; }
+    if (v === "i2" && st === 11) { var X = function (x) { return 100 + x * 700; }; LINE(A, root, "M80 320 H860", MU, 1.5); for (var k = 0; k < 8; k++) { A.mk("rect", { x: X(k / 8), y: 140, width: 700 / 8, height: 180, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC }, root); LINE(A, root, "M" + X(k / 8) + " 318 h" + (700 / 8), WM, 4); }
+ lab(A, root, 100, 120, "上和：每段里都有有理数 → 高 1 → 总和 1", AC); lab(A, root, 100, 370, "下和：每段里都有无理数 → 高 0 → 总和 0", WM); T(A, root, 600, 230, "怎么细分都合不上", { bold: true, color: BD });
+      return; }
+    if (v === "i2" && st === 12) { var X = function (x) { return 100 + x * 700; }; LINE(A, root, "M80 240 H860", MU, 1.5); var qs = [1 / 2, 1 / 3, 2 / 3, 1 / 4, 3 / 4, 1 / 5, 2 / 5, 3 / 5, 4 / 5]; qs.forEach(function (q, k) { var w = 0.2 / Math.pow(2, k + 1); A.mk("rect", { x: X(q - w / 2), y: 225, width: Math.max(1.5, 700 * w), height: 30, fill: "var(--warm)", "fill-opacity": 0.5, stroke: WM }, root); DOT(A, root, X(q), 240, AC, false, 3); T(A, root, X(q), 290 + (k % 3) * 16, "q" + "₁₂₃₄₅₆₇₈₉"[k], { code: true, anchor: "middle", size: 11 }); });
+ T(A, root, 100, 160, "ε = 0.2：第 k 个有理数盖一段长 0.2/2ᵏ 的区间（橙）", { bold: true }); T(A, root, 100, 380, "所有橙段总长 ≤ 0.2；ε 还能更小", { color: MU });
+      return; }
+    if (v === "i2" && st === 13) { A.mk("path", { d: "M120 220 C120 100 360 80 420 180 C480 280 380 380 240 360 C140 345 120 300 120 220 Z", fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2 }, root); T(A, root, 130, 110, "Ω（任意空间）", { bold: true, color: AC });
+ A.mk("ellipse", { cx: 230, cy: 220, rx: 60, ry: 40, fill: "var(--warm)", "fill-opacity": 0.35, stroke: WM }, root); T(A, root, 230, 226, "μ = 0.3", { code: true, anchor: "middle" }); A.mk("ellipse", { cx: 340, cy: 290, rx: 45, ry: 30, fill: "var(--good)", "fill-opacity": 0.35, stroke: GD }, root); T(A, root, 340, 296, "μ = 0.1", { code: true, anchor: "middle" });
+ lab(A, root, 520, 170, "测度：给子集量“大小”", INK); T(A, root, 520, 204, "有了它就能在 Ω 上积分", { color: MU }); T(A, root, 520, 238, "∫ 1_ℚ = μ(ℚ) = 0", { code: true, color: AC, bold: true });
+      return; }
+    if (v === "i2" && st === 14) { var W = ["正正", "正反", "反正", "反反"], V = [2, 1, 1, 0]; W.forEach(function (w, i) { var y = 110 + i * 70; A.mk("rect", { x: 100, y: y, width: 120, height: 46, rx: 8, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC }, root); T(A, root, 160, y + 29, w, { anchor: "middle", bold: true }); var x = 500 + V[i] * 120; A.arrow(root, "M222 " + (y + 23) + " L" + (x - 6) + " 340"); });
+ LINE(A, root, "M460 346 H780", MU, 1.5); [0, 1, 2].forEach(function (v) { DOT(A, root, 500 + v * 120, 346, WM, false, 6); T(A, root, 500 + v * 120, 372, String(v), { code: true, anchor: "middle" }); }); T(A, root, 100, 90, "Ω：四个世界，各 1/4", { color: AC }); T(A, root, 640, 400, "X = 正面次数", { anchor: "middle", color: WM, bold: true });
+      return; }
+    if (v === "i2" && st === 15) { var X = function (v) { return 200 + v * 160; }; LINE(A, root, "M120 360 H620", MU, 1.5); [[0, 0.25], [1, 0.5], [2, 0.25]].forEach(function (q) { A.mk("rect", { x: X(q[0]) - 40, y: 360 - q[1] * 500, width: 80, height: q[1] * 500, fill: "var(--warm)", "fill-opacity": 0.4, stroke: WM }, root); T(A, root, X(q[0]), 352 - q[1] * 500, String(q[1]), { code: true, anchor: "middle" }); T(A, root, X(q[0]), 384, "X = " + q[0], { code: true, anchor: "middle" }); });
+ lab(A, root, 680, 170, "X = 1 的概率 1/2：正反、反正两个世界", WM, { code: true });
+      return; }
+    if (v === "i2" && st === 16) { var X = function (x) { return 100 + x * 150; }, Y = function (y) { return 400 - y * 100; }; AXES(A, root, 90, 400, 560, 60);
+ [1, 2, 4, 6].forEach(function (c, j) { var pts = []; for (var x = 0.35; x <= 3; x += 0.02) { var y = c / (x * x); if (y <= 3.4) pts.push([x, y]); } pth(A, root, pts, X, Y, [GD, AC, WM, BD][j], 2); });
+ DOT(A, root, X(1), Y(2), INK, false, 6); A.arrow(root, "M" + X(1) + " " + Y(2) + " L" + X(1.5) + " " + Y(2)); A.arrow(root, "M" + X(1) + " " + Y(2) + " L" + X(1) + " " + Y(2.5), "warm");
+ lab(A, root, 600, 150, "等高线 x²y = 1, 2, 4, 6", INK, { code: true }); T(A, root, 600, 184, "点 (1, 2)：往 x 方向、往 y 方向各走一步", { code: true, color: MU });
+      return; }
+    if (v === "i2" && st === 17) { var c = [250, 240]; [[1, 0, "(1, 0) ↦ 4", AC], [0, 1, "(0, 1) ↦ 1", WM], [0.7, 0.7, "(0.7, 0.7) ↦ 3.5", GD], [-0.7, 0.7, "(−0.7, 0.7) ↦ −2.1", BD]].forEach(function (q) { A.arrow(root, "M" + c[0] + " " + c[1] + " L" + (c[0] + q[0] * 130).toFixed(1) + " " + (c[1] - q[1] * 130).toFixed(1), q[3] === WM ? "warm" : ""); T(A, root, c[0] + q[0] * 150, c[1] - q[1] * 150, q[2], { code: true, color: q[3], bold: true, anchor: q[0] < 0 ? "end" : "start", size: 12 }); });
+ DOT(A, root, c[0], c[1], INK, false, 6); lab(A, root, 560, 170, "Df(h, k) = 4h + k", INK, { code: true }); T(A, root, 560, 204, "一个线性映射给出每个方向的变化率", { color: MU });
+      return; }
+    if (v === "i3" && st === 1) { ["3 + √5 为什么和 3 − √5 共轭？", "a² − 5b² 为什么可乘？", "ℤ[i] 能分解，ℤ[√−5] 为什么不能？"].forEach(function (t, i) { A.chip(root, 100, 110 + i * 90, t, i % 2 ? "new" : "found"); });
+ T(A, root, 640, 220, "第 XIV 部分回答这些", { bold: true, color: AC });
+      return; }
+    if (v === "i3" && st === 2) { var X = function (a) { return 120 + (a + 2) * 70; }, Y = function (b) { return 240 - b * 70; }; for (var a = -2; a <= 5; a++) for (var b = -2; b <= 2; b++) { DOT(A, root, X(a), Y(b), b === 0 ? INK : AC, false, 5); }
+ T(A, root, X(3) + 10, Y(1) - 10, "3 + √5", { code: true, color: WM, bold: true }); DOT(A, root, X(3), Y(1), WM, false, 8); T(A, root, X(3) + 10, Y(-1) + 22, "3 − √5", { code: true, color: WM, bold: true }); DOT(A, root, X(3), Y(-1), WM, false, 8);
+ T(A, root, 120, 420, "横：a，竖：b；每个点是一个 a + b√5（黑点那一行就是普通整数）", { color: MU });
+      return; }
+    if (v === "i3" && st === 3) { A.chip(root, 100, 180, "3 + √5", "found"); T(A, root, 230, 198, "×", { code: true, bold: true, size: 22 }); A.chip(root, 260, 180, "3 − √5", "found"); A.arrow(root, "M390 193 L480 193"); A.chip(root, 490, 180, "9 − 5 = 4", "new");
+ T(A, root, 100, 280, "√5 那一部分正好消掉，剩下普通整数", { color: MU });
+      return; }
+    if (v === "i3" && st === 4) { [["2 + √5", "N = −1", 100], ["3 + √5", "N = 4", 210], ["11 + 5√5", "N = −4", 340]].forEach(function (q, i) { A.chip(root, 100, q[2], q[0], i === 2 ? "new" : "found"); T(A, root, 300, q[2] + 18, q[1], { code: true, bold: true, color: i === 2 ? WM : AC }); });
+ T(A, root, 120, 300, "相乘 ↓", { color: MU }); lab(A, root, 520, 220, "(−1) × 4 = −4", WM, { code: true }); T(A, root, 520, 254, "数相乘，范数也相乘", { color: MU });
+      return; }
+    if (v === "i3" && st === 5) { var X = function (x) { return 100 + x * 26; }, Y = function (y) { return 240 - y * 25; }; LINE(A, root, "M90 240 H600 M100 400 V80", MU, 1.2);
+ PLOT(A, root, function (x) { return Math.sqrt((x * x - 1) / 5); }, 1, 18.5, X, Y, { color: AC, n: 200 }); PLOT(A, root, function (x) { return -Math.sqrt((x * x - 1) / 5); }, 1, 18.5, X, Y, { color: AC, n: 200 });
+ [[1, 0], [9, 4], [9, -4]].forEach(function (p) { DOT(A, root, X(p[0]), Y(p[1]), WM, false, 6); }); T(A, root, X(9) + 10, Y(4) - 8, "(9, 4)", { code: true, color: WM, bold: true });
+ T(A, root, 640, 160, "x² − 5y² = 1 的图（示意）", { code: true }); T(A, root, 640, 194, "整数点：(1, 0)、(9, 4)、(161, 72)、…", { code: true, color: WM });
+      return; }
+    if (v === "i3" && st === 6) { A.chip(root, 300, 90, "6", "found"); A.arrow(root, "M310 120 L170 190"); A.arrow(root, "M330 120 L470 190", "warm");
+ A.chip(root, 80, 200, "2 · 3", "found"); A.chip(root, 400, 200, "(1 + √−5)(1 − √−5)", "new"); T(A, root, 120, 270, "两种拆法，四个数都拆不动", { color: BD, bold: true });
+ T(A, root, 640, 200, "ℤ[i]：5 = (2 + i)(2 − i)，只有这一种", { code: true, color: GD });
+      return; }
+    if (v === "i3" && st === 7) { A.chip(root, 120, 90, "(2)", "found"); A.chip(root, 240, 90, "(3)", "found"); A.chip(root, 480, 90, "(1 + √−5)", "new"); A.chip(root, 660, 90, "(1 − √−5)", "new");
+ var atoms = [["𝔭", AC, 140], ["𝔭", AC, 200], ["𝔮", WM, 260], ["𝔮′", GD, 320]]; atoms.forEach(function (q) { A.mk("circle", { cx: q[2] + 200, cy: 280, r: 24, fill: q[1], "fill-opacity": 0.3, stroke: q[1], "stroke-width": 2 }, root); T(A, root, q[2] + 200, 286, q[0], { anchor: "middle", bold: true }); });
+ [[150, [340, 400]], [270, [460, 520]], [540, [340, 460]], [720, [400, 520]]].forEach(function (q) { q[1].forEach(function (x) { LINE(A, root, "M" + q[0] + " 120 L" + x + " 256", MU, 1.2, "4 4"); }); });
+ T(A, root, 330, 360, "两种拆法拆到底，都是同样的四块：(6) = 𝔭² 𝔮 𝔮′", { bold: true, color: AC });
+      return; }
+    if (v === "i3" && st === 8) { var X = function (x) { return 480 + x * 120; }; LINE(A, root, "M100 240 H860", MU, 1.5); [[Math.sqrt(5), "√5"], [-Math.sqrt(5), "−√5"], [0, "0"], [1, "1"]].forEach(function (q) { DOT(A, root, X(q[0]), 240, q[1].indexOf("√") >= 0 ? WM : INK, false, 6); T(A, root, X(q[0]), 270, q[1], { code: true, anchor: "middle" }); });
+ A.mk("path", { d: "M" + X(-2.236) + " 228 Q480 110 " + X(2.236) + " 228", fill: "none", stroke: WM, "stroke-width": 2.5 }, root); A.mk("path", { d: "M" + X(2.236) + " 252 Q480 370 " + X(-2.236) + " 252", fill: "none", stroke: WM, "stroke-width": 2.5 }, root);
+ T(A, root, 480, 130, "交换 √5 和 −√5", { anchor: "middle", color: WM, bold: true }); T(A, root, 480, 330, "有理数（0、1）不动", { anchor: "middle", color: MU });
+      return; }
+    if (v === "i3" && st === 9) { A.grid(root, 160, 60, [["(4 + √5)(4 − √5) = 16 − 5", "拆开", "什么都不做"], ["拆不开", "不拆", "交换 ±√5"], ["拆不开", "不拆", "交换 ±√5"], ["(8 + 3√5)(8 − 3√5) = 64 − 45", "拆开", "什么都不做"]], { title: "素数 p 在 ℚ(√5) 里（例子是本页补的）", rows: ["p = 11", "p = 7", "p = 13", "p = 19"], cols: ["例子", "怎么拆", "Frobenius 元"], cws: [250, 70, 110], hiCols: [2] });
+      return; }
+    if (v === "i3" && st === 10) { var P = [3, 5, 7, 11, 13]; function sq(a, m) { a %= m; for (var x = 1; x < m; x++) if (x * x % m === a) return true; return false; }
+ P.forEach(function (p, i) { T(A, root, 180 + i * 64, 100, String(p), { code: true, anchor: "middle", bold: true }); T(A, root, 120, 140 + i * 50, String(p), { code: true, anchor: "middle", bold: true }); P.forEach(function (q, j) { if (p === q) return; var s = sq(p, q); A.mk("rect", { x: 150 + j * 64, y: 115 + i * 50, width: 58, height: 42, fill: s ? "var(--good)" : "var(--bad)", "fill-opacity": 0.3 }, root); T(A, root, 179 + j * 64, 142 + i * 50, s ? "是" : "否", { anchor: "middle", size: 12 }); }); });
+ T(A, root, 520, 140, "格子 (行 p, 列 q)：p 是不是模 q 的平方数", { color: MU }); T(A, root, 520, 174, "对称位置大多相同；3、7、11 都模 4 余 3，它们之间相反", { color: MU });
+      return; }
+    if (v === "i3" && st === 11) { var c1 = 0, c3 = 0, pts1 = [], pts3 = []; for (var n = 3; n <= 1000; n++) { var pr = true; for (var d = 2; d * d <= n; d++) if (n % d === 0) { pr = false; break; } if (pr) { if (n % 4 === 1) c1++; else c3++; } if (n % 20 === 0) { pts1.push([n, c1]); pts3.push([n, c3]); } }
+ var X = function (n) { return 100 + n * 0.45; }, Y = function (c) { return 380 - c * 3; }; AXES(A, root, 90, 380, 560, 80); pth(A, root, pts1, X, Y, AC, 2.5); pth(A, root, pts3, X, Y, WM, 2.5);
+ lab(A, root, 600, 150, "蓝：模 4 余 1，到 1000 共 " + c1, AC); lab(A, root, 600, 184, "橙：模 4 余 3，到 1000 共 " + c3, WM); T(A, root, 600, 218, "两条都一直往上，大约各占一半", { color: MU });
+      return; }
+    if (v === "i4" && st === 1) { A.mk("circle", { cx: 230, cy: 240, r: 140, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); T(A, root, 230, 420, "圆盘", { anchor: "middle", bold: true });
+ A.mk("path", { d: "M640 100 A140 140 0 1 1 639.9 100 Z M640 180 A60 60 0 1 0 640.1 180 Z", fill: "var(--warm)", "fill-opacity": 0.25, stroke: WM, "stroke-width": 2, "fill-rule": "evenodd" }, root); T(A, root, 640, 420, "圆环：中间有洞", { anchor: "middle", bold: true });
+      return; }
+    if (v === "i4" && st === 2) { A.mk("path", { d: "M440 60 A180 180 0 1 1 439.9 60 Z M440 170 A70 70 0 1 0 440.1 170 Z", fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 2, "fill-rule": "evenodd" }, root);
+ A.mk("circle", { cx: 440, cy: 240, r: 120, fill: "none", stroke: BD, "stroke-width": 3 }, root); A.mk("ellipse", { cx: 330, cy: 130, rx: 40, ry: 24, fill: "none", stroke: GD, "stroke-width": 3 }, root); DOT(A, root, 320, 152, INK, false, 5);
+ T(A, root, 680, 140, "绿：不绕洞，能收成一点", { color: GD, bold: true }); T(A, root, 680, 174, "红：绕洞一圈，收不回来", { color: BD, bold: true });
+      return; }
+    if (v === "i4" && st === 3) { [[1, 140, AC], [2, 400, WM], [-1, 660, GD]].forEach(function (q) { var c = [q[1] + 70, 220], d = ""; var turns = Math.abs(q[0]); for (var t = 0; t <= turns * 6.283; t += 0.05) { var r = 70 + t * 4; d += (d ? " L" : "M") + (c[0] + r * Math.cos(q[0] > 0 ? t : -t)).toFixed(1) + " " + (c[1] - r * Math.sin(q[0] > 0 ? t : -t)).toFixed(1); } A.mk("circle", { cx: c[0], cy: c[1], r: 70, fill: "none", stroke: MU, "stroke-dasharray": "4 4" }, root); A.mk("path", { d: d, fill: "none", stroke: q[2], "stroke-width": 2.5 }, root); T(A, root, c[0], 360, "绕 " + q[0] + " 圈 ↔ " + q[0], { code: true, anchor: "middle", bold: true, color: q[2] }); });
+      return; }
+    if (v === "i4" && st === 4) { var d = ""; for (var t = 0; t <= 4 * 6.283; t += 0.05) { var x = 300 + 150 * Math.cos(t), y = 250 - t * 6 + 30 * Math.sin(t); d += (d ? " L" : "M") + x.toFixed(1) + " " + y.toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: AC, "stroke-width": 2.5 }, root);
+ A.mk("ellipse", { cx: 300, cy: 370, rx: 150, ry: 34, fill: "none", stroke: WM, "stroke-width": 3 }, root); for (var k = 0; k < 4; k++) { var t0 = k * 6.283; LINE(A, root, "M450 " + (250 - t0 * 6).toFixed(1) + " V370", MU, 1, "3 4"); DOT(A, root, 450, 250 - t0 * 6, AC, false, 4); }
+ DOT(A, root, 450, 370, WM, false, 6); T(A, root, 520, 150, "螺旋线（ℝ）", { color: AC, bold: true }); T(A, root, 520, 380, "圆周 S¹", { color: WM, bold: true }); T(A, root, 600, 260, "往下投影：螺旋上每隔一圈的点落到同一点", { color: MU });
+      return; }
+    if (v === "i4" && st === 5) { var L = ["域", "群", "流形", "度量空间", "测度空间", "模", "表示", "环", "拓扑空间", "向量空间"]; L.forEach(function (t, i) { var x = 80 + (i % 5) * 170, y = 130 + Math.floor(i / 5) * 140; A.mk("rect", { x: x, y: y, width: 140, height: 50, rx: 10, fill: "var(--panel)", stroke: AC, "stroke-width": 2 }, root); T(A, root, x + 70, y + 31, t, { anchor: "middle", bold: true }); if (i % 5 < 4) A.arrow(root, "M" + (x + 142) + " " + (y + 25) + " L" + (x + 168) + " " + (y + 25)); });
+ T(A, root, 80, 400, "每种都是：对象 + 对象之间保持结构的映射", { bold: true, color: AC });
+      return; }
+    if (v === "i4" && st === 6) { A.chip(root, 120, 120, "A", "found"); A.chip(root, 420, 120, "B", "found"); A.chip(root, 420, 320, "C", "found"); A.arrow(root, "M160 133 L410 133"); A.arrow(root, "M440 150 L440 310"); A.arrow(root, "M160 145 L410 320", "warm");
+ T(A, root, 285, 118, "f", { code: true, bold: true }); T(A, root, 452, 236, "g", { code: true, bold: true }); T(A, root, 250, 260, "h", { code: true, bold: true, color: WM });
+ lab(A, root, 560, 200, "交换：h = g ∘ f", WM, { code: true }); T(A, root, 560, 234, "从 A 到 C 两条路，结果一样", { color: MU });
+      return; }
+    if (v === "i4" && st === 7) { A.mk("rect", { x: 80, y: 100, width: 300, height: 260, rx: 16, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 2 }, root); A.mk("rect", { x: 560, y: 100, width: 300, height: 260, rx: 16, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-width": 2 }, root);
+ T(A, root, 100, 130, "空间", { bold: true, color: AC }); T(A, root, 580, 130, "群", { bold: true, color: WM }); A.chip(root, 120, 180, "S¹", "found"); A.chip(root, 120, 290, "圆环", "found"); A.chip(root, 600, 180, "ℤ", "new"); A.chip(root, 600, 290, "ℤ", "new");
+ A.arrow(root, "M180 193 L590 193"); A.arrow(root, "M200 303 L590 303"); T(A, root, 470, 180, "π₁", { code: true, bold: true }); T(A, root, 470, 290, "π₁", { code: true, bold: true });
+      return; }
+    if (v === "i4" && st === 8) { A.chip(root, 350, 80, "X × Y", "new"); A.chip(root, 150, 260, "X", "found"); A.chip(root, 560, 260, "Y", "found"); A.chip(root, 360, 360, "Z", "found");
+ A.arrow(root, "M360 110 L190 250"); A.arrow(root, "M420 110 L580 250"); A.arrow(root, "M370 355 L200 290", "warm"); A.arrow(root, "M420 355 L570 290", "warm"); A.arrow(root, "M390 355 L390 115", "warm");
+ T(A, root, 600, 120, "积：所有“同时往 X、Y 各走一步”的方式", { color: MU }); T(A, root, 600, 150, "都唯一地经过 X × Y", { color: MU });
+      return; }
+    if (v === "i4" && st === 9) { A.mk("circle", { cx: 230, cy: 230, r: 120, fill: "none", stroke: AC, "stroke-width": 3 }, root); T(A, root, 230, 400, "S¹：H₁ = ℤ", { code: true, anchor: "middle", bold: true, color: AC });
+ A.mk("circle", { cx: 640, cy: 230, r: 120, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 3 }, root); A.mk("ellipse", { cx: 640, cy: 230, rx: 120, ry: 34, fill: "none", stroke: WM, "stroke-width": 1.5, "stroke-dasharray": "5 4" }, root); T(A, root, 640, 400, "S²：H₂ = ℤ（中间空心）", { code: true, anchor: "middle", bold: true, color: WM });
+      return; }
+    if (v === "i5" && st === 1) { var c = [260, 240], s = 140; LINE(A, root, "M" + (c[0] - 190) + " " + c[1] + " H" + (c[0] + 190) + " M" + c[0] + " " + (c[1] - 180) + " V" + (c[1] + 180), MU, 1); A.mk("circle", { cx: c[0], cy: c[1], r: s, fill: "none", stroke: AC, "stroke-width": 3 }, root);
+ DOT(A, root, c[0] + s * 0.6, c[1] - s * 0.8, WM, false, 6); T(A, root, c[0] + s * 0.6 + 10, c[1] - s * 0.8 - 8, "(0.6, 0.8)", { code: true, color: WM });
+ lab(A, root, 520, 170, "x² + y² − 1 = 0 的实数解", AC, { code: true }); T(A, root, 520, 204, "0.36 + 0.64 − 1 = 0 ✓", { code: true, color: WM });
+      return; }
+    if (v === "i5" && st === 2) { var c = [230, 240], s = 130; A.mk("circle", { cx: c[0], cy: c[1], r: s, fill: "none", stroke: AC, "stroke-width": 3 }, root);
+ ["(x² + y² − 1) · 1", "(x² + y² − 1) · x", "(x² + y² − 1) · (y³ + 2)"].forEach(function (t, i) { A.chip(root, 470, 130 + i * 70, t, "found"); });
+ T(A, root, 470, 360, "这些多项式在整个圆上都是 0", { color: MU });
+      return; }
+    if (v === "i5" && st === 3) { var c = [250, 240], s = 120; A.mk("circle", { cx: c[0], cy: c[1], r: s, fill: "none", stroke: AC, "stroke-width": 3 }, root); LINE(A, root, "M90 300 L430 140", WM, 3);
+ var m = -160 / 340; var b0 = 300 - m * 90 - c[1]; var A2 = 1 + m * m, B2 = 2 * m * (b0 + m * (c[0] - c[0])), C2 = 0; for (var x = -s; x <= s; x += 0.5) { var y = m * (x + c[0] - 90) + 300 - c[1]; if (Math.abs(x * x + y * y - s * s) < 120) DOT(A, root, c[0] + x, c[1] + y, BD, false, 4); }
+ lab(A, root, 520, 170, "圆（2 次）∩ 直线（1 次）", INK); T(A, root, 520, 204, "交点个数 = 2 × 1 = 2（红）", { code: true, color: BD });
+      return; }
+    if (v === "i5" && st === 4) { LINE(A, root, "M100 240 H860", MU, 1.5); [2, 3, 5, 7, 11, 13].forEach(function (p, i) { DOT(A, root, 160 + i * 110, 240, AC, false, 7); T(A, root, 160 + i * 110, 274, "(" + p + ")", { code: true, anchor: "middle", bold: true }); }); T(A, root, 820, 274, "…", { code: true });
+ A.mk("ellipse", { cx: 480, cy: 240, rx: 400, ry: 60, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-dasharray": "6 5" }, root); T(A, root, 480, 160, "(0)：一个特别的点，“遍布”整条线", { anchor: "middle", color: WM });
+ T(A, root, 100, 380, "Spec ℤ：每个素数一个点，再加上 (0)", { code: true, bold: true });
+      return; }
+    if (v === "i5" && st === 5) { LINE(A, root, "M100 200 H860", MU, 1.5); [2, 3, 5, 7, 11, 13].forEach(function (p, i) { DOT(A, root, 160 + i * 110, 200, p === 5 ? WM : AC, false, p === 5 ? 9 : 6); T(A, root, 160 + i * 110, 234, "(" + p + ")", { code: true, anchor: "middle" }); });
+ A.mk("circle", { cx: 380, cy: 200, r: 34, fill: "none", stroke: WM, "stroke-width": 2, "stroke-dasharray": "5 4" }, root); T(A, root, 380, 290, "只盯着 (5) 附近", { anchor: "middle", color: WM, bold: true });
+ ["1/2 ✓", "3/7 ✓", "4/9 ✓", "1/5 ✗", "2/15 ✗"].forEach(function (t, i) { A.chip(root, 560 + (i % 3) * 100, 280 + Math.floor(i / 3) * 50, t, t.indexOf("✓") >= 0 ? "found" : "new"); });
+      return; }
+    if (v === "i5" && st === 6) { A.grid(root, 160, 70, [["不可约闭子集", "一条曲线"], ["闭子集", "几条曲线拼起来"], ["闭点", "x = 3 这个点"]], { title: "环 ↔ 空间", rows: ["素理想", "根理想", "极大理想"], cols: ["对应", "例子"], cws: [140, 160] });
+ LINE(A, root, "M640 260 H900", MU, 1.5); DOT(A, root, 640 + 3 * 60, 260, WM, false, 8); T(A, root, 640 + 3 * 60, 290, "x = 3 ↔ (x − 3)", { code: true, anchor: "middle", color: WM });
+      return; }
+    if (v === "i5" && st === 7) { LINE(A, root, "M100 240 H560", AC, 3.5); LINE(A, root, "M330 60 V420", WM, 3.5); T(A, root, 560, 230, "y = 0：(y) 的零点", { code: true, color: AC, anchor: "end" }); T(A, root, 340, 80, "x = 0：(x) 的零点", { code: true, color: WM });
+ lab(A, root, 600, 170, "xy = 0 的零点 = 两条线拼起来", INK, { code: true }); T(A, root, 600, 204, "x · y ∈ (xy)，x、y 都不在 ⇒ 不是素理想", { code: true, color: BD });
+      return; }
+    if (v === "i6" && st === 1) { A.chip(root, 120, 150, "R ∈ R", "found"); A.chip(root, 520, 150, "R ∉ R", "new"); A.arrow(root, "M200 155 L510 155"); A.arrow(root, "M510 180 L200 180", "warm");
+ T(A, root, 355, 140, "按定义推出", { anchor: "middle", color: AC }); T(A, root, 355, 205, "按定义推出", { anchor: "middle", color: WM }); T(A, root, 120, 300, "R = 所有不包含自己的集合：两种情况来回打架", { bold: true, color: BD });
+      return; }
+    if (v === "i6" && st === 2) { ["外延", "空集", "配对", "并集", "幂集", "无穷", "分离", "替换", "正则", "选择"].forEach(function (t, i) { var x = 100 + (i % 5) * 150, y = 320 - Math.floor(i / 5) * 90; A.mk("rect", { x: x, y: y, width: 130, height: 70, rx: 8, fill: i === 9 ? "var(--warm)" : "var(--accent)", "fill-opacity": 0.2, stroke: i === 9 ? WM : AC, "stroke-width": 2 }, root); T(A, root, x + 65, y + 42, t, { anchor: "middle", bold: true }); });
+ T(A, root, 100, 140, "一块块公理垒起整个数学；橙色是选择公理（C）", { bold: true });
+      return; }
+    if (v === "i6" && st === 3) { var x = 100; for (var k = 0; k < 8; k++) { var w = 60 * Math.pow(0.8, k); LINE(A, root, "M" + x.toFixed(1) + " 220 V260", AC, 2); T(A, root, x, 290, String(k), { code: true, anchor: "middle", size: 12 }); x += w; } LINE(A, root, "M" + x.toFixed(1) + " 210 V270", WM, 3); T(A, root, x, 300, "ω", { code: true, anchor: "middle", bold: true, color: WM });
+ for (var j = 0; j < 5; j++) { LINE(A, root, "M" + (x + 30 + j * 36).toFixed(1) + " 220 V260", GD, 2); } T(A, root, x + 70, 300, "ω + 1, ω + 2, …", { code: true, color: GD });
+ T(A, root, 100, 160, "序数：数完所有自然数之后还能接着数", { bold: true }); T(A, root, 100, 380, "超限归纳：沿着这样的序列一步步证下去", { color: MU });
+      return; }
+    if (v === "i6" && st === 4) { for (var q = 1; q <= 5; q++) for (var p = 1; p <= 5; p++) { var g = function (a, b) { return b ? g(b, a % b) : a; }; var dup = g(p, q) > 1; T(A, root, 100 + p * 70, 80 + q * 60, p + "/" + q, { code: true, anchor: "middle", color: dup ? MU : INK }); }
+ var path = [[1, 1], [2, 1], [1, 2], [1, 3], [2, 2], [3, 1], [4, 1], [3, 2], [2, 3], [1, 4]]; var d = ""; path.forEach(function (p) { d += (d ? " L" : "M") + (100 + p[0] * 70) + " " + (75 + p[1] * 60); }); A.mk("path", { d: d, fill: "none", stroke: WM, "stroke-width": 2 }, root);
+ T(A, root, 560, 170, "沿橙线依次数：1/1, 2/1, 1/2, 1/3, 3/1, …", { code: true }); T(A, root, 560, 204, "灰色（如 2/2）跳过", { color: MU });
+      return; }
+    if (v === "i6" && st === 5) { LINE(A, root, "M100 240 H860", MU, 1.5); DOT(A, root, 200, 240, AC, false, 9); DOT(A, root, 760, 240, WM, false, 9); T(A, root, 200, 280, "|ℕ|", { code: true, anchor: "middle", bold: true }); T(A, root, 760, 280, "|ℝ|", { code: true, anchor: "middle", bold: true });
+ T(A, root, 480, 230, "？", { anchor: "middle", size: 40, bold: true, color: BD }); T(A, root, 480, 330, "中间有没有别的大小？公理回答不了", { anchor: "middle", color: BD });
+      return; }
+    if (v === "i6" && st === 6) { [[230, "CH 为真的宇宙", GD, false], [640, "CH 为假的宇宙", BD, true]].forEach(function (q) { A.mk("ellipse", { cx: q[0], cy: 240, rx: 180, ry: 130, fill: q[2], "fill-opacity": 0.08, stroke: q[2], "stroke-width": 2 }, root); T(A, root, q[0], 100, q[1], { anchor: "middle", bold: true, color: q[2] }); LINE(A, root, "M" + (q[0] - 120) + " 260 H" + (q[0] + 120), MU, 1.2); DOT(A, root, q[0] - 100, 260, INK, false, 5); DOT(A, root, q[0] + 100, 260, INK, false, 5); if (q[3]) DOT(A, root, q[0], 260, BD, false, 7); T(A, root, q[0] - 100, 290, "ℕ", { code: true, anchor: "middle" }); T(A, root, q[0] + 100, 290, "ℝ", { code: true, anchor: "middle" }); });
+ T(A, root, 640, 240, "中间多一个大小", { anchor: "middle", color: BD, size: 12 }); T(A, root, 435, 410, "两个宇宙都满足 ZFC", { anchor: "middle", color: MU });
+      return; }
   }
   var STEPS = [
-    { i: 0, k: 0, ess: "本质上是，第 I 部分给一个集合各加一种结构：群加上一种能撤销的运算，度量空间加上两点之间的距离。",
-      say: ["§0.1 推销前三个部分：第 1 章讲群（代数），第 2 章讲度量空间（拓扑），两者都是“带有额外结构的集合”。", "群：一个集合，加上一种把两个元素变成一个元素的运算，并且每一步运算都能撤销。例：整数和加法，⟦3 + 5 = 8⟧，加 ⟦5⟧ 能用加 ⟦-5⟧ 撤销。", "度量空间：一个集合，加上任意两点之间的距离。例：平面上 ⟦(0, 0)⟧ 到 ⟦(3, 4)⟧ 的距离是 ⟦\\sqrt{3^2 + 4^2} = 5⟧。"],
+    { v: "i0", st: 1, ess: "本质上是，第 I 部分给一个集合各加一种结构：群加上一种能撤销的运算，度量空间加上两点之间的距离。",
+      say: ["这一章给每个部分写一段推销，帮你决定想读什么，也说明各部分之间怎样联系。为了方便，前言里的依赖图在这里再放一次（左图：箭头从要先读的部分指向后读的部分；本页只画了主要的几条）。"],
       code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
-    { i: 0, k: 1, ess: "本质上是，3 和 5 各乘一个整数再相加能凑出 1，于是能凑出所有整数；“能凑出哪些数”组成的集合叫理想，它推广了最大公约数。",
-      say: ["⟦\\gcd(3, 5) = 1⟧：⟦3⟧ 和 ⟦5⟧ 的最大公约数是 ⟦1⟧。", "理想 ⟦(3, 5)⟧：所有能写成 ⟦3a + 5b⟧ 的整数，⟦a, b⟧ 取遍整数。", "⟦3 \\cdot 2 + 5 \\cdot (-1) = 1⟧，所以 ⟦1⟧ 在 ⟦(3, 5)⟧ 里；⟦1⟧ 乘任意整数 ⟦n⟧ 得到 ⟦n⟧，所以 ⟦(3, 5)⟧ 就是全体整数，记作 ⟦(3, 5) = (1)⟧。", "第 II 部分的核心是理想：理想推广了最大公约数，例如在 ℤ 里 gcd(3, 5) = 1 写成理想 (3, 5) = (1)。"],
-      code: "gcd(3, 5) = 1  →  在 ℤ 里 (3, 5) = (1)" },
-    { i: 0, k: 2, ess: "本质上是，[0, 1] 这样有界、又包含两个端点的区间，上面的连续函数一定能取到最大值；去掉端点就不一定。",
-      say: ["开集：例如开区间 ⟦(0, 1)⟧，不含端点，里面每个点左右都还留着一小段空隙。", "紧致：第 8 章才严格定义；在 ⟦\\mathbb{R}⟧ 里，紧致等价于有界并且包含边界点。例：⟦[0, 1]⟧ 紧致，⟦(0, 1)⟧ 不紧致，因为它缺了端点 ⟦0⟧ 和 ⟦1⟧。", "第 III 部分认为度量空间太具体，改用开集定义拓扑空间，核心是紧致性；例如 [0, 1] 上的连续函数一定取到最大值。", "反例：⟦f(x) = 1/x⟧ 在 ⟦(0, 1)⟧ 上连续，但 ⟦x⟧ 越靠近 ⟦0⟧，⟦f(x)⟧ 越大，取不到最大值。"],
-      code: "f: [0, 1] → ℝ 连续 ⇒ f 取到最大值" },
-    { i: 1, k: 0, em: "pov", ess: "本质上是，线性映射只要说清楚每个基向量被送到哪里，就完全确定；矩阵只是把这些去向一列一列记下来。",
-      say: ["线性映射：把向量送到向量，并且保持加法和数乘。例：⟦T(x, y) = (x + 2y,\\ 3x + 4y)⟧。", "⟦T(1, 0) = (1, 3)⟧，⟦T(0, 1) = (2, 4)⟧；把这两个结果竖着写成两列，就是 ⟦T⟧ 的矩阵 ⟦\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}⟧。", "§0.2 推销抽象代数。最重要的观点在线性代数：线性代数研究的是线性映射，矩阵只是把线性映射写下来的一种形式。"],
+    { v: "i0", st: 2, ess: "第一部分同时有一点代数和一点拓扑。",
+      say: ["§0.1 推销前三个部分：第 1 章讲群（代数），第 2 章讲度量空间（拓扑），两者都是“带有额外结构的集合”。作者说这是有意的设计：让第一部分同时有一点代数和一点拓扑。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 3, ess: "用意：先在两种场景里见过这类定义。",
+      say: ["作者的用意：让新手在有点不同的场景里，看到两个“带有额外结构的集合”的例子；这类定义会一再出现，先读一点就有了最起码的熟悉。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 4, ess: "群：集合加一种能撤销的运算。",
+      say: ["群：一个集合，加上一种把两个元素变成一个元素的运算，并且每一步运算都能撤销。例：整数和加法，⟦3 + 5 = 8⟧，加 ⟦5⟧ 能用加 ⟦-5⟧ 撤销。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 5, ess: "度量空间：集合加两点之间的距离。",
+      say: ["度量空间：一个集合，加上任意两点之间的距离。例：平面上 ⟦(0, 0)⟧ 到 ⟦(3, 4)⟧ 的距离是 ⟦\\sqrt{3^2 + 4^2} = 5⟧。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 6, ess: "脚注：先见同构再学同胚，先见连续映射再学同态。",
+      say: ["作者在脚注里说：先见过群同构，再学同胚更容易；先见过连续映射，再学同态更容易。这里的群同构是两个群之间一一对应、并且保持运算的映射；同胚是两个空间之间一一对应、双向都连续的映射；同态是保持运算、但不要求一一对应的映射（三个词的解释是本页补的，第 1、2、3 章正式定义）。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 7, ess: "第 II 部分：群的更多细节，环和域。",
+      say: ["第 II 部分 Basic Abstract Algebra：偏爱代数的读者可以接着深入更多代数结构：群的更多细节，然后是环和域，它们推广了 ⟦\\mathbb{Z}⟧、⟦\\mathbb{Q}⟧、⟦\\mathbb{R}⟧、⟦\\mathbb{C}⟧。你会熟悉代数里出现的各种名词，从而能谈论以前没法谈论的一大批对象。环是能加、减、乘的集合，例如 ⟦\\mathbb{Z}⟧；域是除了 ⟦0⟧ 以外都能除的环，例如 ⟦\\mathbb{Q}⟧、⟦\\mathbb{R}⟧、⟦\\mathbb{C}⟧（这句解释是本页补的）。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 8, ess: "gcd(3, 5) = 1。",
+      say: ["⟦\\gcd(3, 5) = 1⟧：⟦3⟧ 和 ⟦5⟧ 的最大公约数是 ⟦1⟧。", "理想 ⟦(3, 5)⟧：所有能写成 ⟦3a + 5b⟧ 的整数，⟦a, b⟧ 取遍整数。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 9, ess: "能凑出 1，就能凑出所有整数。",
+      say: ["⟦3 \\cdot 2 + 5 \\cdot (-1) = 1⟧，所以 ⟦1⟧ 在 ⟦(3, 5)⟧ 里；⟦1⟧ 乘任意整数 ⟦n⟧ 得到 ⟦n⟧，所以 ⟦(3, 5)⟧ 就是全体整数，记作 ⟦(3, 5) = (1)⟧。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 10, ess: "这其实是一句关于理想的话，于是能推广到多项式。",
+      say: ["作者说：你知道在 ⟦\\mathbb{Z}⟧ 里，因为 ⟦\\gcd(3, 5) = 1⟧，任何整数都能写成 ⟦3a + 5b⟧；这其实是一句关于理想的话：“在 ⟦\\mathbb{Z}⟧ 里 ⟦(3, 5) = (1)⟧”。这样就能看清它在哪些情形下能推广，例如推广到多项式。", "第 II 部分的核心是理想：理想推广了最大公约数，例如在 ℤ 里 gcd(3, 5) = 1 写成理想 (3, 5) = (1)。", "多项式的例子（本页补）：⟦(x + 1) - x = 1⟧，所以在多项式里也有 ⟦(x,\\ x + 1) = (1)⟧。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 11, ess: "第 III 部分：度量空间太具体，改用开集。",
+      say: ["第 III 部分 Basic Topology：偏爱分析的读者可以转向拓扑，更多地了解空间。作者会说明“度量空间”其实太具体，更好的是用所谓开集来定义的拓扑空间。", "开集：例如开区间 ⟦(0, 1)⟧，不含端点，里面每个点左右都还留着一小段空隙。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 12, ess: "最后讲紧致性，它让实分析运转。",
+      say: ["接着会看到一些几何想法的萌芽，最后是非常好的紧致性概念，作者说它是让实分析运转起来的有力工具。", "紧致：第 8 章才严格定义；在 ⟦\\mathbb{R}⟧ 里，紧致等价于有界并且包含边界点。例：⟦[0, 1]⟧ 紧致，⟦(0, 1)⟧ 不紧致，因为它缺了端点 ⟦0⟧ 和 ⟦1⟧。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 13, ess: "应用：[0, 1] 上的连续函数取到最大值。",
+      say: ["作者先给一个紧致性的应用来吸引你：连续函数 ⟦f\\colon [0, 1] \\to \\mathbb{R}⟧ 一定取到最大值。第 III 部分认为度量空间太具体，改用开集定义拓扑空间，核心是紧致性；例如 [0, 1] 上的连续函数一定取到最大值。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i0", st: 14, ess: "反例：(0, 1) 上的 1/x 取不到最大值。",
+      say: ["反例：⟦f(x) = 1/x⟧ 在 ⟦(0, 1)⟧ 上连续，但 ⟦x⟧ 越靠近 ⟦0⟧，⟦f(x)⟧ 越大，取不到最大值。作者说：我们会看到原因是 ⟦[0, 1]⟧ 紧致，而 ⟦(0, 1)⟧ 不是。"],
+      code: "群 = 集合 + 能撤销的运算        度量空间 = 集合 + 距离" },
+    { v: "i1", st: 1, ess: "本质上是，线性映射只要说清楚每个基向量被送到哪里，就完全确定；矩阵只是把这些去向一列一列记下来。",
+      say: ["§0.2 推销抽象代数。第 IV 部分 Linear Algebra：作者说，高中的线性代数常常很不令人满意：给你一些排成方阵的数，按一些说不出道理的方式摆弄它们。"],
       code: "线性映射，而不是矩阵" },
-    { i: 1, k: 0, em: "ex", ess: "本质上是，行列式是线性映射把面积放大的倍数，所以两个映射先后做，放大倍数相乘。",
-      say: ["行列式：⟦\\det \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} = 1 \\cdot 4 - 2 \\cdot 3 = -2⟧，表示 ⟦T(x, y) = (x + 2y,\\ 3x + 4y)⟧ 把面积放大 ⟦2⟧ 倍，负号表示图形被翻了个面。", "⟦\\det(AB) = \\det A \\cdot \\det B⟧：先做 ⟦B⟧ 再做 ⟦A⟧，面积先放大 ⟦\\det B⟧ 倍，再放大 ⟦\\det A⟧ 倍。", "列秩：线性无关的列最多有几个；行秩：线性无关的行最多有几个。", "这样看才能解释行列式公式、det(AB) = det A · det B 和列秩等于行秩。"],
-      code: "det(AB) = det A · det B        列秩 = 行秩" },
-    { i: 1, k: 1, ess: "本质上是，群作用就是让群里的每个元素去移动一个集合里的东西；Sylow 定理只看群有几个元素，就能推出它一定有哪些大小的子群。",
-      say: ["群作用：群里的每个元素去移动一个集合里的东西。例：正方形的 ⟦4⟧ 个旋转（转 ⟦0^\\circ⟧、⟦90^\\circ⟧、⟦180^\\circ⟧、⟦270^\\circ⟧）移动正方形的 ⟦4⟧ 个顶点。", "Sylow 定理：知道群有几个元素（叫群的阶），就能推出它一定有某些大小的子群，用来给群分类。例：阶为 ⟦12 = 2^2 \\cdot 3⟧ 的群，一定有 ⟦4⟧ 个元素的子群和 ⟦3⟧ 个元素的子群。"],
-      code: "第 V 部分：群作用 → Sylow 定理 → 给群分类" },
-    { i: 1, k: 2, ess: "本质上是，把群的每个元素换成一个矩阵，群的乘法变成矩阵乘法；拆到不能再拆的那几个表示，维数的平方加起来正好是群的元素个数。",
-      say: ["表示：把群的每个元素换成一个可逆矩阵，群的运算变成矩阵乘法。例：⟦\\mathbb{Z}/4\\mathbb{Z} = \\{0, 1, 2, 3\\}⟧（加法模 ⟦4⟧）里的 ⟦k⟧ 换成 ⟦1 \\times 1⟧ 矩阵 ⟦i^k⟧；⟦1 + 3 = 4 \\equiv 0⟧ 对应 ⟦i^1 \\cdot i^3 = i^4 = 1 = i^0⟧。", "共轭类：⟦g⟧ 和所有 ⟦hgh^{-1}⟧ 算作一类。加法可交换的群里 ⟦hgh^{-1} = g⟧，每个元素自成一类。", "表示论把群表示成矩阵，例如 |G| = (dim V₁)² + ⋯ + (dim V_r)²，r 是共轭类的个数。", "这里 ⟦V_1, \\dots, V_r⟧ 是拆到不能再拆的表示（叫不可约表示）。例：⟦\\mathbb{Z}/4\\mathbb{Z}⟧ 有 ⟦4⟧ 个共轭类、⟦4⟧ 个不可约表示，每个 ⟦1⟧ 维：⟦1^2 + 1^2 + 1^2 + 1^2 = 4⟧。", "例：⟦3⟧ 个东西的全部排列组成的群 ⟦S_3⟧ 有 ⟦6⟧ 个元素、⟦3⟧ 个共轭类，不可约表示的维数是 ⟦1, 1, 2⟧：⟦1^2 + 1^2 + 2^2 = 6⟧。"],
-      code: "|G| = (dim V₁)² + … + (dim V_r)²，r = 共轭类的个数" },
-    { i: 1, k: 3, ess: "本质上是，量子计算机的状态是向量、每一步操作是矩阵，所以前面的线性代数就够用来解释 Shor 分解整数的算法。",
-      say: ["量子算法部分用前面的线性代数解释 Shor 算法。", "Shor 算法：在量子计算机上分解大整数的算法，例如把 ⟦15⟧ 分解成 ⟦3 \\times 5⟧。", "它用到的就是线性代数：量子态是一个向量，量子电路的每一步是一个矩阵。"],
-      code: "第 VII 部分：Shor 算法" },
-    { i: 2, k: 0, ess: "本质上是，高中微积分里“无限靠近”这句话，用第 2 章的距离写成“距离小于任意给定的正数”，就变得严格。",
-      say: ["§0.3 推销分析。微积分部分用度量和拓扑的工具严格重做高中微积分，所以证明大多很短。", "例：⟦\\lim_{n \\to \\infty} \\frac{1}{n} = 0⟧ 的严格意思是：对任意 ⟦\\varepsilon > 0⟧，只要 ⟦n > 1/\\varepsilon⟧，就有 ⟦|1/n - 0| < \\varepsilon⟧。", "这里“⟦1/n⟧ 和 ⟦0⟧ 的距离 ⟦|1/n - 0|⟧”用的就是度量空间的距离。"],
+    { v: "i1", st: 2, ess: "行列式公式像凭空冒出来。",
+      say: ["例如行列式被定义成一个样子奇怪的和，里面是一堆乘积，像是凭空冒出来的。它从哪来？公式这么古怪，为什么还会有 ⟦\\det(AB) = \\det A \\det B⟧？"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 3, ess: "诀窍：研究线性映射而不是矩阵。",
+      say: ["作者说这些其实都能解释！诀窍是不把线性代数看成研究矩阵，而是研究线性映射。前面几章看到，谈论“带有更丰富结构的集合”和“它们之间的映射”能得到很好的推广；这次集合是向量空间，映射是线性映射。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 4, ess: "线性映射保持加法和数乘。",
+      say: ["线性映射：把向量送到向量，并且保持加法和数乘。例：⟦T(x, y) = (x + 2y,\\ 3x + 4y)⟧。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 5, ess: "矩阵：把基向量的去向一列一列记下来。",
+      say: ["⟦T(1, 0) = (1, 3)⟧，⟦T(0, 1) = (2, 4)⟧；把这两个结果竖着写成两列，就是 ⟦T⟧ 的矩阵 ⟦\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}⟧。", "§0.2 推销抽象代数。最重要的观点在线性代数：线性代数研究的是线性映射，矩阵只是把线性映射写下来的一种形式。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 6, ess: "矩阵只是写下线性映射的方式。",
+      say: ["作者说：矩阵其实只是把线性映射写成一排数的一种方式；用“内在的”定义，高中那些奇怪的公式都不再神秘，你会看到它们都从哪来。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 7, ess: "行列式是面积放大的倍数。",
+      say: ["行列式：⟦\\det \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix} = 1 \\cdot 4 - 2 \\cdot 3 = -2⟧，表示 ⟦T(x, y) = (x + 2y,\\ 3x + 4y)⟧ 把面积放大 ⟦2⟧ 倍，负号表示图形被翻了个面。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 8, ess: "先后做两个映射，面积放大倍数相乘。",
+      say: ["⟦\\det(AB) = \\det A \\cdot \\det B⟧：先做 ⟦B⟧ 再做 ⟦A⟧，面积先放大 ⟦\\det B⟧ 倍，再放大 ⟦\\det A⟧ 倍。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 9, ess: "简单的证明：列秩等于行秩、迹是对角元之和。",
+      say: ["作者说：特别地，会看到列秩等于行秩、行列式可乘、迹是对角元之和的简单证明。", "列秩：线性无关的列最多有几个；行秩：线性无关的行最多有几个。", "这样看才能解释行列式公式、det(AB) = det A · det B 和列秩等于行秩。", "迹：方阵对角线上的数加起来，例如 ⟦\\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}⟧ 的迹是 ⟦1 + 4 = 5⟧（例子是本页补的）。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 10, ess: "点积与以“特征”开头的词；附加的 Fourier 分析。",
+      say: ["作者还说：会看到点积是怎么回事，学会所有以“特征（eigen-）”开头的词；甚至还有一章附加的 Fourier 分析，说明只要熟悉向量空间，那些流行词也都能解释。特征向量是被线性映射送到自己的倍数的向量，例如 ⟦T(x, y) = (2x, 3y)⟧ 把 ⟦(1, 0)⟧ 送到 ⟦(2, 0)⟧，是 ⟦2⟧ 倍的自己（这句是本页补的）。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 11, ess: "第 V 部分：群作用。",
+      say: ["第 V 部分 More on Groups：作者说想继续玩群的读者可以读这一部分。它先探索群作用，再讲一点 Sylow 定理，Sylow 定理是尝试给所有群分类的工具。", "群作用：群里的每个元素去移动一个集合里的东西。例：正方形的 ⟦4⟧ 个旋转（转 ⟦0^\\circ⟧、⟦90^\\circ⟧、⟦180^\\circ⟧、⟦270^\\circ⟧）移动正方形的 ⟦4⟧ 个顶点。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 12, ess: "Sylow 定理：只看阶就知道有哪些子群。",
+      say: ["Sylow 定理：知道群有几个元素（叫群的阶），就能推出它一定有某些大小的子群，用来给群分类。例：阶为 ⟦12 = 2^2 \\cdot 3⟧ 的群，一定有 ⟦4⟧ 个元素的子群和 ⟦3⟧ 个元素的子群。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 13, ess: "第 VI 部分：把群实现成矩阵。",
+      say: ["第 VI 部分 Representation Theory：如果 ⟦G⟧ 是群，可以把它实现成矩阵来理解，也就是考虑嵌入 ⟦G \\hookrightarrow \\mathrm{GL}_n(\\mathbb{C})⟧；这叫 ⟦G⟧ 的表示，它们能分解成不可约表示。作者说，令人惊奇的是，基本上能刻画出所有不可约表示，结果又短又完全出乎意料。", "表示：把群的每个元素换成一个可逆矩阵，群的运算变成矩阵乘法。例：⟦\\mathbb{Z}/4\\mathbb{Z} = \\{0, 1, 2, 3\\}⟧（加法模 ⟦4⟧）里的 ⟦k⟧ 换成 ⟦1 \\times 1⟧ 矩阵 ⟦i^k⟧；⟦1 + 3 = 4 \\equiv 0⟧ 对应 ⟦i^1 \\cdot i^3 = i^4 = 1 = i^0⟧。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 14, ess: "不可约表示的个数等于共轭类个数，维数平方和等于群的阶。",
+      say: ["共轭类：⟦g⟧ 和所有 ⟦hgh^{-1}⟧ 算作一类。加法可交换的群里 ⟦hgh^{-1} = g⟧，每个元素自成一类。", "表示论把群表示成矩阵，例如 |G| = (dim V₁)² + ⋯ + (dim V_r)²，r 是共轭类的个数。", "这里 ⟦V_1, \\dots, V_r⟧ 是拆到不能再拆的表示（叫不可约表示）。例：⟦\\mathbb{Z}/4\\mathbb{Z}⟧ 有 ⟦4⟧ 个共轭类、⟦4⟧ 个不可约表示，每个 ⟦1⟧ 维：⟦1^2 + 1^2 + 1^2 + 1^2 = 4⟧。", "例：⟦3⟧ 个东西的全部排列组成的群 ⟦S_3⟧ 有 ⟦6⟧ 个元素、⟦3⟧ 个共轭类，不可约表示的维数是 ⟦1, 1, 2⟧：⟦1^2 + 1^2 + 2^2 = 6⟧。", "原书说：有限群只有有限个不可约表示，这个平方和公式像是凭空冒出来的！"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 15, ess: "Frobenius 行列式能分解。",
+      say: ["作者说：这一部分最后一章给出一些意外的推论，其中之一：设 ⟦G⟧ 是有限群，给每个 ⟦g \\in G⟧ 设一个变量 ⟦x_g⟧，作一个 ⟦|G| \\times |G|⟧ 矩阵 ⟦M⟧，第 ⟦(g, h)⟧ 个元素是变量 ⟦x_{g \\cdot h}⟧。这个行列式会因式分解，因子对应上面的 ⟦V_i⟧：每个 ⟦V_i⟧ 给出一个 ⟦\\dim V_i⟧ 次的不可约因子，出现 ⟦\\dim V_i⟧ 次。这个结果叫 Frobenius 行列式，据说它催生了表示论。", "最小的例子（本页补）：⟦G = \\mathbb{Z}/2\\mathbb{Z} = \\{0, 1\\}⟧ 时 ⟦M = \\begin{pmatrix} x_0 & x_1 \\\\ x_1 & x_0 \\end{pmatrix}⟧，⟦\\det M = x_0^2 - x_1^2 = (x_0 + x_1)(x_0 - x_1)⟧：两个 ⟦1⟧ 次因子各出现一次，对应 ⟦\\mathbb{Z}/2\\mathbb{Z}⟧ 的两个 ⟦1⟧ 维不可约表示。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i1", st: 16, ess: "第 VII 部分：用线性代数讲 Shor 算法。",
+      say: ["第 VII 部分 Quantum Algorithms：作者说，如果你想知道 Shor 算法是什么，这一部分会用前面建好的线性代数告诉你。", "量子算法部分用前面的线性代数解释 Shor 算法。", "Shor 算法：在量子计算机上分解大整数的算法，例如把 ⟦15⟧ 分解成 ⟦3 \\times 5⟧。", "它用到的就是线性代数：量子态是一个向量，量子电路的每一步是一个矩阵。"],
+      code: "线性映射，而不是矩阵" },
+    { v: "i2", st: 1, ess: "本质上是，高中微积分里“无限靠近”这句话，用第 2 章的距离写成“距离小于任意给定的正数”，就变得严格。",
+      say: ["§0.3 推销分析。微积分部分用度量和拓扑的工具严格重做高中微积分，所以证明大多很短。原书说：这一部分用前面积累的度量空间和拓扑空间的知识，给出高中微积分里典型的定义和定理的简短、严格的版本，真的定义并证明你见过的关于极限、级数、导数、积分的几乎一切。"],
       code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
-    { i: 2, k: 1, ess: "本质上是，对复数能求导的函数都能写成无限项多项式，所以它们好到只要知道一小块就知道全部。",
-      say: ["复可微：把函数 ⟦f(z)⟧ 对复数 ⟦z⟧ 求导。例：⟦f(z) = z^2⟧，⟦f'(z) = 2z⟧；能这样求导的函数叫全纯函数。", "Taylor 级数：把函数写成无限项的多项式。例：⟦e^z = 1 + z + \\frac{z^2}{2!} + \\frac{z^3}{3!} + \\cdots⟧。", "复分析的核心观点：复可微的全纯函数几乎是最好的函数，因为它们由 Taylor 级数给出。"],
-      code: "全纯 ⇒ 由 Taylor 级数给出" },
-    { i: 2, k: 2, ess: "本质上是，有理数虽然到处都有，但能用总长度任意小的一堆小区间盖住，所以它的“长度”是 0，在它上面取 1 的函数积分也是 0。",
-      say: ["指示函数 ⟦1_\\mathbb{Q}⟧：⟦x⟧ 是有理数时取 ⟦1⟧，否则取 ⟦0⟧。", "测度：一个集合的“长度”。⟦[0, 1]⟧ 的测度是 ⟦1⟧。", "有理数能排成一列 ⟦q_1, q_2, q_3, \\dots⟧；第 ⟦k⟧ 个用长度 ⟦\\varepsilon / 2^k⟧ 的小区间盖住，总长度 ⟦\\varepsilon/2 + \\varepsilon/4 + \\cdots = \\varepsilon⟧。⟦\\varepsilon⟧ 可以任意小，所以 ⟦\\mathbb{Q}⟧ 的测度是 ⟦0⟧。", "测度论在任何空间上严格定义面积和体积，例如 Lebesgue 积分里 ∫ 1_ℚ = 0。", "Riemann 积分做不到：在任何一小段里既有有理数也有无理数，用高 ⟦1⟧ 的长条去估得 ⟦1⟧，用高 ⟦0⟧ 的长条去估得 ⟦0⟧，两者合不上。"],
-      code: "∫ 1_ℚ = 0（Lebesgue）" },
-    { i: 2, k: 3, ess: "本质上是，概率就是给“所有可能的结果”量大小的测度，随机变量就是给每个结果配一个数的函数。",
-      say: ["测度空间：一个集合，加上给它的子集量“大小”的测度。概率里，这个集合是所有可能的结果，测度就是概率。", "概率把随机变量定义成测度空间上的函数。", "例：掷两次硬币，所有可能的结果是 正正、正反、反正、反反 四种，每种概率 ⟦1/4⟧。随机变量 ⟦X⟧ = 正面的次数：⟦X⟧(正正) ⟦= 2⟧，⟦X⟧(正反) ⟦= 1⟧，⟦X⟧(反正) ⟦= 1⟧，⟦X⟧(反反) ⟦= 0⟧。"],
-      code: "随机变量 = 测度空间上的函数" },
-    { i: 2, k: 4, ess: "本质上是，多元函数在一点附近近似是一个线性映射，这个线性映射一次装下所有方向的变化率。",
-      say: ["偏导数：只让一个变量变、其余不动时的导数。例：⟦f(x, y) = x^2 y⟧，⟦\\partial f / \\partial x = 2xy⟧，⟦\\partial f / \\partial y = x^2⟧。", "微分几何的核心是全导数 Df，它是一个线性映射。", "例：在点 ⟦(1, 2)⟧，⟦\\partial f/\\partial x = 4⟧，⟦\\partial f/\\partial y = 1⟧，⟦Df⟧ 把方向 ⟦(h, k)⟧ 送到 ⟦4h + k⟧，所以 ⟦f(1 + h,\\ 2 + k) \\approx 2 + 4h + k⟧。"],
-      code: "Df 是线性映射" },
-    { i: 3, k: 0, em: "pov", ess: "本质上是，把 √5 添进整数，得到一个新的“整数”世界；a + b√5 乘它的共轭 a − b√5 得到普通整数 a² − 5b²，这个数叫范数。",
-      say: ["⟦\\mathbb{Z}[\\sqrt{5}]⟧：所有 ⟦a + b\\sqrt{5}⟧，⟦a, b⟧ 是整数；⟦a, b⟧ 换成有理数就是 ⟦\\mathbb{Q}(\\sqrt{5})⟧，这样的集合叫数域。", "§0.4 推销代数数论。第 XIV 部分研究 ℚ(√5)、ℤ[√5] 这样的数域，例如范数 N(a + b√5) = a² − 5b²。", "例：⟦N(3 + \\sqrt{5}) = 3^2 - 5 \\cdot 1^2 = 4⟧，正好等于 ⟦3 + \\sqrt{5}⟧ 乘它的共轭 ⟦3 - \\sqrt{5}⟧：⟦(3 + \\sqrt{5})(3 - \\sqrt{5}) = 9 - 5 = 4⟧。"],
+    { v: "i2", st: 2, ess: "难的工作已经做完，所以证明很短。",
+      say: ["作者说：这看起来可能吓人，但到开始这一部分时，难的工作其实已经做完：极限、开集、紧致性这些概念，能很快解决 AP 微积分里被藏起来的东西，所以大多数证明都很短。我们可以坐下来，看各个部分慢慢拼到一起，作为前面认真学拓扑的回报。AP 微积分是美国高中的大学先修微积分课（这句是本页补的）。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 3, ess: "例：1/n → 0 的严格意思。",
+      say: ["例：⟦\\lim_{n \\to \\infty} \\frac{1}{n} = 0⟧ 的严格意思是：对任意 ⟦\\varepsilon > 0⟧，只要 ⟦n > 1/\\varepsilon⟧，就有 ⟦|1/n - 0| < \\varepsilon⟧。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 4, ess: "“距离”用的就是度量。",
+      say: ["这里“⟦1/n⟧ 和 ⟦0⟧ 的距离 ⟦|1/n - 0|⟧”用的就是度量空间的距离。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 5, ess: "某种意义上这一部分是可选的。",
+      say: ["作者说：话虽如此，如果你愿意先暂时相信，不知道这里微积分的全部细节，也能读其他大部分内容，所以某种意义上这一部分是“可选的”。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 6, ess: "全纯函数：能对复数求导的函数。",
+      say: ["第 IX 部分 Complex Analysis。", "复可微：把函数 ⟦f(z)⟧ 对复数 ⟦z⟧ 求导。例：⟦f(z) = z^2⟧，⟦f'(z) = 2z⟧；能这样求导的函数叫全纯函数。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 7, ess: "全纯函数由 Taylor 级数给出。",
+      say: ["Taylor 级数：把函数写成无限项的多项式。例：⟦e^z = 1 + z + \\frac{z^2}{2!} + \\frac{z^3}{3!} + \\cdots⟧。", "复分析的核心观点：复可微的全纯函数几乎是最好的函数，因为它们由 Taylor 级数给出（原书说：基本上就是多项式）。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 8, ess: "全纯函数好得不讲理。",
+      say: ["原书说，这意味着能证明全纯函数 ⟦\\mathbb{C} \\to \\mathbb{C}⟧ 好得不讲理的结论：只需少数几个输入就能决定整个函数；它们的围道积分都是 ⟦0⟧；除非是常数，否则不可能有界；……"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 9, ess: "亚纯函数与留数定理。",
+      say: ["原书接着说：然后引入亚纯函数，它像全纯函数的商；只要在平面上画圈、沿圈积分，就能探测它的零点：著名的留数定理出现了。（在练习里会看到，它甚至能算出用别的办法算不出的实积分。）例（本页补）：⟦1/z⟧ 是亚纯函数，在 ⟦0⟧ 处没有定义；沿单位圆绕一圈，⟦\\oint dz/z = 2\\pi i⟧，不是 ⟦0⟧。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 10, ess: "第 X 部分：Riemann 积分不够用。",
+      say: ["第 X 部分 Measure Theory：作者说，测度论是积分的升级版；Riemann 积分在很多场合不够用。", "指示函数 ⟦1_\\mathbb{Q}⟧：⟦x⟧ 是有理数时取 ⟦1⟧，否则取 ⟦0⟧。我们希望 ⟦\\int_0^1 1_\\mathbb{Q}(x)\\,dx = 0⟧，但 Riemann 积分处理不了这个函数。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 11, ess: "为什么 Riemann 积分做不到。",
+      say: ["Riemann 积分做不到：在任何一小段里既有有理数也有无理数，用高 ⟦1⟧ 的长条去估得 ⟦1⟧，用高 ⟦0⟧ 的长条去估得 ⟦0⟧，两者合不上。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 12, ess: "有理数的测度是 0。",
+      say: ["测度：一个集合的“长度”。⟦[0, 1]⟧ 的测度是 ⟦1⟧。", "有理数能排成一列 ⟦q_1, q_2, q_3, \\dots⟧；第 ⟦k⟧ 个用长度 ⟦\\varepsilon / 2^k⟧ 的小区间盖住，总长度 ⟦\\varepsilon/2 + \\varepsilon/4 + \\cdots = \\varepsilon⟧。⟦\\varepsilon⟧ 可以任意小，所以 ⟦\\mathbb{Q}⟧ 的测度是 ⟦0⟧。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 13, ess: "Lebesgue 积分：在任何测度空间上积分。",
+      say: ["原书说：Lebesgue 积分给一般的空间 ⟦\\Omega⟧ 赋予测度，使它成为测度空间，从而修正这些问题；上面的积分确实算出 ⟦0⟧，因为“有理数的测度是 ⟦0⟧”。连建立测度本身都是一项成就：它意味着严格、完整地说清了面积、体积这些概念是什么意思，而且在任何空间上，不只是 ⟦\\mathbb{R}^n⟧！", "测度论在任何空间上严格定义面积和体积，例如 Lebesgue 积分里 ∫ 1_ℚ = 0。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 14, ess: "第 XI 部分：随机变量是世界到实数的函数。",
+      say: ["第 XI 部分 Probability：原书说，用测度论的工具也能开始给概率下严格定义：随机变量其实是从“由各种世界组成的测度空间”到 ⟦\\mathbb{R}⟧ 的函数，这给了谈论它的概率的严格方式；然后就能把大数定律、中心极限定理这样的结果叙述得容易、证明得直接。", "测度空间：一个集合，加上给它的子集量“大小”的测度。概率里，这个集合是所有可能的结果，测度就是概率。", "概率把随机变量定义成测度空间上的函数。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 15, ess: "例：掷两次硬币。",
+      say: ["例：掷两次硬币，所有可能的结果是 正正、正反、反正、反反 四种，每种概率 ⟦1/4⟧。随机变量 ⟦X⟧ = 正面的次数：⟦X⟧(正正) ⟦= 2⟧，⟦X⟧(正反) ⟦= 1⟧，⟦X⟧(反正) ⟦= 1⟧，⟦X⟧(反反) ⟦= 0⟧。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 16, ess: "第 XII 部分：偏导数与全导数。",
+      say: ["第 XII 部分 Differential Geometry：原书说，多元微积分常常让人困惑，因为偏导数太多；但有了对线性代数的好理解，会发现真正在看的是全导数：函数 ⟦f\\colon \\mathbb{R}^n \\to \\mathbb{R}⟧ 在每一点都对应一个线性映射 ⟦Df⟧，它把偏导数的概念装在一个对象里。", "偏导数：只让一个变量变、其余不动时的导数。例：⟦f(x, y) = x^2 y⟧，⟦\\partial f / \\partial x = 2xy⟧，⟦\\partial f / \\partial y = x^2⟧。", "微分几何的核心是全导数 Df，它是一个线性映射。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i2", st: 17, ess: "全导数一次装下所有方向的变化率。",
+      say: ["例：在点 ⟦(1, 2)⟧，⟦\\partial f/\\partial x = 4⟧，⟦\\partial f/\\partial y = 1⟧，⟦Df⟧ 把方向 ⟦(h, k)⟧ 送到 ⟦4h + k⟧，所以 ⟦f(1 + h,\\ 2 + k) \\approx 2 + 4h + k⟧。", "原书说：这样搭起来，会看到微分形式和 Stokes 定理，终于知道记号 ⟦dx⟧ 到底是什么意思；最后还会讲一点一般的流形。"],
+      code: "lim 1/n = 0：∀ε > 0，n > 1/ε ⇒ |1/n − 0| < ε" },
+    { v: "i3", st: 1, ess: "本质上是，把 √5 添进整数，得到一个新的“整数”世界；a + b√5 乘它的共轭 a − b√5 得到普通整数 a² − 5b²，这个数叫范数。",
+      say: ["§0.4 推销代数数论。第 XIV 部分 Algebraic NT I：原书一连问了几个问题：为什么 ⟦3 + \\sqrt{5}⟧ 是 ⟦3 - \\sqrt{5}⟧ 的共轭？Pell 方程里用的范数 ⟦N(a + b\\sqrt{5}) = a^2 - 5b^2⟧ 为什么恰好是可乘的？为什么 ⟦\\mathbb{Z}[i]⟧ 里能分解成素数，而 ⟦\\mathbb{Z}[\\sqrt{-5}]⟧ 里不能？"],
       code: "N(a + b√5) = a² − 5b²" },
-    { i: 3, k: 0, em: "ex", ess: "本质上是，ℤ[√−5] 里 6 能拆成两种不同的乘积；但换成理想来拆，两种拆法就变成同一种。",
-      say: ["唯一分解：整数里 ⟦6 = 2 \\cdot 3⟧，拆成素数的方式只有一种。", "⟦\\mathbb{Z}[\\sqrt{-5}]⟧ 里 ⟦6 = 2 \\cdot 3 = (1 + \\sqrt{-5})(1 - \\sqrt{-5})⟧，这四个数都不能再拆，所以数不能唯一分解。", "核心结果：理想能唯一分解成素理想，即使数本身不能唯一分解，例如 ℤ[√−5]。", "记号：⟦(a)⟧ 是 ⟦a⟧ 的所有倍数，⟦(a, b)⟧ 是所有 ⟦ax + by⟧，⟦x, y⟧ 取遍 ⟦\\mathbb{Z}[\\sqrt{-5}]⟧。", "例：设 ⟦\\mathfrak{p} = (2,\\ 1 + \\sqrt{-5})⟧，⟦\\mathfrak{q} = (3,\\ 1 + \\sqrt{-5})⟧，⟦\\mathfrak{q}' = (3,\\ 1 - \\sqrt{-5})⟧；那么 ⟦(2) = \\mathfrak{p}^2⟧，⟦(3) = \\mathfrak{q}\\mathfrak{q}'⟧，⟦(1 + \\sqrt{-5}) = \\mathfrak{p}\\mathfrak{q}⟧，⟦(1 - \\sqrt{-5}) = \\mathfrak{p}\\mathfrak{q}'⟧，两种拆法都变成 ⟦(6) = \\mathfrak{p}^2 \\mathfrak{q}\\mathfrak{q}'⟧。"],
-      code: "ℤ[i] 唯一分解，ℤ[√−5] 不唯一分解；理想总能唯一分解" },
-    { i: 3, k: 1, ess: "本质上是，数域里有一组保持加法和乘法的变换，每个素数都对应其中一个变换，它记录这个素数在数域里怎么拆开；二次互反律只是这件事的一个特例。",
-      say: ["Galois 群：数域上保持加法和乘法、不动有理数的变换。例：⟦\\mathbb{Q}(\\sqrt{5})⟧ 的 Galois 群有两个元素：什么都不做，和 ⟦a + b\\sqrt{5} \\mapsto a - b\\sqrt{5}⟧。", "Frobenius 元：对每个素数 ⟦p⟧（除了少数几个），Galois 群里有一个元素，记录 ⟦p⟧ 在数域里怎么拆。例：⟦11 = (4 + \\sqrt{5})(4 - \\sqrt{5})⟧ 在 ⟦\\mathbb{Q}(\\sqrt{5})⟧ 里拆开，⟦11⟧ 的 Frobenius 元是“什么都不做”。", "第 XV 部分讲 Galois 群和 Frobenius 元，作者说二次互反律只是 Frobenius 行为的一个影子。", "二次互反律：对两个奇素数 ⟦p, q⟧，“⟦p⟧ 是不是模 ⟦q⟧ 的平方数”和“⟦q⟧ 是不是模 ⟦p⟧ 的平方数”有固定的关系。例：⟦4^2 = 16 \\equiv 5 \\pmod{11}⟧，⟦1^2 \\equiv 11 \\pmod{5}⟧，两个都是平方数。"],
-      code: "二次互反律 = Frobenius 元的影子" },
-    { i: 4, k: 0, ess: "本质上是，在空间里套一个绳圈往回收，收不回来就说明中间有洞；绕了几圈就数出一个整数。",
-      say: ["基本群 ⟦\\pi_1(X)⟧：在空间 ⟦X⟧ 里从一点出发、绕一圈回到这一点的绳圈；能连续变形成一样的算作同一个，两个绳圈首尾相接就是乘法。", "§0.5 推销代数拓扑。基本群用“绳圈能不能收回来”探测空间里的洞，例如 π₁(S¹) = ℤ。", "例：⟦S^1⟧ 是圆周。绳圈绕圆周转 ⟦n⟧ 圈（反方向记负数）对应整数 ⟦n⟧，所以 ⟦\\pi_1(S^1) = \\mathbb{Z}⟧；转 ⟦1⟧ 圈的绳圈收不回一个点，说明圆周中间有洞。"],
+    { v: "i3", st: 2, ess: "数域：把 √5 添进有理数。",
+      say: ["⟦\\mathbb{Z}[\\sqrt{5}]⟧：所有 ⟦a + b\\sqrt{5}⟧，⟦a, b⟧ 是整数；⟦a, b⟧ 换成有理数就是 ⟦\\mathbb{Q}(\\sqrt{5})⟧，这样的集合叫数域。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 3, ess: "范数：乘以共轭得到普通整数。",
+      say: ["§0.4 推销代数数论。第 XIV 部分研究 ℚ(√5)、ℤ[√5] 这样的数域，例如范数 N(a + b√5) = a² − 5b²。", "例：⟦N(3 + \\sqrt{5}) = 3^2 - 5 \\cdot 1^2 = 4⟧，正好等于 ⟦3 + \\sqrt{5}⟧ 乘它的共轭 ⟦3 - \\sqrt{5}⟧：⟦(3 + \\sqrt{5})(3 - \\sqrt{5}) = 9 - 5 = 4⟧。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 4, ess: "范数可乘。",
+      say: ["“可乘”是说 ⟦N(\\alpha\\beta) = N(\\alpha) N(\\beta)⟧。例（本页补）：⟦N(2 + \\sqrt{5}) = 4 - 5 = -1⟧，⟦N(3 + \\sqrt{5}) = 4⟧；⟦(2 + \\sqrt{5})(3 + \\sqrt{5}) = 11 + 5\\sqrt{5}⟧，⟦N(11 + 5\\sqrt{5}) = 121 - 125 = -4 = (-1) \\cdot 4⟧。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 5, ess: "这一部分会回答这些问题；Pell 方程也会出来。",
+      say: ["原书说：这些问题都会在这一部分回答。学数域，它把 ⟦\\mathbb{Q}⟧ 和 ⟦\\mathbb{Z}⟧ 推广到 ⟦\\mathbb{Q}(\\sqrt{5})⟧、⟦\\mathbb{Z}[\\sqrt{5}]⟧ 这样的东西；会发现有素理想的唯一分解，这里真有一个可乘的范数在起作用，等等；Pell 方程也会从这个理论里自然得出。Pell 方程例如 ⟦x^2 - 5y^2 = 1⟧，⟦(9, 4)⟧ 是一组整数解：⟦81 - 80 = 1⟧（例子是本页补的）。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 6, ess: "唯一分解：整数可以，ℤ[√−5] 不行。",
+      say: ["唯一分解：整数里 ⟦6 = 2 \\cdot 3⟧，拆成素数的方式只有一种。", "⟦\\mathbb{Z}[\\sqrt{-5}]⟧ 里 ⟦6 = 2 \\cdot 3 = (1 + \\sqrt{-5})(1 - \\sqrt{-5})⟧，这四个数都不能再拆，所以数不能唯一分解。", "对比（本页补）：⟦\\mathbb{Z}[i]⟧ 里能唯一分解，例如 ⟦5 = (2 + i)(2 - i)⟧。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 7, ess: "换成理想，就能唯一分解。",
+      say: ["核心结果：理想能唯一分解成素理想，即使数本身不能唯一分解，例如 ℤ[√−5]。", "记号：⟦(a)⟧ 是 ⟦a⟧ 的所有倍数，⟦(a, b)⟧ 是所有 ⟦ax + by⟧，⟦x, y⟧ 取遍 ⟦\\mathbb{Z}[\\sqrt{-5}]⟧。", "例：设 ⟦\\mathfrak{p} = (2,\\ 1 + \\sqrt{-5})⟧，⟦\\mathfrak{q} = (3,\\ 1 + \\sqrt{-5})⟧，⟦\\mathfrak{q}' = (3,\\ 1 - \\sqrt{-5})⟧；那么 ⟦(2) = \\mathfrak{p}^2⟧，⟦(3) = \\mathfrak{q}\\mathfrak{q}'⟧，⟦(1 + \\sqrt{-5}) = \\mathfrak{p}\\mathfrak{q}⟧，⟦(1 - \\sqrt{-5}) = \\mathfrak{p}\\mathfrak{q}'⟧。两种拆法都变成 ⟦(6) = \\mathfrak{p}^2 \\mathfrak{q} \\mathfrak{q}'⟧。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 8, ess: "第 XV 部分：Galois 群。",
+      say: ["第 XV 部分 Algebraic NT II：原书说，所有流行词现在登场：Galois 群、Frobenius 元等。", "Galois 群：数域上保持加法和乘法、不动有理数的变换。例：⟦\\mathbb{Q}(\\sqrt{5})⟧ 的 Galois 群有两个元素：什么都不做，和 ⟦a + b\\sqrt{5} \\mapsto a - b\\sqrt{5}⟧。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 9, ess: "Frobenius 元：记录素数怎么拆。",
+      say: ["Frobenius 元：对每个素数 ⟦p⟧（除了少数几个），Galois 群里有一个元素，记录 ⟦p⟧ 在数域里怎么拆。例：⟦11 = (4 + \\sqrt{5})(4 - \\sqrt{5})⟧ 在 ⟦\\mathbb{Q}(\\sqrt{5})⟧ 里拆开，⟦11⟧ 的 Frobenius 元是“什么都不做”。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 10, ess: "二次互反律只是 Frobenius 的影子。",
+      say: ["第 XV 部分讲 Galois 群和 Frobenius 元，作者说二次互反律只是 Frobenius 行为的一个影子。", "二次互反律：对两个奇素数 ⟦p, q⟧，“⟦p⟧ 是不是模 ⟦q⟧ 的平方数”和“⟦q⟧ 是不是模 ⟦p⟧ 的平方数”有固定的关系。例：⟦4^2 = 16 \\equiv 5 \\pmod{11}⟧，⟦1^2 \\equiv 11 \\pmod{5}⟧，两个都是平方数。", "固定的关系是（本页补）：⟦p⟧、⟦q⟧ 至少一个模 ⟦4⟧ 余 ⟦1⟧ 时两个答案相同，两个都模 ⟦4⟧ 余 ⟦3⟧ 时两个答案相反。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i3", st: 11, ess: "Chebotarev 密度定理与 Artin 互反律。",
+      say: ["原书说：还会遇到 Chebotarev 密度定理，它大大推广了 Dirichlet 定理（模 ⟦n⟧ 余 ⟦a⟧ 的素数有无穷多个，⟦a⟧ 与 ⟦n⟧ 互素）。临近结尾还会叙述 Artin 互反律，它是类域论的伟大结果之一，也会说明它怎样推广二次互反律和三次互反律。例（本页补）：模 ⟦4⟧ 余 ⟦1⟧ 的素数 ⟦5, 13, 17, 29, \\dots⟧ 和模 ⟦4⟧ 余 ⟦3⟧ 的素数 ⟦3, 7, 11, 19, \\dots⟧ 都有无穷多个；⟦1000⟧ 以内分别有 ⟦80⟧ 个和 ⟦87⟧ 个。"],
+      code: "N(a + b√5) = a² − 5b²" },
+    { v: "i4", st: 1, ess: "本质上是，在空间里套一个绳圈往回收，收不回来就说明中间有洞；绕了几圈就数出一个整数。",
+      say: ["§0.5 推销代数拓扑。第 XVI 部分 Algebraic Topology I：原书问：圆环和圆盘有什么区别？一个有“洞”，可如果只给内在的拓扑空间，很难把这个说法说准。"],
       code: "π₁(S¹) = ℤ" },
-    { i: 4, k: 1, ess: "本质上是，群加同态、空间加连续映射，都是“一堆对象加上它们之间的映射”；范畴论只研究这个共同的样子。",
-      say: ["范畴：一堆对象，加上对象之间的映射（叫态射），映射能先后复合。例：所有群加上群同态；所有拓扑空间加上连续映射。", "函子：从一个范畴到另一个范畴，把对象送到对象，把映射送到映射。", "范畴论的核心观点：很多数学对象都是“带有额外结构的对象，加上它们之间的映射”，范畴论把这一点抽象出来；例如 π₁ 是从空间到群的函子。"],
-      code: "π₁：空间 → 群 是一个函子" },
-    { i: 4, k: 2, ess: "本质上是，同调给空间的每个维数算一个群，数这个维数的洞有几个，而且比基本群好算。",
-      say: ["同调群 ⟦H_n(X)⟧：给空间 ⟦X⟧ 的每个维数 ⟦n⟧ 算一个群，数 ⟦n⟧ 维的洞。", "同调群也探测洞，比基本群更容易计算。", "例：圆周 ⟦S^1⟧ 有 ⟦H_1(S^1) = \\mathbb{Z}⟧，对应一个一维的洞；球面 ⟦S^2⟧ 有 ⟦H_2(S^2) = \\mathbb{Z}⟧，对应里面一个二维的空腔。"],
-      code: "H₁(S¹) = ℤ，H₂(S²) = ℤ" },
-    { i: 5, k: 0, ess: "本质上是，一组多项式方程的解能画成一个图形，在这个图形上取 0 的多项式组成一个理想；代数几何就在图形和理想之间来回翻译。",
-      say: ["§0.6 推销代数几何。第 XIX 部分研究复数上多项式方程组的公共零点，并把环和理想画成几何图形。", "例：方程 ⟦x^2 + y^2 - 1 = 0⟧ 的解（只看实数）画出来是一个圆。", "在这个圆上取 ⟦0⟧ 的多项式，恰好是 ⟦x^2 + y^2 - 1⟧ 的所有倍数，它们组成理想 ⟦(x^2 + y^2 - 1)⟧。"],
+    { v: "i4", st: 2, ess: "基本群：往空间里抛套索。",
+      say: ["原书说：基本群 ⟦\\pi_1(X)⟧ 和更一般的同伦群会把这件事说准：给每个拓扑空间 ⟦X⟧ 定义一个群 ⟦\\pi_1(X)⟧，抓住“空间里有洞”这个想法，办法是往空间里抛套索，看能不能收回来。原书这里写的是“交换群”，但 ⟦\\pi_1(X)⟧ 一般不交换（例如 8 字形的基本群），第 65 章定义的就是一般的群（这条说明是本页补的）。", "基本群 ⟦\\pi_1(X)⟧：在空间 ⟦X⟧ 里从一点出发、绕一圈回到这一点的绳圈；能连续变形成一样的算作同一个，两个绳圈首尾相接就是乘法。", "§0.5 推销代数拓扑。基本群用“绳圈能不能收回来”探测空间里的洞，例如 π₁(S¹) = ℤ。"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i4", st: 3, ess: "圆周的基本群是整数。",
+      say: ["例：⟦S^1⟧ 是圆周。绳圈绕圆周转 ⟦n⟧ 圈（反方向记负数）对应整数 ⟦n⟧，所以 ⟦\\pi_1(S^1) = \\mathbb{Z}⟧；转 ⟦1⟧ 圈的绳圈收不回一个点，说明圆周中间有洞。"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i4", st: 4, ess: "覆叠：把实数轴绕成螺旋投到圆周上。",
+      say: ["原书说：令人惊奇的是，在温和的条件下，基本群 ⟦\\pi_1(X)⟧ 会告诉你用所谓覆叠映射去覆盖 ⟦X⟧ 的方式。一幅图景是：把实数轴 ⟦\\mathbb{R}⟧ 绕成螺旋线，再投影到圆周 ⟦S^1⟧ 上，这对应 ⟦\\pi_1(S^1) = \\mathbb{Z}⟧。更一般地，⟦\\pi_1(X)⟧ 的子群和覆盖 ⟦X⟧ 的方式一一对应！"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i4", st: 5, ess: "第 XVII 部分：带结构的对象加上映射。",
+      say: ["第 XVII 部分 Category Theory：原书问：域、群、流形、度量空间、测度空间、模、表示、环、拓扑空间、向量空间有什么共同点？答案：它们都是“带有额外结构的对象”，加上它们之间的映射。"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i4", st: 6, ess: "范畴只看对象和箭头，画交换图。",
+      say: ["范畴：一堆对象，加上对象之间的映射（叫态射），映射能先后复合。例：所有群加上群同态；所有拓扑空间加上连续映射。", "原书说：范畴这个概念恰当地推广了它们全部。会看到各种构造和想法都能抽象到范畴的框架里，在那里只考虑对象和它们之间的箭头，不深究对象是什么，结果就是画很多交换图。交换图是说：沿图里不同的路径复合箭头，结果都一样；例如 ⟦f\\colon A \\to B⟧、⟦g\\colon B \\to C⟧、⟦h\\colon A \\to C⟧ 满足 ⟦h = g \\circ f⟧（这句是本页补的）。"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i4", st: 7, ess: "函子：π₁ 把空间送到群。",
+      say: ["函子：从一个范畴到另一个范畴，把对象送到对象，把映射送到映射。", "范畴论的核心观点：很多数学对象都是“带有额外结构的对象，加上它们之间的映射”，范畴论把这一点抽象出来；例如 π₁ 是从空间到群的函子。原书说：任何“从一个范畴里的对象得到另一个范畴里的对象”的办法，大概都是函子。"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i4", st: 8, ess: "积与极限；蛇引理和五引理。",
+      say: ["原书说：会把 ⟦G \\times H⟧、⟦X \\times Y⟧、⟦R \\times S⟧ 以及一切带 ⟦\\times⟧ 符号的东西统一成积的概念，再更一般地统一成极限。临近结尾讲阿贝尔范畴，以及著名的蛇引理、五引理等。"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i4", st: 9, ess: "第 XVIII 部分：同调群。",
+      say: ["第 XVIII 部分 Algebraic Topology II：原书说，用范畴论的语言继续代数拓扑的冒险：定义同调群，它用另一种方式发现空间里的洞，定义更长，但实际中更容易算；然后把构造反过来，得到上同调环，它是更细的不变量，用来区分空间。", "同调群 ⟦H_n(X)⟧：给空间 ⟦X⟧ 的每个维数 ⟦n⟧ 算一个群，数 ⟦n⟧ 维的洞。", "同调群也探测洞，比基本群更容易计算。", "例：圆周 ⟦S^1⟧ 有 ⟦H_1(S^1) = \\mathbb{Z}⟧，对应一个一维的洞；球面 ⟦S^2⟧ 有 ⟦H_2(S^2) = \\mathbb{Z}⟧，对应里面一个二维的空腔。"],
+      code: "π₁(S¹) = ℤ" },
+    { v: "i5", st: 1, ess: "本质上是，一组多项式方程的解能画成一个图形，在这个图形上取 0 的多项式组成一个理想；代数几何就在图形和理想之间来回翻译。",
+      say: ["§0.6 推销代数几何。第 XIX 部分研究复数上多项式方程组的公共零点，并把环和理想画成几何图形。原书说：先从经典的复簇开始，研究 ⟦\\mathbb{C}⟧ 上多项式方程的交；这自然引向环的几何，给出画理想的方式，引出 Hilbert 零点定理。", "例：方程 ⟦x^2 + y^2 - 1 = 0⟧ 的解（只看实数）画出来是一个圆。"],
       code: "方程组的零点 ↔ 理想" },
-    { i: 5, k: 1, ess: "本质上是，Grothendieck 把任意一个环的素理想都当成点，于是每个环都有一个对应的空间。",
-      say: ["素理想：⟦ab⟧ 在里面时，⟦a⟧ 和 ⟦b⟧ 至少有一个在里面。例：整数里 ⟦(5)⟧ 是素理想；⟦(6)⟧ 不是，因为 ⟦2 \\cdot 3 = 6⟧ 在 ⟦(6)⟧ 里，⟦2⟧ 和 ⟦3⟧ 都不在。", "⟦\\operatorname{Spec} A⟧：环 ⟦A⟧ 的所有素理想组成的集合，每个素理想看成一个点。", "第 XX 部分讲 Grothendieck 的定义：每个环 A 都对应一个空间 Spec A。"],
-      code: "Spec A = A 的所有素理想" },
-    { i: 5, k: 2, ess: "本质上是，环里理想的几种性质，一一对应到空间里子集的几种形状：越“素”越不可拆，越大越像一个点。",
-      say: ["极大理想：不能再变大的真理想。例：⟦\\mathbb{C}[x]⟧ 里 ⟦(x - 3)⟧ 是极大理想，对应点 ⟦x = 3⟧。", "根理想：⟦a^n⟧ 在里面时，⟦a⟧ 也在里面。例：⟦(x^2)⟧ 不是根理想，⟦x^2⟧ 在里面而 ⟦x⟧ 不在；它和 ⟦(x)⟧ 的零点一样，都是 ⟦x = 0⟧。", "环里的理想对应空间里的闭子集：素理想对应不可约闭子集，根理想对应闭子集，极大理想对应闭点。", "例：⟦\\mathbb{C}[x, y]⟧ 里理想 ⟦(xy)⟧ 的零点是两条坐标轴，能拆成 ⟦(x)⟧ 和 ⟦(y)⟧ 各自的零点，所以不是不可约的，⟦(xy)⟧ 也不是素理想。"],
-      code: "素理想 ↔ 不可约闭子集，根理想 ↔ 闭子集，极大理想 ↔ 闭点" },
-    { i: 6, k: 0, ess: "本质上是，随口一句话不一定能造出集合，否则会自相矛盾；所以要先列好一组公理，规定哪些集合能造。",
-      say: ["Russell 悖论：考虑“所有不包含自己的集合”组成的集合 ⟦R⟧。如果 ⟦R \\in R⟧，按定义 ⟦R \\notin R⟧；如果 ⟦R \\notin R⟧，按定义 ⟦R \\in R⟧，两边都矛盾。", "§0.7 推销集合论。第 XXI 部分从 Russell 悖论讲起，建立 ZFC 公理、序数和基数。", "ZFC：一组规定哪些集合能造出来的公理，C 指其中的选择公理。", "基数：集合的大小。例：⟦\\mathbb{N}⟧ 和 ⟦\\mathbb{Q}⟧ 一样大，因为有理数能排成一列；⟦\\mathbb{R}⟧ 比 ⟦\\mathbb{N}⟧ 大。"],
+    { v: "i5", st: 2, ess: "在圆上取 0 的多项式组成理想。",
+      say: ["在这个圆上取 ⟦0⟧ 的多项式，恰好是 ⟦x^2 + y^2 - 1⟧ 的所有倍数，它们组成理想 ⟦(x^2 + y^2 - 1)⟧。"],
+      code: "方程组的零点 ↔ 理想" },
+    { v: "i5", st: 3, ess: "Zariski 拓扑、射影簇、Bézout 定理。",
+      say: ["原书说：Zariski 拓扑会露面，然后玩射影簇和拟射影簇，附带绕道讲 Bézout 定理。这些都为进入概形做准备。Bézout 定理说：两条次数为 ⟦m⟧、⟦n⟧ 的平面曲线，在射影平面里按重数算，恰好交于 ⟦mn⟧ 个点；例如圆（⟦2⟧ 次）和直线（⟦1⟧ 次）交于 ⟦2⟧ 个点（这句是本页补的）。"],
+      code: "方程组的零点 ↔ 理想" },
+    { v: "i5", st: 4, ess: "第 XX 部分：每个环都对应一个空间。",
+      say: ["第 XX 部分 Algebraic Geometry II：原书说，现在认真起来，深入 Grothendieck 对仿射概形的定义：它推广了经典的簇，允许从任意环 ⟦A⟧ 出发，在上面构造一个空间 ⟦\\operatorname{Spec} A⟧。", "素理想：⟦ab⟧ 在里面时，⟦a⟧ 和 ⟦b⟧ 至少有一个在里面。例：整数里 ⟦(5)⟧ 是素理想；⟦(6)⟧ 不是，因为 ⟦2 \\cdot 3 = 6⟧ 在 ⟦(6)⟧ 里，⟦2⟧ 和 ⟦3⟧ 都不在。", "⟦\\operatorname{Spec} A⟧：环 ⟦A⟧ 的所有素理想组成的集合，每个素理想看成一个点。", "第 XX 部分讲 Grothendieck 的定义：每个环 A 都对应一个空间 Spec A。"],
+      code: "方程组的零点 ↔ 理想" },
+    { v: "i5", st: 5, ess: "Zariski 拓扑、函数层、局部化。",
+      say: ["原书说：给 ⟦\\operatorname{Spec} A⟧ 配上自己的 Zariski 拓扑，再配上一个函数层，使它成为局部环化空间；会发现这个层可以用局部化有效地理解。局部化是允许除以某些元素；例如 ⟦\\mathbb{Z}⟧ 在 ⟦5⟧ 处的局部化，是所有分母不被 ⟦5⟧ 整除的分数，比如 ⟦1/2⟧、⟦3/7⟧（这句是本页补的）。"],
+      code: "方程组的零点 ↔ 理想" },
+    { v: "i5", st: 6, ess: "理想的性质对应子集的形状。",
+      say: ["原书说：交换代数的语言给几何上发生的事提供了优雅的推广：", "环里的理想对应空间里的闭子集：素理想对应不可约闭子集，根理想对应闭子集，极大理想对应闭点。", "极大理想：不能再变大的真理想。例：⟦\\mathbb{C}[x]⟧ 里 ⟦(x - 3)⟧ 是极大理想，对应点 ⟦x = 3⟧。", "根理想：⟦a^n⟧ 在里面时，⟦a⟧ 也在里面。例：⟦(x^2)⟧ 不是根理想，⟦x^2⟧ 在里面而 ⟦x⟧ 不在；它和 ⟦(x)⟧ 的零点一样，都是 ⟦x = 0⟧。"],
+      code: "方程组的零点 ↔ 理想" },
+    { v: "i5", st: 7, ess: "例：两条坐标轴不是不可约的。",
+      say: ["例：⟦\\mathbb{C}[x, y]⟧ 里理想 ⟦(xy)⟧ 的零点是两条坐标轴，能拆成 ⟦(x)⟧ 和 ⟦(y)⟧ 各自的零点，所以不是不可约的，⟦(xy)⟧ 也不是素理想。原书说：会画很多空间的图和例子来配合。"],
+      code: "方程组的零点 ↔ 理想" },
+    { v: "i6", st: 1, ess: "本质上是，随口一句话不一定能造出集合，否则会自相矛盾；所以要先列好一组公理，规定哪些集合能造。",
+      say: ["§0.7 推销集合论。第 XXI 部分从 Russell 悖论讲起，建立 ZFC 公理、序数和基数。原书问：为什么 Russell 悖论这么要紧，它又是怎样解决的？大家常提的 Zorn 引理是什么？", "Russell 悖论：考虑“所有不包含自己的集合”组成的集合 ⟦R⟧。如果 ⟦R \\in R⟧，按定义 ⟦R \\notin R⟧；如果 ⟦R \\notin R⟧，按定义 ⟦R \\in R⟧，两边都矛盾。"],
       code: "Russell 悖论 → ZFC" },
-    { i: 6, k: 1, ess: "本质上是，“有没有比整数多、又比实数少的集合”这个问题，用集合论的公理既证不出“有”，也证不出“没有”。",
-      say: ["连续统假设 CH：不存在比 ⟦\\mathbb{N}⟧ 大、又比 ⟦\\mathbb{R}⟧ 小的集合。", "第 XXII 部分的核心结论：连续统假设 CH 独立于这些公理，ZFC 既证不出 CH，也证不出 ¬CH。", "作者用模型论和力迫法分别构造 CH 成立和不成立的模型。", "第 0 章没有单独推销第 XIII 部分 Riemann 曲面。"],
-      code: "ZFC ⊬ CH，ZFC ⊬ ¬CH" }
+    { v: "i6", st: 2, ess: "ZFC：规定哪些集合能造出来。",
+      say: ["原书说：这一部分真正写出 Zermelo–Fraenkel 公理和选择公理，深入到数学怎样在最底层用公理搭起来。", "ZFC：一组规定哪些集合能造出来的公理，C 指其中的选择公理。"],
+      code: "Russell 悖论 → ZFC" },
+    { v: "i6", st: 3, ess: "序数、基数、超限归纳。",
+      say: ["原书说：会遇到序数和基数，学会用它们做超限归纳。", "基数：集合的大小。例：⟦\\mathbb{N}⟧ 和 ⟦\\mathbb{Q}⟧ 一样大，因为有理数能排成一列；⟦\\mathbb{R}⟧ 比 ⟦\\mathbb{N}⟧ 大。"],
+      code: "Russell 悖论 → ZFC" },
+    { v: "i6", st: 4, ess: "有理数能排成一列。",
+      say: ["有理数能排成一列的办法（本页补）：把正分数 ⟦p/q⟧ 排成表，第 ⟦q⟧ 行第 ⟦p⟧ 列，沿斜线一条条走，遇到重复的（比如 ⟦2/2 = 1/1⟧）就跳过，每个正有理数都会被走到。"],
+      code: "Russell 悖论 → ZFC" },
+    { v: "i6", st: 5, ess: "连续统假设独立于公理。",
+      say: ["连续统假设 CH：不存在比 ⟦\\mathbb{N}⟧ 大、又比 ⟦\\mathbb{R}⟧ 小的集合。", "第 XXII 部分的核心结论：连续统假设 CH 独立于这些公理，ZFC 既证不出 CH，也证不出 ¬CH。原书问：这样的结果怎么可能被证明？"],
+      code: "Russell 悖论 → ZFC" },
+    { v: "i6", st: 6, ess: "模型论与力迫法。",
+      say: ["作者用模型论和力迫法分别构造 CH 成立和不成立的模型。原书说：利用对 ZF 公理的理解，先发展一点模型论，再用力迫法，构造出整个宇宙的模型，在其中连续统假设为真或为假。", "第 0 章没有单独推销第 XIII 部分 Riemann 曲面。"],
+      code: "Russell 悖论 → ZFC" }
   ];
   makeView({ P: "p1a-", key: "p1-pitch", steps: STEPS, notes: {}, draw: draw, legend: [] });
 })();
