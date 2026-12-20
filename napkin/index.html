@@ -2278,7 +2278,8 @@ var ZONES = {
 "ideal": "理想",
 "gen": "生成的理想",
 "pid": "主理想",
-"noeth": "Noether 环"
+"noeth": "Noether 环",
+"prob": "习题"
 },
 "p2-flavors": {
 "map": "总览",
@@ -5409,7 +5410,8 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
 
 /* ===== 第 4 章 环和理想 ===== */
 (function () {
-  function draw(A, root, s) {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
+  function oldDraw(A, root, s) {
     var st = s.st || 1;
     if (s.v === "meta") {
       if (st <= 2) {
@@ -5508,116 +5510,387 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
       if (st === 3) A.box(root, { on: ["h"], hot: ["h"] }, "h", 60, 250, 860, 64, "Theorem 4.9.5（Hilbert 基定理）：R 是 Noether 环 ⇒ R[x] 也是", "归纳得到 R[x₁, …, xₙ] 是 Noether 环；证明是习题 4F", { cn: true });
     }
   }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  function ring(A, root, cx, cy, r, col, dash, w) { var o = { cx: cx, cy: cy, r: r, fill: "none", stroke: col, "stroke-width": w || 2 }; if (dash) o["stroke-dasharray"] = dash; A.mk("circle", o, root); }
+  function blob(A, root, cx, cy, rx, ry, col, op) { A.mk("ellipse", { cx: cx, cy: cy, rx: rx, ry: ry, fill: col, "fill-opacity": op == null ? 0.08 : op, stroke: col, "stroke-width": 2 }, root); }
+  function lattice(A, root, cx, cy, u, n, hot) { for (var a = -n; a <= n; a++) for (var b = -n; b <= n; b++) { var h = hot && hot(a, b); DOT(A, root, cx + a * u, cy - b * u, h || MU, false, h ? 6 : 3); } LINE(A, root, "M" + (cx - (n + 0.5) * u) + " " + cy + " H" + (cx + (n + 0.5) * u), MU, 1); LINE(A, root, "M" + cx + " " + (cy - (n + 0.5) * u) + " V" + (cy + (n + 0.5) * u), MU, 1); }
+
+  var OLD = [{"v": "meta", "st": 1, "ess": "本质上是，环就是同一堆东西上既能加又能乘，比群多了一种运算。", "pov": "环比群的结构更大，因为它有两种运算。接下来每一节都把 ℤ 当原型：把 ℤ 的性质推广到任何能做乘法的阿贝尔结构上，例如谈论 ℚ[x] 里的“不可约多项式”就像谈论 ℤ 里的“素数”。研究 Fermat 型方程 xⁿ + yⁿ = zⁿ 需要走出 ℤ。作者也承认这只是一种动机，未必是最自然的一种；交换代数和代数几何紧密相连。", "say": ["§4.1 环比群的结构更大：群只有一种运算，环有加法和乘法两种。", "群和环一一对应的几样东西：群的同态 G → H 对应环的同态 R → S。"], "code": "群 ↔ 环，正规子群 ↔ 理想，G/H ↔ R/I"}, {"v": "meta", "st": 2, "ess": "本质上是，群里的每个概念在环里都有对应：正规子群对应理想，商群对应商环。", "say": ["群的同态的核是正规子群，环的同态的核叫理想；理想本身不是环。", "群的商是 G/H，环的商是 R/I。", "本书的环一律可交换，而群只有阿贝尔群可交换。"], "code": "群 ↔ 环，正规子群 ↔ 理想，G/H ↔ R/I"}, {"v": "meta", "st": 3, "ess": "本质上是，环是为了把整数的性质搬到别的能加能乘的东西上，例如把“素数”搬到多项式上。", "say": ["§4.2 说明本章的动机来自 ℤ 和数论：把 ℤ 的性质推广到任何能做乘法的阿贝尔结构上。", "例如谈论 ℚ[x] 里的“不可约多项式”，就像谈论 ℤ 里的“素数”；研究 xⁿ + yⁿ = zⁿ 也需要走出 ℤ，到别的环里去。"], "code": "群 ↔ 环，正规子群 ↔ 理想，G/H ↔ R/I"}, {"v": "def", "st": 1, "ess": "本质上是，环要求加法像整数一样能加能减，乘法能结合、有 1，而且乘法对加法能拆开。", "pov": "作者认为，在交换环里“模掉东西”比在群里自然得多，环的入门例子也比群的更生动，所以他倾向于先教环、再教群。", "say": ["§4.3 Definition 4.3.1：环 (R, +, ×) 满足三条。", "第一条：(R, +) 是阿贝尔群，单位元记作 0。", "第二条：× 满足结合律，有单位元 1。", "第三条：× 对 + 满足分配律；本书的环还要求 × 可交换。"], "code": "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素"}, {"v": "def", "st": 2, "ess": "本质上是，只用这几条就能推出：任何数乘 0 都是 0，乘 −1 就是取相反数。", "say": ["由这几条推出：r · 0 = 0，r · (−1) = −r。", "为什么 ⟦r \\cdot 0 = 0⟧：⟦r \\cdot 0 = r \\cdot (0 + 0) = r \\cdot 0 + r \\cdot 0⟧，两边减去 ⟦r \\cdot 0⟧ 得 ⟦0 = r \\cdot 0⟧。"], "code": "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素"}, {"v": "def", "st": 3, "ess": "本质上是，数、多项式、高斯整数都是环：它们都能加、能乘，满足那三条。", "say": ["右表是书里的例子：ℤ、ℚ、ℝ、ℂ 和 ℤ/nℤ；多项式环 R[x]，系数取自 R。", "高斯整数 ℤ[i] = {a + bi | a, b ∈ ℤ}；ℤ[∛2] = {a + b∛2 + c∛4 | a, b, c ∈ ℤ}。"], "code": "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素"}, {"v": "def", "st": 4, "ess": "本质上是，两个环并排放，逐个分量加和乘，又得到一个环；只有一个元素的零环里 0 和 1 是同一个。", "say": ["积环 R × S：元素是对 (r, s)，加法和乘法都逐分量做（下一步细讲）。", "Definition 4.3.5 的零环：只有一个元素，记作 0，所以这个环里 0 = 1；不是零环的环叫非平凡的，等价于 0 ≠ 1。"], "code": "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素"}, {"v": "crt", "st": 1, "ess": "本质上是，模 15 的数可以拆成“模 3 的余数”和“模 5 的余数”一对，15 个数正好对上 15 对。", "say": ["§4.3 积环 R × S 的元素是 (r, s)，加法和乘法都逐分量做。", "Example 4.3.8（中国剩余定理）：n mod 15 ↦ (n mod 3, n mod 5) 是环同构 ℤ/15ℤ ≅ ℤ/3ℤ × ℤ/5ℤ。", "左表的 15 个格子各有一个数，说明这是双射；例如 7 ↦ (1, 2)，8 ↦ (2, 3)。"], "code": "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根"}, {"v": "crt", "st": 2, "ess": "本质上是，在 15 那边乘再拆，和拆成一对再逐个乘，结果一样，所以这个对应是环同构。", "say": ["乘法也被保持：7 · 8 = 56 ≡ 11，而 (1, 2)·(2, 3) = (2, 6) = (2, 1)，11 正好送到 (2, 1)。"], "code": "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根"}, {"v": "crt", "st": 3, "ess": "本质上是，在实数里，一个根就能提出一个一次因子，所以 n 次多项式最多 n 个根；这一步要用到“乘积是 0 就有一个因子是 0”。", "say": ["Remark 4.3.12：多项式 p 在 p(a) = 0 时能写成 (x − a)q(x)，用多项式长除法得到。", "在 ℝ 这样的环里，由此推出 n 次多项式最多有 n 个根：每找到一个根就提出一个一次因子，次数降 1；而 (x − a)q(x) = 0 时，x ≠ a 就得 q(x) = 0。"], "code": "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根"}, {"v": "crt", "st": 4, "ess": "本质上是，模 8 的世界里 x² − 1 竟然有 4 个根，比次数多。", "say": ["但右表说明 ℤ/8ℤ 里 2 次多项式 x² − 1 有四个根：1² = 1，3² = 9 ≡ 1，5² = 25 ≡ 1，7² = 49 ≡ 1。上一条推理在哪一步失效，看下一条。"], "code": "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根"}, {"v": "crt", "st": 5, "ess": "本质上是，模 8 里 2 和 4 都不是 0，乘出来却是 0，所以“乘积是 0 就有一个因子是 0”失效了。", "say": ["失效的是“(x − a)q(x) = 0 且 x ≠ a 推出 q(x) = 0”：ℤ/8ℤ 里 2 · 4 = 8 ≡ 0，2 和 4 都不是 0 却乘出 0，这样的元素叫零因子。例如 x = 3 时 (x − 1)(x + 1) = 2 · 4 ≡ 0，两个因子都不是 0。", "没有零因子的环（第 5 章的整环）里，这种情况不会发生。"], "code": "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根"}, {"v": "field", "st": 1, "ess": "本质上是，可逆元就是能找到一个伙伴、乘起来等于 1 的元素。", "pov": "域就是能加、能减、能乘、能除的结构。", "say": ["§4.4 环 R 里的元素 u 叫可逆元（unit），是指有 x ∈ R 使 ux = 1。", "例：ℤ 的可逆元只有 ±1；ℚ 里除了 0 都可逆，例如 3/5 · 5/3 = 1；ℤ[i] 的可逆元是 ±1、±i。"], "code": "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ"}, {"v": "field", "st": 2, "ess": "本质上是，每个非零元素都可逆的环叫域，在域里能做除法。", "say": ["Definition 4.4.3：非平凡的环里每个非零元素都可逆，这个环就叫域；域是能加、减、乘、除的结构。", "例：ℚ、ℝ、ℂ 是域；零环不算域。"], "code": "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ"}, {"v": "field", "st": 3, "ess": "本质上是，模 6 里 2 乘谁都得不到 1，所以模 6 不是域。", "say": ["左表对比 ℤ/6ℤ：2 乘任何数 mod 6 只得到 0、2、4，得不到 1，所以 2 不可逆，ℤ/6ℤ 不是域。"], "code": "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ"}, {"v": "field", "st": 4, "ess": "本质上是，模 7 里每个非零数都能乘回 1，所以模 7 是域；模任何素数都是域。", "say": ["ℤ/7ℤ：1·1 = 1，2·4 = 8 ≡ 1，3·5 = 15 ≡ 1，6·6 = 36 ≡ 1，每个非零元素都有逆元，所以是域。", "一般地，p 是素数时 ℤ/pℤ 是域，记作 𝔽ₚ。"], "code": "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ"}, {"v": "hom", "st": 1, "ess": "本质上是，环同态要同时保持加法、乘法和 1。", "pov": "环的同态和商，是对商群那一套的直接推广。", "say": ["§4.5 Definition 4.5.1：环同态 ϕ: R → S 满足三条：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1。双射的环同态叫同构。", "例：恒等映射；ℤ → ℤ/5ℤ 取 mod 5；ℝ[x] → ℝ 把 p(x) 送到 p(0)；任何环到零环的映射。"], "code": "Definition 4.5.1：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1"}, {"v": "hom", "st": 2, "ess": "本质上是，乘 2 的映射把 1 送到 2，不保持 1；全送到 0 的映射也不保持 1，所以都不是环同态。", "say": ["第三条不是多余的：x ↦ 2x 把 1 送到 2，所以不是环同态；它也不保持乘法，2·(ab) ≠ (2a)(2b)。", "S 非平凡时，把一切送到 0 的映射保持乘法，但 1 没有送到 1，所以也不是环同态。"], "code": "Definition 4.5.1：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1"}, {"v": "hom", "st": 3, "ess": "本质上是，因为 1 必须送到 1，有些环之间一个同态都没有，这和群不一样。", "say": ["ℤ/2016ℤ 到 ℤ 没有环同态：ϕ(1) = 1，于是 ϕ(2016·1) = 2016；但 2016·1 在 ℤ/2016ℤ 里是 0，只能送到 0。", "和群不同：群之间总有平凡同态，环之间不一定有同态。"], "code": "Definition 4.5.1：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1"}, {"v": "ideal", "st": 1, "ess": "本质上是，环同态的核相加还在核里，乘上环里任何东西也还在核里。", "pov": "理想的条件比正规子群简单，因为运算可交换。注意第二个条件里的 r 不必在 I 里：理想要吸收整个环的乘法，这比“对乘法封闭”更强。R/I 就是把 I 里的元素全部宣布为 0 得到的结果。", "say": ["§4.6 环同态 ϕ 的核 ker ϕ 是被送到 0 的元素。", "核有两条明显的性质：ϕ(x) = ϕ(y) = 0 推出 ϕ(x + y) = 0，所以对加法封闭；ϕ(x) = 0 推出对任意 r ∈ R，ϕ(rx) = ϕ(r)·0 = 0。"], "code": "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核"}, {"v": "ideal", "st": 2, "ess": "本质上是，理想就是可以整批宣布为 0 的元素：加起来还在里面，乘上环里任何东西也还在里面。", "say": ["Definition 4.6.2：非空子集 I 对加法封闭，并且 x ∈ I、r ∈ R 推出 rx ∈ I，I 就叫理想；I ≠ R 时叫真理想。", "第二条里的 r 不必在 I 里：理想要吸收整个环的乘法，比“对乘法封闭”更强。", "原型是 5ℤ ⊆ ℤ，它是 ℤ → ℤ/5ℤ 的核：15 ∈ 5ℤ，999 ∈ ℤ，15 · 999 也在 5ℤ 里。"], "code": "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核"}, {"v": "ideal", "st": 3, "ess": "本质上是，把理想里的元素全部当成 0，环就变成商环：5 的倍数全当成 0，整数就变成模 5 的余数。", "say": ["Theorem 4.6.6：真理想恰好就是环同态的核。⇐ 的做法：把 r₁ − r₂ ∈ I 的元素归为一类，得到陪集 r + I。", "商环 R/I = {r + I | r ∈ R}；陪集的加法和乘法与代表元无关，乘法这一步要用到 I 吸收整个环的乘法。", "更好的理解：R/I 就是把 I 里的元素全部宣布为 0。左图把 5 的倍数全部宣布为 0，ℤ 就变成 ℤ/5ℤ。"], "code": "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核"}, {"v": "gen", "st": 1, "ess": "本质上是，理想一旦含有可逆元就含有 1，于是是整个环；所以域只有两个理想。", "say": ["§4.7 理想含有可逆元 u 时，就含有 u·u⁻¹ = 1，再乘任意 r 得到整个环；所以真理想不含可逆元。", "域的理想只有 (0) 和域本身，所以下面看不是域的环；ℤ 的理想恰好是 nℤ（n ≥ 0）。"], "code": "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}"}, {"v": "gen", "st": 2, "ess": "本质上是，几个元素各乘上环里任意的东西再加起来，得到的全部就是它们生成的理想。", "say": ["Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ | rᵢ ∈ R}，是包含这些 xᵢ 的最小理想；(x) 就是 x 的所有倍数。", "左表是书里的例子：ℤ[x] 里 (x) 是常数项为 0 的多项式；(x, 5) 是常数项被 5 整除的多项式。"], "code": "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}"}, {"v": "gen", "st": 3, "ess": "本质上是，模掉一个理想，就是把它的生成元宣布为 0：模掉 x，多项式只剩常数项。", "say": ["右表是对应的商环：R/I 就是把每个生成元宣布为 0。", "ℤ/(5) 就是 ℤ/5ℤ；ℤ[x]/(x) 把 x 宣布为 0，多项式只剩常数项，所以 ≅ ℤ。"], "code": "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}"}, {"v": "gen", "st": 4, "ess": "本质上是，模掉 x − 3 就是令 x = 3，多项式变成它在 3 处的值；再模掉 5，就再取除以 5 的余数。", "say": ["ℤ[x]/(x − 3) 把 x − 3 宣布为 0，也就是 x = 3，多项式 p 变成 p(3)，所以 ≅ ℤ，同构由 p ↦ p(3) 给出。", "ℤ[x]/(x − 3, 5) 再把 5 宣布为 0，p 变成 p(3) mod 5，所以 ≅ ℤ/5ℤ。"], "code": "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}"}, {"v": "gen", "st": 5, "ess": "本质上是，两个元素的差在理想里，就说它们模这个理想同余，同余照常能加能乘。", "say": ["记号：x − y ∈ I 时写 x ≡ y (mod I)，同余的算法都照常成立。"], "code": "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}"}, {"v": "pid", "st": 1, "ess": "本质上是，10a + 15b 怎么取都是 5 的倍数。", "pov": "这正是两个数的最大公约数常写成 (a, b) 的原因。主理想环让我们能取“最大公因子”。", "say": ["§4.8 看 ℤ 里由两个数生成的理想 (10, 15) = {10a + 15b | a, b ∈ ℤ}。", "左表算出 10a + 15b 的取值：每一项都是 5 的倍数，所以 (10, 15) ⊆ (5)。"], "code": "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想"}, {"v": "pid", "st": 2, "ess": "本质上是，10 和 15 又能凑出 5 本身，所以它们生成的理想就是 5 的全部倍数，也就是最大公约数生成的理想。", "say": ["反过来，10·(−1) + 15·1 = 5，所以 5 在理想里，它的倍数也都在里面，(5) ⊆ (10, 15)。", "所以 (10, 15) = (5) = gcd(10, 15)ℤ。一般地，ℤ 里 (a, b) = gcd(a, b)ℤ，这就是 gcd 常写成 (a, b) 的原因。"], "code": "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想"}, {"v": "pid", "st": 3, "ess": "本质上是，每个理想都由一个元素生成的环叫主理想环；整系数多项式环不是，因为 (x, 2015) 找不到一个生成元。", "say": ["由一个元素生成的理想叫主理想；每个理想都是主理想的环叫主理想环。ℤ 是主理想环。", "Example 4.8.1：ℤ[x] 不是：如果 (x, 2015) = (f)，f 要同时整除 x 和 2015，只能 f = ±1；但 ±1 不在 (x, 2015) 里（理想里多项式的常数项都被 2015 整除）。"], "code": "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想"}, {"v": "pid", "st": 4, "ess": "本质上是，系数在域里的一元多项式环是主理想环，两个变量的就不是。", "say": ["域 k 上的 k[x] 是主理想环，例如 ℚ[x]、ℝ[x]、ℂ[x]；ℂ[x, y] 不是，因为 (x, y) 不是主理想。"], "code": "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想"}, {"v": "noeth", "st": 1, "ess": "本质上是，退一步只要求理想由有限个元素生成；无穷多个变量时连这都做不到。", "pov": "“只有怪人才关心非 Noether 环”：大多数正常的环，理想都是有限生成的。作者承认现在很难讲清这个概念的动机，Noether 环真正发光的地方是代数几何。", "say": ["§4.9 一个理想由一个元素生成要求太高，退一步只要求由有限个元素生成。", "反例：无穷多个变量的多项式环 ℤ[x₁, x₂, …] 里，理想 (x₁, x₂, …) 不能由有限个元素生成。"], "code": "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ"}, {"v": "noeth", "st": 2, "ess": "本质上是，每个理想都有限生成，等价于理想不能一层一层无休止地变大；这样的环叫 Noether 环。", "say": ["同一个环里有一串严格变大的理想：(x₁) ⊊ (x₁, x₂) ⊊ (x₁, x₂, x₃) ⊊ ⋯，每次放进一个新生成元。", "每个理想都有限生成，等价于不存在无限的严格上升理想链；满足它的环叫 Noether 环。"], "code": "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ"}, {"v": "noeth", "st": 3, "ess": "本质上是，Noether 环上加一个变量，还是 Noether 环。", "say": ["域和 PID 是 Noether 环，因为它们的每个理想由一个元素生成。", "ℤ[x] 不是 PID，但 Hilbert 基定理（Theorem 4.9.5）说：R 是 Noether 环时 R[x] 也是，所以 ℤ[x] 和 R[x₁, …, xₙ] 都是。"], "code": "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ"}];
+  function fig(A, root, v, st) {
+    if (v === "meta" && st === 1) { oldDraw(A, root, OLD[0]);
+      return; }
+    if (v === "meta" && st === 2) { oldDraw(A, root, OLD[1]);
+      return; }
+    if (v === "meta" && st === 3) { A.mk("rect", { x: 60, y: 80, width: 360, height: 300, rx: 16, fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 2 }, root); T(A, root, 80, 112, "ℤ", { code: true, bold: true, color: AC, size: 18 }); [["素数 7", 150], ["唯一分解 12 = 2²·3", 210], ["模 7 取余", 270], ["gcd(10, 15) = 5", 330]].forEach(function (q) { T(A, root, 90, q[1], q[0], { code: true }); });
+ A.mk("rect", { x: 540, y: 80, width: 360, height: 300, rx: 16, fill: "var(--warm)", "fill-opacity": 0.06, stroke: WM, "stroke-width": 2 }, root); T(A, root, 560, 112, "ℚ[x] 等别的环", { code: true, bold: true, color: WM, size: 18 }); [["不可约多项式 x² + 1", 150], ["多项式的唯一分解", 210], ["模 x² + 1 取余", 270], ["多项式的 gcd", 330]].forEach(function (q) { T(A, root, 570, q[1], q[0], { code: true }); });
+ [150, 210, 270, 330].forEach(function (y) { A.arrow(root, "M430 " + (y - 5) + " L530 " + (y - 5)); });
+      return; }
+    if (v === "def" && st === 1) { oldDraw(A, root, OLD[3]);
+      return; }
+    if (v === "def" && st === 2) { oldDraw(A, root, OLD[4]);
+      return; }
+    if (v === "def" && st === 3) { oldDraw(A, root, OLD[5]);
+      return; }
+    if (v === "def" && st === 4) { var V = ["r", "s", "t", "1"]; V.forEach(function (v, i) { var y = 110 + i * 75; circ(A, root, 160, y, 24, v, AC); A.arrow(root, "M186 " + y + " L420 " + (240 + (i - 1.5) * 8)); }); circ(A, root, 470, 240, 34, "0", WM);
+ T(A, root, 300, 420, "r = r · 1 = r · 0 = 0", { code: true, anchor: "middle", bold: true }); lab(A, root, 560, 230, "0 = 1 时，什么都等于 0", WM); T(A, root, 560, 264, "整个环缩成一个点", { color: MU });
+      return; }
+    if (v === "def" && st === 5) { oldDraw(A, root, OLD[6]);
+      return; }
+    if (v === "def" && st === 6) { var a = [2, 1], b = [-3, 0, 1]; T(A, root, 100, 90, "系数按次数排：竖着是 x + 2，横着是 x² − 3", { color: MU, code: true }); for (var i = 0; i < 2; i++) for (var j = 0; j < 3; j++) { var x = 220 + j * 90, y = 150 + i * 80; A.mk("rect", { x: x, y: y, width: 84, height: 74, rx: 8, fill: COL[(i + j) % 4], "fill-opacity": 0.18, stroke: COL[(i + j) % 4] }, root); T(A, root, x + 42, y + 44, String(a[i] * b[j]) + (i + j ? "x" + (i + j > 1 ? "²³"[i + j - 2] : "") : ""), { code: true, anchor: "middle", bold: true }); }
+ ["2", "x"].forEach(function (t, i) { T(A, root, 190, 195 + i * 80, t, { code: true, anchor: "end", bold: true }); }); ["−3", "0", "x²"].forEach(function (t, j) { T(A, root, 262 + j * 90, 138, t, { code: true, anchor: "middle", bold: true }); });
+ lab(A, root, 560, 200, "同色的格子次数相同，加起来", INK); T(A, root, 560, 240, "x³ + 2x² − 3x − 6", { code: true, color: AC, bold: true, size: 18 });
+      return; }
+    if (v === "def" && st === 7) { var u = 70, o = [140, 380]; for (var a = 0; a <= 4; a++) for (var b = 0; b <= 3; b++) { DOT(A, root, o[0] + a * u, o[1] - b * u, MU, false, 3); } LINE(A, root, "M" + o[0] + " " + o[1] + " H" + (o[0] + 4.6 * u), MU, 1.5); LINE(A, root, "M" + o[0] + " " + o[1] + " V" + (o[1] - 3.6 * u), MU, 1.5); T(A, root, o[0] + 4.7 * u, o[1] + 5, "x 的次数", { color: MU }); T(A, root, o[0] - 10, o[1] - 3.75 * u, "y 的次数", { color: MU });
+ [[2, 1, "3x²y", AC], [1, 2, "−xy²", WM], [0, 0, "5", GD]].forEach(function (q) { DOT(A, root, o[0] + q[0] * u, o[1] - q[1] * u, q[3], false, 9); T(A, root, o[0] + q[0] * u + 14, o[1] - q[1] * u - 12, q[2], { code: true, color: q[3], bold: true }); });
+ lab(A, root, 560, 200, "每个格点是一种单项式 xᵃyᵇ", INK); T(A, root, 560, 234, "多项式 = 有限个格点上放系数", { color: MU });
+      return; }
+    if (v === "def" && st === 8) { var c = [300, 250], u = 34; lattice(A, root, c[0], c[1], u, 5); [[1, 2, AC, "1 + 2i"], [3, -1, WM, "3 − i"], [5, 5, GD, "5 + 5i"]].forEach(function (q) { var x = c[0] + q[0] * u, y = c[1] - q[1] * u; LINE(A, root, "M" + c.join(" ") + " L" + x + " " + y, q[2], 2.5); DOT(A, root, x, y, q[2], false, 7); T(A, root, x + 10, y - 8, q[3], { code: true, color: q[2], bold: true }); });
+ lab(A, root, 560, 200, "格点 = 高斯整数", INK); T(A, root, 560, 234, "两个格点相乘还是格点", { color: MU }); T(A, root, 560, 268, "i² = −1 把 −2i² 变成 +2", { code: true, color: MU });
+      return; }
+    if (v === "def" && st === 9) { A.chip(root, 80, 120, "1", "found"); A.chip(root, 180, 120, "∛2", "found"); A.chip(root, 290, 120, "∛4", "found"); A.chip(root, 400, 120, "∛8 = 2", "new"); A.chip(root, 540, 120, "∛16 = 2∛2", "new"); A.arrow(root, "M440 160 L110 160", "warm"); A.arrow(root, "M600 175 L210 175", "warm");
+ T(A, root, 80, 100, "每多乘一个 ∛2 往右走一格", { color: MU, code: true }); T(A, root, 80, 260, "走到第 3 格就绕回开头（乘上整数 2）", { code: true, bold: true }); T(A, root, 80, 294, "所以 1、∛2、∛4 三格就够了", { code: true, color: MU });
+      return; }
+    if (v === "crt" && st === 1) { oldDraw(A, root, OLD[7]);
+      return; }
+    if (v === "crt" && st === 2) { oldDraw(A, root, OLD[8]);
+      return; }
+    if (v === "crt" && st === 3) { var X = function (x) { return 260 + x * 90; }, Y = function (y) { return 260 - y * 45; }; LINE(A, root, "M" + X(-2.3) + " 260 H" + X(2.3), MU, 1.2); LINE(A, root, "M260 " + Y(3.5) + " V" + Y(-1.5), MU, 1.2);
+ PLOT(A, root, function (x) { return x * x - 1; }, -2.1, 2.1, X, Y, { color: AC }); [-1, 1].forEach(function (r) { DOT(A, root, X(r), 260, WM, false, 8); T(A, root, X(r), 290, String(r), { code: true, anchor: "middle", color: WM, bold: true }); });
+ lab(A, root, 560, 160, "x² − 1 = (x − 1)(x + 1)", AC, { code: true }); T(A, root, 560, 194, "ℝ 里只穿过横轴两次：2 次，2 个根", { color: MU, code: true }); T(A, root, 560, 228, "乘积为 0 ⇒ 某个因子为 0", { color: WM });
+      return; }
+    if (v === "crt" && st === 4) { oldDraw(A, root, OLD[10]);
+      return; }
+    if (v === "crt" && st === 5) { oldDraw(A, root, OLD[11]);
+      return; }
+    if (v === "field" && st === 1) { oldDraw(A, root, OLD[12]);
+      return; }
+    if (v === "field" && st === 2) { var c = [300, 240], u = 50; lattice(A, root, c[0], c[1], u, 3, function (a, b) { return a * a + b * b === 1 ? WM : null; }); ring(A, root, c[0], c[1], u, WM, "5 4"); [[1, 0, "1"], [-1, 0, "−1"], [0, 1, "i"], [0, -1, "−i"]].forEach(function (q) { T(A, root, c[0] + q[0] * u + 10, c[1] - q[1] * u - 10, q[2], { code: true, color: WM, bold: true }); });
+ lab(A, root, 560, 200, "长度为 1 的格点只有 4 个", WM); T(A, root, 560, 234, "别的格点长度 > 1，乘不回 1", { color: MU });
+      return; }
+    if (v === "field" && st === 3) { var X = function (x) { return 120 + (x + 1) * 160; }; LINE(A, root, "M80 200 H860", MU, 1.5); [-1, 0, 1, 2, 3, 4].forEach(function (x) { LINE(A, root, "M" + X(x) + " 194 V206", MU, 1.2); T(A, root, X(x), 228, String(x), { code: true, anchor: "middle" }); });
+ DOT(A, root, X(3), 200, AC, false, 8); DOT(A, root, X(1 / 3), 200, WM, false, 8); DOT(A, root, X(1), 200, GD, false, 8); T(A, root, X(3), 175, "3", { code: true, anchor: "middle", color: AC, bold: true }); T(A, root, X(1 / 3), 175, "1/3", { code: true, anchor: "middle", color: WM, bold: true });
+ A.mk("path", { d: "M" + X(3) + " 250 Q" + X(1.7) + " 330 " + X(1 / 3) + " 250", fill: "none", stroke: WM, "stroke-width": 2 }, root); T(A, root, X(1.6), 345, "ℚ 里每个非零数都有倒数", { code: true, anchor: "middle", color: WM });
+ T(A, root, 80, 410, "a ÷ b 就是 a · b⁻¹：例如 2 ÷ 3 = 2 · 1/3", { code: true, bold: true });
+      return; }
+    if (v === "field" && st === 4) { oldDraw(A, root, OLD[14]);
+      return; }
+    if (v === "field" && st === 5) { oldDraw(A, root, OLD[15]);
+      return; }
+    if (v === "field" && st === 6) { for (var x = 1; x <= 4; x++) { circ(A, root, 160, 60 + x * 75, 24, String(x), AC); var y = 2 * x % 5; circ(A, root, 460, 60 + y * 75, 24, String(y), y === 1 ? WM : AC); A.arrow(root, "M186 " + (60 + x * 75) + " L432 " + (60 + y * 75), y === 1 ? "warm" : ""); }
+ T(A, root, 160, 440, "x", { code: true, anchor: "middle", bold: true }); T(A, root, 460, 440, "2x mod 5", { code: true, anchor: "middle", bold: true });
+ lab(A, root, 580, 200, "四个箭头落在四个不同的格子", INK); T(A, root, 580, 234, "其中一个落在 1：3 是 2 的逆", { code: true, color: WM });
+      return; }
+    if (v === "hom" && st === 1) { oldDraw(A, root, OLD[16]);
+      return; }
+    if (v === "hom" && st === 2) { var X = function (x) { return 260 + x * 50; }, Y = function (y) { return 240 - y * 22; }; LINE(A, root, "M" + X(-4) + " 240 H" + X(4.5), MU, 1); LINE(A, root, "M260 " + Y(7) + " V" + Y(-7.5), MU, 1);
+ PLOT(A, root, function (x) { return x + 2; }, -4, 4, X, Y, { color: AC }); PLOT(A, root, function (x) { return x - 3; }, -4, 4.5, X, Y, { color: WM }); PLOT(A, root, function (x) { return x * x - x - 6; }, -2.6, 3.4, X, Y, { color: GD });
+ [[2, AC], [-3, WM], [-6, GD]].forEach(function (q) { DOT(A, root, 260, Y(q[0]), q[1], false, 7); T(A, root, 250, Y(q[0]) + 5, String(q[0]), { code: true, anchor: "end", color: q[1], bold: true }); });
+ lab(A, root, 600, 180, "p(0) = 2，q(0) = −3", INK, { code: true }); T(A, root, 600, 214, "(pq)(0) = −6 = 2 · (−3)", { code: true, color: GD, bold: true }); T(A, root, 600, 248, "看曲线和纵轴的交点", { color: MU });
+      return; }
+    if (v === "hom" && st === 3) { oldDraw(A, root, OLD[17]);
+      return; }
+    if (v === "hom" && st === 4) { oldDraw(A, root, OLD[18]);
+      return; }
+    if (v === "ideal" && st === 1) { oldDraw(A, root, OLD[19]);
+      return; }
+    if (v === "ideal" && st === 2) { oldDraw(A, root, OLD[20]);
+      return; }
+    if (v === "ideal" && st === 3) { var X = function (n) { return 110 + (n + 7) * 50; }; LINE(A, root, "M70 150 H860", MU, 1.5); for (var n = -7; n <= 7; n++) { var m = n % 5 === 0; DOT(A, root, X(n), 150, m ? WM : MU, false, m ? 7 : 3.5); if (m) T(A, root, X(n), 125, String(n), { code: true, anchor: "middle", color: WM, bold: true }); }
+ T(A, root, 70, 100, "ℤ 里的 5ℤ（橙）", { code: true, color: WM, bold: true });
+ A.chip(root, 120, 260, "15 ∈ 5ℤ", "new"); T(A, root, 250, 278, "×", { code: true, size: 20 }); A.chip(root, 280, 260, "999 ∈ ℤ（任意）", "found"); A.arrow(root, "M450 273 L540 273"); A.chip(root, 560, 260, "14985 = 5 · 2997 ∈ 5ℤ", "new");
+ T(A, root, 120, 380, "乘的那个数不必是 5 的倍数，结果照样落回 5ℤ", { code: true, color: MU });
+      return; }
+    if (v === "ideal" && st === 4) { blob(A, root, 230, 240, 160, 140, MU, 0.04); T(A, root, 90, 110, "K", { code: true, bold: true, size: 18 }); DOT(A, root, 230, 240, AC, false, 9); T(A, root, 230, 275, "(0)：只有 0", { code: true, anchor: "middle", color: AC, bold: true });
+ blob(A, root, 680, 240, 160, 140, WM, 0.25); T(A, root, 540, 110, "K", { code: true, bold: true, size: 18 }); DOT(A, root, 620, 200, INK, false, 6); T(A, root, 630, 196, "a ≠ 0", { code: true }); A.arrow(root, "M630 210 L670 260", "warm"); DOT(A, root, 680, 270, WM, false, 7); T(A, root, 690, 290, "a⁻¹a = 1", { code: true, color: WM }); T(A, root, 680, 410, "有一个非零元素就填满整个 K", { anchor: "middle", color: WM, bold: true });
+      return; }
+    if (v === "ideal" && st === 5) { oldDraw(A, root, OLD[21]);
+      return; }
+    if (v === "ideal" && st === 6) { var W = [["s₁s₂", AC], ["s₁b", WM], ["as₂", WM], ["ab", WM]]; T(A, root, 80, 110, "r₁r₂ = (s₁ + a)(s₂ + b) =", { code: true, bold: true }); W.forEach(function (w, i) { A.chip(root, 80 + i * 150, 150, w[0], i ? "new" : "found"); if (i) T(A, root, 70 + i * 150, 168, "+", { code: true }); });
+ A.mk("rect", { x: 215, y: 135, width: 450, height: 60, rx: 12, fill: "none", stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); T(A, root, 440, 230, "每项里都有 a 或 b：被 I 吸收，在 I 里", { anchor: "middle", color: WM, bold: true, code: true });
+ T(A, root, 80, 330, "所以 r₁r₂ 和 s₁s₂ 只差 I 里的元素：落在同一个陪集", { code: true });
+      return; }
+    if (v === "ideal" && st === 7) { var X = function (n) { return 70 + n * 56; }; for (var n = 0; n <= 14; n++) { var m = n % 5 === 0; circ(A, root, X(n), 110, 18, String(n), m ? WM : AC); var k = n % 5; LINE(A, root, "M" + X(n) + " 130 L" + (180 + k * 130) + " 318", m ? WM : MU, m ? 2 : 1, m ? null : "3 3"); }
+ for (var k = 0; k < 5; k++) circ(A, root, 180 + k * 130, 345, 26, String(k), k === 0 ? WM : AC); T(A, root, 70, 70, "ℤ", { code: true, bold: true }); T(A, root, 70, 400, "ℤ/5ℤ", { code: true, bold: true });
+ T(A, root, 70, 440, "橙色：5 的倍数全部宣布为 0；其余的数按余数落到 1 到 4", { color: WM });
+      return; }
+    if (v === "ideal" && st === 8) { A.chip(root, 80, 120, "x³ + 3x² + x + 5", "found"); A.arrow(root, "M290 133 L380 133"); T(A, root, 335, 118, "x² = −1", { code: true, anchor: "middle", color: WM, size: 12 }); A.chip(root, 400, 120, "x·(−1) + 3·(−1) + x + 5", ""); A.arrow(root, "M670 133 L740 133"); A.chip(root, 760, 120, "2", "new");
+ T(A, root, 80, 260, "ℤ[x]/(x² + 1)：x 的次数降到 1 以下，只剩 a + bx", { code: true }); T(A, root, 80, 294, "x 扮演 i：a + bx ↔ a + bi", { code: true, color: AC, bold: true });
+      return; }
+    if (v === "gen" && st === 1) { A.chip(root, 80, 200, "u ∈ I（可逆）", "found"); A.arrow(root, "M230 213 L320 213"); T(A, root, 275, 198, "× u⁻¹", { code: true, anchor: "middle", color: WM }); A.chip(root, 340, 200, "1 ∈ I", "new"); A.arrow(root, "M410 213 L500 213"); T(A, root, 455, 198, "× r", { code: true, anchor: "middle", color: WM }); A.chip(root, 520, 200, "r ∈ I，对每个 r", "new"); A.arrow(root, "M690 213 L760 213"); A.chip(root, 780, 200, "I = R", "new");
+ T(A, root, 80, 320, "反过来：I ≠ R 的理想里一个可逆元都没有", { bold: true });
+      return; }
+    if (v === "gen" && st === 2) { var X = function (n) { return 80 + n * 36; }; LINE(A, root, "M70 180 H860", MU, 1.5); for (var n = 0; n <= 21; n++) { var m = n % 6 === 0; DOT(A, root, X(n), 180, m ? AC : MU, false, m ? 7 : 3); if (m) T(A, root, X(n), 155, String(n), { code: true, anchor: "middle", color: AC, bold: true }); }
+ DOT(A, root, X(20), 180, WM, false, 7); T(A, root, X(20), 210, "m = 20", { code: true, anchor: "middle", color: WM }); A.mk("path", { d: "M" + X(18) + " 240 H" + X(20), stroke: BD, "stroke-width": 4 }, root); T(A, root, X(19), 266, "r = 2", { code: true, anchor: "middle", color: BD });
+ T(A, root, 70, 340, "设最小的正数 n = 6：20 = 3 · 6 + 2，余数 2 也会在 I 里，比 6 小，矛盾", { code: true }); T(A, root, 70, 374, "所以 I 里的数只能是 6 的倍数", { color: MU });
+      return; }
+    if (v === "gen" && st === 3) { var c = [300, 250], u = 26; for (var a = -6; a <= 6; a++) for (var b = -5; b <= 5; b++) DOT(A, root, c[0] + a * u, c[1] - b * u, MU, false, 2); A.arrow(root, "M" + c[0] + " " + c[1] + " L" + (c[0] + 2 * u) + " " + (c[1] - u)); A.arrow(root, "M" + c[0] + " " + c[1] + " L" + (c[0] - u) + " " + (c[1] - 2 * u), "warm");
+ for (var i = -3; i <= 3; i++) for (var j = -3; j <= 3; j++) { var x = 2 * i - j, y = i + 2 * j; if (Math.abs(x) <= 6 && Math.abs(y) <= 5) DOT(A, root, c[0] + x * u, c[1] - y * u, GD, false, 5); }
+ T(A, root, c[0] + 2 * u + 6, c[1] - u - 6, "x₁", { code: true, color: AC, bold: true }); T(A, root, c[0] - u - 24, c[1] - 2 * u - 6, "x₂", { code: true, color: WM, bold: true });
+ lab(A, root, 560, 180, "绿点：r₁x₁ + r₂x₂", GD, { code: true }); T(A, root, 560, 214, "两个方向任意整数倍地走", { color: MU }); T(A, root, 560, 248, "（这张图是 ℤ² 里的类比）", { code: true, color: MU, size: 12 });
+      return; }
+    if (v === "gen" && st === 4) { oldDraw(A, root, OLD[23]);
+      return; }
+    if (v === "gen" && st === 5) { oldDraw(A, root, OLD[24]);
+      return; }
+    if (v === "gen" && st === 6) { oldDraw(A, root, OLD[25]);
+      return; }
+    if (v === "gen" && st === 7) { var X = function (n) { return 100 + n * 38; }; LINE(A, root, "M70 150 H860", MU, 1.5); for (var n = 0; n <= 19; n++) { DOT(A, root, X(n), 150, n === 2 || n === 17 ? WM : MU, false, n === 2 || n === 17 ? 7 : 3); } T(A, root, X(2), 125, "2", { code: true, anchor: "middle", color: WM, bold: true }); T(A, root, X(17), 125, "17", { code: true, anchor: "middle", color: WM, bold: true });
+ A.mk("path", { d: "M" + X(2) + " 170 Q" + X(9.5) + " 230 " + X(17) + " 170", fill: "none", stroke: WM, "stroke-width": 2 }, root); T(A, root, X(9.5), 245, "相差 15 ∈ (5)：17 ≡ 2 (mod (5))", { code: true, anchor: "middle", color: WM });
+ A.chip(root, 100, 320, "x²", "found"); T(A, root, 160, 338, "−", { code: true }); A.chip(root, 190, 320, "9", "found"); T(A, root, 250, 338, "=", { code: true }); A.chip(root, 280, 320, "(x − 3)(x + 3) ∈ (x − 3)", "new"); T(A, root, 100, 400, "所以 x² ≡ 9 (mod (x − 3))：x 当成 3 来算", { code: true, color: MU });
+      return; }
+    if (v === "pid" && st === 1) { oldDraw(A, root, OLD[27]);
+      return; }
+    if (v === "pid" && st === 2) { oldDraw(A, root, OLD[28]);
+      return; }
+    if (v === "pid" && st === 3) { oldDraw(A, root, OLD[29]);
+      return; }
+    if (v === "pid" && st === 4) { var Y = function (d) { return 380 - d * 70; }; LINE(A, root, "M100 380 H600", MU, 1.5); [["f", 2, AC], ["g", 4, INK], ["qf", 4, MU], ["r = g − qf", 1, WM]].forEach(function (q, i) { var x = 140 + i * 120; bar(A, root, x, 380, 70, q[1] * 70, q[2], 0.45); T(A, root, x + 35, Y(q[1]) - 10, "次数 " + q[1], { anchor: "middle", size: 12 }); T(A, root, x + 35, 408, q[0], { code: true, anchor: "middle", bold: true, color: q[2] }); });
+ LINE(A, root, "M100 " + Y(2) + " H600", AC, 1.5, "6 4"); T(A, root, 620, Y(2) + 5, "I 里最低的次数", { color: AC }); T(A, root, 620, Y(1) + 5, "r 比它还低：只能是 0", { color: WM, bold: true });
+      return; }
+    if (v === "pid" && st === 5) { oldDraw(A, root, OLD[30]);
+      return; }
+    if (v === "noeth" && st === 1) { for (var i = 1; i <= 9; i++) { var x = 60 + (i - 1) * 92; A.chip(root, x, 150, "x" + "₁₂₃₄₅₆₇₈₉"[i - 1], i <= 3 ? "new" : "found"); }
+ A.mk("rect", { x: 50, y: 130, width: 280, height: 64, rx: 12, fill: "none", stroke: WM, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); T(A, root, 60, 230, "取有限个生成元，例如 x₁, x₂, x₃", { code: true, color: WM });
+ T(A, root, 60, 300, "它们的组合里只出现 x₁, x₂, x₃ 这几个变量，x₄ 永远造不出来", { code: true, bold: true }); T(A, root, 860, 170, "…", { size: 24, color: MU });
+      return; }
+    if (v === "noeth" && st === 2) { oldDraw(A, root, OLD[32]);
+      return; }
+    if (v === "noeth" && st === 3) { for (var k = 1; k <= 5; k++) { var w = 120 + k * 70, h = 60 + k * 50; A.mk("rect", { x: 300 - w / 2, y: 400 - h, width: w, height: h, rx: 12, fill: COL[k % 4], "fill-opacity": 0.08, stroke: COL[k % 4], "stroke-width": 2 }, root); T(A, root, 300 + w / 2 - 10, 420 - h, "I" + "₁₂₃₄₅"[k - 1], { code: true, color: COL[k % 4], bold: true, anchor: "end" }); }
+ lab(A, root, 640, 180, "链越套越大", INK); T(A, root, 640, 214, "并起来的理想若有限生成", { color: MU }); T(A, root, 640, 248, "生成元都装在某个 Iₙ 里：链停住", { code: true, color: WM });
+      return; }
+    if (v === "noeth" && st === 4) { [16, 8, 4, 2, 1].forEach(function (n, i) { var x = 80 + i * 170; A.chip(root, x, 200, "(" + n + ")", i === 4 ? "new" : "found"); if (i < 4) { A.arrow(root, "M" + (x + 70) + " 213 L" + (x + 160) + " 213"); T(A, root, x + 115, 198, "⊊", { code: true, anchor: "middle", color: AC }); } });
+ T(A, root, 80, 300, "生成元每次换成一个真因子，16 的因子只有有限个", { bold: true }); T(A, root, 80, 334, "所以链走到 (1) = ℤ 就停", { code: true, color: MU });
+      return; }
+    if (v === "noeth" && st === 5) { oldDraw(A, root, OLD[33]);
+      return; }
+    if (v === "prob" && st === 1) { var c = [300, 240], u = 60; LINE(A, root, "M" + (c[0] - 200) + " " + c[1] + " H" + (c[0] + 200) + " M" + c[0] + " " + (c[1] - 170) + " V" + (c[1] + 170), MU, 1.2); [[2, 1.5], [-1, 2], [1.5, -1.8]].forEach(function (q) { DOT(A, root, c[0] + q[0] * u, c[1] - q[1] * u, AC, false, 6); T(A, root, c[0] + q[0] * u + 10, c[1] - q[1] * u - 8, q[0] + (q[1] < 0 ? " − " : " + ") + Math.abs(q[1]) + "x", { code: true, size: 12 }); });
+ lab(A, root, 560, 200, "a + bx，并且 x² = −1", INK, { code: true }); T(A, root, 560, 234, "画在平面上像什么？", { color: MU });
+      return; }
+    if (v === "prob" && st === 2) { var X = function (x) { return 140 + x * 220; }, Y = function (y) { return 260 - y * 70; }; LINE(A, root, "M100 260 H" + X(1.6), MU, 1); PLOT(A, root, function (x) { return 1 + 1.5 * x - 0.8 * x * x; }, -0.2, 1.5, X, Y, { color: AC }); [0, 1].forEach(function (t) { var y = 1 + 1.5 * t - 0.8 * t * t; LINE(A, root, "M" + X(t) + " 260 V" + Y(y), WM, 1.5, "4 4"); DOT(A, root, X(t), Y(y), WM, false, 7); T(A, root, X(t), 290, String(t), { code: true, anchor: "middle", bold: true }); });
+ lab(A, root, 560, 180, "只记两个值：(p(0), p(1))", WM, { code: true }); T(A, root, 560, 214, "两个值都是 0 的 p 是 x(x − 1) 的倍数", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 3) { A.mk("circle", { cx: 260, cy: 240, r: 140, fill: "var(--accent)", "fill-opacity": 0.12, stroke: AC, "stroke-width": 2 }, root); A.mk("circle", { cx: 440, cy: 240, r: 140, fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-width": 2 }, root);
+ T(A, root, 170, 240, "2016 的倍数", { anchor: "middle", color: AC, bold: true }); T(A, root, 530, 240, "30 的倍数", { anchor: "middle", color: WM, bold: true }); T(A, root, 350, 245, "两者都是", { anchor: "middle", bold: true });
+ lab(A, root, 640, 200, "公共部分对加法封闭吗？", INK); T(A, root, 640, 234, "吸收乘法吗？由谁生成？", { color: MU });
+      return; }
+    if (v === "prob" && st === 4) { var P = { "1": [420, 80], "2": [300, 180], "3": [540, 180], "4": [240, 290], "6": [420, 290], "12": [360, 400] }; [["1","2"],["1","3"],["2","4"],["2","6"],["3","6"],["4","12"],["6","12"]].forEach(function (e) { var a = P[e[0]], b = P[e[1]]; LINE(A, root, "M" + a.join(" ") + " L" + b.join(" "), MU, 2); });
+ Object.keys(P).forEach(function (k) { circ(A, root, P[k][0], P[k][1], 26, "(" + k + ")", k === "12" ? WM : AC); });
+ lab(A, root, 640, 200, "含 (12) 的理想：往上越大", INK, { code: true }); T(A, root, 640, 234, "在 ℤ/12ℤ 里各对应一个理想", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 5) { A.chip(root, 80, 140, "1", "found"); A.arrow(root, "M120 153 L260 153", "warm"); A.chip(root, 280, 140, "1_R（必须）", "new"); T(A, root, 80, 110, "ℤ → R：1 没得选", { code: true, bold: true });
+ A.chip(root, 80, 300, "x", "found"); [0, 1, 2].forEach(function (i) { A.arrow(root, "M120 313 L260 " + (270 + i * 45)); A.chip(root, 280, 258 + i * 45, ["a", "b", "c"][i] + " ∈ R", "new"); }); T(A, root, 80, 270, "ℤ[x] → R：x 送到哪都行", { code: true, bold: true });
+ T(A, root, 480, 300, "选定 x 的去处，整个同态就定了", { color: MU });
+      return; }
+    if (v === "prob" && st === 6) { var Y = function (d) { return 380 - d * 60; }; LINE(A, root, "M100 380 H560", MU, 1.5); [[1, "3x + …"], [2, "5x² + …"], [3, "2x³ + …"], [4, "7x⁴ + …"]].forEach(function (q, i) { var x = 140 + i * 100; bar(A, root, x, 380, 60, q[0] * 60, COL[i], 0.4); T(A, root, x + 30, Y(q[0]) - 10, q[1], { code: true, anchor: "middle", size: 12 }); });
+ lab(A, root, 600, 180, "理想 I ⊆ R[x] 里的多项式", INK, { code: true }); T(A, root, 600, 214, "看它们的首项系数：在 R 里组成什么？", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 7) { A.chip(root, 80, 160, "a₀ + a₁x + a₂x²", "found"); A.arrow(root, "M270 173 L400 173"); T(A, root, 335, 158, "Ψ", { code: true, anchor: "middle", bold: true }); A.chip(root, 420, 160, "a₀x + a₁xᵖ + a₂xᵖ²", "new");
+ T(A, root, 80, 280, "指数 0, 1, 2 换成 p⁰, p¹, p²", { code: true, color: MU }); T(A, root, 80, 314, "S 里的“乘法”是把一个多项式代进另一个", { code: true, color: WM });
+      return; }
+    if (v === "prob" && st === 8) { for (var k = 1; k <= 5; k++) { var w = 520 - k * 70, h = 320 - k * 50; A.mk("rect", { x: 300 - w / 2, y: 400 - h, width: w, height: h, rx: 12, fill: COL[k % 4], "fill-opacity": 0.08, stroke: COL[k % 4], "stroke-width": 2 }, root); }
+ lab(A, root, 640, 180, "往里越套越小", INK); T(A, root, 640, 214, "Artin：这样的链一定会停", { color: MU }); T(A, root, 640, 248, "要证：往外套的链也一定会停", { color: WM });
+      return; }
+  }
   var STEPS = [
     { v: "meta", st: 1, ess: "本质上是，环就是同一堆东西上既能加又能乘，比群多了一种运算。",
       pov: "环比群的结构更大，因为它有两种运算。接下来每一节都把 ℤ 当原型：把 ℤ 的性质推广到任何能做乘法的阿贝尔结构上，例如谈论 ℚ[x] 里的“不可约多项式”就像谈论 ℤ 里的“素数”。研究 Fermat 型方程 xⁿ + yⁿ = zⁿ 需要走出 ℤ。作者也承认这只是一种动机，未必是最自然的一种；交换代数和代数几何紧密相连。",
-      say: ["§4.1 环比群的结构更大：群只有一种运算，环有加法和乘法两种。", "群和环一一对应的几样东西：群的同态 G → H 对应环的同态 R → S。"],
+      say: ["§4.1 环比群的结构更大：群只有一种运算，环有加法和乘法两种。原书说：接着马上定义环同态；群有正规子群，环则有叫理想的子集；然后像 ⟦G/H⟧ 那样定义 ⟦R/I⟧，最后讲怎样生成理想。", "群和环一一对应的几样东西：群的同态 G → H 对应环的同态 R → S。"],
       code: "群 ↔ 环，正规子群 ↔ 理想，G/H ↔ R/I" },
-    { v: "meta", st: 2, ess: "本质上是，群里的每个概念在环里都有对应：正规子群对应理想，商群对应商环。",
-      say: ["群的同态的核是正规子群，环的同态的核叫理想；理想本身不是环。", "群的商是 G/H，环的商是 R/I。", "本书的环一律可交换，而群只有阿贝尔群可交换。"],
+    { v: "meta", st: 2, ess: "核、商、交换性的类比。",
+      say: ["群的同态的核是正规子群，环的同态的核叫理想；理想本身不是环。原书的类比表里，“子结构”一行环那一栏写着“不讨论”。", "群的商是 G/H，环的商是 R/I。", "本书的环一律可交换，而群只有阿贝尔群可交换。"],
       code: "群 ↔ 环，正规子群 ↔ 理想，G/H ↔ R/I" },
-    { v: "meta", st: 3, ess: "本质上是，环是为了把整数的性质搬到别的能加能乘的东西上，例如把“素数”搬到多项式上。",
-      say: ["§4.2 说明本章的动机来自 ℤ 和数论：把 ℤ 的性质推广到任何能做乘法的阿贝尔结构上。", "例如谈论 ℚ[x] 里的“不可约多项式”，就像谈论 ℤ 里的“素数”；研究 xⁿ + yⁿ = zⁿ 也需要走出 ℤ，到别的环里去。"],
+    { v: "meta", st: 3, ess: "动机：把 ℤ 推广出去。",
+      say: ["§4.2 说明本章的动机来自 ℤ 和数论：把 ℤ 的性质推广到任何能做乘法的阿贝尔结构上。", "例如谈论 ℚ[x] 里的“不可约多项式”，就像谈论 ℤ 里的“素数”；研究 xⁿ + yⁿ = zⁿ 也需要走出 ℤ，到别的环里去。原书还说：模 ⟦p⟧ 分解多项式，就像 ⟦\\mathbb{Z}⟧ 里的唯一分解；接下来各节都把 ⟦\\mathbb{Z}⟧ 当原型。交换代数也和代数几何紧密相连，很多定义有几何解释（后面的部分会讲），所以作者承认这不是唯一的、甚至未必是最自然的引入方式。"],
       code: "群 ↔ 环，正规子群 ↔ 理想，G/H ↔ R/I" },
     { v: "def", st: 1, ess: "本质上是，环要求加法像整数一样能加能减，乘法能结合、有 1，而且乘法对加法能拆开。",
       pov: "作者认为，在交换环里“模掉东西”比在群里自然得多，环的入门例子也比群的更生动，所以他倾向于先教环、再教群。",
-      say: ["§4.3 Definition 4.3.1：环 (R, +, ×) 满足三条。", "第一条：(R, +) 是阿贝尔群，单位元记作 0。", "第二条：× 满足结合律，有单位元 1。", "第三条：× 对 + 满足分配律；本书的环还要求 × 可交换。"],
+      say: ["§4.3 Definition 4.3.1：环 (R, +, ×) 满足三条。原书脚注：有些作者把这叫“有单位元的环”，有的作者不要求乘法有单位元；本书的“环”总是有 ⟦1⟧。这一节的原型自始至终是 ⟦\\mathbb{Z}⟧，还有 ⟦R[x]⟧ 和各种域。", "第一条：(R, +) 是阿贝尔群，单位元记作 0。", "第二条：× 满足结合律，有单位元 1。", "第三条：× 对 + 满足分配律；本书的环还要求 × 可交换。原书的记号约定：照例把 ⟦(R, +, \\times)⟧ 简写成 ⟦R⟧；本章所有的环都假定可交换，以后会遇到不交换的环，但用不到本章的全部理论。"],
       code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
-    { v: "def", st: 2, ess: "本质上是，只用这几条就能推出：任何数乘 0 都是 0，乘 −1 就是取相反数。",
-      say: ["由这几条推出：r · 0 = 0，r · (−1) = −r。", "为什么 ⟦r \\cdot 0 = 0⟧：⟦r \\cdot 0 = r \\cdot (0 + 0) = r \\cdot 0 + r \\cdot 0⟧，两边减去 ⟦r \\cdot 0⟧ 得 ⟦0 = r \\cdot 0⟧。"],
+    { v: "def", st: 2, ess: "两条显然的事实。",
+      say: ["原书说：既然定义了这个结构，就顺带写下必须交代的几条事实。由这几条推出：r · 0 = 0，r · (−1) = −r。", "为什么 ⟦r \\cdot 0 = 0⟧：⟦r \\cdot 0 = r \\cdot (0 + 0) = r \\cdot 0 + r \\cdot 0⟧，两边减去 ⟦r \\cdot 0⟧ 得 ⟦0 = r \\cdot 0⟧。"],
       code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
-    { v: "def", st: 3, ess: "本质上是，数、多项式、高斯整数都是环：它们都能加、能乘，满足那三条。",
-      say: ["右表是书里的例子：ℤ、ℚ、ℝ、ℂ 和 ℤ/nℤ；多项式环 R[x]，系数取自 R。", "高斯整数 ℤ[i] = {a + bi | a, b ∈ ℤ}；ℤ[∛2] = {a + b∛2 + c∛4 | a, b, c ∈ ℤ}。"],
+    { v: "def", st: 3, ess: "环的例子。",
+      say: ["原书说：这些定义只是为了完整，例子重要得多。右表是书里的例子：ℤ、ℚ、ℝ、ℂ 和 ℤ/nℤ；多项式环 R[x]，系数取自 R。", "高斯整数 ℤ[i] = {a + bi | a, b ∈ ℤ}；ℤ[∛2] = {a + b∛2 + c∛4 | a, b, c ∈ ℤ}。"],
       code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
-    { v: "def", st: 4, ess: "本质上是，两个环并排放，逐个分量加和乘，又得到一个环；只有一个元素的零环里 0 和 1 是同一个。",
-      say: ["积环 R × S：元素是对 (r, s)，加法和乘法都逐分量做（下一步细讲）。", "Definition 4.3.5 的零环：只有一个元素，记作 0，所以这个环里 0 = 1；不是零环的环叫非平凡的，等价于 0 ≠ 1。"],
+    { v: "def", st: 4, ess: "零环：0 = 1 的那个环。",
+      say: ["原书说下面是个平凡的例子。Definition 4.3.5 的零环：只有一个元素，记作 0，所以这个环里 0 = 1；不是零环的环叫非平凡的，等价于 0 ≠ 1。这是原书一道“搞笑”练习，证明（本页补）：如果 ⟦0 = 1⟧，那么每个 ⟦r = r \\cdot 1 = r \\cdot 0 = 0⟧，整个环只剩 ⟦0⟧。"],
+      code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
+    { v: "def", st: 5, ess: "积环。",
+      say: ["积环 R × S：元素是对 (r, s)，加法和乘法都逐分量做（下一步细讲）。原书的说明：等价地，可以把 ⟦R \\times S⟧ 定义成阿贝尔群 ⟦R \\oplus S⟧，再规定 ⟦r \\in R⟧、⟦s \\in S⟧ 时 ⟦r \\cdot s = 0⟧。原书的问题：积环的单位元是哪个 ⟦(r, s)⟧？答案（本页补）：⟦(1, 1)⟧，因为 ⟦(1, 1)(r, s) = (r, s)⟧。"],
+      code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
+    { v: "def", st: 6, ess: "多项式环 R[x]。",
+      say: ["原书 Example 4.3.9：任给环 ⟦R⟧，多项式环 ⟦R[x] = \\{a_n x^n + a_{n-1} x^{n-1} + \\dots + a_0 \\mid a_0, \\dots, a_n \\in R\\}⟧ 是系数取自 ⟦R⟧ 的多项式，读作“⟦R⟧ 添上 ⟦x⟧”；加法和乘法完全照你预期的方式做。例（本页补）：⟦\\mathbb{Z}[x]⟧ 里 ⟦(x + 2)(x^2 - 3) = x^3 + 2x^2 - 3x - 6⟧。"],
+      code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
+    { v: "def", st: 7, ess: "多个变量的多项式环。",
+      say: ["原书 Example 4.3.11：也可以考虑 ⟦n⟧ 个变量、系数在 ⟦R⟧ 里的多项式，记作 ⟦R[x_1, \\dots, x_n]⟧；喜欢的话，甚至可以添上无穷多个 ⟦x⟧。例（本页补）：⟦\\mathbb{Z}[x, y]⟧ 里的 ⟦3x^2y - xy^2 + 5⟧ 有三项，每项对应一对次数。"],
+      code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
+    { v: "def", st: 8, ess: "高斯整数 ℤ[i]。",
+      say: ["原书 Example 4.3.13：高斯整数是实部和虚部都是整数的复数 ⟦\\mathbb{Z}[i] = \\{a + bi \\mid a, b \\in \\mathbb{Z}\\}⟧。原书承认这里滥用了记号：⟦\\mathbb{Z}[i]⟧ 正式说应该是“变量 ⟦i⟧ 的整系数多项式”，但从上下文知道 ⟦i^2 = -1⟧，⟦i = \\sqrt{-1}⟧ 的多项式“就是”高斯整数。例（本页补）：⟦(1 + 2i)(3 - i) = 3 - i + 6i - 2i^2 = 5 + 5i⟧。"],
+      code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
+    { v: "def", st: 9, ess: "ℤ[∛2]。",
+      say: ["原书 Example 4.3.15（同样滥用记号）：⟦\\mathbb{Z}[\\sqrt[3]{2}] = \\{a + b\\sqrt[3]{2} + c\\sqrt[3]{4} \\mid a, b, c \\in \\mathbb{Z}\\}⟧。为什么只要三项（本页补）：⟦(\\sqrt[3]{2})^3 = 2⟧ 是整数，更高的次幂都能化回这三项，例如 ⟦\\sqrt[3]{2} \\cdot \\sqrt[3]{4} = 2⟧，⟦\\sqrt[3]{4} \\cdot \\sqrt[3]{4} = 2\\sqrt[3]{2}⟧。"],
       code: "Definition 4.3.1：(R, +) 阿贝尔群，× 结合并有 1，分配律        Definition 4.3.5：零环只有一个元素" },
     { v: "crt", st: 1, ess: "本质上是，模 15 的数可以拆成“模 3 的余数”和“模 5 的余数”一对，15 个数正好对上 15 对。",
       say: ["§4.3 积环 R × S 的元素是 (r, s)，加法和乘法都逐分量做。", "Example 4.3.8（中国剩余定理）：n mod 15 ↦ (n mod 3, n mod 5) 是环同构 ℤ/15ℤ ≅ ℤ/3ℤ × ℤ/5ℤ。", "左表的 15 个格子各有一个数，说明这是双射；例如 7 ↦ (1, 2)，8 ↦ (2, 3)。"],
       code: "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根" },
-    { v: "crt", st: 2, ess: "本质上是，在 15 那边乘再拆，和拆成一对再逐个乘，结果一样，所以这个对应是环同构。",
+    { v: "crt", st: 2, ess: "乘法也对上。",
       say: ["乘法也被保持：7 · 8 = 56 ≡ 11，而 (1, 2)·(2, 3) = (2, 6) = (2, 1)，11 正好送到 (2, 1)。"],
       code: "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根" },
-    { v: "crt", st: 3, ess: "本质上是，在实数里，一个根就能提出一个一次因子，所以 n 次多项式最多 n 个根；这一步要用到“乘积是 0 就有一个因子是 0”。",
-      say: ["Remark 4.3.12：多项式 p 在 p(a) = 0 时能写成 (x − a)q(x)，用多项式长除法得到。", "在 ℝ 这样的环里，由此推出 n 次多项式最多有 n 个根：每找到一个根就提出一个一次因子，次数降 1；而 (x − a)q(x) = 0 时，x ≠ a 就得 q(x) = 0。"],
+    { v: "crt", st: 3, ess: "多项式的根和一次因子。",
+      say: ["原书说多项式除法也照预期进行。Remark 4.3.12：多项式 p 在 p(a) = 0 时能写成 (x − a)q(x)，用多项式长除法得到。", "在 ℝ 这样的环里，由此推出 n 次多项式最多有 n 个根：每找到一个根就提出一个一次因子，次数降 1；而 (x − a)q(x) = 0 时，x ≠ a 就得 q(x) = 0。"],
       code: "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根" },
-    { v: "crt", st: 4, ess: "本质上是，模 8 的世界里 x² − 1 竟然有 4 个根，比次数多。",
+    { v: "crt", st: 4, ess: "ℤ/8ℤ 里 x² − 1 有四个根。",
       say: ["但右表说明 ℤ/8ℤ 里 2 次多项式 x² − 1 有四个根：1² = 1，3² = 9 ≡ 1，5² = 25 ≡ 1，7² = 49 ≡ 1。上一条推理在哪一步失效，看下一条。"],
       code: "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根" },
-    { v: "crt", st: 5, ess: "本质上是，模 8 里 2 和 4 都不是 0，乘出来却是 0，所以“乘积是 0 就有一个因子是 0”失效了。",
-      say: ["失效的是“(x − a)q(x) = 0 且 x ≠ a 推出 q(x) = 0”：ℤ/8ℤ 里 2 · 4 = 8 ≡ 0，2 和 4 都不是 0 却乘出 0，这样的元素叫零因子。例如 x = 3 时 (x − 1)(x + 1) = 2 · 4 ≡ 0，两个因子都不是 0。", "没有零因子的环（第 5 章的整环）里，这种情况不会发生。"],
+    { v: "crt", st: 5, ess: "失效的地方：零因子。",
+      say: ["失效的是“(x − a)q(x) = 0 且 x ≠ a 推出 q(x) = 0”：ℤ/8ℤ 里 2 · 4 = 8 ≡ 0，2 和 4 都不是 0 却乘出 0，这样的元素叫零因子。例如 x = 3 时 (x − 1)(x + 1) = 2 · 4 ≡ 0，两个因子都不是 0。", "没有零因子的环（第 5 章的整环）里，这种情况不会发生。原书说：在整环里，你知道的关于多项式的几乎一切都照搬过来。"],
       code: "Example 4.3.8：n ↦ (n mod 3, n mod 5)        Remark 4.3.12：x² − 1 在 ℤ/8ℤ 里有 4 个根" },
     { v: "field", st: 1, ess: "本质上是，可逆元就是能找到一个伙伴、乘起来等于 1 的元素。",
       pov: "域就是能加、能减、能乘、能除的结构。",
-      say: ["§4.4 环 R 里的元素 u 叫可逆元（unit），是指有 x ∈ R 使 ux = 1。", "例：ℤ 的可逆元只有 ±1；ℚ 里除了 0 都可逆，例如 3/5 · 5/3 = 1；ℤ[i] 的可逆元是 ±1、±i。"],
+      say: ["原书说：下一章才需要知道域是什么，但域举例很方便，所以现在就介绍；这一节的原型是“⟦\\mathbb{Q}⟧ 是域，⟦\\mathbb{Z}⟧ 不是”。§4.4 环 R 里的元素 u 叫可逆元（unit），是指有 x ∈ R 使 ux = 1。", "例：ℤ 的可逆元只有 ±1；ℚ 里除了 0 都可逆，例如 3/5 · 5/3 = 1。原书解释 unit 这个名字：⟦\\pm 1⟧ 是 ⟦\\mathbb{Z}⟧ 里仅有的“整除 ⟦1⟧”的数。"],
       code: "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ" },
-    { v: "field", st: 2, ess: "本质上是，每个非零元素都可逆的环叫域，在域里能做除法。",
-      say: ["Definition 4.4.3：非平凡的环里每个非零元素都可逆，这个环就叫域；域是能加、减、乘、除的结构。", "例：ℚ、ℝ、ℂ 是域；零环不算域。"],
+    { v: "field", st: 2, ess: "高斯整数的可逆元。",
+      say: ["ℤ[i] 的可逆元是 ±1、±i。原因（本页补）：复数的长度平方 ⟦|z|^2 = a^2 + b^2⟧ 乘起来相乘，⟦zw = 1⟧ 推出 ⟦|z|^2 |w|^2 = 1⟧；两个都是正整数，只能都等于 ⟦1⟧，而 ⟦a^2 + b^2 = 1⟧ 的格点只有 ⟦\\pm 1, \\pm i⟧ 四个。"],
       code: "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ" },
-    { v: "field", st: 3, ess: "本质上是，模 6 里 2 乘谁都得不到 1，所以模 6 不是域。",
+    { v: "field", st: 3, ess: "域：能加、减、乘、除。",
+      say: ["Definition 4.4.3：非平凡的环里每个非零元素都可逆，这个环就叫域；域是能加、减、乘、除的结构。原书说：域常记作 ⟦k⟧、⟦K⟧ 或 ⟦F⟧。", "例：ℚ、ℝ、ℂ 是域；零环不算域。原书的理由：⟦\\tfrac1c⟧ 在它们里面有意义；域要求非平凡。"],
+      code: "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ" },
+    { v: "field", st: 4, ess: "ℤ/6ℤ 不是域。",
       say: ["左表对比 ℤ/6ℤ：2 乘任何数 mod 6 只得到 0、2、4，得不到 1，所以 2 不可逆，ℤ/6ℤ 不是域。"],
       code: "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ" },
-    { v: "field", st: 4, ess: "本质上是，模 7 里每个非零数都能乘回 1，所以模 7 是域；模任何素数都是域。",
+    { v: "field", st: 5, ess: "ℤ/7ℤ 是域。",
       say: ["ℤ/7ℤ：1·1 = 1，2·4 = 8 ≡ 1，3·5 = 15 ≡ 1，6·6 = 36 ≡ 1，每个非零元素都有逆元，所以是域。", "一般地，p 是素数时 ℤ/pℤ 是域，记作 𝔽ₚ。"],
+      code: "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ" },
+    { v: "field", st: 6, ess: "为什么 p 是素数时 ℤ/pℤ 是域。",
+      say: ["理由（本页补）：取 ⟦a \\not\\equiv 0⟧，把 ⟦1, 2, \\dots, p - 1⟧ 都乘上 ⟦a⟧。如果 ⟦ax \\equiv ay⟧，那么 ⟦p⟧ 整除 ⟦a(x - y)⟧；⟦p⟧ 是素数且不整除 ⟦a⟧，所以整除 ⟦x - y⟧，⟦x = y⟧。于是 ⟦p - 1⟧ 个乘积互不相同，正好又是 ⟦1⟧ 到 ⟦p - 1⟧，其中有一个是 ⟦1⟧。例：⟦p = 5⟧，⟦a = 2⟧：⟦2, 4, 6, 8⟧ 模 ⟦5⟧ 是 ⟦2, 4, 1, 3⟧，⟦2 \\cdot 3 \\equiv 1⟧。"],
       code: "Definition 4.4.3：域 = 非平凡的环，每个非零元素都可逆        ℤ/pℤ = 𝔽ₚ" },
     { v: "hom", st: 1, ess: "本质上是，环同态要同时保持加法、乘法和 1。",
       pov: "环的同态和商，是对商群那一套的直接推广。",
-      say: ["§4.5 Definition 4.5.1：环同态 ϕ: R → S 满足三条：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1。双射的环同态叫同构。", "例：恒等映射；ℤ → ℤ/5ℤ 取 mod 5；ℝ[x] → ℝ 把 p(x) 送到 p(0)；任何环到零环的映射。"],
+      say: ["原书说这一节会走得很快，因为它是商群那一套的显然推广；脚注里作者说曾见过一本先讲环后讲群的抽象代数书，现在理解了：在交换环里“模掉”东西自然得多，而且环的入门例子更生动。这一节的原型是 ⟦\\mathbb{Z} \\to \\mathbb{Z}/5\\mathbb{Z}⟧，模掉 ⟦5⟧。§4.5 Definition 4.5.1：环同态 ϕ: R → S 满足三条：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1。双射的环同态叫同构。"],
       code: "Definition 4.5.1：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1" },
-    { v: "hom", st: 2, ess: "本质上是，乘 2 的映射把 1 送到 2，不保持 1；全送到 0 的映射也不保持 1，所以都不是环同态。",
-      say: ["第三条不是多余的：x ↦ 2x 把 1 送到 2，所以不是环同态；它也不保持乘法，2·(ab) ≠ (2a)(2b)。", "S 非平凡时，把一切送到 0 的映射保持乘法，但 1 没有送到 1，所以也不是环同态。"],
+    { v: "hom", st: 2, ess: "环同态的例子：取常数项。",
+      say: ["例：恒等映射；ℤ → ℤ/5ℤ 取 mod 5；ℝ[x] → ℝ 把 p(x) 送到 p(0)；任何环到零环的映射。取常数项保持乘法（本页补）：⟦(pq)(0) = p(0)\\,q(0)⟧，例如 ⟦p = x + 2⟧，⟦q = x - 3⟧，⟦pq = x^2 - x - 6⟧，常数项 ⟦-6 = 2 \\cdot (-3)⟧。"],
       code: "Definition 4.5.1：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1" },
-    { v: "hom", st: 3, ess: "本质上是，因为 1 必须送到 1，有些环之间一个同态都没有，这和群不一样。",
+    { v: "hom", st: 3, ess: "为什么要求 1 送到 1。",
+      say: ["原书说：唯一意外的是还要求 ⟦\\phi(1_R) = 1_S⟧；这一条不是多余的，看 ⟦\\mathbb{Z} \\to \\mathbb{Z}⟧ 的“乘以零”这个映射。第三条不是多余的：x ↦ 2x 把 1 送到 2，所以不是环同态；它也不保持乘法，2·(ab) ≠ (2a)(2b)。", "S 非平凡时，把一切送到 0 的映射保持乘法，但 1 没有送到 1，所以也不是环同态。"],
+      code: "Definition 4.5.1：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1" },
+    { v: "hom", st: 4, ess: "环之间不一定有同态。",
       say: ["ℤ/2016ℤ 到 ℤ 没有环同态：ϕ(1) = 1，于是 ϕ(2016·1) = 2016；但 2016·1 在 ℤ/2016ℤ 里是 0，只能送到 0。", "和群不同：群之间总有平凡同态，环之间不一定有同态。"],
       code: "Definition 4.5.1：ϕ(a + b) = ϕ(a) + ϕ(b)，ϕ(ab) = ϕ(a)ϕ(b)，ϕ(1) = 1" },
     { v: "ideal", st: 1, ess: "本质上是，环同态的核相加还在核里，乘上环里任何东西也还在核里。",
       pov: "理想的条件比正规子群简单，因为运算可交换。注意第二个条件里的 r 不必在 I 里：理想要吸收整个环的乘法，这比“对乘法封闭”更强。R/I 就是把 I 里的元素全部宣布为 0 得到的结果。",
-      say: ["§4.6 环同态 ϕ 的核 ker ϕ 是被送到 0 的元素。", "核有两条明显的性质：ϕ(x) = ϕ(y) = 0 推出 ϕ(x + y) = 0，所以对加法封闭；ϕ(x) = 0 推出对任意 r ∈ R，ϕ(rx) = ϕ(r)·0 = 0。"],
+      say: ["原书说：就像能模掉群一样，也想定义商环。这一节的原型是 ⟦\\mathbb{Z}⟧ 里 ⟦5⟧ 的倍数。§4.6 环同态 ϕ 的核 ker ϕ 是被送到 0 的元素。", "核有两条明显的性质：ϕ(x) = ϕ(y) = 0 推出 ϕ(x + y) = 0，所以对加法封闭；ϕ(x) = 0 推出对任意 r ∈ R，ϕ(rx) = ϕ(r)·0 = 0。"],
       code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
-    { v: "ideal", st: 2, ess: "本质上是，理想就是可以整批宣布为 0 的元素：加起来还在里面，乘上环里任何东西也还在里面。",
-      say: ["Definition 4.6.2：非空子集 I 对加法封闭，并且 x ∈ I、r ∈ R 推出 rx ∈ I，I 就叫理想；I ≠ R 时叫真理想。", "第二条里的 r 不必在 I 里：理想要吸收整个环的乘法，比“对乘法封闭”更强。", "原型是 5ℤ ⊆ ℤ，它是 ℤ → ℤ/5ℤ 的核：15 ∈ 5ℤ，999 ∈ ℤ，15 · 999 也在 5ℤ 里。"],
+    { v: "ideal", st: 2, ess: "理想的定义。",
+      say: ["原书说：群里用几条显然必要的条件刻画了正规子群，环也能这样做，而且因为运算可交换，更容易。Definition 4.6.2：非空子集 I 对加法封闭，并且 x ∈ I、r ∈ R 推出 rx ∈ I，I 就叫理想；I ≠ R 时叫真理想。", "第二条里的 r 不必在 I 里：理想要吸收整个环的乘法，比“对乘法封闭”更强。"],
       code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
-    { v: "ideal", st: 3, ess: "本质上是，把理想里的元素全部当成 0，环就变成商环：5 的倍数全当成 0，整数就变成模 5 的余数。",
-      say: ["Theorem 4.6.6：真理想恰好就是环同态的核。⇐ 的做法：把 r₁ − r₂ ∈ I 的元素归为一类，得到陪集 r + I。", "商环 R/I = {r + I | r ∈ R}；陪集的加法和乘法与代表元无关，乘法这一步要用到 I 吸收整个环的乘法。", "更好的理解：R/I 就是把 I 里的元素全部宣布为 0。左图把 5 的倍数全部宣布为 0，ℤ 就变成 ℤ/5ℤ。"],
+    { v: "ideal", st: 3, ess: "原型：5ℤ 吸收整个 ℤ 的乘法。",
+      say: ["原型是 5ℤ ⊆ ℤ，它是 ℤ → ℤ/5ℤ 的核：15 ∈ 5ℤ，999 ∈ ℤ，15 · 999 也在 5ℤ 里。原书的说明：环不交换时还要求 ⟦xr \\in I⟧，理想要从左右两边吸收乘法（叫双边理想）；本书的环都交换，不用操心这个区别。"],
+      code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
+    { v: "ideal", st: 4, ess: "必做练习：域只有两个理想。",
+      say: ["原书的必做练习：⟦K⟧ 是域时，证明 ⟦K⟧ 恰好有两个理想，它们是什么？答案（本页补）：⟦(0) = \\{0\\}⟧ 和 ⟦K⟧ 本身。理想 ⟦I⟧ 里只要有一个非零元素 ⟦a⟧，就能乘上 ⟦a^{-1}⟧ 得到 ⟦1 \\in I⟧，再乘任意 ⟦r⟧ 得到 ⟦r \\in I⟧，⟦I = K⟧。"],
+      code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
+    { v: "ideal", st: 5, ess: "真理想恰好就是核。",
+      say: ["原书说：现在断言这些条件也是充分的，证明和正规子群那个很像，可以自己试试。Theorem 4.6.6：真理想恰好就是环同态的核。⇐ 的做法：把 r₁ − r₂ ∈ I 的元素归为一类，得到陪集 r + I。原书说：可以把这想成“模 ⟦I⟧”。"],
+      code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
+    { v: "ideal", st: 6, ess: "推荐练习：乘法和代表元无关。",
+      say: ["商环 R/I = {r + I | r ∈ R}；陪集的加法和乘法与代表元无关，乘法这一步要用到 I 吸收整个环的乘法。原书说：加法那一半其实已经做过（把环当成阿贝尔群就是商群）。乘法是原书推荐的练习，证明（本页补）：设 ⟦r_1 = s_1 + a⟧，⟦r_2 = s_2 + b⟧，⟦a, b \\in I⟧；展开 ⟦r_1 r_2 = s_1 s_2 + s_1 b + a s_2 + ab⟧，后三项都是“⟦I⟧ 里的元素乘任意元素”，都在 ⟦I⟧ 里。所以有核恰为 ⟦I⟧ 的满同态 ⟦R \\to R/I⟧；⟦R/I⟧ 读作“⟦R⟧ 模 ⟦I⟧”。"],
+      code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
+    { v: "ideal", st: 7, ess: "更好的理解：宣布 I 里的元素为 0。",
+      say: ["原书 Example 4.6.9：模 ⟦5⟧ 加法地模掉得到的整数，就是已经见过的 ⟦\\mathbb{Z}/5\\mathbb{Z}⟧。原书说：重要的是，正如我们并不真把 ⟦\\mathbb{Z}/5\\mathbb{Z}⟧ 想成 ⟦k + 5\\mathbb{Z}⟧，也不想把 ⟦R/I⟧ 想成一个个 ⟦r + I⟧。更好的理解：R/I 就是把 I 里的元素全部宣布为 0。左图把 5 的倍数全部宣布为 0，ℤ 就变成 ℤ/5ℤ。"],
+      code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
+    { v: "ideal", st: 8, ess: "练习：ℤ[i] 正式写成 ℤ[x]/(x² + 1)。",
+      say: ["原书的练习：前面写 ⟦\\mathbb{Z}[i]⟧ 有点滥用记号；说服自己它可以正式写成 ⟦\\mathbb{Z}[x]/(x^2 + 1)⟧，这里 ⟦(x^2 + 1) = \\{(x^2 + 1)f \\mid f \\in \\mathbb{Z}[x]\\}⟧ 是 ⟦x^2 + 1⟧ 的倍数组成的理想（原书仍用更自然的 ⟦\\mathbb{Z}[i]⟧）。再想出 ⟦\\mathbb{Z}[\\sqrt[3]{2}]⟧ 的类似写法。提示（本页补）：模掉 ⟦x^2 + 1⟧ 就是宣布 ⟦x^2 = -1⟧，⟦x⟧ 就成了 ⟦i⟧；⟦\\mathbb{Z}[\\sqrt[3]{2}]⟧ 对应宣布 ⟦x^3 = 2⟧。"],
       code: "Definition 4.6.2：I 对加法封闭，且 r ∈ R、x ∈ I ⇒ rx ∈ I        Theorem 4.6.6：理想 ⇔ 某个环同态的核" },
     { v: "gen", st: 1, ess: "本质上是，理想一旦含有可逆元就含有 1，于是是整个环；所以域只有两个理想。",
-      say: ["§4.7 理想含有可逆元 u 时，就含有 u·u⁻¹ = 1，再乘任意 r 得到整个环；所以真理想不含可逆元。", "域的理想只有 (0) 和域本身，所以下面看不是域的环；ℤ 的理想恰好是 nℤ（n ≥ 0）。"],
+      say: ["原书说：来练练理想；一条重要的直觉是：理想一旦含有可逆元，就含有 ⟦1⟧，从而是整个环，所以“真理想”这个说法有用。§4.7 理想含有可逆元 u 时，就含有 u·u⁻¹ = 1，再乘任意 r 得到整个环；所以真理想不含可逆元。"],
       code: "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}" },
-    { v: "gen", st: 2, ess: "本质上是，几个元素各乘上环里任意的东西再加起来，得到的全部就是它们生成的理想。",
-      say: ["Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ | rᵢ ∈ R}，是包含这些 xᵢ 的最小理想；(x) 就是 x 的所有倍数。", "左表是书里的例子：ℤ[x] 里 (x) 是常数项为 0 的多项式；(x, 5) 是常数项被 5 整除的多项式。"],
+    { v: "gen", st: 2, ess: "ℤ 的理想都是 nℤ。",
+      say: ["域的理想只有 (0) 和域本身，所以下面看不是域的环；ℤ 的理想恰好是 nℤ（n ≥ 0）。这一节的原型：⟦\\mathbb{Z}⟧ 的理想都形如 ⟦(n)⟧。这是原书的练习，提示（本页补）：⟦I \\ne (0)⟧ 时取 ⟦I⟧ 里最小的正数 ⟦n⟧；任取 ⟦m \\in I⟧，带余除法 ⟦m = qn + r⟧，⟦0 \\le r < n⟧，⟦r = m - qn \\in I⟧，⟦n⟧ 最小逼出 ⟦r = 0⟧。原书说：域的理想没什么意思，⟦\\mathbb{Z}⟧ 的理想却诡异地像 ⟦\\mathbb{Z}⟧ 的元素。"],
       code: "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}" },
-    { v: "gen", st: 3, ess: "本质上是，模掉一个理想，就是把它的生成元宣布为 0：模掉 x，多项式只剩常数项。",
-      say: ["右表是对应的商环：R/I 就是把每个生成元宣布为 0。", "ℤ/(5) 就是 ℤ/5ℤ；ℤ[x]/(x) 把 x 宣布为 0，多项式只剩常数项，所以 ≅ ℤ。"],
+    { v: "gen", st: 3, ess: "生成的理想。",
+      say: ["Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ | rᵢ ∈ R}，是包含这些 xᵢ 的最小理想；(x) 就是 x 的所有倍数。原书说：把 ⟦x_i⟧ 封进盒子用力摇的比喻在这里也大致管用。会线性代数的话：理想是 ⟦R⟧-模，⟦(x_1, \\dots, x_n)⟧ 是 ⟦x_1, \\dots, x_n⟧ 张成的子模。生成元也可以有无穷多个，只要求只有有限个 ⟦r_i⟧ 不为 ⟦0⟧（无穷和一般没有意义）。"],
       code: "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}" },
-    { v: "gen", st: 4, ess: "本质上是，模掉 x − 3 就是令 x = 3，多项式变成它在 3 处的值；再模掉 5，就再取除以 5 的余数。",
-      say: ["ℤ[x]/(x − 3) 把 x − 3 宣布为 0，也就是 x = 3，多项式 p 变成 p(3)，所以 ≅ ℤ，同构由 p ↦ p(3) 给出。", "ℤ[x]/(x − 3, 5) 再把 5 宣布为 0，p 变成 p(3) mod 5，所以 ≅ ℤ/5ℤ。"],
+    { v: "gen", st: 4, ess: "生成的理想：例子。",
+      say: ["左表是书里的例子：ℤ[x] 里 (x) 是常数项为 0 的多项式；(x, 5) 是常数项被 5 整除的多项式。原书的另外两个例子：⟦\\mathbb{Z}[i]⟧ 里 ⟦(5) = \\{5a + 5bi \\mid a, b \\in \\mathbb{Z}\\}⟧；⟦\\mathbb{Z}[x, y]⟧ 里 ⟦(x, y)⟧ 也是常数项为 ⟦0⟧ 的多项式。原书的问题：请检查 ⟦\\{r_1x_1 + \\dots + r_nx_n\\}⟧ 总是理想（对加法封闭，吸收乘法）。"],
       code: "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}" },
-    { v: "gen", st: 5, ess: "本质上是，两个元素的差在理想里，就说它们模这个理想同余，同余照常能加能乘。",
-      say: ["记号：x − y ∈ I 时写 x ≡ y (mod I)，同余的算法都照常成立。"],
+    { v: "gen", st: 5, ess: "商环：把生成元宣布为 0。",
+      say: ["原书问：设 ⟦I = (x_1, \\dots, x_n)⟧，⟦R/I⟧ 长什么样？右表是对应的商环：R/I 就是把每个生成元宣布为 0。", "ℤ/(5) 就是 ℤ/5ℤ；ℤ[x]/(x) 把 x 宣布为 0，多项式只剩常数项，所以 ≅ ℤ。"],
+      code: "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}" },
+    { v: "gen", st: 6, ess: "宣布 x = 3，再宣布 5 = 0。",
+      say: ["ℤ[x]/(x − 3) 把 x − 3 宣布为 0，也就是 x = 3，多项式 p 变成 p(3)，所以 ≅ ℤ，同构由 p ↦ p(3) 给出。原书说：这也是 ⟦\\mathbb{Z}⟧，但同构的方式不同。", "ℤ[x]/(x − 3, 5) 再把 5 宣布为 0，p 变成 p(3) mod 5，所以 ≅ ℤ/5ℤ。"],
+      code: "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}" },
+    { v: "gen", st: 7, ess: "模理想的同余记号。",
+      say: ["记号：x − y ∈ I 时写 x ≡ y (mod I)，同余的算法都照常成立。原书说：你学过的模运算全都照搬过来。例（本页补）：⟦\\mathbb{Z}[x]⟧ 里 ⟦x^2 \\equiv 9 \\pmod{x - 3}⟧，因为 ⟦x^2 - 9 = (x - 3)(x + 3)⟧。"],
       code: "Definition 4.7.3：(x₁, …, xₙ) = {r₁x₁ + ⋯ + rₙxₙ}        Exercise 4.7.2：ℤ 的理想 = {nℤ : n ≥ 0}" },
     { v: "pid", st: 1, ess: "本质上是，10a + 15b 怎么取都是 5 的倍数。",
       pov: "这正是两个数的最大公约数常写成 (a, b) 的原因。主理想环让我们能取“最大公因子”。",
-      say: ["§4.8 看 ℤ 里由两个数生成的理想 (10, 15) = {10a + 15b | a, b ∈ ℤ}。", "左表算出 10a + 15b 的取值：每一项都是 5 的倍数，所以 (10, 15) ⊆ (5)。"],
+      say: ["§4.8 看 ℤ 里由两个数生成的理想 (10, 15) = {10a + 15b | a, b ∈ ℤ}。这一节的原型：⟦\\mathbb{Z}⟧ 是主理想环，⟦\\mathbb{Z}[x]⟧ 不是；⟦\\mathbb{C}[x]⟧ 是，⟦\\mathbb{C}[x, y]⟧ 不是。", "左表算出 10a + 15b 的取值：每一项都是 5 的倍数，所以 (10, 15) ⊆ (5)。"],
       code: "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想" },
-    { v: "pid", st: 2, ess: "本质上是，10 和 15 又能凑出 5 本身，所以它们生成的理想就是 5 的全部倍数，也就是最大公约数生成的理想。",
+    { v: "pid", st: 2, ess: "(10, 15) = (5)。",
       say: ["反过来，10·(−1) + 15·1 = 5，所以 5 在理想里，它的倍数也都在里面，(5) ⊆ (10, 15)。", "所以 (10, 15) = (5) = gcd(10, 15)ℤ。一般地，ℤ 里 (a, b) = gcd(a, b)ℤ，这就是 gcd 常写成 (a, b) 的原因。"],
       code: "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想" },
-    { v: "pid", st: 3, ess: "本质上是，每个理想都由一个元素生成的环叫主理想环；整系数多项式环不是，因为 (x, 2015) 找不到一个生成元。",
-      say: ["由一个元素生成的理想叫主理想；每个理想都是主理想的环叫主理想环。ℤ 是主理想环。", "Example 4.8.1：ℤ[x] 不是：如果 (x, 2015) = (f)，f 要同时整除 x 和 2015，只能 f = ±1；但 ±1 不在 (x, 2015) 里（理想里多项式的常数项都被 2015 整除）。"],
+    { v: "pid", st: 3, ess: "主理想；ℤ[x] 里的反例。",
+      say: ["由一个元素生成的理想叫主理想；每个理想都是主理想的环叫主理想环。ℤ 是主理想环。原书说：我们喜欢这个性质，因为它让我们能像 ⟦\\mathbb{Z}⟧ 的 gcd 那样取“最大公因子”。", "Example 4.8.1：ℤ[x] 不是：如果 (x, 2015) = (f)，f 要同时整除 x 和 2015，只能 f = ±1；但 ±1 不在 (x, 2015) 里（理想里多项式的常数项都被 2015 整除）。"],
       code: "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想" },
-    { v: "pid", st: 4, ess: "本质上是，系数在域里的一元多项式环是主理想环，两个变量的就不是。",
+    { v: "pid", st: 4, ess: "PID 这个词；k[x] 为什么是。",
+      say: ["原书说：实际中通常关心的是主理想整环（PID），“整环”下一章才定义；下面的例子其实都是 PID，所以先用这个词，现在只需检查它们是主理想环。原书说：要证 ⟦k[x]⟧ 是 PID，先证 Bézout 引理的类比。思路（本页补）：在理想 ⟦I \\ne (0)⟧ 里取次数最低的非零多项式 ⟦f⟧；任取 ⟦g \\in I⟧，多项式带余除法 ⟦g = qf + r⟧，⟦r⟧ 的次数比 ⟦f⟧ 低又在 ⟦I⟧ 里，只能 ⟦r = 0⟧，所以 ⟦I = (f)⟧。这和 ⟦\\mathbb{Z}⟧ 里取最小正数是同一个论证。"],
+      code: "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想" },
+    { v: "pid", st: 5, ess: "主理想环的例子。",
       say: ["域 k 上的 k[x] 是主理想环，例如 ℚ[x]、ℝ[x]、ℂ[x]；ℂ[x, y] 不是，因为 (x, y) 不是主理想。"],
       code: "(10, 15) = 5ℤ = gcd(10, 15)ℤ        Example 4.8.1：(x, 2015) 在 ℤ[x] 里不是主理想" },
     { v: "noeth", st: 1, ess: "本质上是，退一步只要求理想由有限个元素生成；无穷多个变量时连这都做不到。",
       pov: "“只有怪人才关心非 Noether 环”：大多数正常的环，理想都是有限生成的。作者承认现在很难讲清这个概念的动机，Noether 环真正发光的地方是代数几何。",
-      say: ["§4.9 一个理想由一个元素生成要求太高，退一步只要求由有限个元素生成。", "反例：无穷多个变量的多项式环 ℤ[x₁, x₂, …] 里，理想 (x₁, x₂, …) 不能由有限个元素生成。"],
+      say: ["§4.9 一个理想由一个元素生成要求太高，退一步只要求由有限个元素生成。原书说：可惜在某些古怪的环里这也做不到。这一节的原型：⟦\\mathbb{Z}[x_1, x_2, \\dots]⟧ 不是 Noether 环，但大多数合理的环都是，多项式环尤其是（换句话说，只有怪人才关心非 Noether 环）。", "反例：无穷多个变量的多项式环 ℤ[x₁, x₂, …] 里，理想 (x₁, x₂, …) 不能由有限个元素生成。"],
       code: "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ" },
-    { v: "noeth", st: 2, ess: "本质上是，每个理想都有限生成，等价于理想不能一层一层无休止地变大；这样的环叫 Noether 环。",
-      say: ["同一个环里有一串严格变大的理想：(x₁) ⊊ (x₁, x₂) ⊊ (x₁, x₂, x₃) ⊊ ⋯，每次放进一个新生成元。", "每个理想都有限生成，等价于不存在无限的严格上升理想链；满足它的环叫 Noether 环。"],
+    { v: "noeth", st: 2, ess: "严格上升的理想链。",
+      say: ["同一个环里有一串严格变大的理想：(x₁) ⊊ (x₁, x₂) ⊊ (x₁, x₂, x₃) ⊊ ⋯，每次放进一个新生成元。", "每个理想都有限生成，等价于不存在无限的严格上升理想链；满足它的环叫 Noether 环。原书把“没有这种链”叫升链条件。"],
       code: "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ" },
-    { v: "noeth", st: 3, ess: "本质上是，Noether 环上加一个变量，还是 Noether 环。",
-      say: ["域和 PID 是 Noether 环，因为它们的每个理想由一个元素生成。", "ℤ[x] 不是 PID，但 Hilbert 基定理（Theorem 4.9.5）说：R 是 Noether 环时 R[x] 也是，所以 ℤ[x] 和 R[x₁, …, xₙ] 都是。"],
-      code: "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ" }
+    { v: "noeth", st: 3, ess: "为什么这两条等价。",
+      say: ["原书说：从例子大概能看出命题为什么成立：从一个不能有限生成的理想里，一次放进一个元素，就能抽出一条上升链；证明留给读者。脚注里作者说：他见过的这门课的本科课程都把它当作业。另一个方向（本页补）：一条上升链的并 ⟦I⟧ 也是理想，它有限生成时，有限个生成元都落在链的某一节里，链从那一节起就不再变大。"],
+      code: "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ" },
+    { v: "noeth", st: 4, ess: "域和 PID 是 Noether 环。",
+      say: ["原书的问题：为什么域是 Noether 环？为什么 PID（例如 ⟦\\mathbb{Z}⟧）是 Noether 环？域和 PID 是 Noether 环，因为它们的每个理想由一个元素生成。例（本页补）：⟦\\mathbb{Z}⟧ 里 ⟦(16) \\subsetneq (8) \\subsetneq (4) \\subsetneq (2) \\subsetneq (1)⟧，每一步生成元变成真因子，最多走有限步就到 ⟦(1) = \\mathbb{Z}⟧。"],
+      code: "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ" },
+    { v: "noeth", st: 5, ess: "Hilbert 基定理。",
+      say: ["原书说：这就剩下一个问题：主理想环的典型反例 ⟦\\mathbb{Z}[x]⟧ 是 Noether 环吗？答案是光荣的“是”。ℤ[x] 不是 PID，但 Hilbert 基定理（Theorem 4.9.5）说：R 是 Noether 环时 R[x] 也是，所以 ℤ[x] 和 R[x₁, …, xₙ] 都是。原书说：证明很有奥赛风格，留作本章习题；Noether 环在代数几何里才真正发光，现在只能说“你遇到的大多数环都是 Noether 环”。"],
+      code: "Theorem 4.9.5（Hilbert 基定理）：R Noether ⇒ R[x] Noether        §4.10 习题：4A ℝ[x]/(x² + 1) 是什么，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ" },
+    { v: "prob", st: 1, ess: "本质上是，这一章的习题拿理想和商环去认识具体的环：模掉一个多项式得到什么环，理想之间怎样对应。",
+      say: ["§4.10 习题 4A：环 ⟦R = \\mathbb{R}[x]/(x^2 + 1)⟧ 你以前见过，它叫什么？原书提示：⟦R = \\mathbb{R}[i]⟧。"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" },
+    { v: "prob", st: 2, ess: "习题 4B：ℂ[x]/(x² − x) ≅ ℂ × ℂ。",
+      say: ["习题 4B：证明 ⟦\\mathbb{C}[x]/(x^2 - x) \\cong \\mathbb{C} \\times \\mathbb{C}⟧。原书提示：证明 ⟦\\mathbb{C}[x] \\to \\mathbb{C} \\times \\mathbb{C}⟧，⟦p \\mapsto (p(0), p(1))⟧ 是满射，并算出它的核。"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" },
+    { v: "prob", st: 3, ess: "习题 4C：两个理想的交。",
+      say: ["习题 4C：在 ⟦\\mathbb{Z}⟧ 里，⟦I = (2016)⟧，⟦J = (30)⟧。证明 ⟦I \\cap J⟧ 是 ⟦\\mathbb{Z}⟧ 的理想，并算出它的元素。（原书这题没给提示。）"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" },
+    { v: "prob", st: 4, ess: "习题 4D：R/I 的理想和含 I 的理想。",
+      say: ["习题 4D（重要）：⟦R⟧ 是环，⟦I⟧ 是理想。找一个保持包含关系的双射，一边是 ⟦R/I⟧ 的理想，另一边是 ⟦R⟧ 里包含 ⟦I⟧ 的理想。（原书这题没给提示。）例（本页补）：⟦R = \\mathbb{Z}⟧，⟦I = (12)⟧，含 ⟦(12)⟧ 的理想是 ⟦(1), (2), (3), (4), (6), (12)⟧，正好对应 ⟦12⟧ 的因子。"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" },
+    { v: "prob", st: 5, ess: "习题 4E：从 ℤ 和 ℤ[x] 出发的环同态。",
+      say: ["习题 4E：⟦R⟧ 是环。(a) 证明 ⟦\\mathbb{Z} \\to R⟧ 的环同态恰好有一个。(b) 证明 ⟦\\mathbb{Z}[x] \\to R⟧ 的环同态个数等于 ⟦R⟧ 的元素个数。原书提示：(b) 里同态由 ⟦\\psi(x) \\in R⟧ 的选择唯一决定。"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" },
+    { v: "prob", st: 6, ess: "习题 4F：证明 Hilbert 基定理。",
+      say: ["习题 4F（一颗辣椒）：证明 Hilbert 基定理：⟦R⟧ 是 Noether 环时 ⟦R[x]⟧ 也是。（原书这题没给提示，正文说它很有奥赛风格。）"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" },
+    { v: "prob", st: 7, ess: "习题 4G：USA TST 2016。",
+      say: ["习题 4G（USA 国家队选拔考试 2016）：⟦\\mathbb{F}_p⟧ 是模固定素数 ⟦p⟧ 的整数。定义 ⟦\\Psi: \\mathbb{F}_p[x] \\to \\mathbb{F}_p[x]⟧，⟦\\Psi\\left(\\sum_{i=0}^n a_i x^i\\right) = \\sum_{i=0}^n a_i x^{p^i}⟧，记 ⟦S⟧ 为 ⟦\\Psi⟧ 的像。(a) 证明 ⟦S⟧ 是环，加法是多项式加法，乘法是函数复合。(b) 证明 ⟦\\Psi: \\mathbb{F}_p[x] \\to S⟧ 是环同构。（原书这题没给提示。）"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" },
+    { v: "prob", st: 8, ess: "习题 4H：Akizuki 定理。",
+      say: ["习题 4H（Akizuki 定理，两颗辣椒）：环 ⟦R⟧ 满足降链条件（不存在无限的严格下降理想链 ⟦I_1 \\supsetneq I_2 \\supsetneq I_3 \\supsetneq \\cdots⟧）时叫 Artin 环。证明 Artin 环是 Noether 环。原书说：Artin 环放在代数几何里更好理解，后面的习题会给一个好得多的定义；这题主要是预告：升链和降链条件看起来简单又相似，这题看着应该容易，结果很难。"],
+      code: "§4.10 习题：4A ℝ[x]/(x² + 1)，4B ℂ[x]/(x² − x) ≅ ℂ × ℂ，4C (2016) ∩ (30)，4D R/I 的理想，4E ℤ → R 与 ℤ[x] → R 的同态，4F Hilbert 基定理，4G USA TST 2016，4H Akizuki 定理" }
   ];
   makeView({ P: "p2b-", key: "p2-rings", steps: STEPS, notes: {}, draw: draw, legend: [] });
 })();
