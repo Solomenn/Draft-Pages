@@ -154,6 +154,8 @@
   .caption .say ol.steps { margin: 0; padding-left: 1.6em; display: flex; flex-direction: column; gap: 6px; }
   .caption .say ol.steps li { padding-left: 4px; line-height: 1.7; }
   .caption .say ol.steps li::marker { color: var(--accent); font-weight: 600; }
+  .caption .say .paras p { margin: 0 0 8px; line-height: 1.7; }
+  .caption .say .paras p:last-child { margin-bottom: 0; }
   .caption .code .ci { display: block; }
   .caption .ess { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 600; max-width: 42em; text-wrap: pretty; }
 
@@ -2244,7 +2246,8 @@ var ZONES = {
 "ord": "阶",
 "sub": "子群",
 "small": "小的群",
-"why": "为什么这样定义"
+"why": "为什么这样定义",
+"prob": "习题"
 },
 "p1-metric": {
 "def": "度量空间",
@@ -2583,13 +2586,12 @@ function makeView(cfg) {
     es.textContent = essTxt; es.hidden = !essTxt;
     var pv = $("pov");
     if (pv) { pv.textContent = ""; pv.hidden = !s.pov; if (s.pov) { var pb = document.createElement("b"); pb.textContent = "作者的观点："; pv.appendChild(pb); pv.appendChild(document.createTextNode(s.pov)); } }
-    /* say 是数组时：多于一项排成编号列表，只有一项时不编号；是字符串时照旧一段 */
+    /* say 是数组时：每一项一段，不编号；是字符串时照旧一段 */
     var sayEl = $("say"); sayEl.textContent = "";
-    if (Array.isArray(s.say) && s.say.length === 1) { sayEl.textContent = s.say[0]; sayEl.classList.add("list"); }
-    else if (Array.isArray(s.say)) {
-      var ol = document.createElement("ol"); ol.className = "steps";
-      s.say.forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ol.appendChild(li); });
-      sayEl.appendChild(ol); sayEl.classList.add("list");
+    if (Array.isArray(s.say)) {
+      var box = document.createElement("div"); box.className = "paras";
+      s.say.forEach(function (t) { var pp = document.createElement("p"); pp.textContent = t; box.appendChild(pp); });
+      sayEl.appendChild(box); sayEl.classList.add("list");
     } else { sayEl.textContent = s.say; sayEl.classList.remove("list"); }
     /* code 里用三个以上空格隔开的几项：每项单独一行 */
     var codeEl = $("code"); codeEl.textContent = "";
@@ -3265,6 +3267,7 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
 
 /* ===== 第 1 章 群 ===== */
 (function () {
+  function draw(A, root, s) { return fig(A, root, s.v, s.st || 1); }
   var AX = {
     a1: [30, 40, 330, 64, "集合 G 和运算 ⋆", "⋆ 把 G 里的两个元素变成 G 里的一个元素"],
     a2: [30, 130, 330, 64, "结合律", "(a ⋆ b) ⋆ c = a ⋆ (b ⋆ c)"],
@@ -3305,7 +3308,7 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
     var e = A.arrow(root, "M" + a[0] + " " + a[1] + " L" + b[0] + " " + b[1], color === WM ? "warm" : "");
     return e;
   }
-  function draw(A, root, s) {
+  function oldDraw(A, root, s) {
     if (s.v === "def") {
       var st = s.st || 4;
       if (st === 1) { var b = AX.a1; A.box(root, { on: ["a1"], hot: ["a1"] }, "a1", b[0], b[1], b[2], b[3], b[4], b[5], { cn: true }); }
@@ -3426,89 +3429,533 @@ var AC = "var(--accent)", WM = "var(--warm)", MU = "var(--muted)", BD = "var(--b
       T(A, root, 600, 224, "阶 8 有 5 个群，其中 D₈ 和 Q₈ 非阿贝尔。", { color: MU });
     }
   }
+  function pth(A, root, pts, X, Y, c, w, dash) { var d = ""; pts.forEach(function (p, i) { d += (i ? " L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1); }); var o = { d: d, fill: "none", stroke: c, "stroke-width": w || 2.5 }; if (dash) o["stroke-dasharray"] = dash; A.mk("path", o, root); }
+  function bar(A, root, x, y0, w, h, c, op) { A.mk("rect", { x: x, y: Math.min(y0, y0 - h), width: w, height: Math.abs(h), fill: c, "fill-opacity": op == null ? 0.35 : op, stroke: c, "stroke-width": 1.2 }, root); }
+  function lab(A, root, x, y, t, c, o) { o = o || {}; T(A, root, x, y, t, { bold: true, color: c || INK, code: o.code, anchor: o.anchor, size: o.size }); }
+  function wgrid(A, root, x0, y0, rows, cols, cs, bad) { for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) { var b = bad(r, c); A.mk("rect", { x: x0 + c * cs, y: y0 + r * cs, width: cs - 2, height: cs - 2, fill: b ? (b === 2 ? "var(--good)" : "var(--bad)") : "var(--panel)", "fill-opacity": b ? 0.7 : 1, stroke: BD, "stroke-opacity": 0.25 }, root); } }
+  function walk(seed, p, n, start, stopFn) { var r = RNG(seed), x = start, a = [[0, x]]; for (var i = 1; i <= n; i++) { x += r() < p ? -1 : 1; a.push([i, x]); if (stopFn && stopFn(x)) break; } return a; }
+  function rnd(seed) { return RNG(seed); }
+  function circ(A, root, x, y, r, t, c) { A.mk("circle", { cx: x, cy: y, r: r, fill: "var(--panel)", stroke: c || AC, "stroke-width": 2 }, root); if (t != null) T(A, root, x, y + 5, t, { code: true, anchor: "middle", bold: true, size: 12 }); }
+  var COL = ["var(--accent)", "var(--warm)", "var(--good)", "var(--bad)", "var(--purple)"];
+  function AXES(A, root, x0, y0, x1, y1) { LINE(A, root, "M" + x0 + " " + y0 + " H" + x1, MU, 1.2); LINE(A, root, "M" + x0 + " " + (y0 + 6) + " V" + y1, MU, 1.2); }
+  function RNG(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function BINP(n, k, p) { if (k < 0 || k > n) return 0; var c = 1; for (var i = 1; i <= k; i++) c = c * (n - k + i) / i; return c * Math.pow(p, k) * Math.pow(1 - p, n - k); }
+  function PLOT(A, root, f, a, b, X, Y, o) { o = o || {}; var n = o.n || 120, d = ""; for (var i = 0; i <= n; i++) { var x = a + (b - a) * i / n, y = f(x); if (!isFinite(y)) continue; d += (d ? " L" : "M") + X(x).toFixed(1) + " " + Y(y).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: o.color || "var(--accent)", "stroke-width": o.w || 2.5, "stroke-dasharray": o.dash || "" }, root); }
+
+  var OLD = [{"v": "def", "st": 1, "hot": ["a1"], "ess": "本质上是，群先要有一堆东西，再有一种办法把其中两个合成一个，合出来的还在这堆东西里。", "pov": "这一章只讲最少的东西：群是什么，两个群什么时候算同一个。早期的例子大多满足交换律，但不要忘记大多数群不满足交换律；作者最常拿来当非阿贝尔例子的是 D₁₂。", "say": ["§1.1 Definition 1.1.3：群 G = (G, ⋆) 是一个集合 G 加上一个二元运算 ⋆，⋆ 把 G 里的两个元素变成 G 里的一个元素。", "例：⟦G = \\mathbb{Z}⟧，⟦\\star⟧ 是加法：⟦3 \\star 5 = 3 + 5 = 8⟧，⟦8⟧ 还在 ⟦\\mathbb{Z}⟧ 里。"], "code": "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元"}, {"v": "def", "st": 2, "hot": ["a2", "a3", "a4"], "ess": "本质上是，群的运算要满足三条：括号怎么加结果一样，有一个元素合上去什么都不变，每个元素都有一个能把它抵消掉的伙伴。", "say": ["第一条，结合律：(a ⋆ b) ⋆ c = a ⋆ (b ⋆ c)。", "第二条，单位元：G 里有 1_G，对每个 g 有 1_G ⋆ g = g ⋆ 1_G = g。", "第三条，逆元：每个 g 都有 g⁻¹ ∈ G，使 g ⋆ g⁻¹ = g⁻¹ ⋆ g = 1_G。", "例：⟦(\\mathbb{Z}, +)⟧ 满足这三条：⟦(2 + 3) + 4 = 2 + (3 + 4) = 9⟧；单位元是 ⟦0⟧，⟦0 + 5 = 5⟧；⟦5⟧ 的逆元是 ⟦-5⟧，⟦5 + (-5) = 0⟧。"], "code": "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元"}, {"v": "def", "st": 3, "hot": [], "ess": "本质上是，群不要求“换个顺序结果一样”：先做哪一步、后做哪一步，结果可以不同。", "say": ["定义里没有交换律 a ⋆ b = b ⋆ a。满足交换律的群叫阿贝尔群，例如 (ℤ, +)。", "对称群 Sₙ 是 {1, 2, …, n} 的全部重新排列（置换），运算是先做一个再做另一个。n ≥ 3 时它不满足交换律：先交换 1、2 再交换 2、3，和反过来做，1 最后落的位置不同。", "具体算一次：先交换 ⟦1, 2⟧ 再交换 ⟦2, 3⟧，⟦1⟧ 先到 ⟦2⟧、再到 ⟦3⟧；反过来，先交换 ⟦2, 3⟧（⟦1⟧ 不动），再交换 ⟦1, 2⟧，⟦1⟧ 到 ⟦2⟧。⟦1⟧ 最后落在 ⟦3⟧ 和 ⟦2⟧，两种顺序结果不同。"], "code": "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元"}, {"v": "def", "st": 4, "hot": ["a3", "a4"], "ess": "本质上是，判断一个东西是不是群，就找出它的单位元，再看每个元素能不能找到逆元；有一个找不到就不是。", "say": ["右表的例子：(ℤ, +) 的单位元是 0，g 的逆元是 −g。", "ℚ^× 是去掉 0 的有理数；(ℚ^×, ·) 的单位元是 1，g 的逆元是 1/g。", "ℤ/nℤ 是除以 n 的余数 0, 1, …, n − 1，运算是相加再取余数；(ℤ/nℤ, +) 的单位元是 0，g 的逆元是 n − g。", "右表的反例：(ℚ, ·) 不是群，因为 0 没有乘法逆元；(ℤ, ·) 不是群，因为 2 的乘法逆元 1/2 不在 ℤ 里。"], "code": "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元"}, {"v": "uniq", "hot": ["a3"], "ess": "本质上是，单位元只能有一个：两个单位元合在一起，结果既等于这一个，又等于那一个。", "pov": "数学家先带着例子定下最少的公理，然后把例子放到一边，只从公理推出尽可能多的结论。这一节最好记住的例子是 (ℤ/pℤ)^×。x ↦ gx 是单射，这就是“消去律”。记号本身也传递结构：把运算写成“+”，几乎总是暗示它满足交换律。", "say": ["§1.2 从这一节起，书把 a ⋆ b 简写成 ab，把 g 连乘 n 次写成 gⁿ。", "单位元唯一：如果 1 和 1′ 都是单位元，那么 1 = 1 ⋆ 1′ = 1′。"], "code": "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G"}, {"v": "uniq", "hot": ["a4"], "ess": "本质上是，逆元也只能有一个：用结合律把括号挪一下，两个逆元就被证明是同一个；两个元素乘积的逆，是把两个逆倒过来乘。", "say": ["逆元唯一：如果 h 和 h′ 都是 g 的逆元，那么 h′ = h′(gh) = (h′g)h = 1_G h = h。", "(ab)⁻¹ = b⁻¹a⁻¹：直接算 (ab)(b⁻¹a⁻¹) = a(bb⁻¹)a⁻¹ = aa⁻¹ = 1_G，反过来乘也是 1_G。"], "code": "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G"}, {"v": "mul3", "st": 1, "ess": "本质上是，每一步乘法都能用逆元撤回，所以“都乘上同一个 g”只是把元素换了个位置，谁也不重叠、谁也不落下。", "say": ["单射：不同的输入送到不同的结果；满射：每个可能的结果都有输入送到它；两条都满足叫双射。例：⟦x \\mapsto 2x⟧ 从 ⟦\\mathbb{Z}⟧ 到 ⟦\\mathbb{Z}⟧ 是单射，但不是满射，因为没有整数送到 ⟦1⟧。", "Lemma 1.2.5：固定 g ∈ G，映射 x ↦ gx 是 G 到自身的双射。", "单射：gx = gy 时，两边左乘 g⁻¹ 得 x = y；这叫消去律。满射：任给 y，取 x = g⁻¹y，就有 gx = y。"], "code": "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G"}, {"v": "mul3", "st": 2, "ess": "本质上是，在 1 到 6 里都乘上 3 再取除以 7 的余数，得到的六个数还是 1 到 6，只是顺序换了。", "say": ["书里的例子：(ℤ/7ℤ)^× 是 1 到 6 在乘法 mod 7 下组成的群，取 g = 3。", "3·1 = 3，3·2 = 6，3·3 = 9 ≡ 2，3·4 = 12 ≡ 5，3·5 = 15 ≡ 1，3·6 = 18 ≡ 4（mod 7），六个结果正好是 1 到 6 各一次。", "图里每个元素向 3 乘它的结果连一条箭头，6 个元素各被箭头指到一次。"], "code": "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G"}, {"v": "iso", "st": 1, "ess": "本质上是，同构就是给元素换名字：两个群的元素一一对上，对上之后运算的结果也对得上。", "pov": "ℤ 和 10ℤ 只在元素的名字上不同；同构就是给元素换名字，而不改变群的结构。所以同构的群当作同一个群，“找出所有的群”的意思是“找出同构意义下所有的群”。", "say": ["§1.3 ℤ 和 10ℤ = {…, −10, 0, 10, 20, …} 在加法下只是元素名字不同：φ(x) = 10x 是双射，并且 φ(x + y) = φ(x) + φ(y)。", "Definition 1.3.1：G = (G, ⋆)、H = (H, ∗) 是群，双射 φ: G → H 满足 φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂) 时，φ 叫同构，记 G ≅ H。", "左边的 ⋆ 是 G 的运算，右边的 ∗ 是 H 的运算。"], "code": "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×"}, {"v": "iso", "st": 2, "ess": "本质上是，把 0 到 5 分别送到 3 的 0 到 5 次方（除以 7 取余数），六个结果正好是 1 到 6 各一次。", "say": ["Example 1.3.3：取 φ(a mod 6) = 3^a mod 7，把 ℤ/6ℤ 送到 (ℤ/7ℤ)^×。", "φ 是双射：3⁰, 3¹, 3², 3³, 3⁴, 3⁵ 模 7 依次是 1, 3, 2, 6, 4, 5，正好是 1 到 6 各一次。"], "code": "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×"}, {"v": "iso", "st": 3, "ess": "本质上是，ℤ/6ℤ 里加 1 走一格，和 (ℤ/7ℤ)^× 里乘 3 走一格，是同一个圈上的同一种走法，所以这两个群是同一个群。", "say": ["φ 保持运算：ℤ/6ℤ 的运算是加法，(ℤ/7ℤ)^× 的运算是乘法，要检查 φ(a + b) = φ(a)φ(b)，也就是 3^{a + b} ≡ 3^a · 3^b (mod 7)，这成立。", "图里把 (ℤ/7ℤ)^× 的元素按 3 的幂排成一圈：乘以 3 就是沿圈走一格，ℤ/6ℤ 里加 1 也是沿圈走一格。", "同构的群当作同一个群，所以“找出所有的群”的意思是“找出同构意义下所有的群”。"], "code": "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×"}, {"v": "ord", "st": 1, "ess": "本质上是，群的阶是群里有几个元素；元素的阶是这个元素反复乘自己，走几步回到 1。", "pov": "“阶”这个词在数学里被用了很多次，群就有两种阶。元素的阶和奥赛里“模 p 的阶”是同一个概念；费马小定理 a^(p−1) ≡ 1 (mod p) 不是巧合，同样的事在一般的群里也成立。", "say": ["§1.4 群的阶 |G| 是 G 的元素个数；例如 |(ℤ/7ℤ)^×| = 6。", "元素的阶 ord g 是使 gⁿ = 1_G 的最小正整数 n；没有这样的 n 时 ord g = ∞，例如 ℤ 里的 1。"], "code": "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G"}, {"v": "ord", "st": 2, "ess": "本质上是，2 乘自己三次就回到 1，所以 2 的阶是 3；图上 2 → 4 → 1 走成一个三角形。", "say": ["右表算出 (ℤ/7ℤ)^× 每个元素的幂。例如 g = 2：2¹ = 2，2² = 4，2³ = 8 ≡ 1，所以 ord 2 = 3。", "图里 2 → 4 → 1 → 2 走成一个三角形，三步回到起点。"], "code": "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G"}, {"v": "ord", "st": 3, "ess": "本质上是，元素走回 1 以后就一圈一圈重复，所以凡是让它回到 1 的步数，都是一圈长度的倍数；有限群里一定会走回 1。", "say": ["Fact 1.4.7：gⁿ = 1_G 推出 ord g 整除 n。例如 2⁶ = 64 ≡ 1，6 能被 3 整除。", "有限群里每个元素的阶有限：1_G, g, g², … 只能取有限个值，所以有两个相等，gⁱ = gʲ（i < j），于是 g^{j − i} = 1_G。"], "code": "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G"}, {"v": "ord", "st": 4, "ess": "本质上是，有限群里任何元素乘自己“群的元素个数”那么多次，都回到 1；在 1 到 6 模 7 里，这就是费马小定理。", "say": ["Theorem 1.4.9（Lagrange）：G 有限时，对任意 x ∈ G，x^{|G|} = 1_G。在 (ℤ/7ℤ)^× 里就是费马小定理 a⁶ ≡ 1 (mod 7)。", "书在第 3 章（Theorem 3.4.1）证明这个定理。"], "code": "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G"}, {"v": "sub", "st": 1, "only": [1, 2, 4], "ess": "本质上是，从群里挑出一部分元素，只要它们相乘、取逆都不跑出去，这部分自己就是一个群。", "pov": "子群就是你期望的那个样子。给出一个子群只需要给出它的元素，因为它的运算从原来的群继承。", "say": ["§1.5 Definition 1.5.1：H 是 G 的子集，并且用 G 的运算时 H 本身也是群，H 就叫 G 的子群。", "给出子群只需要给出它的元素，运算从 G 继承。", "Example 1.5.5：⟨x⟩ = {…, x⁻², x⁻¹, 1, x, x², …}，叫由 x 生成的子群。"], "code": "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}"}, {"v": "sub", "st": 2, "only": [1, 2, 4], "ess": "本质上是，2 反复乘自己只会得到 1、2、4，这三个数相乘、取逆都不跑出去，所以 {1, 2, 4} 是子群。", "say": ["图里亮着的是 ⟨2⟩：2¹ = 2，2² = 4，2³ ≡ 1，之后又从 2 开始重复，所以 ⟨2⟩ = {1, 2, 4}。", "检查它是群：任意两个相乘 mod 7 还在里面，例如 2·4 = 8 ≡ 1；1 是单位元；2 和 4 互为逆元。"], "code": "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}"}, {"v": "sub", "st": 3, "only": [1, 2, 4], "ess": "本质上是，一个子集只要缺了逆元、对运算不封闭、或者没有单位元，三样里缺一样就不是子群。", "say": ["右下表是 ℤ 里的反例：{0, 1, 2, …} 不是子群，因为 1 的逆元 −1 不在里面。", "立方数 {…, −8, −1, 0, 1, 8, …} 不是子群，因为对加法不封闭，例如 1 + 8 = 9 不是立方数。", "空集不是子群，因为它没有单位元。"], "code": "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}"}, {"v": "small", "rows": [0, 1, 2, 4, 6], "ess": "本质上是，把元素不超过 10 个的群全列出来，换名字后相同的只算一个；元素个数是素数时只有一个群。", "pov": "这张表只是列着玩的。ℤ/2ℤ × ℤ/3ℤ 没有单独列出，因为中国剩余定理说明它就是 ℤ/6ℤ。", "say": ["§1.6 列出阶不超过 10 的所有群，同构的群算作同一个。", "阶 1：只有平凡群。阶 2、3、5、7：只有 ℤ/2ℤ、ℤ/3ℤ、ℤ/5ℤ、ℤ/7ℤ。"], "code": "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈"}, {"v": "small", "rows": [3], "ess": "本质上是，两个群并排放在一起，逐个分量做运算，就得到一个更大的群；四个元素的群只有两种，区别在于有没有一个元素要加四次才回到 0。", "say": ["两个群 G、H 的积 G × H 的元素是对 (g, h)，运算逐分量做：(g, h)(g′, h′) = (gg′, hh′)。", "阶 4 有两个：ℤ/4ℤ 和 Klein 四元群 ℤ/2ℤ × ℤ/2ℤ。后者四个元素 (0, 0)、(1, 0)、(0, 1)、(1, 1) 每个加两次都回到 (0, 0)，而 ℤ/4ℤ 的 1 要加四次，所以两者不同构。"], "code": "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈"}, {"v": "small", "rows": [5], "ess": "本质上是，六个元素的群有两个：一个可交换的 ℤ/6ℤ，一个不可交换的 S₃；正三角形的六个对称就是 S₃。", "say": ["中国剩余定理在这里是说：⟦n \\bmod 6⟧ 送到 ⟦(n \\bmod 2,\\ n \\bmod 3)⟧ 是一一对应。例：⟦0 \\to (0, 0)⟧，⟦1 \\to (1, 1)⟧，⟦2 \\to (0, 2)⟧，⟦3 \\to (1, 0)⟧，⟦4 \\to (0, 1)⟧，⟦5 \\to (1, 2)⟧，六个余数对各出现一次。", "阶 6 有两个：ℤ/6ℤ 和 S₃，S₃ 是第一个非阿贝尔群。ℤ/2ℤ × ℤ/3ℤ 没有单独列出，因为由中国剩余定理它就是 ℤ/6ℤ。", "二面体群 D₂ₙ 是正 n 边形的全部对称：n 个旋转和 n 个翻转，共 2n 个元素。D₆ 是正三角形的 6 个对称；它们重新排列三个顶点，正好是 S₃ 的 6 个置换，所以 D₆ ≅ S₃。"], "code": "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈"}, {"v": "small", "rows": [7], "ess": "本质上是，八个元素的群有五个，其中两个不可交换；四元数群 Q₈ 由满足 i² = j² = k² = ijk = −1 的八个元素组成。", "say": ["阶 8 有五个：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，二面体群 D₈，四元数群 Q₈；后两个不是阿贝尔群。", "Q₈ 的八个元素是 ±1, ±i, ±j, ±k，满足 ⟦i^2 = j^2 = k^2 = ijk = -1⟧。"], "code": "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈"}, {"v": "small", "rows": [8, 9], "ess": "本质上是，九个元素的群和十个元素的群各只有两个。", "say": ["阶 9 有两个：ℤ/9ℤ 和 ℤ/3ℤ × ℤ/3ℤ。", "阶 10 有两个：ℤ/10ℤ ≅ ℤ/5ℤ × ℤ/2ℤ，以及非阿贝尔的 D₁₀。"], "code": "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈"}, {"v": "why", "st": 1, "hot": ["a2", "a3", "a4"], "ess": "本质上是，群的定义只留下“能结合、能撤销”：结合律让逆元唯一，单位元和逆元让每一步都能撤回。", "pov": "定义一种新对象时，要在两头之间取平衡：结构要够多，对象才好用；结构又不能太多，否则满足条件的对象太少。逆元带来大量的对称：没有逆元时，就像正整数那样，有些元素比另一些“大”。习题 1F 说明群是对称群的影子，这把“群非常对称”这句话说准确了。", "say": ["§1.7 解释为什么群的定义只要这几条。定义新对象时要取平衡：要求太少，对象不好用；要求太多，满足条件的对象太少。", "结合律：让逆元唯一（证明里用到了 h′(gh) = (h′g)h），而且大多数自然出现的运算本来就满足它。", "单位元和逆元：让每一步运算都能撤销，乘了 g 再乘 g⁻¹ 就回到原处。"], "code": "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理"}, {"v": "why", "st": 2, "hot": [], "ess": "本质上是，群故意不要求交换律，因为很多重要的群（例如矩阵乘法）不满足它；而且每个群都能看成一组置换。", "say": ["不要求交换律：很多重要的群不满足交换律，例如 Sₙ、D₂ₙ，以及 GLₙ(ℝ)，也就是 n × n 可逆实矩阵在矩阵乘法下组成的群。", "逆元带来大量对称；没有逆元时，就像正整数那样，有些元素比另一些“大”。", "作者还指出，置换群只是群的“影子”。习题 1F 的 Cayley 定理把这句话说准确：每个群都同构于某个置换群的子群。"], "code": "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理"}];
+  function fig(A, root, v, st) {
+    if (v === "def" && st === 1) { var X = function (n) { return 90 + (n + 4) * 52; }; LINE(A, root, "M60 140 H560", MU, 1.5); for (var n = -4; n <= 5; n++) { DOT(A, root, X(n), 140, AC, false, 5); T(A, root, X(n), 166, String(n), { code: true, anchor: "middle", size: 12 }); } T(A, root, 60, 110, "(ℤ, +)：无限长的一条线", { bold: true, color: AC });
+ var c = [760, 250], R = 110; A.mk("circle", { cx: c[0], cy: c[1], r: R, fill: "none", stroke: MU }, root); for (var k = 0; k < 6; k++) { var a = Math.PI / 2 - k * Math.PI / 3; DOT(A, root, c[0] + R * Math.cos(a), c[1] - R * Math.sin(a), WM, false, 6); T(A, root, c[0] + 1.25 * R * Math.cos(a), c[1] - 1.25 * R * Math.sin(a) + 5, String(k), { code: true, anchor: "middle", bold: true }); } T(A, root, 640, 110, "ℤ/6ℤ：走一圈回到 0", { bold: true, color: WM });
+      return; }
+    if (v === "def" && st === 2) { var X = function (n) { return 480 + n * 70; }; LINE(A, root, "M100 240 H860", MU, 1.5); for (var n = -5; n <= 5; n++) { LINE(A, root, "M" + X(n) + " 234 V246", MU, 1.5); T(A, root, X(n), 270, String(n), { code: true, anchor: "middle" }); }
+ DOT(A, root, X(0), 240, GD, false, 8); T(A, root, X(0), 210, "单位元 0", { anchor: "middle", color: GD, bold: true });
+ A.mk("path", { d: "M" + X(3) + " 230 Q" + X(0) + " 120 " + X(-3) + " 230", fill: "none", stroke: WM, "stroke-width": 2, "stroke-dasharray": "5 4" }, root); DOT(A, root, X(3), 240, AC, false, 7); DOT(A, root, X(-3), 240, WM, false, 7); T(A, root, X(3), 300, "a = 3", { code: true, anchor: "middle", color: AC }); T(A, root, X(-3), 300, "−a = −3", { code: true, anchor: "middle", color: WM });
+ T(A, root, 100, 380, "a 和 −a 关于 0 对称：3 + (−3) = 0", { code: true, bold: true });
+      return; }
+    if (v === "def" && st === 3) { var X = function (x) { return 480 + Math.log(x) / Math.log(2) * 120; }; LINE(A, root, "M100 240 H860", MU, 1.5); [0.125, 0.25, 0.5, 1, 2, 4, 8].forEach(function (x) { LINE(A, root, "M" + X(x) + " 234 V246", MU, 1.5); T(A, root, X(x), 270, x >= 1 ? String(x) : "1/" + (1 / x), { code: true, anchor: "middle" }); });
+ DOT(A, root, X(1), 240, GD, false, 8); T(A, root, X(1), 210, "单位元 1", { anchor: "middle", color: GD, bold: true });
+ [[4, AC], [2, WM]].forEach(function (q, i) { A.mk("path", { d: "M" + X(q[0]) + " 230 Q" + X(1) + " " + (150 - i * 40) + " " + X(1 / q[0]) + " 230", fill: "none", stroke: q[1], "stroke-width": 2, "stroke-dasharray": "5 4" }, root); });
+ T(A, root, 100, 380, "x 和 1/x 关于 1 对称（横轴按倍数画）：4 · 1/4 = 1，2 · 1/2 = 1", { code: true, bold: true });
+      return; }
+    if (v === "def" && st === 4) { oldDraw(A, root, OLD[0]);
+      return; }
+    if (v === "def" && st === 5) { oldDraw(A, root, OLD[1]);
+      return; }
+    if (v === "def" && st === 6) { A.mk("ellipse", { cx: 230, cy: 240, rx: 170, ry: 130, fill: "var(--good)", "fill-opacity": 0.08, stroke: GD, "stroke-width": 2 }, root); T(A, root, 100, 110, "G", { code: true, bold: true, color: GD }); DOT(A, root, 170, 210, INK, false, 6); DOT(A, root, 250, 300, INK, false, 6); DOT(A, root, 300, 220, GD, false, 8);
+ T(A, root, 160, 200, "g", { code: true }); T(A, root, 240, 325, "h", { code: true }); T(A, root, 310, 210, "g ⋆ h", { code: true, color: GD, bold: true }); A.arrow(root, "M178 214 L292 220"); A.arrow(root, "M256 296 L296 228");
+ A.mk("ellipse", { cx: 640, cy: 240, rx: 150, ry: 110, fill: "var(--bad)", "fill-opacity": 0.06, stroke: BD, "stroke-width": 2 }, root); T(A, root, 530, 120, "奇数", { bold: true, color: BD }); DOT(A, root, 600, 220, INK, false, 6); DOT(A, root, 660, 280, INK, false, 6); DOT(A, root, 850, 230, BD, false, 8);
+ T(A, root, 588, 210, "3", { code: true }); T(A, root, 650, 305, "5", { code: true }); T(A, root, 860, 220, "8：跑出去了", { code: true, color: BD, bold: true }); A.arrow(root, "M608 222 L840 230"); A.arrow(root, "M668 278 L840 236");
+      return; }
+    if (v === "def" && st === 7) { A.chip(root, 120, 120, "3", "found"); A.chip(root, 120, 300, "5", "found"); A.chip(root, 520, 120, "3 + 5", "new"); A.chip(root, 520, 300, "5 + 3", "new"); A.arrow(root, "M170 133 L510 133"); A.arrow(root, "M170 313 L510 313"); A.arrow(root, "M560 160 L560 290", "warm"); A.arrow(root, "M580 290 L580 160", "warm");
+ T(A, root, 600, 230, "都等于 8：(ℤ, +) 是阿贝尔群", { code: true, bold: true, color: WM });
+      return; }
+    if (v === "def" && st === 8) { oldDraw(A, root, OLD[2]);
+      return; }
+    if (v === "def" && st === 9) { oldDraw(A, root, OLD[3]);
+      return; }
+    if (v === "def" && st === 10) { var o = [200, 260], s = 36; function P(x, y) { return [o[0] + x * s, o[1] - y * s]; } for (var i = -3; i <= 3; i++) { var a = P(i, -3), b = P(i, 3); LINE(A, root, "M" + a.join(" ") + " L" + b.join(" "), MU, 0.6); var c = P(-3, i), d = P(3, i); LINE(A, root, "M" + c.join(" ") + " L" + d.join(" "), MU, 0.6); }
+ A.mk("rect", { x: o[0], y: o[1] - s, width: s, height: s, fill: "var(--accent)", "fill-opacity": 0.35, stroke: AC }, root); A.arrow(root, "M360 250 L470 250"); T(A, root, 415, 236, "乘这个矩阵", { anchor: "middle", size: 12 });
+ var o2 = [640, 300]; LINE(A, root, "M" + (o2[0] - 90) + " " + (o2[1] + 180) + " L" + (o2[0] + 90) + " " + (o2[1] - 180), WM, 4); DOT(A, root, o2[0], o2[1], INK, false, 5);
+ T(A, root, 720, 150, "整个平面压成一条线", { color: WM, bold: true }); T(A, root, 720, 184, "面积变成 0：撤销不回来", { color: MU });
+      return; }
+    if (v === "def" && st === 11) { var c = [250, 240], R = 150; A.mk("circle", { cx: c[0], cy: c[1], r: R, fill: "none", stroke: MU, "stroke-width": 1.5 }, root); LINE(A, root, "M" + (c[0] - 180) + " " + c[1] + " H" + (c[0] + 180) + " M" + c[0] + " " + (c[1] - 180) + " V" + (c[1] + 180), MU, 1);
+ [[0.5, AC, "z₁"], [0.9, WM, "z₂"], [1.4, GD, "z₁z₂"], [-0.5, BD, "1/z₁"], [0, INK, "1"]].forEach(function (q) { var x = c[0] + R * Math.cos(q[0]), y = c[1] - R * Math.sin(q[0]); LINE(A, root, "M" + c[0] + " " + c[1] + " L" + x.toFixed(1) + " " + y.toFixed(1), q[1], 2); DOT(A, root, x, y, q[1], false, 6); T(A, root, c[0] + (R + 18) * Math.cos(q[0]), c[1] - (R + 18) * Math.sin(q[0]) + 5, q[2], { code: true, color: q[1], bold: true }); });
+ lab(A, root, 480, 160, "乘法 = 转角相加：0.5 + 0.9 = 1.4", INK); T(A, root, 480, 194, "长度都是 1：乘完还在圆上", { color: MU }); T(A, root, 480, 224, "1/z₁：反着转同样的角", { color: BD });
+      return; }
+    if (v === "def" && st === 12) { var c = [260, 240], R = 140; A.mk("circle", { cx: c[0], cy: c[1], r: R, fill: "none", stroke: MU }, root); for (var k = 0; k < 12; k++) { var a = Math.PI / 2 - k * Math.PI / 6; DOT(A, root, c[0] + R * Math.cos(a), c[1] - R * Math.sin(a), k === 9 || k === 2 ? WM : AC, false, k === 9 || k === 2 ? 7 : 4); T(A, root, c[0] + 1.18 * R * Math.cos(a), c[1] - 1.18 * R * Math.sin(a) + 5, String(k), { code: true, anchor: "middle", size: 12 }); }
+ var d = ""; for (var t = 9; t <= 14; t += 0.1) { var a = Math.PI / 2 - t * Math.PI / 6; d += (d ? " L" : "M") + (c[0] + 0.82 * R * Math.cos(a)).toFixed(1) + " " + (c[1] - 0.82 * R * Math.sin(a)).toFixed(1); } A.mk("path", { d: d, fill: "none", stroke: WM, "stroke-width": 3 }, root);
+ lab(A, root, 500, 160, "ℤ/12ℤ：9 + 5 = 14 ≡ 2", WM, { code: true }); T(A, root, 500, 194, "过了 12 就从 0 重新开始", { color: MU });
+      return; }
+    if (v === "def" && st === 13) { function tbl(x0, n, title, col) { T(A, root, x0, 90, title, { bold: true, color: col }); for (var a = 1; a < n; a++) for (var b = 1; b < n; b++) { var v = a * b % n; A.mk("rect", { x: x0 + (b - 1) * 38, y: 100 + (a - 1) * 38, width: 36, height: 36, fill: v === 0 ? "var(--bad)" : "var(--panel)", "fill-opacity": v === 0 ? 0.4 : 1, stroke: MU }, root); T(A, root, x0 + (b - 1) * 38 + 18, 100 + (a - 1) * 38 + 24, String(v), { code: true, anchor: "middle", size: 13 }); } }
+ tbl(100, 5, "模 5：表里没有 0", GD); tbl(520, 6, "模 6：出现 0（红）", BD); T(A, root, 100, 330, "第 a 行第 b 列是 a × b 的余数", { color: MU });
+      return; }
+    if (v === "def" && st === 14) { var o = [160, 300], s = 50; function P(x, y) { return [o[0] + x * s, o[1] - y * s]; } function poly(pts, c, f) { A.mk("path", { d: "M" + pts.map(function (p) { return P(p[0], p[1]).join(" "); }).join(" L") + " Z", fill: c, "fill-opacity": f, stroke: c, "stroke-width": 2 }, root); }
+ poly([[0, 0], [1, 0], [1, 1], [0, 1]], AC, 0.3); A.arrow(root, "M240 220 L330 180"); T(A, root, 285, 180, "A", { code: true, bold: true });
+ o = [360, 300]; poly([[0, 0], [2, 0.5], [2.5, 2.5], [0.5, 2]], WM, 0.25); A.arrow(root, "M520 180 L610 220", "warm"); T(A, root, 565, 180, "A⁻¹", { code: true, bold: true, color: WM });
+ o = [640, 300]; poly([[0, 0], [1, 0], [1, 1], [0, 1]], AC, 0.3); T(A, root, 640, 360, "det A ≠ 0：变形之后还能变回来", { bold: true });
+      return; }
+    if (v === "def" && st === 15) { var o = [200, 320], s = 120; function P(x, y) { return [o[0] + x * s, o[1] - y * s]; } [[[0, 0], [1, 0], [1, 1], [0, 1]], [[0, 0], [1, 0], [2, 1], [1, 1]]].forEach(function (q, i) { A.mk("path", { d: "M" + q.map(function (p) { return P(p[0], p[1]).join(" "); }).join(" L") + " Z", fill: i ? WM : AC, "fill-opacity": i ? 0.2 : 0.35, stroke: i ? WM : AC, "stroke-width": 2 }, root); });
+ T(A, root, P(0.5, 0.5)[0], P(0.5, 0.5)[1] + 5, "面积 1", { anchor: "middle", bold: true }); T(A, root, P(1.5, 0.5)[0], P(1.5, 0.5)[1] + 5, "面积还是 1", { anchor: "middle", bold: true, color: WM });
+ lab(A, root, 600, 170, "det = 1 · 1 − 1 · 0 = 1", WM, { code: true }); T(A, root, 600, 204, "上边推过去，底和高都没变", { color: MU });
+      return; }
+    if (v === "def" && st === 16) { var Y = [110, 180, 250, 320], tau = [2, 4, 1, 3]; [100, 330, 560].forEach(function (x) { for (var i = 0; i < 4; i++) { A.mk("circle", { cx: x, cy: Y[i], r: 18, fill: "var(--panel)", stroke: MU }, root); T(A, root, x, Y[i] + 5, String(i + 1), { code: true, anchor: "middle", bold: true }); } });
+ for (var i = 0; i < 4; i++) { A.arrow(root, "M120 " + Y[i] + " L310 " + Y[tau[i] - 1]); A.arrow(root, "M350 " + Y[tau[i] - 1] + " L540 " + Y[i], "warm"); }
+ T(A, root, 215, 380, "τ：1→2, 2→4, 3→1, 4→3", { code: true, anchor: "middle", color: AC }); T(A, root, 445, 380, "τ⁻¹：箭头反过来", { anchor: "middle", color: WM }); T(A, root, 640, 220, "τ⁻¹ ∘ τ = 恒等置换", { code: true, bold: true });
+      return; }
+    if (v === "def" && st === 17) { var c = [260, 240], R = 140; var P = function (k) { var a = k * 2 * Math.PI / 5; return [c[0] + R * Math.cos(a), c[1] - R * Math.sin(a)]; }; A.mk("path", { d: "M" + [0, 1, 2, 3, 4].map(function (k) { return P(k).join(" "); }).join(" L") + " Z", fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2 }, root);
+ for (var k = 0; k < 5; k++) { var p = P(k); DOT(A, root, p[0], p[1], INK, false, 5); T(A, root, c[0] + 1.18 * (p[0] - c[0]), c[1] + 1.18 * (p[1] - c[1]) + 5, "A" + "₁₂₃₄₅"[k], { code: true, anchor: "middle", bold: true }); }
+ LINE(A, root, "M" + (c[0] - 170) + " " + c[1] + " H" + (c[0] + 190), WM, 2, "6 4"); T(A, root, c[0] - 170, c[1] - 10, "s：沿 OA₁ 翻转", { color: WM, bold: true });
+ A.mk("path", { d: "M" + (c[0] + 60) + " " + (c[1] - 10) + " A60 60 0 0 0 " + (c[0] + 60 * Math.cos(1.256)).toFixed(1) + " " + (c[1] - 60 * Math.sin(1.256)).toFixed(1), fill: "none", stroke: GD, "stroke-width": 2.5 }, root); T(A, root, c[0] + 50, c[1] - 70, "r：转 72°", { color: GD, bold: true });
+ lab(A, root, 500, 160, "D₁₀：5 个旋转 + 5 个翻转", INK, { code: true });
+      return; }
+    if (v === "def" && st === 18) { var L = [["1", [1, 2, 3, 4, 5]], ["r", [5, 1, 2, 3, 4]], ["s", [1, 5, 4, 3, 2]], ["sr", [5, 4, 3, 2, 1]], ["rs", [2, 1, 5, 4, 3]]];
+ L.forEach(function (q, j) { var c = [110 + j * 185, 230], R = 70; var P = function (k) { var a = k * 2 * Math.PI / 5; return [c[0] + R * Math.cos(a), c[1] - R * Math.sin(a)]; }; A.mk("path", { d: "M" + [0, 1, 2, 3, 4].map(function (k) { return P(k).join(" "); }).join(" L") + " Z", fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 1.5 }, root); for (var k = 0; k < 5; k++) { var p = P(k); T(A, root, c[0] + 1.3 * (p[0] - c[0]), c[1] + 1.3 * (p[1] - c[1]) + 5, String(q[1][k]), { code: true, anchor: "middle", size: 13 }); } T(A, root, c[0], c[1] + 6, q[0], { code: true, anchor: "middle", bold: true, size: 18, color: WM }); });
+ T(A, root, 60, 380, "sr 和 rs 不一样：D₁₀ 不交换", { bold: true, color: BD });
+      return; }
+    if (v === "def" && st === 19) { var c = [260, 240], R = 130; var P = function (k) { var a = k * Math.PI / 3; return [c[0] + R * Math.cos(a), c[1] - R * Math.sin(a)]; }; A.mk("path", { d: "M" + [0, 1, 2, 3, 4, 5].map(function (k) { return P(k).join(" "); }).join(" L") + " Z", fill: "var(--warm)", "fill-opacity": 0.12, stroke: WM, "stroke-width": 2 }, root);
+ for (var k = 0; k < 6; k++) { var p = P(k); LINE(A, root, "M" + c[0] + " " + c[1] + " L" + p[0].toFixed(1) + " " + p[1].toFixed(1), MU, 1, "3 4"); DOT(A, root, p[0], p[1], INK, false, 5); }
+ for (var k = 0; k < 3; k++) { var a = k * Math.PI / 3 + Math.PI / 6; LINE(A, root, "M" + (c[0] - 170 * Math.cos(a)).toFixed(1) + " " + (c[1] + 170 * Math.sin(a)).toFixed(1) + " L" + (c[0] + 170 * Math.cos(a)).toFixed(1) + " " + (c[1] - 170 * Math.sin(a)).toFixed(1), GD, 1.5, "6 4"); }
+ lab(A, root, 480, 160, "6 个旋转 + 6 条对称轴上的翻转 = 12", WM); T(A, root, 480, 194, "虚线：两类对称轴（过顶点、过边的中点）", { color: MU });
+      return; }
+    if (v === "def" && st === 20) { var X = function (a) { return 160 + a * 120; }, Y = function (b) { return 320 - b * 100; }; for (var a = 0; a < 2; a++) for (var b = 0; b < 3; b++) { DOT(A, root, X(a), Y(b), AC, false, 7); T(A, root, X(a) + 14, Y(b) + 5, "(" + a + ", " + b + ")", { code: true, size: 12 }); }
+ T(A, root, 160, 380, "第一分量 ∈ ℤ/2ℤ", { color: MU }); T(A, root, 60, 110, "第二分量 ∈ ℤ/3ℤ", { color: MU });
+ lab(A, root, 520, 170, "(1, 2) · (1, 2) = (1 + 1, 2 + 2) = (0, 1)", WM, { code: true }); T(A, root, 520, 204, "两个分量各自在自己的群里算", { color: MU });
+      return; }
+    if (v === "def" && st === 21) { A.mk("circle", { cx: 300, cy: 240, r: 26, fill: "var(--accent)", "fill-opacity": 0.3, stroke: AC, "stroke-width": 2 }, root); T(A, root, 300, 246, "1", { code: true, anchor: "middle", bold: true });
+ A.mk("path", { d: "M322 226 C400 160 420 320 322 256", fill: "none", stroke: WM, "stroke-width": 2 }, root); T(A, root, 430, 246, "1 ⋆ 1 = 1", { code: true, color: WM, bold: true });
+ T(A, root, 200, 360, "单位元、逆元、结合律都自动成立", { color: MU });
+      return; }
+    if (v === "def" && st === 22) { A.grid(root, 160, 60, [["?", "?", "?"], ["?", "?", "?"], ["?", "?", "?"], ["?", "?", "?"]], { title: "逐条检查", rows: ["(a) 奇分母，+", "(b) 分母 ≤ 2，+", "(c) 分母 ≤ 2，×", "(d) 非负整数，+"], cols: ["封闭", "单位元", "逆元"], cws: [90, 90, 90] });
+ T(A, root, 160, 330, "三列都满足才是群", { color: MU });
+      return; }
+    if (v === "uniq" && st === 1) { function row(y, lab0, items, c) { T(A, root, 100, y + 30, lab0, { code: true, bold: true, color: c, size: 18 }); items.forEach(function (t, i) { A.mk("rect", { x: 200 + i * 70, y: y, width: 60, height: 46, rx: 8, fill: c, "fill-opacity": 0.2, stroke: c }, root); T(A, root, 230 + i * 70, y + 30, t, { code: true, anchor: "middle", bold: true }); }); }
+ row(110, "g³ =", ["g", "g", "g"], AC); row(220, "g⁻² =", ["g⁻¹", "g⁻¹"], WM); row(330, "abc =", ["a", "b", "c"], GD); T(A, root, 520, 360, "括号放哪都一样，所以不写", { color: GD });
+      return; }
+    if (v === "uniq" && st === 2) { A.mk("rect", { x: 80, y: 120, width: 260, height: 200, rx: 14, fill: "var(--accent)", "fill-opacity": 0.1, stroke: AC, "stroke-width": 2 }, root); ["结合律", "单位元", "逆元"].forEach(function (t, i) { T(A, root, 210, 175 + i * 50, t, { anchor: "middle", bold: true }); });
+ A.arrow(root, "M350 220 L470 220"); T(A, root, 410, 206, "只用这三条", { anchor: "middle", size: 12 });
+ ["单位元唯一", "逆元唯一", "(g⁻¹)⁻¹ = g", "(ab)⁻¹ = b⁻¹a⁻¹", "左乘是双射"].forEach(function (t, i) { A.chip(root, 500, 110 + i * 52, t, "found"); });
+      return; }
+    if (v === "uniq" && st === 3) { [["(a)", "单位元唯一", AC], ["(b)", "逆元唯一", WM], ["(c)", "(g⁻¹)⁻¹ = g", GD]].forEach(function (q, i) { A.mk("rect", { x: 120 + i * 260, y: 180, width: 220, height: 90, rx: 12, fill: q[2], "fill-opacity": 0.12, stroke: q[2], "stroke-width": 2 }, root); T(A, root, 230 + i * 260, 215, q[0], { code: true, anchor: "middle", bold: true, color: q[2] }); T(A, root, 230 + i * 260, 248, q[1], { code: true, anchor: "middle", bold: true }); });
+      return; }
+    if (v === "uniq" && st === 4) { A.chip(root, 380, 100, "1 ⋆ 1′", "new"); A.chip(root, 150, 300, "1", "found"); A.chip(root, 650, 300, "1′", "found"); A.arrow(root, "M380 130 L190 290"); A.arrow(root, "M460 130 L650 290", "warm");
+ T(A, root, 200, 200, "1′ 是单位元：乘它不变", { color: AC, bold: true }); T(A, root, 560, 200, "1 是单位元：乘它不变", { color: WM, bold: true }); T(A, root, 330, 380, "同一个东西等于两边 ⇒ 1 = 1′", { code: true, bold: true });
+      return; }
+    if (v === "uniq" && st === 5) { function seq(y, groups, note, c) { var x = 120; groups.forEach(function (g) { A.mk("rect", { x: x - 6, y: y - 6, width: g.length * 70 + 2, height: 58, rx: 12, fill: "none", stroke: c, "stroke-width": 2, "stroke-dasharray": "6 4" }, root); g.forEach(function (t) { A.mk("rect", { x: x, y: y, width: 60, height: 46, rx: 8, fill: "var(--panel)", stroke: MU }, root); T(A, root, x + 30, y + 30, t, { code: true, anchor: "middle", bold: true }); x += 70; }); x += 20; }); T(A, root, x + 20, y + 30, note, { color: c, bold: true }); }
+ seq(130, [["h′"], ["g", "h"]], "gh = 1：结果是 h′", AC); seq(280, [["h′", "g"], ["h"]], "h′g = 1：结果是 h", WM); T(A, root, 120, 400, "同一串 h′ g h，只是括号挪了位置（结合律）⇒ h′ = h", { code: true, bold: true });
+      return; }
+    if (v === "uniq" && st === 6) { A.chip(root, 150, 200, "g", "found"); A.chip(root, 600, 200, "g⁻¹", "new"); A.arrow(root, "M200 205 L590 205"); A.arrow(root, "M590 230 L200 230", "warm"); T(A, root, 400, 190, "取逆元", { anchor: "middle", color: AC, bold: true }); T(A, root, 400, 260, "再取逆元：回到 g", { anchor: "middle", color: WM, bold: true });
+      return; }
+    if (v === "uniq" && st === 7) { var x = 100; ["a", "b", "b⁻¹", "a⁻¹"].forEach(function (t, i) { A.mk("rect", { x: x, y: 160, width: 70, height: 50, rx: 8, fill: i < 2 ? "var(--accent)" : "var(--warm)", "fill-opacity": 0.25, stroke: i < 2 ? AC : WM }, root); T(A, root, x + 35, 192, t, { code: true, anchor: "middle", bold: true }); x += 80; });
+ A.mk("path", { d: "M215 215 Q300 290 385 215", fill: "none", stroke: GD, "stroke-width": 2.5 }, root); T(A, root, 300, 290, "b b⁻¹ = 1，先消掉", { anchor: "middle", color: GD, bold: true }); A.mk("path", { d: "M135 215 Q300 360 465 215", fill: "none", stroke: GD, "stroke-width": 2, "stroke-dasharray": "5 4" }, root); T(A, root, 300, 370, "然后 a a⁻¹ = 1", { anchor: "middle", color: GD });
+ T(A, root, 560, 190, "后做的 b 要先撤销，所以 b⁻¹ 在前", { bold: true });
+      return; }
+    if (v === "mul3" && st === 1) { var X = function (n) { return 120 + (n + 3) * 56; }; LINE(A, root, "M90 140 H560", MU, 1.2); LINE(A, root, "M90 320 H560", MU, 1.2); for (var n = -3; n <= 5; n++) { DOT(A, root, X(n), 140, AC, false, 5); T(A, root, X(n), 120, String(n), { code: true, anchor: "middle", size: 12 }); var hit = n % 2 === 0; DOT(A, root, X(n), 320, hit ? WM : BD, !hit, 6); T(A, root, X(n), 346, String(n), { code: true, anchor: "middle", size: 12, color: hit ? INK : BD }); }
+ for (var m = -1; m <= 2; m++) A.arrow(root, "M" + X(m) + " 148 L" + X(2 * m) + " 312");
+ lab(A, root, 600, 170, "x ↦ 2x：不同的 x 去不同的地方（单射）", AC, { code: true }); lab(A, root, 600, 204, "红圈（奇数）没人到：不是满射", BD);
+      return; }
+    if (v === "mul3" && st === 2) { oldDraw(A, root, OLD[6]);
+      return; }
+    if (v === "mul3" && st === 3) { oldDraw(A, root, OLD[7]);
+      return; }
+    if (v === "mul3" && st === 4) { T(A, root, 200, 200, "g x = g y", { code: true, bold: true, size: 34 }); LINE(A, root, "M196 180 L232 208 M340 180 L376 208", BD, 3);
+ A.arrow(root, "M300 230 L300 300"); T(A, root, 240, 350, "x = y", { code: true, bold: true, size: 34, color: GD });
+ T(A, root, 520, 200, "两边左乘 g⁻¹", { color: MU }); T(A, root, 520, 230, "g 被划掉", { color: BD, bold: true });
+      return; }
+    if (v === "mul3" && st === 5) { A.grid(root, 200, 80, [["ab", "a + b"], ["1", "0"], ["g⁻¹", "−g"], ["gⁿ", "ng"]], { title: "同一个群的两种写法", rows: ["运算", "单位元", "逆元", "重复 n 次"], cols: ["乘法记号", "加法记号"], cws: [120, 120], hiCols: [1] });
+ T(A, root, 600, 180, "用 + 记的群几乎都交换", { color: MU });
+      return; }
+    if (v === "iso" && st === 1) { oldDraw(A, root, OLD[8]);
+      return; }
+    if (v === "iso" && st === 2) { A.chip(root, 100, 110, "g₁, g₂", "found"); A.chip(root, 100, 300, "g₁ ⋆ g₂", "found"); A.chip(root, 560, 110, "φ(g₁), φ(g₂)", "new"); A.chip(root, 560, 300, "φ(g₁) ∗ φ(g₂)", "new");
+ A.arrow(root, "M150 140 L150 290"); A.arrow(root, "M620 140 L620 290", "warm"); A.arrow(root, "M200 123 L550 123"); A.arrow(root, "M220 313 L550 313");
+ T(A, root, 160, 220, "在 G 里算 ⋆", { color: AC }); T(A, root, 630, 220, "在 H 里算 ∗", { color: WM }); T(A, root, 380, 108, "φ", { code: true, bold: true }); T(A, root, 380, 298, "φ", { code: true, bold: true });
+ T(A, root, 200, 400, "先算再送过去 = 先送过去再算", { bold: true });
+      return; }
+    if (v === "iso" && st === 3) { var X = function (n) { return 480 + n * 60; }; LINE(A, root, "M120 160 H840", MU, 1.2); LINE(A, root, "M120 320 H840", MU, 1.2); for (var n = -5; n <= 5; n++) { T(A, root, X(n), 186, String(n), { code: true, anchor: "middle", size: 12 }); T(A, root, X(n), 346, String(n), { code: true, anchor: "middle", size: 12 }); }
+ [[2, AC], [3, WM], [5, GD]].forEach(function (q) { DOT(A, root, X(q[0]), 160, q[1], false, 6); DOT(A, root, X(-q[0]), 320, q[1], false, 6); A.arrow(root, "M" + X(q[0]) + " 168 L" + X(-q[0]) + " 312", q[1] === WM ? "warm" : ""); });
+ T(A, root, 120, 120, "(d) x ↦ −x：2 + 3 = 5 送过去变成 (−2) + (−3) = −5", { code: true, bold: true });
+      return; }
+    if (v === "iso" && st === 4) { oldDraw(A, root, OLD[9]);
+      return; }
+    if (v === "iso" && st === 5) { oldDraw(A, root, OLD[10]);
+      return; }
+    if (v === "iso" && st === 6) { var c = [260, 240], R = 120, V = [1, 2, 4, 3]; A.mk("circle", { cx: c[0], cy: c[1], r: R, fill: "none", stroke: MU }, root); V.forEach(function (v, k) { var a = Math.PI / 2 - k * Math.PI / 2, x = c[0] + R * Math.cos(a), y = c[1] - R * Math.sin(a); A.mk("circle", { cx: x, cy: y, r: 22, fill: "var(--panel)", stroke: AC, "stroke-width": 2 }, root); T(A, root, x, y + 5, String(v), { code: true, anchor: "middle", bold: true }); T(A, root, c[0] + 1.42 * R * Math.cos(a), c[1] - 1.42 * R * Math.sin(a) + 5, "2^" + k, { code: true, anchor: "middle", color: WM }); });
+ lab(A, root, 480, 160, "p = 5，原根 g = 2", INK); T(A, root, 480, 194, "乘 2 = 沿圈走一格，4 步回到 1", { color: MU }); T(A, root, 480, 224, "⇒ (ℤ/5ℤ)^× ≅ ℤ/4ℤ", { code: true, color: AC });
+      return; }
+    if (v === "iso" && st === 7) { A.chip(root, 100, 200, "ℤ/6ℤ", "found"); A.chip(root, 380, 200, "(ℤ/7ℤ)^×", "found"); A.chip(root, 680, 200, "ℤ/2ℤ × ℤ/3ℤ", "found"); A.arrow(root, "M180 213 L370 213"); A.arrow(root, "M500 213 L670 213");
+ A.mk("path", { d: "M140 240 Q440 360 740 240", fill: "none", stroke: WM, "stroke-width": 2.5 }, root); T(A, root, 440, 340, "复合起来：直接同构", { anchor: "middle", color: WM, bold: true }); T(A, root, 100, 130, "都算同一个群：6 阶循环群", { bold: true });
+      return; }
+    if (v === "ord" && st === 1) { [["S₃", 6, AC], ["D₁₀", 10, WM], ["(ℤ/7ℤ)^×", 6, GD], ["S₄", 24, BD]].forEach(function (q, i) { var y = 100 + i * 80; T(A, root, 180, y + 22, q[0], { code: true, anchor: "end", bold: true, color: q[2] }); for (var k = 0; k < q[1]; k++) DOT(A, root, 210 + k * 24, y + 16, q[2], false, 7); T(A, root, 210 + q[1] * 24 + 10, y + 22, "|G| = " + q[1], { code: true, color: q[2] }); });
+      return; }
+    if (v === "ord" && st === 2) { A.chip(root, 120, 150, "−1", "found"); A.chip(root, 340, 150, "1", "new"); A.arrow(root, "M170 160 L330 160"); A.arrow(root, "M330 180 L170 180", "warm"); T(A, root, 250, 140, "× (−1)", { code: true, anchor: "middle" }); T(A, root, 250, 214, "× (−1)", { code: true, anchor: "middle", color: WM }); T(A, root, 120, 260, "(−1)² = 1：ord = 2", { code: true, bold: true, color: AC });
+ var X = function (n) { return 520 + n * 60; }; LINE(A, root, "M500 330 H900", MU, 1.2); for (var n = 0; n <= 6; n++) { DOT(A, root, X(n), 330, n ? AC : GD, false, 5); T(A, root, X(n), 356, String(n), { code: true, anchor: "middle", size: 12 }); } A.arrow(root, "M" + X(6) + " 300 L" + (X(6) + 40) + " 300"); T(A, root, 520, 280, "ℤ 里 1 + 1 + ⋯ 永远回不到 0：ord 1 = ∞", { code: true, bold: true, color: WM });
+      return; }
+    if (v === "ord" && st === 3) { var c = [260, 240], R = 130; A.mk("circle", { cx: c[0], cy: c[1], r: R, fill: "none", stroke: MU }, root); var P = function (k) { var a = Math.PI / 2 - k * Math.PI / 3; return [c[0] + R * Math.cos(a), c[1] - R * Math.sin(a)]; };
+ for (var k = 0; k < 6; k++) { var p = P(k); A.mk("circle", { cx: p[0], cy: p[1], r: 20, fill: k % 2 === 0 ? "var(--warm)" : "var(--panel)", "fill-opacity": k % 2 === 0 ? 0.3 : 1, stroke: k % 2 === 0 ? WM : MU, "stroke-width": 2 }, root); T(A, root, p[0], p[1] + 5, String(k), { code: true, anchor: "middle", bold: true }); }
+ [[0, 2], [2, 4], [4, 0]].forEach(function (e) { var a = P(e[0]), b = P(e[1]); A.arrow(root, "M" + a[0].toFixed(1) + " " + a[1].toFixed(1) + " L" + b[0].toFixed(1) + " " + b[1].toFixed(1), "warm"); });
+ lab(A, root, 480, 160, "从 0 出发每次 +2：三步回到 0", WM); T(A, root, 480, 194, "其余元素自己数", { color: MU });
+      return; }
+    if (v === "ord" && st === 4) { oldDraw(A, root, OLD[11]);
+      return; }
+    if (v === "ord" && st === 5) { oldDraw(A, root, OLD[12]);
+      return; }
+    if (v === "ord" && st === 6) { oldDraw(A, root, OLD[13]);
+      return; }
+    if (v === "ord" && st === 7) { var X = function (k) { return 80 + k * 38; }; LINE(A, root, "M70 240 H760", MU, 1.2); for (var k = 0; k <= 17; k++) { var back = k % 3 === 0; DOT(A, root, X(k), 240, back ? GD : AC, false, back ? 7 : 4); T(A, root, X(k), 266, String(k), { code: true, anchor: "middle", size: 11 }); }
+ for (var q = 0; q < 5; q++) A.mk("path", { d: "M" + X(3 * q) + " 230 Q" + X(3 * q + 1.5) + " 180 " + X(3 * q + 3) + " 230", fill: "none", stroke: GD, "stroke-width": 2 }, root); T(A, root, X(16), 210, "r = 2", { code: true, color: BD, anchor: "middle" });
+ T(A, root, 80, 340, "ord 2 = 3：每 3 步回到 1（绿点）；n = 17 = 5 · 3 + 2 落在 2²，不是 1", { code: true });
+      return; }
+    if (v === "ord" && st === 8) { var pts = [[120, 300], [220, 180], [340, 120], [460, 170], [520, 290], [420, 360], [280, 360]]; pts.forEach(function (p, i) { DOT(A, root, p[0], p[1], i === 2 ? WM : AC, false, 7); T(A, root, p[0], p[1] - 14, "g" + ["⁰", "¹", "²", "³", "⁴", "⁵", "⁶"][i], { code: true, anchor: "middle", size: 12 }); if (i) A.arrow(root, "M" + pts[i - 1][0] + " " + pts[i - 1][1] + " L" + p[0] + " " + p[1]); }); A.arrow(root, "M280 360 L340 128", "warm");
+ lab(A, root, 600, 170, "G 只有有限个元素", INK); T(A, root, 600, 204, "一直乘下去，迟早撞上走过的点", { color: MU }); T(A, root, 600, 234, "gⁱ = gʲ ⇒ g^(j − i) = 1", { code: true, color: WM });
+      return; }
+    if (v === "ord" && st === 9) { oldDraw(A, root, OLD[14]);
+      return; }
+    if (v === "sub" && st === 1) { A.mk("ellipse", { cx: 330, cy: 240, rx: 260, ry: 170, fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2 }, root); A.mk("ellipse", { cx: 330, cy: 260, rx: 130, ry: 80, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM, "stroke-width": 2 }, root);
+ T(A, root, 120, 110, "GL_n(ℝ)：det ≠ 0", { code: true, bold: true, color: AC }); T(A, root, 330, 266, "SL_n(ℝ)：det = 1", { code: true, anchor: "middle", bold: true, color: WM });
+ T(A, root, 640, 220, "同一种乘法，在小集合里也构成群", { color: MU });
+      return; }
+    if (v === "sub" && st === 2) { oldDraw(A, root, OLD[15]);
+      return; }
+    if (v === "sub" && st === 3) { var X = function (n) { return 480 + n * 50; }; LINE(A, root, "M120 150 H840", MU, 1.2); LINE(A, root, "M120 320 H840", MU, 1.2); for (var n = -7; n <= 7; n++) { DOT(A, root, X(n), 320, n % 2 === 0 ? WM : MU, n % 2 !== 0, n % 2 === 0 ? 6 : 4); T(A, root, X(n), 346, String(n), { code: true, anchor: "middle", size: 11 }); }
+ for (var m = -3; m <= 3; m++) { DOT(A, root, X(m), 150, AC, false, 5); T(A, root, X(m), 130, String(m), { code: true, anchor: "middle", size: 11 }); A.arrow(root, "M" + X(m) + " 158 L" + X(2 * m) + " 312"); }
+ T(A, root, 120, 400, "上：ℤ；下：橙点是 2ℤ；x ↦ 2x 一一对应并保持加法", { code: true, bold: true });
+      return; }
+    if (v === "sub" && st === 4) { var Y = [110, 170, 230, 290]; [[120, [2, 1, 3, 4]], [400, [3, 1, 2, 4]], [680, [1, 3, 2, 4]]].forEach(function (q) { for (var i = 0; i < 4; i++) { var c = i === 3 ? WM : MU; A.mk("circle", { cx: q[0], cy: Y[i], r: 16, fill: "var(--panel)", stroke: c, "stroke-width": i === 3 ? 2.5 : 1.5 }, root); T(A, root, q[0], Y[i] + 5, String(i + 1), { code: true, anchor: "middle" }); A.mk("circle", { cx: q[0] + 140, cy: Y[i], r: 16, fill: "var(--panel)", stroke: c, "stroke-width": i === 3 ? 2.5 : 1.5 }, root); T(A, root, q[0] + 140, Y[i] + 5, String(i + 1), { code: true, anchor: "middle" }); A.arrow(root, "M" + (q[0] + 18) + " " + Y[i] + " L" + (q[0] + 122) + " " + Y[q[1][i] - 1], i === 3 ? "warm" : ""); } });
+ T(A, root, 120, 380, "n = 4：4 始终送到 4（橙），前 3 个随便排 ⇒ 就是 S₃", { code: true, bold: true });
+      return; }
+    if (v === "sub" && st === 5) { var X = function (a) { return 160 + a * 110; }, Y = function (b) { return 320 - b * 100; }; for (var a = 0; a < 3; a++) for (var b = 0; b < 3; b++) { DOT(A, root, X(a), Y(b), b === 0 ? WM : MU, b !== 0, b === 0 ? 8 : 5); } A.mk("rect", { x: X(0) - 24, y: Y(0) - 24, width: X(2) - X(0) + 48, height: 48, rx: 20, fill: "none", stroke: WM, "stroke-width": 2.5 }, root);
+ T(A, root, X(0) - 10, Y(0) + 50, "(g, 1_H)：第二分量固定为单位元", { code: true, color: WM, bold: true }); T(A, root, 60, 110, "G × H，G = H = ℤ/3ℤ", { code: true });
+ lab(A, root, 560, 200, "两个 (g, 1_H) 相乘：(gg′, 1_H)，还在这一行", INK, { code: true });
+      return; }
+    if (v === "sub" && st === 6) { A.mk("ellipse", { cx: 250, cy: 240, rx: 170, ry: 130, fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2 }, root); DOT(A, root, 250, 240, WM, false, 9); T(A, root, 250, 270, "{1_G}", { code: true, anchor: "middle", color: WM, bold: true }); T(A, root, 250, 100, "最小的子群", { anchor: "middle", color: WM });
+ A.mk("ellipse", { cx: 660, cy: 240, rx: 170, ry: 130, fill: "var(--good)", "fill-opacity": 0.2, stroke: GD, "stroke-width": 3 }, root); T(A, root, 660, 246, "G 本身", { anchor: "middle", bold: true, color: GD }); T(A, root, 660, 100, "最大的子群", { anchor: "middle", color: GD });
+      return; }
+    if (v === "sub" && st === 7) { var X = function (k) { return 480 + k * 80; }; LINE(A, root, "M120 240 H840", MU, 1.2); for (var k = -4; k <= 4; k++) { DOT(A, root, X(k), 240, k === 0 ? GD : AC, false, 7); T(A, root, X(k), 270, k === 0 ? "1" : k === 1 ? "x" : "x" + (k < 0 ? "⁻" : "") + ["", "", "²", "³", "⁴"][Math.abs(k)] + (k === -1 ? "¹" : ""), { code: true, anchor: "middle" }); if (k < 4) A.arrow(root, "M" + (X(k) + 8) + " 220 L" + (X(k + 1) - 8) + " 220"); }
+ T(A, root, 120, 160, "往右：一直乘 x；往左：一直乘 x⁻¹", { color: MU }); T(A, root, 120, 360, "有限阶时这条线会首尾接成一个圈", { bold: true, color: WM });
+      return; }
+    if (v === "sub" && st === 8) { oldDraw(A, root, OLD[16]);
+      return; }
+    if (v === "sub" && st === 9) { oldDraw(A, root, OLD[17]);
+      return; }
+    if (v === "small" && st === 1) { oldDraw(A, root, OLD[18]);
+      return; }
+    if (v === "small" && st === 2) { oldDraw(A, root, OLD[19]);
+      return; }
+    if (v === "small" && st === 3) { var c = [230, 240], R = 110; for (var k = 0; k < 4; k++) { var a = Math.PI / 2 - k * Math.PI / 2, b = Math.PI / 2 - (k + 1) * Math.PI / 2; A.mk("circle", { cx: c[0] + R * Math.cos(a), cy: c[1] - R * Math.sin(a), r: 20, fill: "var(--panel)", stroke: AC, "stroke-width": 2 }, root); T(A, root, c[0] + R * Math.cos(a), c[1] - R * Math.sin(a) + 5, String(k), { code: true, anchor: "middle", bold: true }); A.arrow(root, "M" + (c[0] + 0.8 * R * Math.cos(a - 0.3)).toFixed(1) + " " + (c[1] - 0.8 * R * Math.sin(a - 0.3)).toFixed(1) + " L" + (c[0] + 0.8 * R * Math.cos(b + 0.3)).toFixed(1) + " " + (c[1] - 0.8 * R * Math.sin(b + 0.3)).toFixed(1)); } T(A, root, 230, 410, "ℤ/4ℤ：+1 走四步回到 0", { anchor: "middle", color: AC, bold: true });
+ var P = [[560, 140, "(0,0)"], [800, 140, "(1,0)"], [560, 340, "(0,1)"], [800, 340, "(1,1)"]]; P.forEach(function (p) { A.mk("circle", { cx: p[0], cy: p[1], r: 26, fill: "var(--panel)", stroke: WM, "stroke-width": 2 }, root); T(A, root, p[0], p[1] + 5, p[2], { code: true, anchor: "middle", size: 12 }); });
+ [[0, 1], [0, 2], [0, 3]].forEach(function (e) { LINE(A, root, "M" + P[e[0]][0] + " " + P[e[0]][1] + " L" + P[e[1]][0] + " " + P[e[1]][1], WM, 2, "5 4"); }); T(A, root, 680, 410, "Klein：每个元素加两次回到 (0, 0)", { anchor: "middle", color: WM, bold: true });
+      return; }
+    if (v === "small" && st === 4) { oldDraw(A, root, OLD[20]);
+      return; }
+    if (v === "small" && st === 5) { var L = [["1", [1, 2, 3]], ["r", [3, 1, 2]], ["r²", [2, 3, 1]], ["s", [1, 3, 2]], ["sr", [3, 2, 1]], ["sr²", [2, 1, 3]]];
+ L.forEach(function (q, j) { var c = [110 + (j % 3) * 260, 140 + Math.floor(j / 3) * 170], R = 55; var P = function (k) { var a = Math.PI / 2 + k * 2 * Math.PI / 3; return [c[0] + R * Math.cos(a), c[1] - R * Math.sin(a)]; }; A.mk("path", { d: "M" + [0, 1, 2].map(function (k) { return P(k).join(" "); }).join(" L") + " Z", fill: j < 3 ? "var(--accent)" : "var(--warm)", "fill-opacity": 0.12, stroke: j < 3 ? AC : WM, "stroke-width": 1.5 }, root); for (var k = 0; k < 3; k++) { var p = P(k); T(A, root, c[0] + 1.35 * (p[0] - c[0]), c[1] + 1.35 * (p[1] - c[1]) + 5, String(q[1][k]), { code: true, anchor: "middle", size: 12 }); } T(A, root, c[0], c[1] + 6, q[0], { code: true, anchor: "middle", bold: true }); T(A, root, c[0] + 80, c[1] + 6, "↔ " + q[1].join(""), { code: true, size: 12, color: MU }); });
+      return; }
+    if (v === "small" && st === 6) { oldDraw(A, root, OLD[21]);
+      return; }
+    if (v === "small" && st === 7) { var c = [260, 240], R = 120; var P = [["i", Math.PI / 2], ["j", Math.PI / 2 - 2.094], ["k", Math.PI / 2 + 2.094]].map(function (q) { return [c[0] + R * Math.cos(q[1]), c[1] - R * Math.sin(q[1]), q[0]]; });
+ P.forEach(function (p) { A.mk("circle", { cx: p[0], cy: p[1], r: 26, fill: "var(--panel)", stroke: AC, "stroke-width": 2 }, root); T(A, root, p[0], p[1] + 6, p[2], { code: true, anchor: "middle", bold: true, size: 18 }); });
+ [[0, 1], [1, 2], [2, 0]].forEach(function (e) { var a = P[e[0]], b = P[e[1]]; var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2; A.arrow(root, "M" + (a[0] + 0.25 * (b[0] - a[0])).toFixed(1) + " " + (a[1] + 0.25 * (b[1] - a[1])).toFixed(1) + " L" + (a[0] + 0.75 * (b[0] - a[0])).toFixed(1) + " " + (a[1] + 0.75 * (b[1] - a[1])).toFixed(1)); });
+ lab(A, root, 480, 150, "顺着箭头乘：ij = k，jk = i，ki = j", AC, { code: true }); lab(A, root, 480, 190, "逆着箭头乘：ji = −k，kj = −i，ik = −j", WM, { code: true }); T(A, root, 480, 230, "i² = j² = k² = −1", { code: true, color: MU });
+      return; }
+    if (v === "small" && st === 8) { oldDraw(A, root, OLD[22]);
+      return; }
+    if (v === "why" && st === 1) { LINE(A, root, "M260 300 H660", INK, 3); A.mk("path", { d: "M460 300 L430 360 H490 Z", fill: MU }, root); A.mk("rect", { x: 270, y: 240, width: 110, height: 60, rx: 8, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC }, root); A.mk("rect", { x: 540, y: 240, width: 110, height: 60, rx: 8, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM }, root);
+ T(A, root, 325, 276, "对象好用", { anchor: "middle", bold: true, color: AC }); T(A, root, 595, 276, "例子够多", { anchor: "middle", bold: true, color: WM });
+ T(A, root, 325, 200, "条件多一点", { anchor: "middle", color: AC }); T(A, root, 595, 200, "条件少一点", { anchor: "middle", color: WM });
+      return; }
+    if (v === "why" && st === 2) { oldDraw(A, root, OLD[23]);
+      return; }
+    if (v === "why" && st === 3) { var X = function (n) { return 120 + n * 60; }; LINE(A, root, "M100 240 H820", MU, 1.5); for (var n = 1; n <= 11; n++) { DOT(A, root, X(n), 240, AC, false, 5); T(A, root, X(n), 266, String(n), { code: true, anchor: "middle" }); }
+ A.mk("path", { d: "M" + X(3) + " 230 Q" + X(0) + " 140 " + X(-3) + " 230", fill: "none", stroke: BD, "stroke-width": 2.5, "stroke-dasharray": "6 4" }, root); T(A, root, X(-1.5), 150, "3 − 6 = −3：掉出去了", { code: true, color: BD, bold: true });
+ T(A, root, 100, 360, "正整数里只能往右加，往左退会掉出集合：有的元素比别的“大”", { color: MU });
+      return; }
+    if (v === "why" && st === 4) { oldDraw(A, root, OLD[24]);
+      return; }
+    if (v === "why" && st === 5) { var Y = [140, 240, 340]; [[120, 380, 1, AC, "加 1"], [500, 760, 2, WM, "加 2"]].forEach(function (q) { for (var i = 0; i < 3; i++) { A.mk("circle", { cx: q[0], cy: Y[i], r: 20, fill: "var(--panel)", stroke: MU }, root); T(A, root, q[0], Y[i] + 5, String(i), { code: true, anchor: "middle", bold: true }); A.mk("circle", { cx: q[1], cy: Y[i], r: 20, fill: "var(--panel)", stroke: MU }, root); T(A, root, q[1], Y[i] + 5, String(i), { code: true, anchor: "middle", bold: true }); A.arrow(root, "M" + (q[0] + 22) + " " + Y[i] + " L" + (q[1] - 22) + " " + Y[(i + q[2]) % 3], q[3] === WM ? "warm" : ""); } T(A, root, (q[0] + q[1]) / 2, 100, q[4] + "：一个置换", { anchor: "middle", bold: true, color: q[3] }); });
+      return; }
+    if (v === "prob" && st === 1) { A.mk("path", { d: "M300 380 C120 250 140 120 230 110 C270 105 295 130 300 160 C305 130 330 105 370 110 C460 120 480 250 300 380 Z", fill: "var(--bad)", "fill-opacity": 0.12, stroke: BD, "stroke-width": 2.5 }, root); A.mk("ellipse", { cx: 300, cy: 230, rx: 70, ry: 50, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC, "stroke-width": 2 }, root); T(A, root, 300, 236, "G", { code: true, anchor: "middle", bold: true });
+ T(A, root, 560, 180, "G ⊊ ♡，并且 G ≅ ♡", { code: true, bold: true, size: 18 }); T(A, root, 560, 220, "元素个数会说明什么？", { color: MU });
+      return; }
+    if (v === "prob" && st === 2) { var V = [1, 2, 3, 4, 5, 6]; V.forEach(function (v, i) { A.mk("rect", { x: 120 + i * 80, y: 140, width: 60, height: 46, rx: 8, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC }, root); T(A, root, 150 + i * 80, 170, String(v), { code: true, anchor: "middle", bold: true }); var w = 3 * v % 7; A.mk("rect", { x: 120 + i * 80, y: 280, width: 60, height: 46, rx: 8, fill: "var(--warm)", "fill-opacity": 0.2, stroke: WM }, root); T(A, root, 150 + i * 80, 310, String(w), { code: true, anchor: "middle", bold: true }); A.arrow(root, "M" + (150 + i * 80) + " 190 L" + (150 + i * 80) + " 274", "warm"); });
+ T(A, root, 120, 120, "所有元素", { color: AC }); T(A, root, 120, 360, "每个乘 3：还是同一批数，只是换了顺序（模 7）", { color: WM });
+      return; }
+    if (v === "prob" && st === 3) { var c = [230, 240], R = 120; var P = function (k) { var a = k * Math.PI / 6; return [c[0] + R * Math.cos(a), c[1] - R * Math.sin(a)]; }; A.mk("path", { d: "M" + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(function (k) { return P(k).join(" "); }).join(" L") + " Z", fill: "var(--accent)", "fill-opacity": 0.08, stroke: AC, "stroke-width": 2 }, root);
+ A.mk("path", { d: "M" + (c[0] + 70) + " " + c[1] + " A70 70 0 0 0 " + (c[0] + 70 * Math.cos(0.5236)).toFixed(1) + " " + (c[1] - 70 * Math.sin(0.5236)).toFixed(1), fill: "none", stroke: WM, "stroke-width": 3 }, root); T(A, root, 230, 400, "D₂₄：正 12 边形，转一格要转 12 次才回来", { anchor: "middle", color: WM });
+ lab(A, root, 480, 160, "比较两个群里元素的阶", INK); T(A, root, 480, 194, "D₂₄ 有阶为 12 的元素；S₄ 呢？", { code: true, color: MU });
+      return; }
+    if (v === "prob" && st === 4) { var c = [260, 240], R = 130; for (var k = 0; k < 7; k++) { var a = Math.PI / 2 - k * 2 * Math.PI / 7; DOT(A, root, c[0] + R * Math.cos(a), c[1] - R * Math.sin(a), k === 0 ? GD : AC, false, 8); T(A, root, c[0] + 1.22 * R * Math.cos(a), c[1] - 1.22 * R * Math.sin(a) + 5, k === 0 ? "1" : "g" + ["", "", "²", "³", "⁴", "⁵", "⁶"][k], { code: true, anchor: "middle" }); }
+ lab(A, root, 480, 160, "p = 7：取一个 g ≠ 1，看 ⟨g⟩ 有多大", INK, { code: true }); T(A, root, 480, 194, "它的大小要能整除 7", { color: MU });
+      return; }
+    if (v === "prob" && st === 5) { var L = ["1", "r", "r²", "r³", "s", "sr", "sr²", "sr³"]; L.forEach(function (t, i) { var x = 120 + (i % 4) * 110, y = 150 + Math.floor(i / 4) * 120; A.mk("circle", { cx: x, cy: y, r: 30, fill: "var(--panel)", stroke: i < 4 ? AC : WM, "stroke-width": 2 }, root); T(A, root, x, y + 6, t, { code: true, anchor: "middle", bold: true }); T(A, root, x, y + 52, String(i + 1), { code: true, anchor: "middle", color: MU, size: 12 }); });
+ T(A, root, 600, 180, "D₈ 恰好有 8 个元素：给它们编号 1–8", { color: MU }); T(A, root, 600, 214, "每个元素左乘后，把这 8 个编号重新排了一遍", { color: MU });
+      return; }
+    if (v === "prob" && st === 6) { for (var r = 0; r < 3; r++) for (var c = 0; c < 3; c++) { var one = (r + 2) % 3 === c; A.mk("rect", { x: 520 + c * 56, y: 140 + r * 56, width: 52, height: 52, fill: one ? "var(--warm)" : "var(--panel)", "fill-opacity": one ? 0.35 : 1, stroke: MU }, root); T(A, root, 546 + c * 56, 172 + r * 56, one ? "1" : "0", { code: true, anchor: "middle", bold: one }); }
+ var Y = [140, 230, 320]; for (var i = 0; i < 3; i++) { A.mk("circle", { cx: 120, cy: Y[i], r: 18, fill: "var(--panel)", stroke: MU }, root); T(A, root, 120, Y[i] + 5, String(i), { code: true, anchor: "middle" }); A.mk("circle", { cx: 340, cy: Y[i], r: 18, fill: "var(--panel)", stroke: MU }, root); T(A, root, 340, Y[i] + 5, String(i), { code: true, anchor: "middle" }); A.arrow(root, "M140 " + Y[i] + " L320 " + Y[(i + 1) % 3], "warm"); }
+ T(A, root, 120, 400, "ℤ/3ℤ 的“加 1” → S₃ 的置换 → 3 × 3 矩阵（每列一个 1）", { bold: true });
+      return; }
+    if (v === "prob" && st === 7) { var c = [260, 240], R = 140; var d = ""; for (var k = 0; k <= 40; k++) { var a = k * 2 * Math.PI / 40; d += (k ? " L" : "M") + (c[0] + R * Math.cos(a)).toFixed(1) + " " + (c[1] - R * Math.sin(a)).toFixed(1); } A.mk("path", { d: d + " Z", fill: "var(--accent)", "fill-opacity": 0.06, stroke: AC, "stroke-width": 1.5 }, root);
+ for (var k = 0; k < 40; k += 5) { var a = k * 2 * Math.PI / 40; DOT(A, root, c[0] + R * Math.cos(a), c[1] - R * Math.sin(a), AC, false, 4); } T(A, root, c[0], c[1] + 5, "1009 边形（示意）", { anchor: "middle", color: AC });
+ lab(A, root, 480, 160, "D₂₀₁₈ = 1009 边形的对称", INK, { code: true }); T(A, root, 480, 194, "它里面有阶为 1009 的元素", { color: MU });
+      return; }
+    if (v === "prob" && st === 8) { var row = ["w", "w", "w", "w", "w", "w", "w"]; function drw(y, r, hi) { r.forEach(function (c, i) { A.mk("circle", { cx: 120 + i * 70, cy: y, r: 24, fill: c === "w" ? "var(--panel)" : INK, stroke: i === hi ? WM : MU, "stroke-width": i === hi ? 3 : 1.5 }, root); }); }
+ drw(150, row, 3); A.arrow(root, "M330 185 L330 245"); T(A, root, 350, 222, "拿走第 4 枚，翻它左右两枚", { color: WM });
+ drw(300, ["w", "w", "b", "", "b", "w", "w"].filter(function (x) { return x; }), -1); T(A, root, 120, 380, "n = 7 ≡ 1 (mod 3)：永远剩不到两枚", { code: true, bold: true });
+      return; }
+    if (v === "prob" && st === 9) { var M = [["1", "1"], ["1", "0"]]; for (var r = 0; r < 2; r++) for (var c = 0; c < 2; c++) { A.mk("rect", { x: 120 + c * 60, y: 140 + r * 60, width: 54, height: 54, fill: "var(--accent)", "fill-opacity": 0.2, stroke: AC }, root); T(A, root, 147 + c * 60, 174 + r * 60, M[r][c], { code: true, anchor: "middle", bold: true, size: 18 }); }
+ T(A, root, 120, 300, "det = −1", { code: true, color: AC }); var F = [1, 1]; for (var i = 2; i < 12; i++) F.push(F[i - 1] + F[i - 2]); T(A, root, 360, 170, "Fibonacci：" + F.join(", "), { code: true }); T(A, root, 360, 210, "这个矩阵的 n 次方里装着 Fₙ₊₁、Fₙ、Fₙ₋₁", { code: true, color: MU }); T(A, root, 360, 250, "再用 Lagrange 定理：g^|G| = 1", { code: true, color: WM });
+      return; }
+  }
   var STEPS = [
-    { v: "def", st: 1, hot: ["a1"], ess: "本质上是，群先要有一堆东西，再有一种办法把其中两个合成一个，合出来的还在这堆东西里。",
+    { v: "def", st: 1, ess: "本质上是，群先要有一堆东西，再有一种办法把其中两个合成一个，合出来的还在这堆东西里。",
       pov: "这一章只讲最少的东西：群是什么，两个群什么时候算同一个。早期的例子大多满足交换律，但不要忘记大多数群不满足交换律；作者最常拿来当非阿贝尔例子的是 D₁₂。",
+      say: ["原书开头说：群是高等数学里最基本的结构之一，这一章只讲最起码的东西：群是什么，以及两个群什么时候算一样。§1.1 的原型是整数加法群 ⟦(\\mathbb{Z}, +)⟧ 和循环群 ⟦\\mathbb{Z}/n\\mathbb{Z}⟧；作者提醒：别忘了大多数群不满足交换律。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 2, ess: "群由两样数据组成；先看 (ℤ, +)。",
+      say: ["原书说：群由两样数据组成：一个集合 ⟦G⟧，和 ⟦G⟧ 上一个满足某些性质的结合二元运算 ⟦\\star⟧。写定义之前先看两个例子。第一个：⟦(\\mathbb{Z}, +)⟧ 是群，集合是 ⟦\\mathbb{Z} = \\{\\dots, -2, -1, 0, 1, 2, \\dots\\}⟧，运算是加法。⟦0⟧ 是单位元：对任意 ⟦a⟧，⟦a + 0 = 0 + a = a⟧；每个 ⟦a⟧ 有加法逆元：⟦a + (-a) = (-a) + a = 0⟧。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 3, ess: "第二个例子：非零有理数的乘法。",
+      say: ["第二个例子：⟦\\mathbb{Q}^\\times⟧ 是非零有理数组成的集合，⟦(\\mathbb{Q}^\\times, \\cdot)⟧ 是群，运算是乘法。又看到同样两条好性质：⟦1⟧ 是单位元，对任意有理数 ⟦a⟧，⟦a \\cdot 1 = 1 \\cdot a = a⟧；每个 ⟦x \\in \\mathbb{Q}^\\times⟧ 有逆元 ⟦x^{-1}⟧，使 ⟦x \\cdot x^{-1} = x^{-1} \\cdot x = 1⟧。原书说：从这两个例子你大概已经能猜到群的定义了。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 4, ess: "群的定义：集合加一个二元运算。",
       say: ["§1.1 Definition 1.1.3：群 G = (G, ⋆) 是一个集合 G 加上一个二元运算 ⋆，⋆ 把 G 里的两个元素变成 G 里的一个元素。", "例：⟦G = \\mathbb{Z}⟧，⟦\\star⟧ 是加法：⟦3 \\star 5 = 3 + 5 = 8⟧，⟦8⟧ 还在 ⟦\\mathbb{Z}⟧ 里。"],
       code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
-    { v: "def", st: 2, hot: ["a2", "a3", "a4"], ess: "本质上是，群的运算要满足三条：括号怎么加结果一样，有一个元素合上去什么都不变，每个元素都有一个能把它抵消掉的伙伴。",
-      say: ["第一条，结合律：(a ⋆ b) ⋆ c = a ⋆ (b ⋆ c)。", "第二条，单位元：G 里有 1_G，对每个 g 有 1_G ⋆ g = g ⋆ 1_G = g。", "第三条，逆元：每个 g 都有 g⁻¹ ∈ G，使 g ⋆ g⁻¹ = g⁻¹ ⋆ g = 1_G。", "例：⟦(\\mathbb{Z}, +)⟧ 满足这三条：⟦(2 + 3) + 4 = 2 + (3 + 4) = 9⟧；单位元是 ⟦0⟧，⟦0 + 5 = 5⟧；⟦5⟧ 的逆元是 ⟦-5⟧，⟦5 + (-5) = 0⟧。"],
+    { v: "def", st: 5, ess: "三条公理：结合律、单位元、逆元。",
+      say: ["第一条，结合律：(a ⋆ b) ⋆ c = a ⋆ (b ⋆ c)。因为有结合律，通常不写括号（这句是原书的）。", "第二条，单位元：G 里有 1_G，对每个 g 有 1_G ⋆ g = g ⋆ 1_G = g。", "第三条，逆元：每个 g 都有 g⁻¹ ∈ G，使 g ⋆ g⁻¹ = g⁻¹ ⋆ g = 1_G。", "例：⟦(\\mathbb{Z}, +)⟧ 满足这三条：⟦(2 + 3) + 4 = 2 + (3 + 4) = 9⟧；单位元是 ⟦0⟧，⟦0 + 5 = 5⟧；⟦5⟧ 的逆元是 ⟦-5⟧，⟦5 + (-5) = 0⟧。"],
       code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
-    { v: "def", st: 3, hot: [], ess: "本质上是，群不要求“换个顺序结果一样”：先做哪一步、后做哪一步，结果可以不同。",
-      say: ["定义里没有交换律 a ⋆ b = b ⋆ a。满足交换律的群叫阿贝尔群，例如 (ℤ, +)。", "对称群 Sₙ 是 {1, 2, …, n} 的全部重新排列（置换），运算是先做一个再做另一个。n ≥ 3 时它不满足交换律：先交换 1、2 再交换 2、3，和反过来做，1 最后落的位置不同。", "具体算一次：先交换 ⟦1, 2⟧ 再交换 ⟦2, 3⟧，⟦1⟧ 先到 ⟦2⟧、再到 ⟦3⟧；反过来，先交换 ⟦2, 3⟧（⟦1⟧ 不动），再交换 ⟦1, 2⟧，⟦1⟧ 到 ⟦2⟧。⟦1⟧ 最后落在 ⟦3⟧ 和 ⟦2⟧，两种顺序结果不同。"],
+    { v: "def", st: 6, ess: "较真的一点：封闭已经包含在“二元运算”里。",
+      say: ["原书的一条“不重要的较真说明”：有些作者会再加一条“封闭”公理，明确说 ⟦g \\star h \\in G⟧。这已经包含在“⟦\\star⟧ 是 ⟦G⟧ 上的二元运算”里，但看下面的例子时值得记着。例如奇数在加法下不封闭：⟦3 + 5 = 8⟧ 是偶数（例子是本页补的）。"],
       code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
-    { v: "def", st: 4, hot: ["a3", "a4"], ess: "本质上是，判断一个东西是不是群，就找出它的单位元，再看每个元素能不能找到逆元；有一个找不到就不是。",
+    { v: "def", st: 7, ess: "没有要求交换律；交换的群叫阿贝尔群。",
+      say: ["定义里没有交换律 a ⋆ b = b ⋆ a。满足交换律的群叫阿贝尔群，例如 (ℤ, +)。不满足的叫非阿贝尔群（这半句是原书的）。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 8, ess: "对称群不满足交换律。",
+      say: ["对称群 Sₙ 是 {1, 2, …, n} 的全部重新排列（置换），运算是先做一个再做另一个。n ≥ 3 时它不满足交换律：先交换 1、2 再交换 2、3，和反过来做，1 最后落的位置不同。", "具体算一次：先交换 ⟦1, 2⟧ 再交换 ⟦2, 3⟧，⟦1⟧ 先到 ⟦2⟧、再到 ⟦3⟧；反过来，先交换 ⟦2, 3⟧（⟦1⟧ 不动），再交换 ⟦1, 2⟧，⟦1⟧ 到 ⟦2⟧。⟦1⟧ 最后落在 ⟦3⟧ 和 ⟦2⟧，两种顺序结果不同。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 9, ess: "例子和反例。",
       say: ["右表的例子：(ℤ, +) 的单位元是 0，g 的逆元是 −g。", "ℚ^× 是去掉 0 的有理数；(ℚ^×, ·) 的单位元是 1，g 的逆元是 1/g。", "ℤ/nℤ 是除以 n 的余数 0, 1, …, n − 1，运算是相加再取余数；(ℤ/nℤ, +) 的单位元是 0，g 的逆元是 n − g。", "右表的反例：(ℚ, ·) 不是群，因为 0 没有乘法逆元；(ℤ, ·) 不是群，因为 2 的乘法逆元 1/2 不在 ℤ 里。"],
       code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
-    { v: "uniq", hot: ["a3"], ess: "本质上是，单位元只能有一个：两个单位元合在一起，结果既等于这一个，又等于那一个。",
+    { v: "def", st: 10, ess: "反例：2 × 2 实矩阵在乘法下不是群。",
+      say: ["原书的第三个反例：⟦\\mathrm{Mat}_{2 \\times 2}(\\mathbb{R})⟧ 是 ⟦2 \\times 2⟧ 实矩阵的集合，⟦(\\mathrm{Mat}_{2 \\times 2}(\\mathbb{R}), \\cdot)⟧（⟦\\cdot⟧ 是矩阵乘法）不是群。虽然有单位矩阵 ⟦\\begin{pmatrix} 1 & 0 \\\\ 0 & 1 \\end{pmatrix}⟧，但问题和前面一样：零矩阵没有乘法逆元。即使从集合里删掉零矩阵，也还不是群：学过一点线性代数的读者会记得，行列式为 ⟦0⟧ 的矩阵都没有逆。例如 ⟦\\begin{pmatrix} 1 & 2 \\\\ 2 & 4 \\end{pmatrix}⟧ 的行列式是 ⟦0⟧，它把整个平面压到一条直线上，没法再展开回来（例子是本页补的）。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 11, ess: "单位圆上的复数：乘法下是群。",
+      say: ["原书接着给更多阿贝尔群的例子。复单位圆：⟦S^1⟧ 是绝对值为 ⟦1⟧ 的复数，⟦S^1 = \\{z \\in \\mathbb{C} \\mid |z| = 1\\}⟧。⟦(S^1, \\times)⟧ 是群：复数 ⟦1 \\in S^1⟧ 是单位元；每个 ⟦z \\in S^1⟧ 有逆元 ⟦1/z⟧，它也在 ⟦S^1⟧ 里，因为 ⟦|z^{-1}| = |z|^{-1} = 1⟧。还要检查一件事：⟦z_1 \\times z_2⟧ 确实还在 ⟦S^1⟧ 里；这来自 ⟦|z_1 z_2| = |z_1||z_2| = 1⟧。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 12, ess: "加法模 n：n 阶循环群。",
+      say: ["加法模 ⟦n⟧：⟦n > 1⟧ 是整数，模 ⟦n⟧ 的余数在加法下组成群，叫 ⟦n⟧ 阶循环群，记作 ⟦\\mathbb{Z}/n\\mathbb{Z}⟧，元素写成 ⟦\\overline{0}, \\overline{1}, \\dots⟧，单位元是 ⟦\\overline{0}⟧。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 13, ess: "乘法模素数 p。",
+      say: ["乘法模 ⟦p⟧：⟦p⟧ 是素数，模 ⟦p⟧ 的非零余数记作 ⟦(\\mathbb{Z}/p\\mathbb{Z})^\\times⟧，⟦((\\mathbb{Z}/p\\mathbb{Z})^\\times, \\times)⟧ 是群。原书问：为什么要 ⟦p⟧ 是素数？提示（本页补）：看 ⟦p⟧ 不是素数时会怎样，比如模 ⟦6⟧ 的非零余数里 ⟦2 \\times 3⟧ 等于几。", "原书的题外话：⟦\\mathbb{Z}/n\\mathbb{Z}⟧ 和 ⟦(\\mathbb{Z}/p\\mathbb{Z})^\\times⟧ 这两个记号看着奇怪，讲到环和理想时就会有意义，现在先别管。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 14, ess: "非阿贝尔群：一般线性群。",
+      say: ["原书接着给非阿贝尔群的例子。一般线性群：⟦n⟧ 是正整数，⟦\\mathrm{GL}_n(\\mathbb{R})⟧ 是行列式非零的 ⟦n \\times n⟧ 实矩阵的集合。有了这个条件，每个矩阵确实都有逆，所以 ⟦(\\mathrm{GL}_n(\\mathbb{R}), \\times)⟧ 是群，叫一般线性群。（⟦\\mathrm{GL}_n(\\mathbb{R})⟧ 对乘法封闭，来自线性代数的 ⟦\\det(AB) = \\det A \\det B⟧，后面几章证明。）"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 15, ess: "特殊线性群：行列式为 1。",
+      say: ["特殊线性群：照上一个例子，⟦\\mathrm{SL}_n(\\mathbb{R})⟧ 是行列式恰好为 ⟦1⟧ 的 ⟦n \\times n⟧ 矩阵的集合。同样出于线性代数的原因，⟦(\\mathrm{SL}_n(\\mathbb{R}), \\times)⟧ 也是群，叫特殊线性群。行列式为 ⟦1⟧ 是说面积不变，例如 ⟦\\begin{pmatrix} 1 & 1 \\\\ 0 & 1 \\end{pmatrix}⟧ 把正方形推成同样面积的平行四边形（这句是本页补的）。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 16, ess: "对称群：置换的复合。",
+      say: ["对称群：⟦S_n⟧ 是 ⟦\\{1, \\dots, n\\}⟧ 的置换组成的集合。把置换看成从 ⟦\\{1, \\dots, n\\}⟧ 到自身的函数，就能考虑置换的复合。⟦(S_n, \\circ)⟧（⟦\\circ⟧ 是函数复合）也是群，因为有恒等置换，每个置换都有逆。⟦S_n⟧ 叫 ⟦n⟧ 个元素上的对称群。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 17, ess: "二面体群：正 n 边形的对称。",
+      say: ["二面体群：⟦2n⟧ 阶二面体群 ⟦D_{2n}⟧ 是正 ⟦n⟧ 边形 ⟦A_1 A_2 \\dots A_n⟧ 的对称组成的群，包括旋转和翻转，共 ⟦2n⟧ 个元素 ⟦\\{1, r, r^2, \\dots, r^{n-1}, s, sr, sr^2, \\dots, sr^{n-1}\\}⟧。⟦r⟧ 是把 ⟦n⟧ 边形转 ⟦2\\pi/n⟧，⟦s⟧ 是沿直线 ⟦OA_1⟧ 翻转（⟦O⟧ 是中心）。所以 ⟦rs⟧ 是“先翻转再旋转”：和函数复合一样，从右往左读。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 18, ess: "rⁿ = s² = 1，rᵏs = sr⁻ᵏ；D₁₀ 的几个元素。",
+      say: ["特别地 ⟦r^n = s^2 = 1⟧，还能看出 ⟦r^k s = s r^{-k}⟧。左图是 ⟦D_{10}⟧ 的几个元素：每个五边形顶点上写的是原来 ⟦A_1, \\dots, A_5⟧ 的编号被移到了哪里，中间写的是这个元素。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 19, ess: "作者最喜欢的非阿贝尔群：D₁₂。",
+      say: ["作者的趣闻：二面体群 ⟦D_{12}⟧ 是他最喜欢的非阿贝尔群例子；遇到“举一个……的例子”这类考题时，他第一个试的就是它。⟦D_{12}⟧ 是正六边形的 ⟦12⟧ 个对称（这句是本页补的）。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 20, ess: "积群：逐分量运算。",
+      say: ["积群：⟦(G, \\star)⟧ 和 ⟦(H, \\ast)⟧ 是群，积群 ⟦(G \\times H, \\cdot)⟧ 的元素是有序对 ⟦(g, h) \\in G \\times H⟧，群运算是 ⟦(g_1, h_1) \\cdot (g_2, h_2) = (g_1 \\star g_2,\\ h_1 \\ast h_2) \\in G \\times H⟧。原书问：积群的单位元和逆元是什么？提示（本页补）：每个分量各看各的。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 21, ess: "平凡群：只有单位元。",
+      say: ["平凡群：只有单位元一个元素的群，常记作 ⟦0⟧ 或 ⟦1⟧；作者记作 ⟦\\{1\\}⟧。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "def", st: 22, ess: "练习：哪些是群？",
+      say: ["原书练习：下面哪些是群？(a) 分母（化成最简后）为奇数的有理数，运算是加法（包括写成 ⟦n/1⟧ 的整数和 ⟦0 = 0/1⟧）；(b) 分母至多为 ⟦2⟧ 的有理数，运算是加法；(c) 分母至多为 ⟦2⟧ 的有理数，运算是乘法；(d) 非负整数，运算是加法。提示（本页补）：每一条依次检查运算结果还在不在集合里、有没有单位元、每个元素有没有逆元。"],
+      code: "Definition 1.1.3：G = (G, ⋆)，⋆ 满足结合律，有单位元 1_G，每个元素有逆元" },
+    { v: "uniq", st: 1, ess: "本质上是，单位元只能有一个：两个单位元合在一起，结果既等于这一个，又等于那一个。",
       pov: "数学家先带着例子定下最少的公理，然后把例子放到一边，只从公理推出尽可能多的结论。这一节最好记住的例子是 (ℤ/pℤ)^×。x ↦ gx 是单射，这就是“消去律”。记号本身也传递结构：把运算写成“+”，几乎总是暗示它满足交换律。",
-      say: ["§1.2 从这一节起，书把 a ⋆ b 简写成 ab，把 g 连乘 n 次写成 gⁿ。", "单位元唯一：如果 1 和 1′ 都是单位元，那么 1 = 1 ⋆ 1′ = 1′。"],
+      say: ["§1.2 从这一节起，书把 a ⋆ b 简写成 ab，把 g 连乘 n 次写成 gⁿ。原书还约定：群 ⟦(G, \\star)⟧ 常常直接叫 ⟦G⟧；因为有结合律，省掉不必要的括号，⟦(ab)c = a(bc) = abc⟧；⟦g^{-1}⟧ 记 ⟦g⟧ 的逆元，⟦g^{-n} = (g^{-1})^n⟧。这一节的原型是 ⟦(\\mathbb{Z}/p\\mathbb{Z})^\\times⟧。"],
       code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
-    { v: "uniq", hot: ["a4"], ess: "本质上是，逆元也只能有一个：用结合律把括号挪一下，两个逆元就被证明是同一个；两个元素乘积的逆，是把两个逆倒过来乘。",
-      say: ["逆元唯一：如果 h 和 h′ 都是 g 的逆元，那么 h′ = h′(gh) = (h′g)h = 1_G h = h。", "(ab)⁻¹ = b⁻¹a⁻¹：直接算 (ab)(b⁻¹a⁻¹) = a(bb⁻¹)a⁻¹ = aa⁻¹ = 1_G，反过来乘也是 1_G。"],
+    { v: "uniq", st: 2, ess: "常见套路：只从性质出发推结论。",
+      say: ["原书说：数学里常见的一个主题是，心里带着某些例子，要求对象满足几条最简的性质，然后在纸上忘掉例子，只从这些性质出发尽量多地推出结论。（奥赛老手可能熟悉函数方程：知道函数的一条性质就足以定出整个函数。）这里也试试，看只从群的定义能推出什么。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "uniq", st: 3, ess: "命题：单位元唯一、逆元唯一、逆元的逆元是自己。",
+      say: ["作者开玩笑说：按关岛和另外 37 个州的法律，他现在必须叙述下面这个命题。Fact：设 ⟦G⟧ 是群，(a) 群的单位元唯一；(b) 任何元素的逆元唯一；(c) 对任意 ⟦g \\in G⟧，⟦(g^{-1})^{-1} = g⟧。作者说证明大多只是形式上的运算，第一遍读时跳过不必内疚。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "uniq", st: 4, ess: "单位元唯一。",
+      say: ["单位元唯一：如果 1 和 1′ 都是单位元，那么 1 = 1 ⋆ 1′ = 1′。左边的等号用 ⟦1'⟧ 是单位元，右边的等号用 ⟦1⟧ 是单位元（这句是本页补的）。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "uniq", st: 5, ess: "逆元唯一。",
+      say: ["逆元唯一：如果 h 和 h′ 都是 g 的逆元，那么 h′ = h′(gh) = (h′g)h = 1_G h = h。第二个等号是结合律：括号从 ⟦gh⟧ 挪到 ⟦h'g⟧（这句是本页补的）。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "uniq", st: 6, ess: "逆元的逆元是自己。",
+      say: ["(c) 原书说显然，略去了证明。补一句理由（本页补）：⟦g^{-1}⟧ 的逆元是满足 ⟦g^{-1} \\star x = x \\star g^{-1} = 1_G⟧ 的 ⟦x⟧；⟦x = g⟧ 正好满足，再由 (b) 逆元唯一，⟦(g^{-1})^{-1} = g⟧。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "uniq", st: 7, ess: "乘积的逆元：顺序倒过来。",
+      say: ["原书接着叙述一个稍微更有用的命题。", "(ab)⁻¹ = b⁻¹a⁻¹：直接算 (ab)(b⁻¹a⁻¹) = a(bb⁻¹)a⁻¹ = aa⁻¹ = 1_G，反过来乘也是 1_G。"],
       code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
     { v: "mul3", st: 1, ess: "本质上是，每一步乘法都能用逆元撤回，所以“都乘上同一个 g”只是把元素换了个位置，谁也不重叠、谁也不落下。",
-      say: ["单射：不同的输入送到不同的结果；满射：每个可能的结果都有输入送到它；两条都满足叫双射。例：⟦x \\mapsto 2x⟧ 从 ⟦\\mathbb{Z}⟧ 到 ⟦\\mathbb{Z}⟧ 是单射，但不是满射，因为没有整数送到 ⟦1⟧。", "Lemma 1.2.5：固定 g ∈ G，映射 x ↦ gx 是 G 到自身的双射。", "单射：gx = gy 时，两边左乘 g⁻¹ 得 x = y；这叫消去律。满射：任给 y，取 x = g⁻¹y，就有 gx = y。"],
+      say: ["原书说：最后叙述一个关于群的很重要的引理，它突出说明了有逆元为什么这么有价值。先补两个词（原书放在附录）：", "单射：不同的输入送到不同的结果；满射：每个可能的结果都有输入送到它；两条都满足叫双射。例：⟦x \\mapsto 2x⟧ 从 ⟦\\mathbb{Z}⟧ 到 ⟦\\mathbb{Z}⟧ 是单射，但不是满射，因为没有整数送到 ⟦1⟧。"],
       code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
-    { v: "mul3", st: 2, ess: "本质上是，在 1 到 6 里都乘上 3 再取除以 7 的余数，得到的六个数还是 1 到 6，只是顺序换了。",
+    { v: "mul3", st: 2, ess: "左乘是双射。",
+      say: ["Lemma 1.2.5：固定 g ∈ G，映射 x ↦ gx 是 G 到自身的双射。", "单射：gx = gy 时，两边左乘 g⁻¹ 得 x = y；这叫消去律。满射：任给 y，取 x = g⁻¹y，就有 gx = y。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "mul3", st: 3, ess: "例子：乘 3 模 7。",
       say: ["书里的例子：(ℤ/7ℤ)^× 是 1 到 6 在乘法 mod 7 下组成的群，取 g = 3。", "3·1 = 3，3·2 = 6，3·3 = 9 ≡ 2，3·4 = 12 ≡ 5，3·5 = 15 ≡ 1，3·6 = 18 ≡ 4（mod 7），六个结果正好是 1 到 6 各一次。", "图里每个元素向 3 乘它的结果连一条箭头，6 个元素各被箭头指到一次。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "mul3", st: 4, ess: "为什么叫消去律。",
+      say: ["原书问：映射是单射这件事常叫消去律，你觉得为什么？提示（本页补）：看等式 ⟦gx = gy⟧ 两边的 ⟦g⟧ 发生了什么。"],
+      code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
+    { v: "mul3", st: 5, ess: "以后单位元有时记作 0。",
+      say: ["原书的一条记号约定（以后才用到）：到现在为止的例子里 ⟦\\star⟧ 大多被看成某种乘法，所以把单位元记作 ⟦1 = 1_G⟧ 很自然。但像 ⟦\\mathbb{Z} = (\\mathbb{Z}, +)⟧ 这种 ⟦\\star⟧ 被看成加法的群，记作 ⟦0 = 0_G⟧ 更合适。（一般地，只要运算记作 ⟦+⟧，它几乎一定是交换的。）讲环和线性代数时，作者也会这样记。"],
       code: "Lemma 1.2.5：固定 g ∈ G，x ↦ gx 是双射 G → G" },
     { v: "iso", st: 1, ess: "本质上是，同构就是给元素换名字：两个群的元素一一对上，对上之后运算的结果也对得上。",
       pov: "ℤ 和 10ℤ 只在元素的名字上不同；同构就是给元素换名字，而不改变群的结构。所以同构的群当作同一个群，“找出所有的群”的意思是“找出同构意义下所有的群”。",
-      say: ["§1.3 ℤ 和 10ℤ = {…, −10, 0, 10, 20, …} 在加法下只是元素名字不同：φ(x) = 10x 是双射，并且 φ(x + y) = φ(x) + φ(y)。", "Definition 1.3.1：G = (G, ⋆)、H = (H, ∗) 是群，双射 φ: G → H 满足 φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂) 时，φ 叫同构，记 G ≅ H。", "左边的 ⋆ 是 G 的运算，右边的 ∗ 是 H 的运算。"],
+      say: ["§1.3 ℤ 和 10ℤ = {…, −10, 0, 10, 20, …} 在加法下只是元素名字不同：φ(x) = 10x 是双射，并且 φ(x + y) = φ(x) + φ(y)。原书说：换句话说，φ 是在不改变群结构的前提下给元素重新起名字；这只是把“⟦(\\mathbb{Z}, +)⟧ 和 ⟦(10\\mathbb{Z}, +)⟧ 是一回事”这个显然的事实形式化。这一节的原型是 ⟦\\mathbb{Z} \\cong 10\\mathbb{Z}⟧。"],
       code: "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×" },
-    { v: "iso", st: 2, ess: "本质上是，把 0 到 5 分别送到 3 的 0 到 5 次方（除以 7 取余数），六个结果正好是 1 到 6 各一次。",
+    { v: "iso", st: 2, ess: "同构的定义。",
+      say: ["Definition 1.3.1：G = (G, ⋆)、H = (H, ∗) 是群，双射 φ: G → H 满足 φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂) 时，φ 叫同构，记 G ≅ H。", "左边的 ⋆ 是 G 的运算，右边的 ∗ 是 H 的运算。"],
+      code: "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×" },
+    { v: "iso", st: 3, ess: "同构的例子。",
+      say: ["原书的几个同构例子（⟦G⟧、⟦H⟧ 是群）：(a) ⟦\\mathbb{Z} \\cong 10\\mathbb{Z}⟧，如上；(b) ⟦G \\times H \\cong H \\times G⟧，用映射 ⟦(g, h) \\mapsto (h, g)⟧；(c) 恒等映射 ⟦\\mathrm{id}\\colon G \\to G⟧ 是同构，所以 ⟦G \\cong G⟧；(d) ⟦\\mathbb{Z}⟧ 到自身还有另一个同构：把每个 ⟦x⟧ 送到 ⟦-x⟧。"],
+      code: "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×" },
+    { v: "iso", st: 4, ess: "非平凡的例子：ℤ/6ℤ ≅ (ℤ/7ℤ)^×。",
       say: ["Example 1.3.3：取 φ(a mod 6) = 3^a mod 7，把 ℤ/6ℤ 送到 (ℤ/7ℤ)^×。", "φ 是双射：3⁰, 3¹, 3², 3³, 3⁴, 3⁵ 模 7 依次是 1, 3, 2, 6, 4, 5，正好是 1 到 6 各一次。"],
       code: "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×" },
-    { v: "iso", st: 3, ess: "本质上是，ℤ/6ℤ 里加 1 走一格，和 (ℤ/7ℤ)^× 里乘 3 走一格，是同一个圈上的同一种走法，所以这两个群是同一个群。",
-      say: ["φ 保持运算：ℤ/6ℤ 的运算是加法，(ℤ/7ℤ)^× 的运算是乘法，要检查 φ(a + b) = φ(a)φ(b)，也就是 3^{a + b} ≡ 3^a · 3^b (mod 7)，这成立。", "图里把 (ℤ/7ℤ)^× 的元素按 3 的幂排成一圈：乘以 3 就是沿圈走一格，ℤ/6ℤ 里加 1 也是沿圈走一格。", "同构的群当作同一个群，所以“找出所有的群”的意思是“找出同构意义下所有的群”。"],
+    { v: "iso", st: 5, ess: "φ 保持运算：加法变乘法。",
+      say: ["φ 保持运算：ℤ/6ℤ 的运算是加法，(ℤ/7ℤ)^× 的运算是乘法，要检查 φ(a + b) = φ(a)φ(b)，也就是 3^{a + b} ≡ 3^a · 3^b (mod 7)，这成立。", "图里把 (ℤ/7ℤ)^× 的元素按 3 的幂排成一圈：乘以 3 就是沿圈走一格，ℤ/6ℤ 里加 1 也是沿圈走一格。"],
+      code: "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×" },
+    { v: "iso", st: 6, ess: "原根：ℤ/(p − 1)ℤ ≅ (ℤ/pℤ)^×。",
+      say: ["原根：更一般地，对任意素数 ⟦p⟧，⟦(\\mathbb{Z}/p\\mathbb{Z})^\\times⟧ 里有一个元素 ⟦g⟧ 叫模 ⟦p⟧ 的原根，使 ⟦1, g, g^2, \\dots, g^{p-2}⟧ 模 ⟦p⟧ 两两不同。照搬上面的证明，对所有素数 ⟦p⟧ 都有 ⟦\\mathbb{Z}/(p-1)\\mathbb{Z} \\cong (\\mathbb{Z}/p\\mathbb{Z})^\\times⟧；上面是 ⟦p = 7⟧、⟦g = 3⟧ 的特例。原书练习：假设原根存在，建立这个同构。再举一例（本页补）：⟦p = 5⟧ 时 ⟦g = 2⟧，⟦2^0, 2^1, 2^2, 2^3 \\equiv 1, 2, 4, 3 \\pmod 5⟧，两两不同。"],
+      code: "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×" },
+    { v: "iso", st: 7, ess: "同构是等价关系；同构的群当作同一个。",
+      say: ["原书说：不难看出 ⟦\\cong⟧ 是等价关系（原书问：为什么？提示（本页补）：⟦G \\cong G⟧ 用恒等映射，由 ⟦G \\cong H⟧ 得 ⟦H \\cong G⟧ 用逆映射，由 ⟦G \\cong H⟧、⟦H \\cong K⟧ 得 ⟦G \\cong K⟧ 用两个映射的复合）。", "同构的群当作同一个群，所以“找出所有的群”的意思是“找出同构意义下所有的群”。"],
       code: "Definition 1.3.1：φ(g₁ ⋆ g₂) = φ(g₁) ∗ φ(g₂)        Example 1.3.3：ℤ/6ℤ ≅ (ℤ/7ℤ)^×" },
     { v: "ord", st: 1, ess: "本质上是，群的阶是群里有几个元素；元素的阶是这个元素反复乘自己，走几步回到 1。",
       pov: "“阶”这个词在数学里被用了很多次，群就有两种阶。元素的阶和奥赛里“模 p 的阶”是同一个概念；费马小定理 a^(p−1) ≡ 1 (mod p) 不是巧合，同样的事在一般的群里也成立。",
-      say: ["§1.4 群的阶 |G| 是 G 的元素个数；例如 |(ℤ/7ℤ)^×| = 6。", "元素的阶 ord g 是使 gⁿ = 1_G 的最小正整数 n；没有这样的 n 时 ord g = ∞，例如 ℤ 里的 1。"],
+      say: ["§1.4 原书说：数学里“阶（order）”这个词用得太多；群里有两种阶。", "§1.4 群的阶 |G| 是 G 的元素个数；例如 |(ℤ/7ℤ)^×| = 6。原书补充：阶可能是无穷，例如 ⟦\\mathbb{Z}⟧；⟦|G|⟧ 有限时说 ⟦G⟧ 是有限群。例：对素数 ⟦p⟧，⟦|(\\mathbb{Z}/p\\mathbb{Z})^\\times| = p - 1⟧；⟦|S_n| = n!⟧；⟦|D_{2n}| = 2n⟧。"],
       code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
-    { v: "ord", st: 2, ess: "本质上是，2 乘自己三次就回到 1，所以 2 的阶是 3；图上 2 → 4 → 1 走成一个三角形。",
+    { v: "ord", st: 2, ess: "元素的阶：几次回到单位元。",
+      say: ["元素的阶 ord g 是使 gⁿ = 1_G 的最小正整数 n；没有这样的 n 时 ord g = ∞，例如 ℤ 里的 1。原书的另一个例子：⟦\\mathbb{Q}^\\times⟧ 里 ⟦-1⟧ 的阶是 ⟦2⟧。"],
+      code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
+    { v: "ord", st: 3, ess: "问题：ℤ/6ℤ 每个元素的阶。",
+      say: ["原书问：求 ⟦\\mathbb{Z}/6\\mathbb{Z}⟧（六个元素的循环群）里每个元素的阶。提示（本页补）：这个群的运算是加法，“⟦g^n⟧”就是 ⟦g⟧ 加 ⟦n⟧ 次；数一数 ⟦g⟧ 加几次第一次回到 ⟦0⟧，比如图里 ⟦2⟧ 走 ⟦0 \\to 2 \\to 4 \\to 0⟧。"],
+      code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
+    { v: "ord", st: 4, ess: "和奥赛数论里的阶是同一个概念；原根是阶最大的元素。",
+      say: ["原书说：懂奥赛数论的读者会发现，这和模 ⟦p⟧ 剩余的阶是同一个定义，所以那里也叫“阶”。特别地，原根恰好是 ⟦(\\mathbb{Z}/p\\mathbb{Z})^\\times⟧ 里 ⟦\\operatorname{ord} g = p - 1⟧ 的元素 ⟦g⟧：右表里 ⟦3⟧ 和 ⟦5⟧ 的阶是 ⟦6⟧，它们是模 ⟦7⟧ 的原根（这半句是本页补的）。"],
+      code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
+    { v: "ord", st: 5, ess: "例：ord 2 = 3。",
       say: ["右表算出 (ℤ/7ℤ)^× 每个元素的幂。例如 g = 2：2¹ = 2，2² = 4，2³ = 8 ≡ 1，所以 ord 2 = 3。", "图里 2 → 4 → 1 → 2 走成一个三角形，三步回到起点。"],
       code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
-    { v: "ord", st: 3, ess: "本质上是，元素走回 1 以后就一圈一圈重复，所以凡是让它回到 1 的步数，都是一圈长度的倍数；有限群里一定会走回 1。",
-      say: ["Fact 1.4.7：gⁿ = 1_G 推出 ord g 整除 n。例如 2⁶ = 64 ≡ 1，6 能被 3 整除。", "有限群里每个元素的阶有限：1_G, g, g², … 只能取有限个值，所以有两个相等，gⁱ = gʲ（i < j），于是 g^{j − i} = 1_G。"],
+    { v: "ord", st: 6, ess: "gⁿ = 1 推出 ord g 整除 n。",
+      say: ["原书说：你可能知道，⟦x^n \\equiv 1 \\pmod p⟧ 时 ⟦x⟧ 模 ⟦p⟧ 的阶整除 ⟦n⟧；在一般的群里出于完全一样的理由也成立。", "Fact 1.4.7：gⁿ = 1_G 推出 ord g 整除 n。例如 2⁶ = 64 ≡ 1，6 能被 3 整除。"],
       code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
-    { v: "ord", st: 4, ess: "本质上是，有限群里任何元素乘自己“群的元素个数”那么多次，都回到 1；在 1 到 6 模 7 里，这就是费马小定理。",
-      say: ["Theorem 1.4.9（Lagrange）：G 有限时，对任意 x ∈ G，x^{|G|} = 1_G。在 (ℤ/7ℤ)^× 里就是费马小定理 a⁶ ≡ 1 (mod 7)。", "书在第 3 章（Theorem 3.4.1）证明这个定理。"],
+    { v: "ord", st: 7, ess: "理由：用 ord g 去除 n。",
+      say: ["理由（本页补）：设 ⟦d = \\operatorname{ord} g⟧，把 ⟦n⟧ 写成 ⟦n = qd + r⟧，⟦0 \\le r < d⟧。那么 ⟦g^n = (g^d)^q g^r = g^r⟧，所以 ⟦g^r = 1_G⟧。可 ⟦d⟧ 是让 ⟦g⟧ 的幂回到 ⟦1_G⟧ 的最小正整数，比它小的正整数 ⟦r⟧ 做不到，所以只能 ⟦r = 0⟧，也就是 ⟦d⟧ 整除 ⟦n⟧。"],
       code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
-    { v: "sub", st: 1, only: [1, 2, 4], ess: "本质上是，从群里挑出一部分元素，只要它们相乘、取逆都不跑出去，这部分自己就是一个群。",
+    { v: "ord", st: 8, ess: "有限群里每个元素的阶有限：鸽巢原理。",
+      say: ["有限群里每个元素的阶有限：1_G, g, g², … 只能取有限个值，所以有两个相等，gⁱ = gʲ（i < j），于是 g^{j − i} = 1_G。原书说这是奥赛式的鸽巢原理论证。"],
+      code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
+    { v: "ord", st: 9, ess: "Lagrange 定理：x^|G| = 1。",
+      say: ["原书说：你从奥赛数论知道的 ⟦(\\mathbb{Z}/p\\mathbb{Z})^\\times⟧ 的最后一条性质是费马小定理：对任意 ⟦a⟧，⟦a^{p-1} \\equiv 1 \\pmod p⟧。这不是巧合，在更一般的情形下完全一样的事成立。", "Theorem 1.4.9（Lagrange）：G 有限时，对任意 x ∈ G，x^{|G|} = 1_G。在 (ℤ/7ℤ)^× 里就是费马小定理 a⁶ ≡ 1 (mod 7)。", "书在第 3 章（Theorem 3.4.1）证明这个定理。作者说：记住这个结果！"],
+      code: "Theorem 1.4.9：G 有限 ⇒ 对任意 x ∈ G，x^|G| = 1_G" },
+    { v: "sub", st: 1, ess: "本质上是，从群里挑出一部分元素，只要它们相乘、取逆都不跑出去，这部分自己就是一个群。",
       pov: "子群就是你期望的那个样子。给出一个子群只需要给出它的元素，因为它的运算从原来的群继承。",
-      say: ["§1.5 Definition 1.5.1：H 是 G 的子集，并且用 G 的运算时 H 本身也是群，H 就叫 G 的子群。", "给出子群只需要给出它的元素，运算从 G 继承。", "Example 1.5.5：⟨x⟩ = {…, x⁻², x⁻¹, 1, x, x², …}，叫由 x 生成的子群。"],
+      say: ["§1.5 原书开头：前面看到 ⟦\\mathrm{GL}_n(\\mathbb{R})⟧（行列式非零的 ⟦n \\times n⟧ 矩阵）在矩阵乘法下是群，它的一个子集 ⟦\\mathrm{SL}_n(\\mathbb{R})⟧ 用同样的运算也是群，所以说 ⟦\\mathrm{SL}_n(\\mathbb{R})⟧ 是 ⟦\\mathrm{GL}_n(\\mathbb{R})⟧ 的子群。这个定义完全按你预想的方式推广。这一节的原型就是 ⟦\\mathrm{SL}_n(\\mathbb{R}) \\subseteq \\mathrm{GL}_n(\\mathbb{R})⟧。"],
       code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
-    { v: "sub", st: 2, only: [1, 2, 4], ess: "本质上是，2 反复乘自己只会得到 1、2、4，这三个数相乘、取逆都不跑出去，所以 {1, 2, 4} 是子群。",
+    { v: "sub", st: 2, ess: "子群：子集在同样的运算下也是群。",
+      say: ["§1.5 Definition 1.5.1：H 是 G 的子集，并且用 G 的运算时 H 本身也是群，H 就叫 G 的子群。原书补充：⟦H \\ne G⟧ 时叫真子群。", "给出子群只需要给出它的元素，运算从 G 继承。", "Example 1.5.5：⟨x⟩ = {…, x⁻², x⁻¹, 1, x, x², …}，叫由 x 生成的子群。"],
+      code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
+    { v: "sub", st: 3, ess: "例 (a)：2ℤ 是 ℤ 的子群，而且同构于 ℤ。",
+      say: ["原书的子群例子 (a)：⟦2\\mathbb{Z}⟧ 是 ⟦\\mathbb{Z}⟧ 的子群，而且它同构于 ⟦\\mathbb{Z}⟧ 本身！同构可以取 ⟦x \\mapsto 2x⟧（这半句是本页补的）。"],
+      code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
+    { v: "sub", st: 4, ess: "例 (b)：固定 n 的置换组成子群。",
+      say: ["例 (b)：⟦T⟧ 是 ⟦S_n⟧ 里满足 ⟦\\tau(n) = n⟧ 的置换 ⟦\\tau⟧ 组成的集合，⟦T⟧ 是 ⟦S_n⟧ 的子群；事实上它同构于 ⟦S_{n-1}⟧。"],
+      code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
+    { v: "sub", st: 5, ess: "例 (c)：积群里的一条“坐标轴”。",
+      say: ["例 (c)：在积群 ⟦G \\times H⟧ 里，元素 ⟦\\{(g, 1_H) \\mid g \\in G\\}⟧ 组成子群（原书问：为什么？）；事实上它通过同构 ⟦(g, 1_H) \\mapsto g⟧ 同构于 ⟦G⟧。"],
+      code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
+    { v: "sub", st: 6, ess: "平凡的例子：{1_G} 和 G 本身。",
+      say: ["原书说的“傻瓜例子”：对任意群 ⟦G⟧，平凡群 ⟦\\{1_G\\}⟧ 和整个 ⟦G⟧ 都是 ⟦G⟧ 的子群。"],
+      code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
+    { v: "sub", st: 7, ess: "由一个元素生成的子群。",
+      say: ["原书说下一个例子特别重要，后面几章会多次用到：⟦x⟧ 是群 ⟦G⟧ 的元素，集合 ⟦\\langle x \\rangle = \\{\\dots, x^{-2}, x^{-1}, 1, x, x^2, \\dots\\}⟧ 也是 ⟦G⟧ 的子群，叫由 ⟦x⟧ 生成的子群。原书练习：如果 ⟦\\operatorname{ord} x = 2015⟧，这个子群等于什么？如果 ⟦\\operatorname{ord} x = \\infty⟧ 呢？提示（本页补）：看 ⟦x⟧ 的幂从哪里开始重复。"],
+      code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
+    { v: "sub", st: 8, ess: "例：⟨2⟩ = {1, 2, 4}。",
       say: ["图里亮着的是 ⟨2⟩：2¹ = 2，2² = 4，2³ ≡ 1，之后又从 2 开始重复，所以 ⟨2⟩ = {1, 2, 4}。", "检查它是群：任意两个相乘 mod 7 还在里面，例如 2·4 = 8 ≡ 1；1 是单位元；2 和 4 互为逆元。"],
       code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
-    { v: "sub", st: 3, only: [1, 2, 4], ess: "本质上是，一个子集只要缺了逆元、对运算不封闭、或者没有单位元，三样里缺一样就不是子群。",
+    { v: "sub", st: 9, ess: "反例。",
       say: ["右下表是 ℤ 里的反例：{0, 1, 2, …} 不是子群，因为 1 的逆元 −1 不在里面。", "立方数 {…, −8, −1, 0, 1, 8, …} 不是子群，因为对加法不封闭，例如 1 + 8 = 9 不是立方数。", "空集不是子群，因为它没有单位元。"],
       code: "Definition 1.5.1：H ⊆ G，H 在继承来的运算下是群        ⟨x⟩ = {xⁿ : n ∈ ℤ}" },
-    { v: "small", rows: [0, 1, 2, 4, 6], ess: "本质上是，把元素不超过 10 个的群全列出来，换名字后相同的只算一个；元素个数是素数时只有一个群。",
+    { v: "small", st: 1, ess: "本质上是，把元素不超过 10 个的群全列出来，换名字后相同的只算一个；元素个数是素数时只有一个群。",
       pov: "这张表只是列着玩的。ℤ/2ℤ × ℤ/3ℤ 没有单独列出，因为中国剩余定理说明它就是 ℤ/6ℤ。",
-      say: ["§1.6 列出阶不超过 10 的所有群，同构的群算作同一个。", "阶 1：只有平凡群。阶 2、3、5、7：只有 ℤ/2ℤ、ℤ/3ℤ、ℤ/5ℤ、ℤ/7ℤ。"],
+      say: ["§1.6 列出阶不超过 10 的所有群，同构的群算作同一个。原书说：这一节只是为了好玩。", "阶 1：只有平凡群。阶 2、3、5、7：只有 ℤ/2ℤ、ℤ/3ℤ、ℤ/5ℤ、ℤ/7ℤ。"],
       code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
-    { v: "small", rows: [3], ess: "本质上是，两个群并排放在一起，逐个分量做运算，就得到一个更大的群；四个元素的群只有两种，区别在于有没有一个元素要加四次才回到 0。",
+    { v: "small", st: 2, ess: "阶 4：ℤ/4ℤ 和 Klein 四元群。",
       say: ["两个群 G、H 的积 G × H 的元素是对 (g, h)，运算逐分量做：(g, h)(g′, h′) = (gg′, hh′)。", "阶 4 有两个：ℤ/4ℤ 和 Klein 四元群 ℤ/2ℤ × ℤ/2ℤ。后者四个元素 (0, 0)、(1, 0)、(0, 1)、(1, 1) 每个加两次都回到 (0, 0)，而 ℤ/4ℤ 的 1 要加四次，所以两者不同构。"],
       code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
-    { v: "small", rows: [5], ess: "本质上是，六个元素的群有两个：一个可交换的 ℤ/6ℤ，一个不可交换的 S₃；正三角形的六个对称就是 S₃。",
-      say: ["中国剩余定理在这里是说：⟦n \\bmod 6⟧ 送到 ⟦(n \\bmod 2,\\ n \\bmod 3)⟧ 是一一对应。例：⟦0 \\to (0, 0)⟧，⟦1 \\to (1, 1)⟧，⟦2 \\to (0, 2)⟧，⟦3 \\to (1, 0)⟧，⟦4 \\to (0, 1)⟧，⟦5 \\to (1, 2)⟧，六个余数对各出现一次。", "阶 6 有两个：ℤ/6ℤ 和 S₃，S₃ 是第一个非阿贝尔群。ℤ/2ℤ × ℤ/3ℤ 没有单独列出，因为由中国剩余定理它就是 ℤ/6ℤ。", "二面体群 D₂ₙ 是正 n 边形的全部对称：n 个旋转和 n 个翻转，共 2n 个元素。D₆ 是正三角形的 6 个对称；它们重新排列三个顶点，正好是 S₃ 的 6 个置换，所以 D₆ ≅ S₃。"],
+    { v: "small", st: 3, ess: "阶 4 的两个群画出来。",
+      say: ["把两个阶 ⟦4⟧ 的群画出来（本页补）：⟦\\mathbb{Z}/4\\mathbb{Z}⟧ 里从 ⟦0⟧ 出发每次加 ⟦1⟧，走成一个四步的圈；Klein 四元群里每个元素加两次就回到 ⟦(0, 0)⟧，只能走两步一来回。"],
       code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
-    { v: "small", rows: [7], ess: "本质上是，八个元素的群有五个，其中两个不可交换；四元数群 Q₈ 由满足 i² = j² = k² = ijk = −1 的八个元素组成。",
-      say: ["阶 8 有五个：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，二面体群 D₈，四元数群 Q₈；后两个不是阿贝尔群。", "Q₈ 的八个元素是 ±1, ±i, ±j, ±k，满足 ⟦i^2 = j^2 = k^2 = ijk = -1⟧。"],
+    { v: "small", st: 4, ess: "阶 6：ℤ/6ℤ 和 S₃；中国剩余定理。",
+      say: ["中国剩余定理在这里是说：⟦n \\bmod 6⟧ 送到 ⟦(n \\bmod 2,\\ n \\bmod 3)⟧ 是一一对应。例：⟦0 \\to (0, 0)⟧，⟦1 \\to (1, 1)⟧，⟦2 \\to (0, 2)⟧，⟦3 \\to (1, 0)⟧，⟦4 \\to (0, 1)⟧，⟦5 \\to (1, 2)⟧，六个余数对各出现一次。", "阶 6 有两个：ℤ/6ℤ 和 S₃，S₃ 是第一个非阿贝尔群。ℤ/2ℤ × ℤ/3ℤ 没有单独列出，因为由中国剩余定理它就是 ℤ/6ℤ。原书说：有人会问 ℤ/2ℤ × ℤ/3ℤ 在哪，我只能说：中国剩余定理！"],
       code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
-    { v: "small", rows: [8, 9], ess: "本质上是，九个元素的群和十个元素的群各只有两个。",
-      say: ["阶 9 有两个：ℤ/9ℤ 和 ℤ/3ℤ × ℤ/3ℤ。", "阶 10 有两个：ℤ/10ℤ ≅ ℤ/5ℤ × ℤ/2ℤ，以及非阿贝尔的 D₁₀。"],
+    { v: "small", st: 5, ess: "D₆ ≅ S₃：三角形的对称就是三个顶点的置换。",
+      say: ["二面体群 D₂ₙ 是正 n 边形的全部对称：n 个旋转和 n 个翻转，共 2n 个元素。D₆ 是正三角形的 6 个对称；它们重新排列三个顶点，正好是 S₃ 的 6 个置换，所以 D₆ ≅ S₃。原书说：你可能会问 ⟦D_6⟧ 在哪，它其实同构于 ⟦S_3⟧。"],
       code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
-    { v: "why", st: 1, hot: ["a2", "a3", "a4"], ess: "本质上是，群的定义只留下“能结合、能撤销”：结合律让逆元唯一，单位元和逆元让每一步都能撤回。",
+    { v: "small", st: 6, ess: "阶 8：五个群。",
+      say: ["阶 8 有五个：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，二面体群 D₈，四元数群 Q₈；后两个不是阿贝尔群。原书说：阶 8 的群就多起来了。"],
+      code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
+    { v: "small", st: 7, ess: "四元数群 Q₈。",
+      say: ["Q₈ 的八个元素是 ±1, ±i, ±j, ±k，满足 ⟦i^2 = j^2 = k^2 = ijk = -1⟧。由这几条可以推出 ⟦ij = k⟧、⟦jk = i⟧、⟦ki = j⟧，而反过来乘要多一个负号，例如 ⟦ji = -k⟧（这句是本页补的）。"],
+      code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
+    { v: "small", st: 8, ess: "阶 9 和阶 10。",
+      say: ["阶 9 有两个：ℤ/9ℤ 和 ℤ/3ℤ × ℤ/3ℤ。", "阶 10 有两个：ℤ/10ℤ ≅ ℤ/5ℤ × ℤ/2ℤ（又是中国剩余定理），以及非阿贝尔的 D₁₀。"],
+      code: "D₆ ≅ S₃；阶 8 的群：ℤ/8ℤ，ℤ/4ℤ × ℤ/2ℤ，(ℤ/2ℤ)³，D₈，Q₈" },
+    { v: "why", st: 1, ess: "本质上是，群的定义只留下“能结合、能撤销”：结合律让逆元唯一，单位元和逆元让每一步都能撤回。",
       pov: "定义一种新对象时，要在两头之间取平衡：结构要够多，对象才好用；结构又不能太多，否则满足条件的对象太少。逆元带来大量的对称：没有逆元时，就像正整数那样，有些元素比另一些“大”。习题 1F 说明群是对称群的影子，这把“群非常对称”这句话说准确了。",
-      say: ["§1.7 解释为什么群的定义只要这几条。定义新对象时要取平衡：要求太少，对象不好用；要求太多，满足条件的对象太少。", "结合律：让逆元唯一（证明里用到了 h′(gh) = (h′g)h），而且大多数自然出现的运算本来就满足它。", "单位元和逆元：让每一步运算都能撤销，乘了 g 再乘 g⁻¹ 就回到原处。"],
+      say: ["§1.7 解释为什么群的定义只要这几条。原书把这一节叫“不重要的长篇题外话”：常有人问为什么是这几条公理，比如为什么要结合律、不要交换律；作者说这个回答可能要以后才看得懂。", "定义新对象时要取平衡：要求太少，对象不好用；要求太多，满足条件的对象太少。"],
       code: "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理" },
-    { v: "why", st: 2, hot: [], ess: "本质上是，群故意不要求交换律，因为很多重要的群（例如矩阵乘法）不满足它；而且每个群都能看成一组置换。",
-      say: ["不要求交换律：很多重要的群不满足交换律，例如 Sₙ、D₂ₙ，以及 GLₙ(ℝ)，也就是 n × n 可逆实矩阵在矩阵乘法下组成的群。", "逆元带来大量对称；没有逆元时，就像正整数那样，有些元素比另一些“大”。", "作者还指出，置换群只是群的“影子”。习题 1F 的 Cayley 定理把这句话说准确：每个群都同构于某个置换群的子群。"],
-      code: "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理" }
+    { v: "why", st: 2, ess: "结合律让逆元唯一。",
+      say: ["结合律：让逆元唯一（证明里用到了 h′(gh) = (h′g)h），而且大多数自然出现的运算本来就满足它。原书说：结合律让日子好过，而大多数碰到的运算都满足结合律。"],
+      code: "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理" },
+    { v: "why", st: 3, ess: "单位元和逆元：运算能撤销，带来对称。",
+      say: ["单位元和逆元：让每一步运算都能撤销，乘了 g 再乘 g⁻¹ 就回到原处。", "逆元带来大量对称；没有逆元时，就像正整数那样，有些元素比另一些“大”。原书的例子：正整数加上加法不是群，因为 ⟦3⟧ 减不了 ⟦6⟧；要求逆元存在就去掉了这个问题。（还需要单位元：没有单位元，很难定义逆元。）"],
+      code: "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理" },
+    { v: "why", st: 4, ess: "不要求交换律。",
+      say: ["不要求交换律：很多重要的群不满足交换律，例如 Sₙ、D₂ₙ，以及 GLₙ(ℝ)，也就是 n × n 可逆实矩阵在矩阵乘法下组成的群。原书说：但还是引入“阿贝尔”这个名字，因为仍想记录这件事。"],
+      code: "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理" },
+    { v: "why", st: 5, ess: "群是对称群的影子。",
+      say: ["作者还指出，置换群只是群的“影子”。习题 1F 的 Cayley 定理把这句话说准确：每个群都同构于某个置换群的子群。原书说这让“群非常对称”这个说法变得严格。例（本页补）：⟦\\mathbb{Z}/3\\mathbb{Z}⟧ 里“加 ⟦1⟧”把 ⟦0, 1, 2⟧ 排成 ⟦1, 2, 0⟧，是 ⟦S_3⟧ 里的一个置换。"],
+      code: "§1.8 习题：1B 阿贝尔群的 Lagrange 定理，1C D₂₄ ≇ S₄，1D 素数阶的群是循环群，1F Cayley 定理" },
+    { v: "prob", st: 1, ess: "本质上是，这些习题都在用本章的三件工具：阶、生成的子群、左乘是双射。",
+      say: ["§1.8 习题 1A：原书印了一幅漫画，问笑话在哪。图里写的是：⟦\\heartsuit⟧ 是一个群，⟦G \\subsetneq \\heartsuit⟧ 是它的真子群，并且 ⟦G \\cong \\heartsuit⟧。提示：看阶。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 2, ess: "1B：阿贝尔群的 Lagrange 定理。",
+      say: ["习题 1B：在 ⟦G⟧ 是有限阿贝尔群的特殊情形下，证明 Lagrange 定理（⟦x^{|G|} = 1_G⟧）。提示：照搬费马小定理的证明，用“左乘是双射”。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 3, ess: "1C：D₆ ≅ S₃，D₂₄ ≇ S₄。",
+      say: ["习题 1C：证明 ⟦D_6 \\cong S_3⟧，但 ⟦D_{24} \\not\\cong S_4⟧。提示：前者，决定同构把 ⟦r⟧ 和 ⟦s⟧ 送到哪里，其余的就跟着定了；后者，看元素的阶。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 4, ess: "1D：素数阶的群是循环群。",
+      say: ["习题 1D：设 ⟦p⟧ 是素数，证明阶为 ⟦p⟧ 的群 ⟦G⟧ 同构于 ⟦\\mathbb{Z}/p\\mathbb{Z}⟧。提示：生成的子群。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 5, ess: "1E：S₈ 里找一个同构于 D₈ 的子群。",
+      say: ["习题 1E（给 Cayley 定理的提示）：在 ⟦S_8⟧ 里找一个同构于 ⟦D_8⟧ 的子群 ⟦H⟧，并明确写出同构。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 6, ess: "1F：Cayley 定理和表示论。",
+      say: ["习题 1F：设 ⟦G⟧ 是有限群，证明存在正整数 ⟦n⟧，使得 (a)（Cayley 定理）⟦G⟧ 同构于对称群 ⟦S_n⟧ 的某个子群；(b)（表示论）⟦G⟧ 同构于一般线性群 ⟦\\mathrm{GL}_n(\\mathbb{R})⟧（可逆 ⟦n \\times n⟧ 矩阵组成的群）的某个子群。提示：取 ⟦n = |G|⟧。作者在脚注里说：换句话说，置换群可以任意古怪；他第一次听到这个定理时非常不安，事后看来也不那么奇怪。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 7, ess: "1G：S_n 里放下 D₂₀₁₈ 的最小 n。",
+      say: ["习题 1G：求最小的整数 ⟦n⟧，使对称群 ⟦S_n⟧ 有一个子群同构于 ⟦2018⟧ 阶二面体群 ⟦D_{2018}⟧。提示：下界看元素的阶（注意 ⟦1009⟧ 是素数）；上界考虑一个 ⟦1009⟧ 边形。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 8, ess: "1H：IMO 预选题 2005 C5。",
+      say: ["习题 1H（IMO SL 2005 C5）：有 ⟦n⟧ 枚棋子，每枚一面白一面黑，开始时排成一行，白面全部朝上。每一步（如果可以）选一枚白面朝上的棋子（不能选两端的），把它拿走，并把它左边最近的一枚和右边最近的一枚各翻一面。证明：⟦n \\equiv 1 \\pmod 3⟧ 时，不可能走到只剩两枚棋子。（反过来也成立。）提示：从 ⟦D_6⟧ 获得灵感。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" },
+    { v: "prob", st: 9, ess: "1I：Fibonacci 数被 p 整除。",
+      say: ["习题 1I：设 ⟦p⟧ 是素数，⟦F_1 = F_2 = 1⟧，⟦F_{n+2} = F_{n+1} + F_n⟧ 是 Fibonacci 数列。证明 ⟦F_{2p(p^2-1)}⟧ 能被 ⟦p⟧ 整除。提示：看模 ⟦p⟧ 的、行列式为 ⟦\\pm 1⟧ 的 ⟦2 \\times 2⟧ 矩阵组成的群。"],
+      code: "§1.8 习题：1A 漫画，1B 阿贝尔群的 Lagrange 定理，1C D₆ ≅ S₃、D₂₄ ≇ S₄，1D 素数阶的群是循环群，1E S₈ ⊇ D₈，1F Cayley 定理，1G D₂₀₁₈，1H IMO SL 2005 C5，1I Fibonacci" }
   ];
   makeView({ P: "p1b-", key: "p1-groups", steps: STEPS, notes: NOTES, draw: draw, legend: [["hot", "这一步讲到的公理"], ["info", "点框看说明"]] });
 })();
@@ -22889,7 +23336,7 @@ if (typeof module !== "undefined") module.exports = TEX;
     var view = document.getElementById(P + "-view"), els = [];
     if (!view.__head) { view.__head = true; Array.prototype.forEach.call(view.querySelectorAll(".tex"), function (el) { var lo = TEX.loose; if (el.tagName === "H1") TEX.loose = true; el.textContent = conv(el.textContent); TEX.loose = lo; els.push(el); }); }
     ["say", "code"].forEach(function (id) {
-      var el = document.getElementById(P + "-" + id), parts = el.querySelectorAll("li, .ci");
+      var el = document.getElementById(P + "-" + id), parts = el.querySelectorAll("li, .ci, .paras p");
       if (parts.length) Array.prototype.forEach.call(parts, function (q) { q.textContent = conv(q.textContent); });
       else el.textContent = conv(el.textContent);
       els.push(el);
