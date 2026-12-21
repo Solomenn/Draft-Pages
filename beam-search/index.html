@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beam Search 逐步讲解</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<script>
+  window.MathJax = { tex: { inlineMath: [["\\(", "\\)"]] }, svg: { fontCache: "global" }, startup: { typeset: false } };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-svg.js" async></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  #draw > * { animation: fadein .45s; }
+
+  .t { fill: var(--ink); font-size: 13px; }
+  .tb { fill: var(--ink); font-size: 13.5px; font-weight: 700; }
+  .tm { fill: var(--muted); font-size: 12.5px; }
+  .tc { fill: var(--ink); font-family: var(--font-code); font-size: 12px; }
+  .tcm { fill: var(--muted); font-family: var(--font-code); font-size: 11px; }
+  .tw { fill: var(--warm); font-size: 12.5px; font-weight: 600; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; }
+  .tick { stroke: var(--ink); stroke-width: 1.6; }
+  .tick.acc { stroke: var(--accent); stroke-width: 2; }
+  .tick.hi { stroke: var(--warm); stroke-width: 3; }
+  .bar { fill: color-mix(in srgb, var(--accent) 30%, var(--panel)); stroke: var(--accent); stroke-width: .6; }
+  .bar.u { fill: color-mix(in srgb, var(--muted) 25%, var(--panel)); stroke: var(--muted); }
+  .bar.warm { fill: color-mix(in srgb, var(--warm) 35%, var(--panel)); stroke: var(--warm); }
+  .curve { fill: none; stroke: var(--warm); stroke-width: 2.2; }
+  .area { fill: color-mix(in srgb, var(--warm) 10%, transparent); stroke: none; }
+  .slice0 { fill: color-mix(in srgb, var(--accent) 28%, var(--panel)); }
+  .slice1 { fill: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
+  .pt { fill: var(--warm); stroke: var(--panel); stroke-width: 2; }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.out rect { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); }
+  .cell.zero rect { fill: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+  .cell.ok rect { fill: color-mix(in srgb, var(--accent) 14%, var(--panel)); stroke: var(--accent); }
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .box.proc { fill: var(--proc); }
+  .box.hot { stroke: var(--accent); stroke-width: 2.5; }
+  .box.frozen { stroke-dasharray: 6 4; stroke: var(--muted); }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2; }
+  .sep { stroke: var(--ink); stroke-width: 2; stroke-dasharray: 5 4; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.out { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border-color: var(--bad); }
+  .sw.zero { background: color-mix(in srgb, var(--muted) 18%, var(--panel)); }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 18px; line-height: 1.75; font-weight: 500; max-width: 44em; text-wrap: pretty; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (prefers-reduced-motion: reduce) { #draw > * { animation: none; } }
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  .legend[hidden] { display: none; }
+  .box.off { fill: color-mix(in srgb, var(--muted) 12%, var(--panel)); stroke: var(--muted); stroke-dasharray: 6 4; }
+  .link.off { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .zone { fill: none; stroke: var(--warm); stroke-width: 2; stroke-dasharray: 7 5; }
+  .tex { color: var(--ink); }
+  .sw.hot { border: 2px solid var(--accent); }
+  .sw.off { border: 1.5px dashed var(--muted); background: color-mix(in srgb, var(--muted) 12%, var(--panel)); }
+  .link.ghost { stroke: var(--muted); opacity: .45; }
+  .warmlink { fill: none; stroke: var(--warm); stroke-width: 2.4; }
+  .seq text { font-size: 13px; }
+  .seq rect { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+  .seq.fade { opacity: .22; }
+  .seq.keep rect { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); stroke: var(--accent); stroke-width: 2; }
+  .seq.drop rect { fill: color-mix(in srgb, var(--muted) 12%, var(--panel)); stroke: var(--muted); stroke-dasharray: 5 4; }
+  .seq.drop text { fill: var(--muted); }
+  .seq.new rect { fill: color-mix(in srgb, var(--warm) 18%, var(--panel)); stroke: var(--warm); stroke-width: 1.6; }
+  .seq.greedy rect { stroke: var(--bad); stroke-width: 2.4; }
+  .seq.out rect { fill: color-mix(in srgb, var(--good) 20%, var(--panel)); stroke: var(--good); stroke-width: 2.6; }
+  .edge { fill: none; stroke: var(--line); stroke-width: 1.2; }
+  .edge.fade { opacity: .22; }
+  .edge.keep { stroke: var(--accent); stroke-width: 2; }
+  .edge.greedy { stroke: var(--bad); stroke-width: 2.4; }
+  .edge.out { stroke: var(--good); stroke-width: 2.6; }
+  .colh { fill: var(--muted); font-size: 12.5px; }
+  .sw.keep { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 2px solid var(--accent); }
+  .sw.new { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  .sw.drop { background: color-mix(in srgb, var(--muted) 12%, var(--panel)); border: 1.5px dashed var(--muted); }
+  .sw.greedy { border: 2px solid var(--bad); }
+  .sw.out { background: color-mix(in srgb, var(--good) 20%, var(--panel)); border: 2px solid var(--good); }
+</style>
+<body>
+<div class="wrap">
+<div class="view">
+  <h1>Beam Search：每一步只留得分最高的 k 条序列</h1>
+  <p class="gist" id="gist">本质上是，手里留着 \(k\) 条序列，每一步把每条序列接上词表里的每个 token，按整条序列的累计 log 概率排序，只留最高的 \(k\) 条，直到序列写完。</p>
+  <div class="legend" id="legend"></div>
+  <div class="stage">
+    <svg class="diagram" id="diagram" viewBox="0 0 1000 480" role="img" aria-label="Beam Search 逐步讲解">
+      <g id="draw"></g>
+    </svg>
+  </div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="say"></p>
+    <p class="code" id="code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="dots"></div>
+    <span class="count" id="count"></span>
+    <button class="arrow-btn next" id="next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+/* 例子：词表 6 个 token（我 你 好 们 是 <eos>），k = 2。每个框写"整条序列  累计 log 概率"。 */
+var NS = "http://www.w3.org/2000/svg";
+var COLX = [20, 150, 330, 560, 790], COLW = [100, 140, 170, 190, 190], H = 28;
+var N = {};
+function node(id, col, y, label, score, parent, appear) { N[id] = { col: col, y: y, label: label, score: score, parent: parent, appear: appear }; }
+node("s", 0, 329, "<开头>", "0", null, 0);
+/* 第 1 个位置：6 条候选（第 2 步出现） */
+node("我", 1, 125, "我", "−0.5", "s", 1);
+node("是", 1, 205, "是", "−2.6", "s", 1);
+node("好", 1, 170, "好", "−2.3", "s", 1);
+node("们", 1, 240, "们", "−3.0", "s", 1);
+node("e1", 1, 275, "<eos>", "−4.0", "s", 1);
+node("你", 1, 329, "你", "−0.7", "s", 1);
+/* 第 2 个位置：2 × 6 = 12 条候选（第 4 步出现） */
+[["我是", "−2.5"], ["我们", "−2.7"], ["我好", "−2.9"], ["我你", "−3.3"], ["我<eos>", "−3.5"], ["我我", "−4.0"]].forEach(function (a, i) { node(a[0], 2, 40 + 34 * i, a[0], a[1], "我", 3); });
+[["你好", "−1.0"], ["你们", "−1.6"], ["你是", "−2.8"], ["你我", "−3.2"], ["你<eos>", "−3.5"], ["你你", "−3.9"]].forEach(function (a, i) { node(a[0], 2, 244 + 34 * i, a[0], a[1], "你", 3); });
+/* 第 3 个位置：只画每条的前 3 名，其余 3 条写在下面（第 7 步出现） */
+[["你好<eos>", "−1.2"], ["你好们", "−3.0"], ["你好是", "−3.4"]].forEach(function (a, i) { node(a[0], 3, 196 + 34 * i, a[0], a[1], "你好", 6); });
+[["你们好", "−2.4"], ["你们<eos>", "−3.1"], ["你们是", "−3.6"]].forEach(function (a, i) { node(a[0], 3, 340 + 34 * i, a[0], a[1], "你们", 6); });
+/* 第 4 个位置 */
+node("你们好<eos>", 4, 340, "你们好<eos>", "−2.5", "你们好", 7);
+
+/* 每一步：哪些框是"刚算出来"、"留下"、"划掉"、"贪心路径"、"输出" */
+var KEEP1 = ["我", "你"], DROP1 = ["是", "好", "们", "e1"];
+var C2 = ["我是", "我们", "我好", "我你", "我<eos>", "我我", "你好", "你们", "你是", "你我", "你<eos>", "你你"];
+var KEEP2 = ["你好", "你们"];
+var C3 = ["你好<eos>", "你好们", "你好是", "你们好", "你们<eos>", "你们是"];
+var KEEP3 = ["你好<eos>", "你们好"];
+function minus(a, b) { return a.filter(function (x) { return b.indexOf(x) < 0; }); }
+var STEPS = [
+  { say: "开头只有一条空序列，得分是 \\(0\\)。这里 \\(k = 2\\)，词表只有 6 个 token：我、你、好、们、是、<eos>。", code: "beams = [([], 0.0)]                 # 一条空序列，得分 0", keep: ["s"], fresh: [], drop: [] },
+  { say: "第 1 个位置：模型给词表里每个 token 一个 log 概率，空序列接上每个 token，得到 \\(1 \\times 6 = 6\\) 条候选。", code: "logp = model(seq)                   # 长度 V 的向量：每个 token 的 log 概率", keep: ["s"], fresh: ["我", "你", "是", "好", "们", "e1"], drop: [] },
+  { say: "6 条候选按得分排序，只留最高的 \\(k = 2\\) 条：我 \\(-0.5\\)、你 \\(-0.7\\)。其余 4 条划掉，以后不再往下接。", code: "beams = topk(cand, k=2)             # 按得分留最高的 2 条", keep: ["s"].concat(KEEP1), fresh: [], drop: DROP1 },
+  { say: "第 2 个位置：留下的 2 条序列，每条都接上词表里的每个 token，得到 \\(2 \\times 6 = 12\\) 条候选。每条的得分是前面的得分加上新 token 的 log 概率，例如 \\(\\text{score}(\\text{你 好}) = -0.7 + (-0.3) = -1.0\\)。", code: "cand = [(seq + [t], s + logp[t]) for seq, s in beams for t in vocab]   # k*V 条", keep: ["s"].concat(KEEP1), fresh: C2, drop: DROP1 },
+  { say: "12 条候选放在一起排序，只留最高的 2 条：你好 \\(-1.0\\)、你们 \\(-1.6\\)。“我”开头的 6 条全被划掉，虽然第 1 个位置“我”的得分更高。", code: "beams = topk(cand, k=2)             # 按整条序列的得分，不按这一个 token 的概率", keep: ["s", "你"].concat(KEEP2), fresh: [], drop: DROP1.concat(["我"], minus(C2, KEEP2)) },
+  { say: "对比贪心：贪心每一步只留 1 条（相当于 \\(k = 1\\)）。第 1 个位置选“我”，第 2 个位置只能在“我”开头的序列里选，得到我是 \\(-2.5\\)，比你好 \\(-1.0\\) 低。", code: "seq.append(argmax(logp))            # 贪心：每一步只取概率最高的 1 个 token", keep: ["s", "你"].concat(KEEP2), fresh: [], drop: DROP1.concat(minus(C2, KEEP2.concat(["我是"]))), greedy: ["我", "我是"] },
+  { say: "第 3 个位置：你好、你们各接整个词表，又得到 12 条候选（图里每条只画前 3 名）。排序后留下你好<eos> \\(-1.2\\) 和你们好 \\(-2.4\\)。你好<eos> 生成了结束 token，收起来，不再往下接。", code: "if t == eos: finished.append((seq, s))   # 写完的序列收起来，不再往下接", keep: ["s", "你"].concat(KEEP2, KEEP3), fresh: [], drop: DROP1.concat(["我"], minus(C2, KEEP2), minus(C3, KEEP3)), news: C3 },
+  { say: "第 4 个位置：只剩你们好还没写完，它接上 <eos> 得到 \\(-2.4 + (-0.1) = -2.5\\)，也写完了。所有序列都写完，搜索停止。", code: "while beams: ...                    # 没写完的序列都接完为止（或到最大长度）", keep: ["s", "你"].concat(KEEP2, KEEP3), fresh: ["你们好<eos>"], drop: DROP1.concat(["我"], minus(C2, KEEP2), minus(C3, KEEP3)) },
+  { say: "从写完的序列里选得分最高的一条输出：你好<eos> \\(-1.2\\) 高于你们好<eos> \\(-2.5\\)。得分是 log 概率相加，序列越长越低，所以实现里常除以长度：\\(-1.2 / 3 = -0.4\\)，\\(-2.5 / 4 = -0.625\\)，结果还是你好。", code: "best = max(finished, key=lambda x: x[1] / len(x[0]))   # 长度归一化后取最高", keep: ["s", "你"].concat(KEEP2, KEEP3, ["你们好<eos>"]), fresh: [], drop: DROP1.concat(["我"], minus(C2, KEEP2), minus(C3, KEEP3)), out: ["s", "你", "你好", "你好<eos>"] }
+];
+function el(tag, attrs, parent, text) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; parent.appendChild(e); return e; }
+var cur = 0;
+function cls(id, st, i) {
+  var n = N[id];
+  if (st.out && st.out.indexOf(id) >= 0) return "out";
+  if (st.greedy && st.greedy.indexOf(id) >= 0) return "greedy";
+  if (st.fresh.indexOf(id) >= 0 || (st.news && st.news.indexOf(id) >= 0 && st.keep.indexOf(id) < 0 && st.drop.indexOf(id) < 0)) return "new";
+  if (st.keep.indexOf(id) >= 0) return "keep";
+  if (st.drop.indexOf(id) >= 0) return "drop";
+  if (n.appear > i) return "fade";
+  return "";
+}
+function show(i) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  var st = STEPS[cur], g = document.getElementById("draw"); g.textContent = "";
+  ["开头", "第 1 个位置", "第 2 个位置", "第 3 个位置", "第 4 个位置"].forEach(function (t, c) { el("text", { x: COLX[c], y: 18, class: "colh" }, g, t); });
+  for (var id in N) {
+    var n = N[id]; if (!n.parent) continue; var p = N[n.parent], c = cls(id, st, cur);
+    var x1 = COLX[p.col] + COLW[p.col], y1 = p.y, x2 = COLX[n.col], y2 = n.y, mx = (x1 + x2) / 2;
+    var ec = c === "out" ? "out" : c === "greedy" ? "greedy" : (c === "keep" ? "keep" : (c === "fade" ? "fade" : ""));
+    el("path", { d: "M" + x1 + " " + y1 + " C" + mx + " " + y1 + " " + mx + " " + y2 + " " + x2 + " " + y2, class: "edge " + ec }, g);
+  }
+  for (var id2 in N) {
+    var m = N[id2], c2 = cls(id2, st, cur), gr = el("g", { class: "seq " + c2 }, g);
+    el("rect", { x: COLX[m.col], y: m.y - H / 2, width: COLW[m.col], height: H, rx: 6 }, gr);
+    el("text", { x: COLX[m.col] + 10, y: m.y + 4.5 }, gr, m.label);
+    el("text", { x: COLX[m.col] + COLW[m.col] - 10, y: m.y + 4.5, "text-anchor": "end", "font-family": "var(--font-code)" }, gr, m.score);
+  }
+  var faded3 = cur < 6 ? " fade" : "";
+  el("text", { x: COLX[3] + 10, y: 300, class: "tm" + faded3, opacity: cur < 6 ? .22 : 1 }, g, "其余 3 条得分更低");
+  el("text", { x: COLX[3] + 10, y: 444, class: "tm", opacity: cur < 6 ? .22 : 1 }, g, "其余 3 条得分更低");
+  if (cur === 5) el("text", { x: COLX[3], y: 44, class: "tw" }, g, "← 贪心停在我是 −2.5");
+  if (cur >= 6) el("text", { x: COLX[4], y: 200, class: "tm" }, g, "你好<eos> 已写完，不再接");
+  var say = document.getElementById("say"); say.textContent = st.say;
+  document.getElementById("code").textContent = st.code;
+  document.getElementById("count").textContent = (cur + 1) + " / " + STEPS.length;
+  document.getElementById("prev").disabled = cur === 0; document.getElementById("next").disabled = cur === STEPS.length - 1;
+  var dots = document.getElementById("dots").children;
+  for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+  if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([say]).catch(function () {});
+}
+var d = document.getElementById("dots");
+STEPS.forEach(function (_, i) { var b = document.createElement("button"); b.setAttribute("aria-label", "第 " + (i + 1) + " 步"); b.addEventListener("click", function () { show(i); }); d.appendChild(b); });
+document.getElementById("prev").addEventListener("click", function () { show(cur - 1); });
+document.getElementById("next").addEventListener("click", function () { show(cur + 1); });
+document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") show(cur + 1); if (e.key === "ArrowLeft") show(cur - 1); });
+[["sw new", "这一步新算出的候选"], ["sw keep", "留下的序列"], ["sw drop", "划掉的序列"], ["sw greedy", "贪心走的路"], ["sw out", "最后输出"]].forEach(function (it) {
+  var sp = document.createElement("span"), sw = document.createElement("i"); sw.className = it[0]; sp.appendChild(sw); sp.appendChild(document.createTextNode(it[1])); document.getElementById("legend").appendChild(sp);
+});
+show(0);
+(function waitMJ(n) { if (window.MathJax && MathJax.typesetPromise) { MathJax.typesetPromise([document.getElementById("gist")]).catch(function () {}); show(cur); } else if (n < 50) setTimeout(function () { waitMJ(n + 1); }, 200); })(0);
+window.__show = show;
+</script>
+</body>
+</html>
