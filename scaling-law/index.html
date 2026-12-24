@@ -1,0 +1,722 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scaling Law 逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+
+
+  .tview .stage { overflow-x: auto; padding: 14px; }
+  .tview table { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+  .tview th { font-weight: 700; font-size: 14px; text-align: center; padding: 4px 2px 6px; vertical-align: bottom; }
+  .tview th .sub { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tview th.rowhead { width: 210px; }
+  .tview td.label { font-size: 14px; font-weight: 500; text-align: right; padding-right: 8px; line-height: 1.4; }
+  .tview td.label .sub { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .tview td.cell { border: 1px solid var(--line); border-radius: 8px; text-align: center; padding: 8px 6px; font-family: var(--font-code); font-size: 15px; line-height: 1.35; height: 58px; }
+  .tview td.cell.empty { border-style: dashed; }
+  .tview td.cell .sub { display: block; font-family: var(--font-body); font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tview td.cell.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  .tview td.cell.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); color: var(--bad); font-weight: 600; }
+  .tview td.cell.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .tview td.cell.cut .sub, .tview td.cell.ok .sub { color: inherit; font-weight: 500; }
+  .tview tr.new td { animation: fadein .45s; }
+  .tview .legend .sw.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border: 1px solid var(--warm); }
+  .tview .legend .sw.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); }
+  .tview .legend .sw.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); }
+  .tview .caption .say { font-size: 18px; line-height: 1.7; max-width: 44em; }
+  @media (prefers-reduced-motion: reduce) { .tview tr.new td { animation: none; } }
+  .caption .say .katex { font-size: 1.02em; }
+  .note dd .katex, .tview td .katex { font-size: 1em; }
+  .slot rect { stroke: var(--panel); stroke-width: 1.5; }
+  .slot.f rect { fill: var(--accent); } .slot.b rect { fill: var(--warm); } .slot.idle rect { fill: var(--bg); stroke: var(--line); stroke-dasharray: 3 3; }
+  .slot text { fill: #fff; font-family: var(--font-code); font-size: 11.5px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slot text { fill: #0f151b; } }
+  .sw.fwd { background: var(--accent); border-color: var(--accent); } .sw.bwd { background: var(--warm); border-color: var(--warm); } .sw.idle { background: var(--bg); border: 1.5px dashed var(--line); }
+  .mem { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); stroke-width: 1.5; }
+  .mem.hbm { fill: color-mix(in srgb, var(--warm) 10%, var(--panel)); stroke: var(--warm); }
+  .memlabel { fill: var(--muted); font-size: 13px; font-weight: 700; }
+  .sw.badline { background: var(--bad); border-color: var(--bad); }
+  .legend .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .legend .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .legend .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .legend .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 2px solid var(--accent); }
+  .legend .sw.fwd { background: var(--accent); border-color: var(--accent); } .legend .sw.bwd { background: var(--warm); border-color: var(--warm); }
+  .legend .sw.idle { background: var(--bg); border: 1.5px dashed var(--muted); } .legend .sw.badline { background: var(--bad); border-color: var(--bad); }
+
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">整体：一份算力怎么分</button>
+  <button class="tab" role="tab" id="tab-compare" aria-selected="false">Gopher 和 Chinchilla</button>
+  <button class="tab" role="tab" id="tab-scale" aria-selected="false">算力翻 10 倍</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>Scaling Law：算力固定，参数和数据怎么分</h1>
+  <p class="gist">本质上是，算力固定时，参数多一倍，能喂的数据就少一半；训练完的损失由“模型不够大”和“数据不够多”两部分加起来，一边变小另一边就变大，中间有一个最低点。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 560" role="group" aria-label="Scaling Law：算力固定，参数和数据怎么分">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="s-view" hidden>
+  <h1>Gopher 和 Chinchilla：算力差不多，用公式各算一遍损失</h1>
+  <p class="gist">本质上是，Chinchilla 少要的参数让模型项多了 $0.031$，多喂的数据让数据项少了 $0.088$，一进一出，总损失低了 $0.056$。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步算出的数</span><span><i class="sw ok"></i>损失更低的一边</span></div>
+  <div class="stage"><table id="s-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="s-say"></p>
+    <p class="code" id="s-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="s-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="s-dots"></div>
+    <span class="count" id="s-count"></span>
+    <button class="arrow-btn next" id="s-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="m-view" hidden>
+  <h1>算力翻 10 倍：参数和数据各翻多少</h1>
+  <p class="gist">本质上是，Chinchilla 的结论是参数和数据按同样的倍数一起长，算力翻 10 倍，两个各翻约 $3.16$ 倍，于是每个参数配的 token 数固定在 20 个左右。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步讲到的数</span></div>
+  <div class="stage"><table id="m-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="m-say"></p>
+    <p class="code" id="m-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="m-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="m-dots"></div>
+    <span class="count" id="m-count"></span>
+    <button class="arrow-btn next" id="m-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+/* 把 $…$ 和 $$…$$ 渲染成公式 */
+function M(el) { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); }
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    M(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+
+/* 表格页：每一步多出几行，cells 里的数逐步填进去 */
+function makeTable(cfg) {
+  var P = cfg.P, cur = 0;
+  function $(id) { return document.getElementById(P + id); }
+  var grid = $("grid");
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur], prev = cur > 0 ? cfg.steps[cur - 1].rows : [];
+    var hi = s.hi || [];
+    var h = "<thead><tr><th class=\"rowhead\"></th>";
+    cfg.cols.forEach(function (c) { h += "<th>" + c[0] + (c[1] ? "<span class=\"sub\">" + c[1] + "</span>" : "") + "</th>"; });
+    h += "</tr></thead><tbody>";
+    s.rows.forEach(function (key) {
+      var R = cfg.rows[key], isNew = prev.indexOf(key) < 0;
+      h += "<tr" + (isNew ? " class=\"new\"" : "") + "><td class=\"label\">" + R.label + (R.sub ? "<span class=\"sub\">" + R.sub + "</span>" : "") + "</td>";
+      cfg.cols.forEach(function (c, j) {
+        var x = R.cell(c, j, s);
+        if (x === null) { h += "<td class=\"cell empty\"></td>"; return; }
+        var k = x.k || (hi.indexOf(key) >= 0 ? "hi" : "");
+        h += "<td class=\"cell " + k + "\">" + x.v + (x.s ? "<span class=\"sub\">" + x.s + "</span>" : "") + "</td>";
+      });
+      h += "</tr>";
+    });
+    grid.innerHTML = h + "</tbody>";
+    M(grid);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var d = $("dots").children;
+    for (var k = 0; k < d.length; k++) { d[k].classList.toggle("now", k === cur); d[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+
+</script>
+
+<script>
+/* ===== 第 1 页：一份算力怎么分给参数和数据 ===== */
+(function () {
+  var E0 = 1.69, A0 = 406.4, B0 = 410.7, al = 0.34, be = 0.28, C = 5.76e23;
+  function mt(N) { return A0 / Math.pow(N, al); }
+  function dt(N) { return B0 / Math.pow(C / (6 * N), be); }
+  function L(N) { return E0 + mt(N) + dt(N); }
+  var x0 = 80, x1 = 600, y0 = 470, y1 = 70, lmin = Math.log10(5e9), lmax = Math.log10(1e12), Lmin = 1.90, Lmax = 2.08;
+  function X(N) { return x0 + (Math.log10(N) - lmin) / (lmax - lmin) * (x1 - x0); }
+  function Y(v) { return y0 - (v - Lmin) / (Lmax - Lmin) * (y0 - y1); }
+  var Nopt = (function () { var g = Math.pow(al * A0 / (be * B0), 1 / (al + be)); return g * Math.pow(C / 6, be / (al + be)); })();
+  function yi(N) { return (N / 1e8).toFixed(0) + " 亿"; }
+  function dtok(N) { var D = C / (6 * N); return D >= 1e12 ? (D / 1e12).toFixed(2) + " 万亿" : (D / 1e8).toFixed(0) + " 亿"; }
+  function plot(A, root, s) {
+    A.mk("line", { "class": "axis", x1: x0, y1: y0, x2: x1, y2: y0 }, root);
+    A.mk("line", { "class": "axis", x1: x0, y1: y0, x2: x0, y2: y1 - 10 }, root);
+    [1e10, 1e11, 1e12].forEach(function (N) {
+      A.mk("line", { "class": "guide", x1: X(N), y1: y0, x2: X(N), y2: y1 }, root);
+      A.mk("text", { "class": "glabel", x: X(N), y: y0 + 20, "text-anchor": "middle" }, root, N === 1e10 ? "100 亿" : N === 1e11 ? "1000 亿" : "1 万亿");
+    });
+    [1.90, 1.94, 1.98, 2.02, 2.06].forEach(function (v) {
+      A.mk("text", { "class": "glabel", x: x0 - 8, y: Y(v) + 4, "text-anchor": "end" }, root, v.toFixed(2));
+    });
+    A.mk("text", { "class": "colhead", x: (x0 + x1) / 2, y: y0 + 44, "text-anchor": "middle" }, root, "参数个数 N（对数刻度）");
+    A.mk("text", { "class": "colhead", x: x0 - 8, y: y1 - 20, "text-anchor": "start" }, root, "训练完的损失 L");
+    var d = "";
+    for (var i = 0; i <= 120; i++) { var lg = lmin + (lmax - lmin) * i / 120, N = Math.pow(10, lg); d += (i ? " L" : "M") + X(N).toFixed(1) + " " + Y(L(N)).toFixed(1); }
+    A.mk("path", { "class": "curve", d: d }, root);
+    A.label(root, X(7e9), Y(L(7e9)) - 14, "模型项大", "muted", "start");
+    A.label(root, X(9e11), Y(L(9e11)) - 14, "数据项大", "muted", "end");
+  }
+  function pt(A, root, N, text, anchor, dy) {
+    A.mk("circle", { "class": "dot", cx: X(N), cy: Y(L(N)), r: 7 }, root);
+    A.label(root, X(N) + (anchor === "end" ? -12 : 12), Y(L(N)) + (dy || 0), text, "warm", anchor || "start");
+  }
+  function draw(A, root, s) {
+    var px = (s.ph === "curve" || s.ph === "gopher" || s.ph === "opt") ? 650 : 280;
+    if (s.ph === "vars") {
+      A.grid(root, px + 70, 80, [["2800 亿"], ["3000 亿"], ["？"]], { cw: 200, title: "Gopher 的三个量", rows: ["N 参数", "D token", "C 算力"], hiRows: [0, 1], id: "vars" });
+    }
+    if (s.ph === "six") {
+      A.grid(root, px + 70, 80, [["2N"], ["4N"], ["6N"]], { cw: 200, title: "一个 token 要做的运算次数", rows: ["前向", "反向", "合计"], hiRows: s.sum ? [2] : [0, 1], id: "six" });
+      if (s.sum) A.grid(root, px + 70, 260, [["5.04 × 10²³"], ["5.76 × 10²³"]], { cw: 200, title: "Gopher 的 C", rows: ["6ND", "论文数法"], hiRows: [0, 1] });
+    }
+    if (s.ph === "split" || s.ph === "terms") {
+      var Ns = [1e10, 4e10, 6.7e10, 2.8e11];
+      A.grid(root, px + 70, 80, Ns.map(function (N) { return [yi(N), dtok(N)]; }), { cw: 130, title: "C 固定在 5.76 × 10²³", cols: ["N", "D = C / 6N"], hiCols: [1], id: "split" });
+      if (s.ph === "terms") {
+        A.grid(root, px + 70, 300, [["1.69", "1.69"], [fmt(mt(1e10), 3), fmt(mt(2.8e11), 3)], [fmt(dt(1e10), 3), fmt(dt(2.8e11), 3)]], { cw: 130, title: "L 的三项", rows: ["E", "A / N^α", "B / D^β"], cols: ["N = 100 亿", "N = 2800 亿"], hiRows: [1, 2], id: "terms" });
+      }
+      return;
+    }
+    if (s.ph === "curve" || s.ph === "gopher" || s.ph === "opt") {
+      plot(A, root, s);
+      if (s.ph === "gopher" || s.ph === "opt") pt(A, root, 2.8e11, "Gopher 2800 亿：" + fmt(L(2.8e11), 3), "end", -12);
+      if (s.ph === "opt") {
+        pt(A, root, Nopt, "最低点 ≈ " + (Nopt / 1e8).toFixed(0) + " 亿：" + fmt(L(Nopt), 3), "end", 32);
+        pt(A, root, 6.7e10, "670 亿：" + fmt(L(6.7e10), 3), "start", 32);
+      }
+      var show = s.ph === "curve" ? [1e10, 2.8e11] : s.ph === "gopher" ? [2.8e11] : [Nopt, 6.7e10, 2.8e11];
+      A.grid(root, px + 80, 80, [show.map(function (N) { return yi(N); }), show.map(function (N) { return dtok(N); }), show.map(function (N) { return fmt(mt(N), 3); }), show.map(function (N) { return fmt(dt(N), 3); }), show.map(function (N) { return fmt(L(N), 3); })],
+        { cw: show.length === 3 ? 86 : show.length === 2 ? 120 : 150, title: "曲线上的点", rows: ["N", "D", "A / N^α", "B / D^β", "L"], hiRows: [4], id: "curve" });
+    }
+  }
+  var STEPS = [
+    { ph: "vars",
+      say: "Scaling Law 回答的问题是：手上的算力是固定的，模型该做多大、喂多少数据，训练完的损失才最低。先定三个量。$N$ 是模型的参数个数，$D$ 是训练时喂进去的 token 个数，$C$ 是训练一共要做的浮点运算次数（FLOPs）。例子用 DeepMind 的 Gopher：$N = 2800$ 亿，$D = 3000$ 亿。$C$ 还不知道，下面两步算出来。",
+      code: "N = 280e9   # Gopher 参数个数\nD = 300e9   # Gopher 训练 token 个数" },
+    { ph: "six",
+      say: "先算一个 token 要做多少次运算。前向时，每个参数和输入做一次乘法、一次加法，是 $2$ 次运算，所以一个 token 前向要 $2N$ 次。反向时，每个参数要算两样东西：传给前一层的梯度，和这个参数自己的梯度，各要 $2$ 次，所以一个 token 反向要 $4N$ 次。",
+      code: "# 前向：y = W x，每个参数 1 次乘 + 1 次加\n# 反向：dx = Wᵀ dy 和 dW = dy xᵀ，各 1 次乘 + 1 次加" },
+    { ph: "six", sum: true,
+      say: "前向加反向，一个 token 是 $2N + 4N = 6N$ 次。$D$ 个 token 每个都要 $6N$ 次，所以 $C \\approx 6ND$。代入 Gopher：$C \\approx 6 \\times (2.8 \\times 10^{11}) \\times (3 \\times 10^{11}) = 5.04 \\times 10^{23}$。约等号是因为 $6N$ 只数了和参数相乘的运算，没数注意力分数那部分；Chinchilla 论文按更细的数法，给出 Gopher 的算力是 $5.76 \\times 10^{23}$，下面都用这个数。",
+      code: "C = 6 * N * D   # 5.04e23；论文数法 5.76e23" },
+    { ph: "split",
+      say: "把 $C$ 固定在 $5.76 \\times 10^{23}$。由 $C \\approx 6ND$ 得 $D = \\frac{C}{6N}$：参数多一倍，能喂的 token 就少一半。右边列了 4 个 $N$。$N = 100$ 亿时 $D = 9.6$ 万亿；$N = 2800$ 亿时 $D = 3429$ 亿。按 $6ND$ 反推的 $3429$ 亿和 Gopher 实际训的 $3000$ 亿不一样，差别来自 $6ND$ 是近似。",
+      code: "C = 5.76e23\nD = C / (6 * N)" },
+    { ph: "terms",
+      say: "Chinchilla 论文（Hoffmann 等，2022）用一个式子拟合“训练完的损失”和 $N$、$D$ 的关系：$L(N, D) = E + \\frac{A}{N^{\\alpha}} + \\frac{B}{D^{\\beta}}$，附录 D.2 给出 $E = 1.69$、$A = 406.4$、$B = 410.7$、$\\alpha = 0.34$、$\\beta = 0.28$。$E$ 是文本本身就猜不准的部分，模型再大、数据再多也去不掉。$\\frac{A}{N^{\\alpha}}$ 是模型不够大多出来的损失，叫模型项，$N$ 越大它越小。$\\frac{B}{D^{\\beta}}$ 是数据不够多多出来的损失，叫数据项，$D$ 越大它越小。右下表：$N$ 从 100 亿换成 2800 亿，模型项变小了，但 $D$ 被挤小，数据项变大了。",
+      code: "L = 1.69 + 406.4 / N**0.34 + 410.7 / D**0.28" },
+    { ph: "curve",
+      say: "把 $D = \\frac{C}{6N}$ 代进 $L(N, D)$，损失只剩 $N$ 一个变量，画出来是一条两头高、中间低的曲线。左边 $N$ 小：模型项大。右边 $N$ 大：$D$ 被挤小，数据项大。横轴是对数刻度，每一格 $N$ 乘 10。",
+      code: "L_of_N = lambda N: 1.69 + 406.4 / N**0.34 + 410.7 / (C / (6 * N))**0.28" },
+    { ph: "gopher",
+      say: "Gopher 在曲线的右边：$N = 2800$ 亿时，模型项 $0.052$，数据项 $0.242$，损失 $1.984$。数据项比模型项大很多：同样的算力，Gopher 的参数给多了，数据喂少了。",
+      code: "L_of_N(280e9)   # 1.984" },
+    { ph: "opt",
+      say: "往左挪，损失先降后升。用附录 D.2 这组常数算，最低点在 $N \\approx 322$ 亿，损失 $1.931$。论文用三种方法估最优点，第 4 节说结果在 400 亿到 700 亿之间，方法 1 的表 3 给的是 670 亿配 1.5 万亿 token；附录这组常数是四舍五入过的，算出的最低点偏左。曲线在最低点附近很平：670 亿的损失是 $1.937$，只比最低点高 $0.006$。DeepMind 照这个结论训了 Chinchilla：$N = 700$ 亿、$D = 1.4$ 万亿，参数是 Gopher 的 $\\frac{1}{4}$，数据是 Gopher 的 4 倍多，算力差不多。",
+      code: "# 最低点：N ≈ 3.2e10，D ≈ 3.0e12\n# Chinchilla：N = 70e9，D = 1.4e12" }
+  ];
+  var NOTES = {
+    vars: n("Gopher 的三个量", [["N", "参数个数：模型里所有权重矩阵、嵌入表里数的总个数。"], ["D", "训练时喂进去的 token 总数，同一个 token 被训两遍算两个。"], ["C", "训练一共要做的浮点运算次数（FLOPs），一次乘法或一次加法算 1 次。"]]),
+    six: n("一个 token 的运算次数", [["前向 2N", "每个参数一次乘、一次加。"], ["反向 4N", "每个参数算“传给前一层的梯度”和“自己的梯度”两样，各一次乘、一次加。"], ["没数的部分", "注意力里 $QK^\\top$ 和乘 $V$ 那部分运算不和参数相乘，$6N$ 没数它；序列不太长时它占的比例小。"]]),
+    split: n("C 固定时的 N 和 D", [["怎么算", "$D = \\frac{C}{6N}$，$C = 5.76 \\times 10^{23}$。"], ["读法", "同一行的 $N$ 和 $D$ 用掉的算力一样。"]]),
+    terms: n("L 的三项", [["E", "$1.69$：去不掉的部分。"], ["A / N^α", "模型项：$\\frac{406.4}{N^{0.34}}$，$N$ 越大越小。"], ["B / D^β", "数据项：$\\frac{410.7}{D^{0.28}}$，$D$ 越大越小。"], ["出处", "Chinchilla 论文附录 D.2 的拟合值。"]]),
+    curve: n("曲线上的点", [["D", "由 $D = \\frac{C}{6N}$ 算出。"], ["L", "$1.69$ 加上模型项、数据项。"]])
+  };
+  makeView({ P: "o-", key: "overview", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hi", "这一步算出或讲到的数"], ["info", "点表格看说明"]] });
+})();
+
+/* ===== 第 2 页：Gopher 和 Chinchilla 用公式各算一遍 ===== */
+(function () {
+  var COLS = [["Gopher", "DeepMind，2021"], ["Chinchilla", "DeepMind，2022"]];
+  var V = { N: ["2800 亿", "700 亿"], D: ["3000 亿", "1.4 万亿"], C: ["$5.04 \\times 10^{23}$", "$5.88 \\times 10^{23}$"], E: ["1.69", "1.69"], m: ["0.052", "0.083"], d: ["0.251", "0.163"], L: ["1.993", "1.937"] };
+  var SUB = { m: ["$406.4 \\div (2.8 \\times 10^{11})^{0.34}$", "$406.4 \\div (7 \\times 10^{10})^{0.34}$"], d: ["$410.7 \\div (3 \\times 10^{11})^{0.28}$", "$410.7 \\div (1.4 \\times 10^{12})^{0.28}$"], L: ["$1.69 + 0.052 + 0.251$", "$1.69 + 0.083 + 0.163$"] };
+  function row(key, label, sub, okCol) {
+    return { label: label, sub: sub, cell: function (c, j) { return { v: V[key][j], s: SUB[key] ? SUB[key][j] : "", k: okCol === j ? "ok" : "" }; } };
+  }
+  var ROWS = {
+    N: row("N", "参数个数 $N$"), D: row("D", "训练 token 数 $D$"), C: row("C", "算力 $C \\approx 6ND$"),
+    E: row("E", "去不掉的部分 $E$"), m: row("m", "模型项 $\\frac{A}{N^{\\alpha}}$"), d: row("d", "数据项 $\\frac{B}{D^{\\beta}}$", "", 1), L: row("L", "损失 $L$", "", 1)
+  };
+  var STEPS = [
+    { rows: ["N", "D", "C"], hi: ["N", "D"],
+      say: "这一页把 Gopher 和 Chinchilla 实际用的 $N$、$D$ 代进同一个式子 $L(N, D) = 1.69 + \\frac{406.4}{N^{0.34}} + \\frac{410.7}{D^{0.28}}$。Chinchilla 的参数是 Gopher 的 $\\frac{1}{4}$，token 数是 Gopher 的 $\\frac{14}{3} \\approx 4.7$ 倍。按 $6ND$ 算，Chinchilla 的算力是 $5.88 \\times 10^{23}$，比 Gopher 的 $5.04 \\times 10^{23}$ 多约 $17\\%$；论文按更细的数法说两者算力相同。",
+      code: "6 * 280e9 * 300e9   # 5.04e23\n6 * 70e9 * 1.4e12   # 5.88e23" },
+    { rows: ["N", "D", "C", "E", "m"], hi: ["m"],
+      say: "两边的 $E$ 都是 $1.69$。模型项：Chinchilla 参数少，$\\frac{406.4}{(7 \\times 10^{10})^{0.34}} = 0.083$，比 Gopher 的 $0.052$ 大 $0.031$。",
+      code: "406.4 / 280e9**0.34   # 0.052\n406.4 / 70e9**0.34    # 0.083" },
+    { rows: ["N", "D", "C", "E", "m", "d"], hi: ["d"],
+      say: "数据项：Chinchilla 数据多，$\\frac{410.7}{(1.4 \\times 10^{12})^{0.28}} = 0.163$，比 Gopher 的 $0.251$ 小 $0.088$。",
+      code: "410.7 / 300e9**0.28    # 0.251\n410.7 / 1.4e12**0.28   # 0.163" },
+    { rows: ["N", "D", "C", "E", "m", "d", "L"], hi: ["L"],
+      say: "加起来：Gopher $1.993$，Chinchilla $1.937$。模型项多了 $0.031$，数据项少了 $0.088$，总损失低了 $0.056$。式子里数据项的系数 $B$ 和模型项的系数 $A$ 差不多，但 Gopher 的 $D$ 比 $N$ 小，数据项占了大头，所以把参数挪一部分给数据更划算。",
+      code: "1.69 + 0.052 + 0.251   # 1.993\n1.69 + 0.083 + 0.163   # 1.937" }
+  ];
+  makeTable({ P: "s-", key: "compare", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+/* ===== 第 3 页：算力翻 10 倍，参数和数据各翻多少 ===== */
+(function () {
+  var COLS = [["Chinchilla 方法 1", "Hoffmann 等，2022"], ["Chinchilla 方法 3", "Hoffmann 等，2022"], ["Kaplan 等", "OpenAI，2020"]];
+  var V = {
+    a: [["0.50"], ["0.46"], ["0.73"]], b: [["0.50"], ["0.54"], ["0.27"]],
+    nx: [["3.16 倍", "$10^{0.50}$"], ["2.88 倍", "$10^{0.46}$"], ["5.37 倍", "$10^{0.73}$"]],
+    dx: [["3.16 倍", "$10^{0.50}$"], ["3.47 倍", "$10^{0.54}$"], ["1.86 倍", "$10^{0.27}$"]],
+    r: [["不变", "$3.16 \\div 3.16 = 1$"], ["1.20 倍", "$3.47 \\div 2.88$"], ["0.35 倍", "$1.86 \\div 5.37$"]]
+  };
+  function row(key, label, sub) { return { label: label, sub: sub, cell: function (c, j) { return { v: V[key][j][0], s: V[key][j][1] || "" }; } }; }
+  var ROWS = {
+    a: row("a", "$N_{\\text{opt}} \\propto C^{a}$ 的 $a$"), b: row("b", "$D_{\\text{opt}} \\propto C^{b}$ 的 $b$"),
+    nx: row("nx", "算力翻 10 倍，$N$ 翻"), dx: row("dx", "算力翻 10 倍，$D$ 翻"), r: row("r", "每个参数配的 token 数 $\\frac{D}{N}$", "算力翻 10 倍时")
+  };
+  var STEPS = [
+    { rows: ["a", "b"], hi: ["a", "b"],
+      say: "上一页是一份固定的算力。现在问：算力变大时，最优的 $N$ 和 $D$ 怎么跟着变。论文把它们写成算力的幂：$N_{\\text{opt}} \\propto C^{a}$，$D_{\\text{opt}} \\propto C^{b}$。因为 $C \\approx 6ND$，$N$ 的倍数乘 $D$ 的倍数要等于 $C$ 的倍数，所以 $a + b = 1$。表里是论文表 2 的数：方法 1 和方法 3 来自 Chinchilla 论文，Kaplan 等（2020）是更早的 OpenAI 的结果。",
+      code: "# 论文表 2：方法 1 a = 0.50，方法 3 a = 0.46，Kaplan a = 0.73" },
+    { rows: ["a", "b", "nx", "dx"], hi: ["nx", "dx"],
+      say: "算力翻 10 倍时，$N$ 翻 $10^{a}$ 倍，$D$ 翻 $10^{b}$ 倍。方法 1：$a = b = 0.5$，两个都翻 $\\sqrt{10} \\approx 3.16$ 倍。方法 3：$N$ 翻 $2.88$ 倍，$D$ 翻 $3.47$ 倍。两种方法都是参数和数据差不多一起长。",
+      code: "10**0.50, 10**0.46, 10**0.54   # 3.16, 2.88, 3.47" },
+    { rows: ["a", "b", "nx", "dx"], hi: [],
+      say: "Kaplan 等的 $a = 0.73$：算力多出来的大头给参数，$N$ 翻 $5.37$ 倍，$D$ 只翻 $1.86$ 倍。Chinchilla 论文的摘要说，当时的大模型训得不够，原因是大家一直在加参数、训练数据量基本没加；Gopher 就是这样，2800 亿参数只训了 3000 亿 token。",
+      code: "10**0.73, 10**0.27   # 5.37, 1.86" },
+    { rows: ["a", "b", "nx", "dx", "r"], hi: ["r"],
+      say: "$N$ 和 $D$ 翻的倍数一样时，$\\frac{D}{N}$ 不随算力变。论文表 3（方法 1）列了几组最优配法：10 亿参数配 202 亿 token，100 亿参数配 2051 亿 token，670 亿参数配 1.5 万亿 token。每个参数都配了 20 个左右 token，这就是常说的“每个参数 20 个 token”。",
+      code: "20.2e9 / 1e9, 205.1e9 / 10e9, 1.5e12 / 67e9   # 20.2, 20.5, 22.4" },
+    { rows: ["a", "b", "nx", "dx", "r"], hi: [],
+      say: "反过来用这条经验：给定算力 $C$，把 $D = 20N$ 代进 $C \\approx 6ND$，得 $C \\approx 120N^2$，所以 $N \\approx \\sqrt{\\frac{C}{120}}$。$C = 10^{24}$ 时，$N \\approx 913$ 亿，$D \\approx 1.8$ 万亿。这个最优点成立的条件是：训练算力固定、只比较训练完的损失。模型训完还要给很多人用时，推理的花费也要算进来，参数越少推理越便宜，所以实际常把更小的模型训比 20 倍多得多的 token。",
+      code: "N = (C / 120) ** 0.5   # C = 1e24 → N ≈ 9.1e10\nD = 20 * N             # ≈ 1.8e12" }
+  ];
+  makeTable({ P: "m-", key: "scale", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+</script>
+<script>
+(function () {
+  var TABS = [{"key": "overview", "p": "o", "title": "Scaling Law 整体：一份算力怎么分给参数和数据"}, {"key": "compare", "p": "s", "title": "Scaling Law：Gopher 和 Chinchilla 用公式各算一遍"}, {"key": "scale", "p": "m", "title": "Scaling Law：算力翻 10 倍，参数和数据各翻多少"}], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  document.querySelectorAll(".gist").forEach(M);
+  fromHash();
+})();
+</script>
+
+</body>
+</html>
