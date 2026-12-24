@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>多模态大模型逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  /* 多模态页：图上的块、向量、频率 */
+  .pline { stroke: rgba(255,255,255,.95); stroke-width: 1.2; }
+  .mline { stroke: #16202b; stroke-width: 2.6; }
+  .phi { fill: rgba(11,110,138,.42); stroke: #0b6e8a; stroke-width: 2.5; }
+  .numbg { fill: rgba(255,255,255,.88); }
+  .numdot { fill: rgba(255,255,255,.92); stroke: #16202b; stroke-width: 1.5; }
+  .pnum { fill: #16202b; font-family: var(--font-code); font-size: 15px; font-weight: 600; }
+  .pnum.small { font-size: 12px; }
+  .win { fill: none; stroke: var(--warm); stroke-width: 3; stroke-dasharray: 8 5; }
+  .frame1 { fill: #e8d6ae; stroke: var(--muted); stroke-width: 1.5; }
+  .frame2 { fill: #cfe3ee; stroke: var(--muted); stroke-width: 1.5; }
+  .vec { fill: var(--accent); opacity: .7; }
+  .vec.on { fill: var(--warm); opacity: 1; }
+  .imgtok { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .imgtok.on { fill: var(--warm); stroke: var(--warm); stroke-dasharray: none; }
+  .freq.ft { fill: var(--accent); } .freq.fh { fill: var(--warm); } .freq.fw { fill: var(--purple); }
+  .masklab { fill: var(--bad); }
+  .sw.proc { background: var(--proc); }
+  .sw.phi { background: rgba(11,110,138,.42); border: 2px solid #0b6e8a; }
+  .sw.ft { background: var(--accent); border-color: var(--accent); }
+  .sw.fh { background: var(--warm); border-color: var(--warm); }
+  .sw.fw { background: var(--purple); border-color: var(--purple); }
+  .katex { font-size: 1.02em; }
+  svg.diagram text, .code, .sample { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  svg.diagram text tspan { font-variant-ligatures: none; }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">整体：一张图怎么进语言模型</button>
+  <button class="tab" role="tab" id="tab-patch" aria-selected="false">图片怎么变成 token</button>
+  <button class="tab" role="tab" id="tab-rope" aria-selected="false">位置怎么编号：M-RoPE</button>
+  <button class="tab" role="tab" id="tab-train" aria-selected="false">怎么训练：哪些 token 算损失</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>多模态大模型：一张图加一个问题，怎么变成回答</h1>
+  <p class="gist">本质上是，视觉编码器把图切成小块读成一串向量，合并器把这串向量缩短、改成语言模型的长度，再塞进问题前面那几个 &lt;|image_pad|&gt; 的位置，语言模型照常一个 token 一个 token 往后写。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 600" role="group" aria-label="多模态大模型：一张图加一个问题，怎么变成回答">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="p-view" hidden>
+  <h1>图片怎么变成 token：切块、编码、合并</h1>
+  <p class="gist">本质上是，把图切成 $14 \times 14$ 像素的小块，每块读成一个向量，再把相邻 $2 \times 2$ 的 4 块拼成 1 个向量，这 1 个向量就是 1 个图片 token。</p>
+  <div class="legend" id="p-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="p-diagram" viewBox="0 0 1000 560" role="group" aria-label="图片怎么变成 token：切块、编码、合并">
+      <defs><marker id="p-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="p-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="p-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="p-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="p-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="p-noteTitle"></h2>
+      <button class="note-close" id="p-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="p-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="p-say"></p>
+    <p class="code" id="p-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="p-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="p-dots"></div>
+    <span class="count" id="p-count"></span>
+    <button class="arrow-btn next" id="p-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="r-view" hidden>
+  <h1>位置怎么编号：M-RoPE 给每个 token 三个编号</h1>
+  <p class="gist">本质上是，每个 token 有时间、行、列三个位置编号，文字 token 三个编号一样、一个接一个往后数，图片 token 的行号和列号就是它在图上的行和列，这样语言模型分得出图里的上下左右。</p>
+  <div class="legend" id="r-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="r-diagram" viewBox="0 0 1000 860" role="group" aria-label="位置怎么编号：M-RoPE 给每个 token 三个编号">
+      <defs><marker id="r-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="r-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="r-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="r-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="r-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="r-noteTitle"></h2>
+      <button class="note-close" id="r-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="r-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="r-say"></p>
+    <p class="code" id="r-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="r-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="r-dots"></div>
+    <span class="count" id="r-count"></span>
+    <button class="arrow-btn next" id="r-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="t-view" hidden>
+  <h1>怎么训练：SFT 和 GRPO 里哪些 token 算损失</h1>
+  <p class="gist">本质上是，图片 token 只放在 prompt 里当输入，损失只算回答的 token；梯度经过图片 token 的输入向量回到合并器，视觉编码器没冻结时再传进视觉编码器。</p>
+  <div class="legend" id="t-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="t-diagram" viewBox="0 0 1000 640" role="group" aria-label="怎么训练：SFT 和 GRPO 里哪些 token 算损失">
+      <defs><marker id="t-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="t-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="t-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="t-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="t-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="t-noteTitle"></h2>
+      <button class="note-close" id="t-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="t-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="t-say"></p>
+    <p class="code" id="t-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="t-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="t-dots"></div>
+    <span class="count" id="t-count"></span>
+    <button class="arrow-btn next" id="t-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+function renderTex(el) {
+  if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+}
+</script>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    renderTex(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say; renderTex($("say"));
+    $("code").textContent = s.code;
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks, kind) {
+  toks.forEach(function (t, j) { var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, kind === undefined ? "found" : kind); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function n(title, rows) { return { title: title, rows: rows }; }
+
+function setH(root, h) { root.ownerSVGElement.setAttribute("viewBox", "0 0 1000 " + h); }
+/* 例子里的图：宽 112、高 84 像素，两只猫；scene 按 s 倍画在 (x, y) */
+function cat(A, g, cx, cy, color) {
+  A.mk("path", { d: "M" + (cx + 11) + " " + (cy - 2) + " q 9 -2 7 -14", fill: "none", stroke: color, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+  A.mk("ellipse", { cx: cx, cy: cy, rx: 13, ry: 8, fill: color }, g);
+  A.mk("circle", { cx: cx - 11, cy: cy - 9, r: 7, fill: color }, g);
+  A.mk("path", { d: "M" + (cx - 18) + " " + (cy - 12) + " l 1 -9 l 5 6 z M" + (cx - 9) + " " + (cy - 15) + " l 4 -7 l 2 8 z", fill: color }, g);
+  A.mk("circle", { cx: cx - 14, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+  A.mk("circle", { cx: cx - 8.5, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+}
+function scene(A, root, x, y, s) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + s + ")" }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 84, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 58, width: 112, height: 26, fill: "#e8d6ae" }, g);
+  cat(A, g, 40, 62, "#d9893a"); cat(A, g, 88, 60, "#6b7280");
+  return g;
+}
+/* 块的线：每块 14 像素；o.merge 时再画相邻 2 × 2 的 4 块的粗框 */
+function patchGrid(A, root, x, y, s, o) {
+  o = o || {};
+  var c = 14 * s, i;
+  for (i = 0; i <= 8; i++) A.mk("line", { "class": "pline", x1: x + i * c, y1: y, x2: x + i * c, y2: y + 6 * c }, root);
+  for (i = 0; i <= 6; i++) A.mk("line", { "class": "pline", x1: x, y1: y + i * c, x2: x + 8 * c, y2: y + i * c }, root);
+  if (o.merge) {
+    for (i = 0; i <= 4; i++) A.mk("line", { "class": "mline", x1: x + i * 2 * c, y1: y, x2: x + i * 2 * c, y2: y + 6 * c }, root);
+    for (i = 0; i <= 3; i++) A.mk("line", { "class": "mline", x1: x, y1: y + i * 2 * c, x2: x + 8 * c, y2: y + i * 2 * c }, root);
+  }
+}
+function cellHi(A, root, x, y, s, r, c, cls) { var w = 14 * s; A.mk("rect", { "class": cls || "phi", x: x + c * w, y: y + r * w, width: w, height: w }, root); }
+/* 处理器排块的顺序：先按相邻 2 × 2 的 4 块分组，组按行从左到右，组里再按行从左到右 */
+function patchIdx(r, c) { return ((r >> 1) * 4 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1); }
+
+/* ===== 第 1 页：整体 ===== */
+(function () {
+  var BX = 20, BW = 300, BH = 64, RX = 360;
+  var BY = { inp: 20, proc: 110, vit: 200, mrg: 290, emb: 380, llm: 470 };
+
+  function strip(A, root, x, y, filled) {
+    var cx = x, y0 = y;
+    function put(t, kind) { cx += A.chip(root, cx, y0, t, kind) + 6; }
+    put("前 14 个 token", ""); put("<|vision_start|>", "found");
+    for (var i = 0; i < 12; i++) { A.mk("rect", { "class": "imgtok" + (filled ? " on" : ""), x: cx, y: y0, width: 16, height: 26, rx: 4 }, root); cx += 19; }
+    var sq = cx;
+    y0 = y + 34; cx = x;
+    put("<|vision_end|>", "found");
+    "图里有几只猫？".split("").forEach(function (c) { put(c, "found"); });
+    put("后 5 个 token", "");
+    return sq;
+  }
+
+  function draw(A, root, s) {
+    setH(root, 560);
+    var st = s.stage, S = { on: ["inp", "proc", "vit", "mrg", "emb", "llm"], hot: s.hot || [] };
+    A.box(root, S, "inp", BX, BY.inp, BW, BH, "输入", "一张图 + 一个问题", { cn: true });
+    A.box(root, S, "proc", BX, BY.proc, BW, BH, "处理器", "调尺寸、切块、展开 <|image_pad|>", { cn: true });
+    A.box(root, S, "vit", BX, BY.vit, BW, BH, "视觉编码器", "ViT，32 层；每块输出 1280 个数", { cn: true, proc: true });
+    A.box(root, S, "mrg", BX, BY.mrg, BW, BH, "合并器", "相邻 2 × 2 的 4 块 → 1 个向量", { cn: true, proc: true });
+    A.box(root, S, "emb", BX, BY.emb, BW, BH, "词嵌入表", "每个 token 查出 3584 个数", { cn: true });
+    A.box(root, S, "llm", BX, BY.llm, BW, BH, "语言模型", "28 层；用 M-RoPE 编位置", { cn: true, proc: true });
+    function link(key) { A.arrow(root, "M" + (BX + BW + 4) + " " + (BY[key] + BH / 2) + " H" + (RX - 8)); }
+
+    if (st >= 1) {
+      scene(A, root, RX, BY.inp + 4, 0.68);
+      A.mk("text", { "class": "glabel", x: RX + 90, y: BY.inp + 26 }, root, "原图：宽 100、高 75");
+      A.chip(root, RX + 90, BY.inp + 34, "图里有几只猫？", "found");
+    }
+    if (st >= 2) {
+      link("proc");
+      scene(A, root, RX, BY.proc + 4, 0.68); patchGrid(A, root, RX, BY.proc + 4, 0.68);
+      A.mk("text", { "class": "glabel", x: RX + 90, y: BY.proc + 22 }, root, "调成宽 112、高 84，切成 6 行 × 8 列 = 48 块");
+      var w1 = A.chip(root, RX + 90, BY.proc + 32, "pixel_values：48 × 1176", "");
+      A.chip(root, RX + 100 + w1, BY.proc + 32, "image_grid_thw = [1, 6, 8]", "");
+    }
+    if (st >= 3) {
+      A.mk("text", { "class": "glabel", x: RX, y: BY.emb - 8 }, root, st >= 6 ? "输入向量：40 个，每个 3584 个数（12 个来自图）" : "input_ids：40 个 token（12 个 <|image_pad|>）");
+      var sqx = strip(A, root, RX, BY.emb + 4, st >= 6);
+      if (st === 3) link("proc");
+    }
+    if (st >= 4) {
+      link("vit");
+      for (var i = 0; i < 48; i++) A.mk("rect", { "class": "vec", x: RX + (i % 24) * 15, y: BY.vit + 12 + Math.floor(i / 24) * 18, width: 12, height: 12, rx: 2 }, root);
+      A.mk("text", { "class": "glabel", x: RX + 372, y: BY.vit + 36 }, root, "48 个向量，每个 1280 个数");
+    }
+    if (st >= 5) {
+      link("mrg");
+      for (var k = 0; k < 12; k++) A.mk("rect", { "class": "vec on", x: RX + k * 26, y: BY.mrg + 22, width: 20, height: 20, rx: 3 }, root);
+      A.mk("text", { "class": "glabel", x: RX + 324, y: BY.mrg + 37 }, root, "12 个向量，每个 3584 个数");
+    }
+    if (st >= 6) {
+      link("emb");
+      if (st === 6) A.arrow(root, "M" + (RX + 156) + " " + (BY.mrg + 46) + " V" + (BY.emb - 24) + " H" + (sqx - 114) + " V" + (BY.emb), "warm");
+    }
+    if (st >= 7) {
+      link("llm");
+      A.mk("text", { "class": "glabel", x: RX, y: BY.llm + 20 }, root, "每个 token 3 个位置编号：时间 t、行 h、列 w");
+    }
+    if (st >= 8) {
+      var cx = RX;
+      ["图", "里", "有", "2", "只", "猫", "。", "<|im_end|>"].forEach(function (t) { cx += A.chip(root, cx, BY.llm + 34, t, "new") + 6; });
+      A.mk("text", { "class": "glabel", x: cx + 6, y: BY.llm + 52 }, root, "写出的回答（例子）");
+    }
+  }
+
+  var STEPS = [
+    { stage: 1, hot: ["inp"],
+      say: "这一页跟着一张图和一个问题，走一遍 Qwen2.5-VL-7B-Instruct 从读图到写出回答的全过程。输入是一张宽 100、高 75 像素的图，图里有 2 只猫；问题是“图里有几只猫？”。多模态大模型要做的事：让语言模型写回答时能用上这张图。",
+      code: "messages = [{\"role\": \"user\", \"content\": [{\"type\": \"image\"}, {\"type\": \"text\", \"text\": \"图里有几只猫？\"}]}]" },
+    { stage: 2, hot: ["proc"],
+      say: "处理器先把图的宽和高各调成 28 的倍数：宽 $100 \\to 112$，高 $75 \\to 84$。再把图切成 $14 \\times 14$ 像素一块：高 $84 \\div 14 = 6$ 行，宽 $112 \\div 14 = 8$ 列，一共 $6 \\times 8 = 48$ 块。每块是 1176 个数，48 块排成 pixel_values，形状是 $48 \\times 1176$。“图片怎么变成 token”那一页逐步算这些数。",
+      code: "inputs = processor(text=[text], images=[image], return_tensors=\"pt\")\n# pixel_values: (48, 1176)    image_grid_thw: [[1, 6, 8]]" },
+    { stage: 3, hot: ["proc", "emb"],
+      say: "处理器套用聊天模板，在问题前面放 <|vision_start|><|image_pad|><|vision_end|>，再把这 1 个 <|image_pad|> 展开成 $48 \\div 4 = 12$ 个：后面合并器会把相邻 $2 \\times 2$ 的 4 块合成 1 个向量，48 块只剩 12 个向量，所以要留 12 个位置。加上系统提示、问题和模板里的其他 token，input_ids 一共 40 个。",
+      code: "num_image_tokens = image_inputs[\"image_grid_thw\"][image_idx].prod() // merge_length   # 48 // 4 = 12\nreturn self.image_token * num_image_tokens" },
+    { stage: 4, hot: ["vit"],
+      say: "视觉编码器读 48 块：每块的 1176 个数先变成 1280 个数，再经过 32 层 Transformer。块和块之间做注意力，所以每块的输出也带上了周围块的信息。输出是 48 个向量，每个 1280 个数。",
+      code: "hidden_states = self.patch_embed(hidden_states)   # (48, 1176) → (48, 1280)\nfor layer_num, blk in enumerate(self.blocks): hidden_states = blk(hidden_states, ...)" },
+    { stage: 5, hot: ["mrg"],
+      say: "合并器把图上相邻 $2 \\times 2$ 的 4 块的向量拼在一起，得到 $4 \\times 1280 = 5120$ 个数，再经过两层 MLP，变成 3584 个数。3584 正好是语言模型每个 token 向量的长度。48 块变成 12 个向量。",
+      code: "x = self.mlp(self.ln_q(x).view(-1, self.hidden_size))   # (48, 1280) → (12, 5120) → (12, 3584)" },
+    { stage: 6, hot: ["emb"],
+      say: "词嵌入表给 40 个 token 各查出一个向量，每个 3584 个数。12 个 <|image_pad|> 查出来的向量随后被换掉：按顺序换成合并器给的 12 个向量。换完以后，语言模型的输入是 40 个向量，其中 12 个来自图。",
+      code: "image_mask, _ = self.get_placeholder_mask(input_ids, inputs_embeds=inputs_embeds, image_features=image_embeds)\ninputs_embeds = inputs_embeds.masked_scatter(image_mask, image_embeds)" },
+    { stage: 7, hot: ["llm"],
+      say: "语言模型还要知道每个 token 在哪。Qwen2.5-VL 用 M-RoPE：每个 token 有三个位置编号，时间 t、行 h、列 w。图片 token 的 h 和 w 跟着它在图上的行和列走。“位置怎么编号”那一页逐步算这 40 个 token 的编号。",
+      code: "position_ids = self.compute_3d_position_ids(input_ids=input_ids, image_grid_thw=image_grid_thw, ...)   # 形状 (3, 1, 40)" },
+    { stage: 8, hot: ["llm"],
+      say: "语言模型的 28 层和读纯文字时一样算，每次写一个 token：先写“图”，再写“里”“有”“2”“只”“猫”“。”，最后写 <|im_end|> 停下（回答是例子）。写每个 token 时，注意力都能看到前面那 12 个来自图的向量，“2”这个数就是从那里看出来的。",
+      code: "generated_ids = model.generate(**inputs, max_new_tokens=128)" },
+    { stage: 8, hot: ["vit", "mrg", "llm"],
+      say: "整个过程里，语言模型的算法没有变：图变成了 12 个输入向量，占在 12 个 <|image_pad|> 的位置上。多模态大模型由三部分组成：视觉编码器把图读成向量，合并器把向量缩短、改成语言模型的长度，语言模型读这些向量和文字、写回答。",
+      code: "class Qwen2_5_VLModel:   # self.visual（视觉编码器，最后一层是 self.visual.merger）+ self.language_model（语言模型）" }
+  ];
+
+  var NOTES = {
+    inp: n("输入", [["图", "宽 100、高 75 像素，两只猫。"], ["问题", "图里有几只猫？"]]),
+    proc: n("处理器", [["是什么", "Qwen2_5_VLProcessor，不含可训练的参数。它调整图的尺寸、切块、归一化，并把文字转成 token id。"], ["产出", "pixel_values（48 行，每行 1176 个数）、image_grid_thw = [1, 6, 8]、input_ids（40 个 token，其中 12 个是 <|image_pad|>）。"]]),
+    vit: n("视觉编码器", [["是什么", "ViT（Vision Transformer）：32 层 Transformer，每块的向量长 1280。代码里是 model.visual。"], ["产出", "48 个向量，每个 1280 个数，一块一个。"]]),
+    mrg: n("合并器", [["是什么", "代码里叫 merger（Qwen2_5_VLPatchMerger）：RMSNorm，然后把相邻 2 × 2 的 4 块拼成 5120 个数，再经过两层 MLP。"], ["产出", "12 个向量，每个 3584 个数。"]]),
+    emb: n("词嵌入表", [["是什么", "语言模型的第一层：一张 152064 行 × 3584 列的表，每个 token id 查出一行。"], ["图片 token", "12 个 <|image_pad|> 查出的行被换成合并器给的 12 个向量。"]]),
+    llm: n("语言模型", [["是什么", "Qwen2.5-VL-7B 的语言部分：28 层 Transformer，每个 token 的向量长 3584。"], ["和纯文字的区别", "位置编号用 M-RoPE（每个 token 三个编号），其余照常。"]])
+  };
+
+  makeView({ P: "o-", key: "overview", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hot", "这一步讲到的部分"], ["proc", "有可训练参数的部分"], ["new", "模型写出的 token"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 第 2 页：图片怎么变成 token ===== */
+(function () {
+  var IX = 40, IY = 70, SC = 4, C = 56, RX = 540;
+
+  function chain(A, root, x, y, items) {
+    items.forEach(function (t, i) {
+      var w = chipW(t), yy = y + i * 62;
+      A.chip(root, x, yy, t, i === items.length - 1 ? "new" : "found");
+      if (i < items.length - 1) A.arrow(root, "M" + (x + 30) + " " + (yy + 28) + " V" + (yy + 58));
+    });
+  }
+
+  function draw(A, root, s) {
+    var k = s.k;
+    setH(root, k === 6 ? 530 : 420);
+    A.mk("text", { "class": "gtitle", x: IX, y: 30 }, root, k === 1 ? "调整尺寸后：宽 112、高 84 像素（画放大 4 倍）" : "宽 112、高 84 像素，每格 14 × 14 像素");
+    scene(A, root, IX, IY, SC);
+    if (k >= 2) {
+      patchGrid(A, root, IX, IY, SC, { merge: k >= 7 });
+      for (var c = 0; c < 8; c++) A.mk("text", { "class": "glabel", x: IX + c * C + C / 2, y: IY - 8, "text-anchor": "middle" }, root, "列 " + c);
+      for (var r = 0; r < 6; r++) A.mk("text", { "class": "glabel", x: IX - 6, y: IY + r * C + C / 2 + 4, "text-anchor": "end" }, root, r);
+    }
+    if (k === 3) cellHi(A, root, IX, IY, SC, 0, 0);
+    if (k === 4) {
+      [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(function (p) { cellHi(A, root, IX, IY, SC, p[0], p[1]); });
+      for (r = 0; r < 6; r++) for (c = 0; c < 8; c++) {
+        A.mk("rect", { "class": "numbg", x: IX + c * C + C / 2 - 13, y: IY + r * C + C / 2 - 11, width: 26, height: 20, rx: 4 }, root);
+        A.mk("text", { "class": "pnum", x: IX + c * C + C / 2, y: IY + r * C + C / 2 + 4, "text-anchor": "middle" }, root, patchIdx(r, c));
+      }
+    }
+    if (k === 6) A.mk("rect", { "class": "win", x: IX, y: IY, width: 8 * C, height: 8 * C }, root);
+    if (k === 6) A.mk("text", { "class": "sub", x: IX + 8, y: IY + 8 * C - 10 }, root, "一个窗口：8 × 8 块（112 × 112 像素）");
+    if (k >= 7) {
+      if (k === 7) [[0, 0], [0, 1], [1, 0], [1, 1]].forEach(function (p) { cellHi(A, root, IX, IY, SC, p[0], p[1]); });
+      for (var b = 0; b < 12; b++) {
+        var bx = IX + (b % 4) * 2 * C + C, by = IY + Math.floor(b / 4) * 2 * C + C;
+        A.mk("circle", { "class": "numdot", cx: bx, cy: by, r: 15 }, root);
+        A.mk("text", { "class": "pnum", x: bx, y: by + 5, "text-anchor": "middle" }, root, b);
+      }
+    }
+
+    if (k === 1) {
+      A.grid(root, RX + 60, 80, [[100, "3.57", 4, 112], [75, "2.68", 3, 84]], { title: "宽和高各调成 28 的倍数", rows: ["宽", "高"], cols: ["原来", "÷ 28", "四舍五入", "× 28"], cw: 92, dig: 0, hiCols: [3], id: "p_resize" });
+    }
+    if (k === 2) {
+      A.grid(root, RX + 60, 80, [[84, 6], [112, 8]], { title: "切块：每块 14 × 14 像素", rows: ["高", "宽"], cols: ["像素", "÷ 14"], cw: 92, dig: 0, hiCols: [1], id: "p_cut" });
+      numRow(A, root, RX + 60 + 92, 200, 92, "块数 = 6 × 8", [48], { dig: 0, hi: true, id: "p_cut" });
+    }
+    if (k === 3) {
+      A.mk("text", { "class": "gtitle", x: RX, y: 64 }, root, "第 0 行第 0 列的这一块");
+      A.mk("rect", { "class": "frame2", x: RX + 22, y: 82, width: 100, height: 100 }, root);
+      A.mk("rect", { "class": "frame1", x: RX + 10, y: 94, width: 100, height: 100 }, root);
+      A.mk("text", { "class": "sub", x: RX + 132, y: 120 }, root, "第 1 帧：原图这一块");
+      A.mk("text", { "class": "sub", x: RX + 132, y: 144 }, root, "第 2 帧：复制同一块");
+      A.grid(root, RX + 10, 230, [[3, 2, 14, 14, 1176]], { cols: ["通道", "帧", "高", "宽", "一共"], cw: 76, dig: 0, hiCells: [[0, 4]], id: "p_patch" });
+    }
+    if (k === 4) {
+      var M = [], lab = [];
+      for (var i = 0; i < 8; i++) { var rr = (i & 3) >> 1, cc = (i >> 2) * 2 + (i & 1); M.push([rr, cc]); lab.push("第 " + i + " 行"); }
+      A.grid(root, RX + 150, 60, M, { title: "pixel_values 的前 8 行是图上哪一块", rows: lab, cols: ["图上的行", "图上的列"], cw: 96, dig: 0, hiRows: [0, 1, 2, 3], id: "p_order" });
+    }
+    if (k === 5) {
+      A.mk("text", { "class": "gtitle", x: RX, y: 64 }, root, "视觉编码器的第一层：patch_embed");
+      chain(A, root, RX, 84, ["pixel_values：(48, 1176)", "Conv3d：核和步长都是 2 × 14 × 14", "48 个向量：(48, 1280)"]);
+    }
+    if (k === 6) {
+      A.grid(root, RX + 140, 60, [["窗口"], ["全图"], ["窗口"], ["全图"], ["窗口"], ["全图"], ["窗口"], ["全图"]], { title: "32 层 Transformer 的注意力范围", rows: ["第 0–6 层", "第 7 层", "第 8–14 层", "第 15 层", "第 16–22 层", "第 23 层", "第 24–30 层", "第 31 层"], cols: ["注意力范围"], cw: 150, hiRows: [1, 3, 5, 7], id: "p_win" });
+    }
+    if (k === 7) {
+      A.mk("text", { "class": "gtitle", x: RX, y: 64 }, root, "合并器：第 0–3 块 → 第 0 个图片 token");
+      chain(A, root, RX, 84, ["4 块 × 1280 = 5120 个数", "Linear：5120 → 5120", "GELU", "Linear：5120 → 3584", "1 个向量：3584 个数"]);
+    }
+    if (k === 8) {
+      A.grid(root, RX - 20, 80, [["100 × 75", "112 × 84", 48, 12], ["1280 × 720", "1288 × 728", 4784, 1196], ["1920 × 1080", "1932 × 1092", 10764, 2691], ["4032 × 3024", "4032 × 3024", 62208, 15552]],
+        { title: "不同尺寸的图占几个 token（宽 × 高）", cols: ["原图", "调整后", "块数", "图片 token 数"], cw: 112, dig: 0, hiCols: [3], hiRows: [0], id: "p_count" });
+    }
+  }
+
+  var STEPS = [
+    { k: 1,
+      say: "处理器先调整图的尺寸：宽和高各除以 28，四舍五入成整数，再乘回 28。宽 $100 \\div 28 \\approx 3.57$，取 4，$4 \\times 28 = 112$；高 $75 \\div 28 \\approx 2.68$，取 3，$3 \\times 28 = 84$。用 28 是因为一块是 14 像素，后面还要把相邻 $2 \\times 2$ 的 4 块合成 1 个 token，$14 \\times 2 = 28$。调整后的总像素数还要在 min_pixels（3136）和 max_pixels（12845056）之间，超出时再按比例缩放。",
+      code: "resized_height, resized_width = smart_resize(height, width, factor=28, min_pixels=3136, max_pixels=12845056)   # (75, 100) → (84, 112)" },
+    { k: 2,
+      say: "把调整后的图切成 $14 \\times 14$ 像素一块：高 $84 \\div 14 = 6$ 行，宽 $112 \\div 14 = 8$ 列，一共 $6 \\times 8 = 48$ 块。image_grid_thw 记下 $[1, 6, 8]$：1 个时刻、6 行、8 列。",
+      code: "grid_h, grid_w = resized_height // patch_size, resized_width // patch_size   # 6, 8" },
+    { k: 3,
+      say: "每块有 3 个颜色通道，每个通道 $14 \\times 14$ 个像素，一共 $3 \\times 14 \\times 14 = 588$ 个数（每个像素先按 image_mean 和 image_std 归一化）。视觉编码器也要读视频，视频是把相邻 2 帧合成一块；为了图片和视频用同一个视觉编码器，处理器把图片的每块复制成 2 帧。所以每块是 $588 \\times 2 = 1176$ 个数。",
+      code: "patches.unsqueeze(6).expand(-1, -1, -1, -1, -1, -1, temporal_patch_size, -1, -1)   # 复制成 2 帧\n# 每块 channel × temporal_patch_size × patch_size × patch_size = 3 × 2 × 14 × 14 = 1176" },
+    { k: 4,
+      say: "48 块排成 pixel_values 的 48 行，顺序不是一行一行从左到右：处理器先排左上角相邻 $2 \\times 2$ 的 4 块（第 0 行第 0、1 列，第 1 行第 0、1 列），再排它右边的 4 块，一排排完再排下一排。这样 pixel_values 里每 4 个连续的行，正好是图上相邻 $2 \\times 2$ 的 4 块，合并器直接把连续 4 行拼起来。",
+      code: "patches = patches.permute(0, 2, 5, 3, 6, 1, 4, 7)   # [batch, grid_h/2, grid_w/2, 2, 2, channel, patch, patch]" },
+    { k: 5,
+      say: "视觉编码器的第一层 patch_embed 是一个 3D 卷积，核的大小是 $2 \\times 14 \\times 14$，步长也是 $2 \\times 14 \\times 14$：对每块只算一次，把 1176 个数变成 1280 个数。它等于给每块的 1176 个数乘同一个 $1176 \\times 1280$ 的矩阵（没有偏置）。",
+      code: "self.proj = nn.Conv3d(in_channels, embed_dim, kernel_size=kernel_size, stride=kernel_size, bias=False)   # (48, 1176) → (48, 1280)" },
+    { k: 6,
+      say: "接着是 32 层 Transformer。Qwen2.5-VL 技术报告 2.1.1 节写：大多数层只在窗口里做注意力，窗口最大 $112 \\times 112$ 像素，也就是 $8 \\times 8$ 块；只有 4 层在整张图上做注意力，代码里是第 7、15、23、31 层（从 0 数）。窗口注意力让每块最多和 64 块算注意力，大图也算得动。这个例子的图宽 112、高 84，整张图在一个窗口里，所以 32 层都看到了全部 48 块。",
+      code: "if layer_num in self.fullatt_block_indexes:   # (7, 15, 23, 31)\n    cu_seqlens_now = cu_seqlens          # 整张图\nelse:\n    cu_seqlens_now = cu_window_seqlens   # 每个窗口" },
+    { k: 7,
+      say: "合并器先对每块的 1280 个数做 RMSNorm，再把连续 4 行（图上相邻 $2 \\times 2$ 的 4 块）拼成 $4 \\times 1280 = 5120$ 个数，经过两层 MLP：$5120 \\to 5120$，GELU，$5120 \\to 3584$。48 块变成 12 个向量，每个 3584 个数，和语言模型每个 token 向量的长度一样。图上的数字是 12 个图片 token 的顺序：从左到右、从上到下。",
+      code: "x = self.mlp(self.ln_q(x).view(-1, self.hidden_size))   # hidden_size = 1280 × 2² = 5120" },
+    { k: 8,
+      say: "所以图片 token 数 $= \\frac{\\text{宽}}{28} \\times \\frac{\\text{高}}{28}$，宽和高是调整后的。这张图是 $4 \\times 3 = 12$ 个；一张 $1280 \\times 720$ 的截图调成 $1288 \\times 728$，是 $46 \\times 26 = 1196$ 个；一张 $4032 \\times 3024$ 的手机照片是 $144 \\times 108 = 15552$ 个。图越大，占的 token 越多。",
+      code: "num_image_tokens = image_inputs[\"image_grid_thw\"][image_idx].prod() // merge_length   # merge_length = 2² = 4" }
+  ];
+
+  var NOTES = {
+    p_resize: n("调整尺寸", [["是什么", "smart_resize：宽和高各取最接近的 28 的倍数，总像素数限制在 min_pixels 和 max_pixels 之间。"], ["例子", "宽 100 → 112，高 75 → 84。"]]),
+    p_cut: n("切块", [["是什么", "每块 14 × 14 像素（patch_size = 14）。"], ["例子", "6 行 × 8 列 = 48 块，image_grid_thw = [1, 6, 8]。"]]),
+    p_patch: n("一块有几个数", [["是什么", "3 个通道 × 2 帧 × 14 × 14 像素 = 1176。"], ["为什么 2 帧", "temporal_patch_size = 2：视频每 2 帧合成一块，图片把同一块复制成 2 帧，好用同一个 3D 卷积。"]]),
+    p_order: n("pixel_values 的顺序", [["是什么", "先按相邻 2 × 2 的 4 块分组，组按行从左到右排，组里再按行从左到右排。"], ["例子", "第 0–3 行是第 0、1 行和第 0、1 列交叉的 4 块；第 4–7 行是第 0、1 行和第 2、3 列交叉的 4 块。"]]),
+    p_win: n("窗口注意力", [["是什么", "窗口 112 × 112 像素（window_size = 112），也就是 8 × 8 块；块只和同一个窗口里的块做注意力。"], ["全图注意力", "fullatt_block_indexes = [7, 15, 23, 31]：这 4 层里所有块互相做注意力。"]]),
+    p_count: n("图片 token 数", [["算法", "调整后的宽 ÷ 28 × 调整后的高 ÷ 28。"], ["例子", "4032 × 3024 的照片不用调整（总像素 12192768，小于 max_pixels），是 144 × 108 = 15552 个。"]])
+  };
+
+  makeView({ P: "p-", key: "patch", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["phi", "这一步讲到的块"], ["hi", "这一步算出的数"], ["info", "点表看说明"]] });
+})();
+
+/* ===== 第 3 页：位置怎么编号 ===== */
+(function () {
+  var IX = 60, IY = 230, SC = 3, C = 42;
+  var BEFORE = { toks: ["<|im_start|>", "…", "user", "\\n", "<|vision_start|>"], idx: [0, "…", 12, 13, 14] };
+  var AFTER = { toks: ["<|vision_end|>", "图", "…", "？", "<|im_end|>", "…", "\\n"], idx: [27, 28, "…", 34, 35, "…", 39], pos: [19, 20, "…", 26, 27, "…", 31] };
+
+  function draw(A, root, s) {
+    var k = s.k;
+    setH(root, s.video ? 400 : (k <= 2 ? 190 : (k === 3 ? 600 : (k === 4 ? 760 : 860))));
+    if (s.video) {
+      A.grid(root, 260, 40, [[0, 1, 2], [0, 2, 4]], { title: "按 2 fps 抽帧：每组 2 帧 = 1 秒", rows: ["这组开始的秒数", "t − 起点"], cols: ["第 1 组", "第 2 组", "第 3 组"], cw: 100, dig: 0, hiCols: [1], id: "r_vid" });
+      A.grid(root, 260, 220, [["0", "0.5", "1", "1.5", "2"], [0, 1, 2, 3, 4]], { title: "按 4 fps 抽帧：每组 2 帧 = 0.5 秒", rows: ["这组开始的秒数", "t − 起点"], cols: ["第 1 组", "第 2 组", "第 3 组", "第 4 组", "第 5 组"], cw: 100, dig: 0, hiCols: [2], id: "r_vid" });
+      A.mk("text", { "class": "sub", x: 260, y: 380 }, root, "两种抽法里，从第 1 秒开始的组 t 都是 起点 + 2：t = 起点 + 2 × 秒数");
+      return;
+    }
+    var rows = k >= 2 ? ["序号", "t", "h", "w"] : ["序号"];
+    var Mb = rows.map(function () { return BEFORE.idx; });
+    A.grid(root, 170, 20, Mb, { title: "图片前的文字（共 15 个 token）", rows: rows, cols: BEFORE.toks, cw: 130, dig: 0, hiRows: k === 2 ? [1, 2, 3] : (k === 1 ? [0] : []), id: "r_before" });
+
+    if (k >= 3) {
+      scene(A, root, IX, IY, SC); patchGrid(A, root, IX, IY, SC, { merge: true });
+      A.mk("text", { "class": "gtitle", x: IX, y: IY - 12 }, root, "图片的 12 个 token：3 行 × 4 列");
+      var tab = [];
+      for (var b = 0; b < 12; b++) {
+        var r = Math.floor(b / 4), c = b % 4, bx = IX + c * 2 * C + C, by = IY + r * 2 * C + C;
+        A.mk("rect", { "class": "numbg", x: bx - 34, y: by - 18, width: 68, height: 36, rx: 5 }, root);
+        A.mk("text", { "class": "pnum small", x: bx, y: by - 3, "text-anchor": "middle" }, root, "t15 h" + (15 + r));
+        A.mk("text", { "class": "pnum small", x: bx, y: by + 13, "text-anchor": "middle" }, root, "w" + (15 + c));
+        tab.push([15 + b, r, c, 15, 15 + r, 15 + c]);
+      }
+      A.grid(root, 520, IY - 30, tab, { title: "12 个图片 token 的编号", cols: ["序号", "行号", "列号", "t", "h", "w"], cw: 66, dig: 0, hiCols: k === 3 ? [3, 4, 5] : [], hiCells: k === 4 ? [[11, 4], [11, 5]] : [], id: "r_img" });
+    }
+    if (k >= 4) {
+      var Ma = [AFTER.idx, AFTER.pos, AFTER.pos, AFTER.pos];
+      A.grid(root, 170, 610, Ma, { title: "图片后的文字（共 13 个 token）", rows: ["序号", "t", "h", "w"], cols: AFTER.toks, cw: 100, dig: 0, hiRows: k === 4 ? [1, 2, 3] : [], id: "r_after" });
+    }
+    if (k >= 5) {
+      var FY = 800, FX = 170, FW = 11;
+      A.mk("text", { "class": "gtitle", x: FX, y: FY - 12 }, root, "每个注意力头 128 个数 = 64 对，每对一个频率");
+      for (var f = 0; f < 64; f++) {
+        var kind = f < 16 ? "ft" : (f < 40 ? "fh" : "fw");
+        A.mk("rect", { "class": "freq " + kind, x: FX + f * FW, y: FY, width: FW - 2, height: 22, rx: 2 }, root);
+      }
+      A.mk("text", { "class": "sub", x: FX, y: FY + 42 }, root, "前 16 对按 t 转");
+      A.mk("text", { "class": "sub", x: FX + 16 * FW, y: FY + 42 }, root, "中间 24 对按 h 转");
+      A.mk("text", { "class": "sub", x: FX + 40 * FW, y: FY + 42 }, root, "最后 24 对按 w 转");
+    }
+  }
+
+  var STEPS = [
+    { k: 1,
+      say: "先看纯文字的位置编号：普通 RoPE 给每个 token 一个编号，第 1 个 token 是 0，往后每个加 1。注意力里，两个 token 的向量按各自的编号转一个角度，转完再相乘，结果只和两个编号的差有关，所以模型知道它们隔了多远。",
+      code: "position_ids = torch.arange(seq_len)   # 0, 1, 2, …" },
+    { k: 2,
+      say: "M-RoPE 给每个 token 三个编号：t（时间）、h（行）、w（列）。文字 token 的三个编号一样，都等于它前面已经用到的编号再往后数：<|im_start|> 是 $(0, 0, 0)$，<|vision_start|> 是 $(14, 14, 14)$。",
+      code: "torch.arange(text_len).view(1, -1).expand(3, -1) + current_pos   # 三行一样" },
+    { k: 3,
+      say: "图片的 12 个 token 在序号 15 到 26。它们的编号从 15 起：t 都是 15，一张图只有一个时刻；h $= 15 + \\text{行号}$，行号 0 到 2；w $= 15 + \\text{列号}$，列号 0 到 3。左上角的 token 是 $(15, 15, 15)$，右下角的 token 是 $(15, 17, 18)$。12 个 token 的顺序和合并器输出的顺序一样：从左到右、从上到下。",
+      code: "position_height = torch.arange(llm_grid_h) + start_position   # llm_grid_h = 6 // 2 = 3\nposition_width = torch.arange(llm_grid_w) + start_position    # llm_grid_w = 8 // 2 = 4" },
+    { k: 4,
+      say: "图片后的文字从图片 token 用到的最大编号往后接：最大是 18，所以 <|vision_end|> 是 $(19, 19, 19)$，“图”是 $(20, 20, 20)$，最后一个 token（assistant 后面的换行）是 $(31, 31, 31)$。40 个 token 的编号只用到 31：12 个图片 token 只占了 15 到 18 这 4 个编号。代码把 $31 + 1 - 40 = -8$ 记下来，生成新 token 时，编号 = 序号 $- 8$。",
+      code: "current_pos = vision_position_ids.max() + 1   # 18 + 1 = 19\nmrope_position_deltas.append(llm_positions.max() + 1 - len(current_input_ids))   # 32 − 40 = −8" },
+    { k: 5,
+      say: "三个编号怎么用：每个注意力头的向量有 128 个数，RoPE 把它们分成 64 对，每对按一个频率转一个角度。M-RoPE 让前 16 对按 t 转，中间 24 对按 h 转，最后 24 对按 w 转（mrope_section 是 $[16, 24, 24]$）。同一行左右相邻的两个图片 token 只有 w 差 1，上下相邻的只有 h 差 1，所以注意力分得出左右和上下。文字 token 的三个编号一样，转法和普通 RoPE 一样。",
+      code: "freq = torch.cat([m[i % 3] for i, m in enumerate(freq.split(self.mrope_section, dim=-1))], dim=-1)   # [16, 24, 24]" },
+    { k: 5, video: true,
+      say: "视频的 t 跟着真实时间走。处理器把视频每 2 帧合成一组（temporal_patch_size 是 2），一组占 $2 \\div \\text{fps}$ 秒；相邻两组的 t 相差 $\\text{tokens\\_per\\_second} \\times \\text{一组的秒数}$，Qwen2.5-VL-7B-Instruct 的 tokens_per_second 是 2。按 2 fps 抽帧，一组 1 秒，t 每组加 2；按 4 fps 抽帧，一组 0.5 秒，t 每组加 1。两种抽法下，$t = \\text{起点} + 2 \\times \\text{秒数}$。Qwen2.5-VL 技术报告 2.1.3 节把这叫做让 MRoPE 的时间编号和绝对时间对齐。",
+      code: "second_per_grid_ts = [self.video_processor.temporal_patch_size / fps] * len(video_grid_thw)\ntime_interval = tokens_per_second * next(second_per_grid_ts)" }
+  ];
+
+  var NOTES = {
+    r_before: n("图片前的文字", [["有哪些 token", "<|im_start|>system\\nYou are a helpful assistant.<|im_end|>\\n<|im_start|>user\\n<|vision_start|>，共 15 个，序号 0 到 14。"], ["编号", "t、h、w 都等于序号。"]]),
+    r_img: n("图片 token 的编号", [["t", "起点 15，一张图的 12 个 token 都是 15。"], ["h 和 w", "h = 15 + 行号，w = 15 + 列号；行号 0–2、列号 0–3 是合并后的行和列（6 ÷ 2 = 3 行，8 ÷ 2 = 4 列）。"]]),
+    r_after: n("图片后的文字", [["有哪些 token", "<|vision_end|>图里有几只猫？<|im_end|>\\n<|im_start|>assistant\\n，共 13 个，序号 27 到 39。"], ["编号", "从 19 往后数，到 31。三个编号一样。"]]),
+    r_vid: n("视频的时间编号", [["算法", "相邻两组的 t 差 = tokens_per_second × temporal_patch_size ÷ fps = 2 × 2 ÷ fps。"], ["结果", "t − 起点 = 2 × 秒数，和抽帧的 fps 无关。"]])
+  };
+
+  makeView({ P: "r-", key: "rope", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hi", "这一步算出的编号"], ["ft", "按 t 转的频率"], ["fh", "按 h 转的频率"], ["fw", "按 w 转的频率"], ["info", "点表看说明"]] });
+})();
+
+/* ===== 第 4 页：怎么训练 ===== */
+(function () {
+  var TX = 200, CW = 84;
+  var ANS = ["图", "里", "有", "2", "只", "猫", "。", "<|im_end|>", "\\n"];
+  var IDS = [28029, 69249, 18830, 17, 91680, 100472, 1773, 151645, 198];
+  var PROB = [0.70, 0.92, 0.95, 0.40, 0.97, 0.90, 0.88, 0.99, 0.99];
+  var GA = ["图里有2只猫。", "图里有3只猫。", "图里有2只猫。", "图里有1只猫。"], GS = [1, 0, 1, 0], GADV = [0.866, -0.866, 0.866, -0.866];
+
+  function draw(A, root, s) {
+    var k = s.k;
+    setH(root, s.mode === "sft" ? 390 : (s.mode === "upd" ? 330 : (k >= 3 ? 540 : 310)));
+    if (s.mode === "sft") {
+      A.mk("text", { "class": "gtitle", x: 40, y: 22 }, root, "prompt：40 个 token");
+      var cx = 40;
+      ["前 14 个 token", "<|vision_start|>", "12 个 <|image_pad|>", "<|vision_end|>", "问题 7 个 token", "后 5 个 token"].forEach(function (t) {
+        var w = A.chip(root, cx, 34, t, k >= 2 ? "" : "found");
+        if (k >= 2) A.mk("text", { "class": "glabel masklab", x: cx + w / 2, y: 80, "text-anchor": "middle" }, root, "label = −100");
+        cx += w + 8;
+      });
+      A.mk("text", { "class": "gtitle", x: TX, y: 122 }, root, "completion：9 个 token（序号 40–48）");
+      tokRow(A, root, TX, 134, CW, ANS);
+      if (k >= 2) numRow(A, root, TX, 174, CW, "label（token id）", IDS, { dig: 0, hi: k === 2, id: "t_label" });
+      if (k >= 3) {
+        numRow(A, root, TX, 214, CW, "从哪个序号预测", [39, 40, 41, 42, 43, 44, 45, 46, 47], { dig: 0, id: "t_shift" });
+        numRow(A, root, TX, 254, CW, "概率 p（例子）", PROB, { dig: 2, id: "t_prob" });
+        numRow(A, root, TX, 294, CW, "损失 = −ln p", PROB.map(function (p) { return -Math.log(p); }), { dig: 3, hi: k === 3, hiCols: [3], id: "t_loss" });
+      }
+      if (k >= 4) {
+        var mean = PROB.reduce(function (a, p) { return a - Math.log(p); }, 0) / 9;
+        numRow(A, root, TX + 8 * CW, 344, CW, "这条数据的损失 = 9 个的平均", [mean], { dig: 3, hi: true, id: "t_mean" });
+      }
+      return;
+    }
+    if (s.mode === "upd") {
+      var S = { on: ["t_vit", "t_mrg", "t_llm", "t_lossbox"], hot: s.hot || [] };
+      A.box(root, S, "t_vit", 40, 60, 250, 64, "视觉编码器", "Qwen2.5-VL 的 SFT、DPO：冻结", { cn: true, ghost: true });
+      A.box(root, S, "t_mrg", 370, 60, 250, 64, "合并器", "代码里是 visual.merger", { cn: true, proc: true });
+      A.box(root, S, "t_llm", 700, 60, 260, 64, "语言模型", "28 层", { cn: true, proc: true });
+      A.box(root, S, "t_lossbox", 700, 240, 260, 64, "损失", "只算 completion 的 9 个 token", { cn: true });
+      A.arrow(root, "M292 80 H366"); A.arrow(root, "M622 80 H696"); A.arrow(root, "M830 126 V236");
+      A.label(root, 300, 70, "48 个向量"); A.label(root, 628, 70, "12 个向量");
+      A.arrow(root, "M870 236 V130", "warm"); A.arrow(root, "M696 108 H626", "warm"); A.arrow(root, "M366 108 H296", "back");
+      A.label(root, 880, 190, "梯度", "warm"); A.label(root, 630, 136, "梯度", "warm"); A.label(root, 300, 136, "冻结时不往里传", "muted");
+      A.mk("text", { "class": "sub", x: 40, y: 176 }, root, "冻结：参数的 requires_grad = False，梯度不再往视觉编码器里传，参数不更新");
+      return;
+    }
+    /* GRPO */
+    var AX = 60, SX = 520, VX = 640, RY = [60, 100, 140, 180];
+    A.mk("text", { "class": "colhead", x: AX + 100, y: 40, "text-anchor": "middle" }, root, "同一个 prompt 的 4 个回答");
+    A.mk("text", { "class": "colhead", x: SX + 50, y: 40, "text-anchor": "middle" }, root, "判分");
+    A.mk("text", { "class": "colhead", x: VX + 50, y: 40, "text-anchor": "middle" }, root, "优势");
+    GA.forEach(function (a, i) {
+      A.mk("text", { "class": "glabel", x: AX + 54, y: RY[i] + 19, "text-anchor": "end" }, root, "回答 " + (i + 1));
+      A.chip(root, AX + 64, RY[i] + 1, a, "found");
+      numRow(A, root, SX, RY[i], 100, null, [GS[i]], { dig: 0, id: "t_score" });
+      numRow(A, root, VX, RY[i], 100, null, [k >= 2 ? GADV[i] : ""], { dig: 3, hi: k === 2, id: "t_adv" });
+    });
+    if (k >= 2) {
+      numRow(A, root, SX, 236, 100, "判分的平均", [0.5], { dig: 2, hi: k === 2, id: "t_gstat" });
+      numRow(A, root, SX, 276, 100, "判分的标准差", [0.577], { dig: 3, hi: k === 2, id: "t_gstat" });
+    }
+    if (k >= 3) {
+      var GT = ["prompt", "图", "里", "有", "2", "只", "猫", "。", "<|im_end|>"], GC = 90, GX = 170;
+      A.mk("text", { "class": "gtitle", x: 40, y: 352 }, root, "回答 1 这一行：prompt 40 个 token + 回答 8 个 token");
+      tokRow(A, root, GX, 370, GC, GT);
+      numRow(A, root, GX, 410, GC, "completion_mask", [0, 1, 1, 1, 1, 1, 1, 1, 1], { dig: 0, cut: [0], id: "t_cmask" });
+      numRow(A, root, GX, 450, GC, "优势", ["", 0.866, 0.866, 0.866, 0.866, 0.866, 0.866, 0.866, 0.866], { dig: 3, hi: true, id: "t_adv" });
+      A.mk("text", { "class": "sub", x: GX, y: 516 }, root, "算 logp 时一起送进策略模型：input_ids（48 个 token）+ pixel_values（48 × 1176）+ image_grid_thw（[1, 6, 8]）");
+    }
+  }
+
+  var STEPS = [
+    { mode: "sft", k: 1,
+      say: "多模态 SFT 的一条数据有三样：图、prompt（问题）、completion（答案“图里有2只猫。”）。处理器把它们接成一串：prompt 部分 40 个 token，和推理时一样含 12 个 <|image_pad|>；completion 部分 9 个 token（答案 7 个，再加 <|im_end|> 和换行）。一共 49 个 token。",
+      code: "example = {\"images\": [image],\n           \"prompt\": [{\"role\": \"user\", \"content\": [{\"type\": \"image\"}, {\"type\": \"text\", \"text\": \"图里有几只猫？\"}]}],\n           \"completion\": [{\"role\": \"assistant\", \"content\": [{\"type\": \"text\", \"text\": \"图里有2只猫。\"}]}]}" },
+    { mode: "sft", k: 2,
+      say: "labels 先复制 input_ids，再把 prompt 的 40 个位置设成 $-100$：系统提示、12 个 <|image_pad|> 和问题都不算损失。数据同时有 prompt 和 completion 时，TRL 的 SFTTrainer 默认打开 completion_only_loss。completion 的 9 个位置保留原来的 token id。",
+      code: "labels = input_ids.clone()\nlabels[attention_mask == 0] = -100\nif self.completion_only_loss:\n    labels[completion_mask == 0] = -100" },
+    { mode: "sft", k: 3,
+      say: "语言模型在每个位置预测下一个 token：序号 39（assistant 后面的换行）的位置预测“图”，“图”的位置预测“里”，一直到序号 47 预测最后的换行。每个 completion token 的损失 $= -\\ln p$，$p$ 是模型给正确 token 的概率（表里的概率是例子设的）。“2”的概率是 0.40，损失 $-\\ln 0.40 \\approx 0.916$，是 9 个里最大的：这个 token 要靠看图才能写对。",
+      code: "loss = self.loss_function(logits=logits, labels=labels, vocab_size=self.config.text_config.vocab_size)   # 移一位对齐；label = −100 的位置跳过" },
+    { mode: "sft", k: 4,
+      say: "这条数据的损失 = 9 个 token 损失的平均：$1.691 \\div 9 \\approx 0.188$。图片 token 自己没有损失，但它们通过注意力影响了每个回答 token 的概率：把“2”的概率从 0.40 推高，模型就得更会看图里的猫。",
+      code: "# 损失只在 label ≠ −100 的 9 个位置上求平均" },
+    { mode: "upd", hot: ["t_vit", "t_mrg", "t_llm"],
+      say: "反向传播时，梯度从回答 token 的损失回到语言模型，再经过 12 个图片 token 的输入向量回到合并器。视觉编码器不冻结时，梯度继续传进视觉编码器；冻结时，梯度不往里传，参数不更新。Qwen2.5-VL 技术报告 2.3.4 节写：SFT 和 DPO 两个阶段都冻结 ViT 的参数，也就是视觉编码器不更新。",
+      code: "for p in model.visual.parameters(): p.requires_grad = False   # 冻结视觉编码器的一种写法\nloss.backward(); optimizer.step()" },
+    { mode: "grpo", k: 1,
+      say: "GRPO 也能用在多模态上：prompt 里带图，策略模型对同一个 prompt 写一组回答。例子写 4 个：“图里有2只猫。”“图里有3只猫。”“图里有2只猫。”“图里有1只猫。”。奖励函数检查回答里的数：说 2 只判 1 分，否则判 0 分。",
+      code: "completions = generate(policy, [prompt] * num_generations)   # prompt 里带同一张图" },
+    { mode: "grpo", k: 2,
+      say: "优势的算法和纯文字 GRPO 一样：平均 $= (1 + 0 + 1 + 0) \\div 4 = 0.5$；标准差 $= \\sqrt{(0.5^2 \\times 4) \\div 3} \\approx 0.577$（除以 $4 - 1 = 3$）；优势 $= (\\text{判分} - \\text{平均}) \\div \\text{标准差}$。说 2 只的两个回答是 $0.5 \\div 0.577 \\approx 0.866$，另外两个是 $-0.866$。",
+      code: "advantages = rewards - mean_grouped_rewards\nadvantages = advantages / (std_rewards + 1e-4)   # [0.866, −0.866, 0.866, −0.866]" },
+    { mode: "grpo", k: 3,
+      say: "每个 token 的损失只在回答的 token 上算：completion_mask 把 prompt 的 40 个 token（含图）挡掉，回答 1 的 8 个 token 每个都用优势 0.866。给回答算 logp 时，策略模型每次都要带上 pixel_values 和 image_grid_thw 重新读图：比率 $= e^{\\text{新 logp} - \\text{旧 logp}}$ 里的两个 logp 都是看着这张图算出来的。",
+      code: "model_inputs[\"pixel_values\"] = pixel_values[row_start:row_end]\nmodel_inputs[\"image_grid_thw\"] = image_grid_thw[img_start:img_end]" }
+  ];
+
+  var NOTES = {
+    t_label: n("label", [["是什么", "每个位置要预测的正确 token id；−100 表示这个位置不算损失。"], ["例子", "“图”是 28029，“2”是 17，<|im_end|> 是 151645，换行是 198。"]]),
+    t_shift: n("从哪个序号预测", [["是什么", "语言模型在序号 i 的位置输出下一个 token 的概率，所以序号 40 的“图”由序号 39 的位置预测。"]]),
+    t_prob: n("概率 p", [["是什么", "模型在那个位置给正确 token 的概率。"], ["说明", "这一行是例子设的数，不是真实模型算的。"]]),
+    t_loss: n("损失 = −ln p", [["是什么", "交叉熵：p 越接近 1，损失越接近 0。"], ["例子", "−ln 0.40 ≈ 0.916；−ln 0.99 ≈ 0.010。"]]),
+    t_mean: n("这条数据的损失", [["是什么", "9 个 token 的损失之和 1.691，除以 9。"]]),
+    t_vit: n("视觉编码器", [["训练时", "Qwen2.5-VL 技术报告 2.3.4 节：SFT 和 DPO 都冻结 ViT 参数。"], ["预训练时", "同一份报告 2.2.2 节：预训练第一阶段只训练 ViT，第二阶段放开所有参数。"]]),
+    t_mrg: n("合并器", [["梯度", "梯度经过 12 个图片 token 的输入向量回到这里；视觉编码器没冻结时，再从这里传进视觉编码器。"], ["更新与否", "由训练设定决定；报告 2.3.4 节没有单独写合并器。"]]),
+    t_llm: n("语言模型", [["梯度", "回答 token 的损失直接回到这里。"]]),
+    t_lossbox: n("损失", [["是什么", "completion 9 个 token 的 −ln p 的平均。"]]),
+    t_score: n("判分", [["是什么", "奖励函数给整个回答的分数：说 2 只判 1，否则判 0。"]]),
+    t_adv: n("优势", [["是什么", "(判分 − 平均) ÷ 标准差；一个回答只有一个优势，回答里每个 token 都用它。"]]),
+    t_gstat: n("平均和标准差", [["例子", "平均 0.5；标准差 = √(0.25 × 4 ÷ 3) ≈ 0.577。"]]),
+    t_cmask: n("completion_mask", [["是什么", "回答的 token 是 1，prompt 的 token（含 12 个图片 token）是 0；损失只在 1 的位置上算。"]])
+  };
+
+  makeView({ P: "t-", key: "train", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hi", "这一步算出的数"], ["cut", "不算损失的位置"], ["ghost", "冻结、不更新的部分"], ["info", "点框或数看说明"]] });
+})();
+
+</script>
+<script>
+(function () {
+  document.querySelectorAll(".gist").forEach(renderTex);
+  var TABS = [{"key": "overview", "p": "o", "title": "多模态大模型 整体：一张图怎么进语言模型"}, {"key": "patch", "p": "p", "title": "多模态大模型 图片怎么变成 token"}, {"key": "rope", "p": "r", "title": "多模态大模型 位置怎么编号：M-RoPE"}, {"key": "train", "p": "t", "title": "多模态大模型 怎么训练：哪些 token 算损失"}], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
