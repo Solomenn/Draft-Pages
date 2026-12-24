@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GUI Agent 逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  /* 多模态页：图上的块、向量、频率 */
+  .pline { stroke: rgba(255,255,255,.95); stroke-width: 1.2; }
+  .mline { stroke: #16202b; stroke-width: 2.6; }
+  .phi { fill: rgba(11,110,138,.42); stroke: #0b6e8a; stroke-width: 2.5; }
+  .numbg { fill: rgba(255,255,255,.88); }
+  .numdot { fill: rgba(255,255,255,.92); stroke: #16202b; stroke-width: 1.5; }
+  .pnum { fill: #16202b; font-family: var(--font-code); font-size: 15px; font-weight: 600; }
+  .pnum.small { font-size: 12px; }
+  .win { fill: none; stroke: var(--warm); stroke-width: 3; stroke-dasharray: 8 5; }
+  .frame1 { fill: #e8d6ae; stroke: var(--muted); stroke-width: 1.5; }
+  .frame2 { fill: #cfe3ee; stroke: var(--muted); stroke-width: 1.5; }
+  .vec { fill: var(--accent); opacity: .7; }
+  .vec.on { fill: var(--warm); opacity: 1; }
+  .imgtok { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .imgtok.on { fill: var(--warm); stroke: var(--warm); stroke-dasharray: none; }
+  .freq.ft { fill: var(--accent); } .freq.fh { fill: var(--warm); } .freq.fw { fill: var(--purple); }
+  .masklab { fill: var(--bad); }
+  .sw.proc { background: var(--proc); }
+  .sw.phi { background: rgba(11,110,138,.42); border: 2px solid #0b6e8a; }
+  .sw.ft { background: var(--accent); border-color: var(--accent); }
+  .sw.fh { background: var(--warm); border-color: var(--warm); }
+  .sw.fw { background: var(--purple); border-color: var(--purple); }
+  .katex { font-size: 1.02em; }
+  svg.diagram text, .code, .sample { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  svg.diagram text tspan { font-variant-ligatures: none; }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-loop" aria-selected="true">看截图、做动作</button>
+  <button class="tab" role="tab" id="tab-train" aria-selected="false">数据和训练</button>
+</nav>
+<div class="wrap">
+<div class="view" id="a-view">
+  <h1>GUI Agent：模型怎么看着屏幕截图去点按钮</h1>
+  <p class="gist">本质上是，模型每一步只看一张屏幕截图，先写一段想法，再写出一个动作和它的坐标，比如点击 (x, y)，程序替它点下去，换来下一张截图，一直循环到任务完成。</p>
+  <div class="legend" id="a-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="a-diagram" viewBox="0 0 1000 600" role="group" aria-label="GUI Agent：模型怎么看着屏幕截图去点按钮">
+      <defs><marker id="a-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="a-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="a-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="a-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="a-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="a-noteTitle"></h2>
+      <button class="note-close" id="a-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="a-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="a-say"></p>
+    <p class="code" id="a-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="a-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="a-dots"></div>
+    <span class="count" id="a-count"></span>
+    <button class="arrow-btn next" id="a-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="b-view" hidden>
+  <h1>GUI Agent：UI-TARS 怎么训练</h1>
+  <p class="gist">本质上是，UI-TARS 先学看懂界面和找到元素，再放到几百台虚拟电脑上真的去做任务，留下做得好的过程接着训，做错的步骤配上改正的步骤，用 DPO 学会改错。</p>
+  <div class="legend" id="b-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="b-diagram" viewBox="0 0 1000 600" role="group" aria-label="GUI Agent：UI-TARS 怎么训练">
+      <defs><marker id="b-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="b-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="b-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="b-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="b-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="b-noteTitle"></h2>
+      <button class="note-close" id="b-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="b-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="b-say"></p>
+    <p class="code" id="b-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="b-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="b-dots"></div>
+    <span class="count" id="b-count"></span>
+    <button class="arrow-btn next" id="b-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+function renderTex(el) {
+  if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+}
+</script>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    renderTex(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say; renderTex($("say"));
+    $("code").textContent = s.code;
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks, kind) {
+  toks.forEach(function (t, j) { var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, kind === undefined ? "found" : kind); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function n(title, rows) { return { title: title, rows: rows }; }
+
+function setH(root, h) { root.ownerSVGElement.setAttribute("viewBox", "0 0 1000 " + h); }
+/* 例子里的图：宽 112、高 84 像素，两只猫；scene 按 s 倍画在 (x, y) */
+function cat(A, g, cx, cy, color) {
+  A.mk("path", { d: "M" + (cx + 11) + " " + (cy - 2) + " q 9 -2 7 -14", fill: "none", stroke: color, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+  A.mk("ellipse", { cx: cx, cy: cy, rx: 13, ry: 8, fill: color }, g);
+  A.mk("circle", { cx: cx - 11, cy: cy - 9, r: 7, fill: color }, g);
+  A.mk("path", { d: "M" + (cx - 18) + " " + (cy - 12) + " l 1 -9 l 5 6 z M" + (cx - 9) + " " + (cy - 15) + " l 4 -7 l 2 8 z", fill: color }, g);
+  A.mk("circle", { cx: cx - 14, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+  A.mk("circle", { cx: cx - 8.5, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+}
+function scene(A, root, x, y, s) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + s + ")" }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 84, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 58, width: 112, height: 26, fill: "#e8d6ae" }, g);
+  cat(A, g, 40, 62, "#d9893a"); cat(A, g, 88, 60, "#6b7280");
+  return g;
+}
+/* 块的线：每块 14 像素；o.merge 时再画相邻 2 × 2 的 4 块的粗框 */
+function patchGrid(A, root, x, y, s, o) {
+  o = o || {};
+  var c = 14 * s, i;
+  for (i = 0; i <= 8; i++) A.mk("line", { "class": "pline", x1: x + i * c, y1: y, x2: x + i * c, y2: y + 6 * c }, root);
+  for (i = 0; i <= 6; i++) A.mk("line", { "class": "pline", x1: x, y1: y + i * c, x2: x + 8 * c, y2: y + i * c }, root);
+  if (o.merge) {
+    for (i = 0; i <= 4; i++) A.mk("line", { "class": "mline", x1: x + i * 2 * c, y1: y, x2: x + i * 2 * c, y2: y + 6 * c }, root);
+    for (i = 0; i <= 3; i++) A.mk("line", { "class": "mline", x1: x, y1: y + i * 2 * c, x2: x + 8 * c, y2: y + i * 2 * c }, root);
+  }
+}
+function cellHi(A, root, x, y, s, r, c, cls) { var w = 14 * s; A.mk("rect", { "class": cls || "phi", x: x + c * w, y: y + r * w, width: w, height: w }, root); }
+/* 处理器排块的顺序：先按相邻 2 × 2 的 4 块分组，组按行从左到右，组里再按行从左到右 */
+function patchIdx(r, c) { return ((r >> 1) * 4 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1); }
+
+</script>
+<script>
+function T(A, root, x, y, text, o) {
+  o = o || {};
+  return A.mk("text", { "class": o.cls || "glabel", x: x, y: y, "text-anchor": o.anchor || "start", style: (o.size ? "font-size:" + o.size + "px;" : "") + (o.bold ? "font-weight:700;" : "") + (o.color ? "fill:" + o.color + ";" : "") }, root, text);
+}
+function chips(A, root, x, y, list, kind) { list.forEach(function (t) { x += A.chip(root, x, y, t, kind) + 6; }); return x; }
+/* 一个设置窗口的截图：w × h，有一个“深色模式”开关 */
+function screen(A, root, x, y, w, h, on, dot) {
+  A.mk("rect", { x: x, y: y, width: w, height: h, rx: 8, fill: "#fff", stroke: "var(--line)", "stroke-width": 1.5 }, root);
+  A.mk("rect", { x: x, y: y, width: w, height: h * 0.12, rx: 8, fill: "#e9edf1" }, root);
+  ["#ec6a5e", "#f4bf4f", "#61c554"].forEach(function (c, k) { A.mk("circle", { cx: x + 14 + k * 14, cy: y + h * 0.06, r: 4.5, fill: c }, root); });
+  A.mk("text", { x: x + w / 2, y: y + h * 0.08, "text-anchor": "middle", style: "font-size:12px;fill:#333;font-weight:700" }, root, "设置");
+  ["外观", "深色模式", "字体大小"].forEach(function (t, k) {
+    var yy = y + h * (0.28 + k * 0.2);
+    A.mk("text", { x: x + 20, y: yy, style: "font-size:13px;fill:#333" }, root, t);
+    if (k === 1) {
+      A.mk("rect", { x: x + w - 70, y: yy - 14, width: 44, height: 22, rx: 11, fill: on ? "#34c759" : "#d1d5db" }, root);
+      A.mk("circle", { cx: x + w - (on ? 37 : 59), cy: yy - 3, r: 9, fill: "#fff" }, root);
+    }
+  });
+  if (dot) { A.mk("circle", { cx: x + w - 48, cy: y + h * 0.48 - 3, r: 12, fill: "none", stroke: "var(--bad)", "stroke-width": 3 }, root); }
+}
+
+/* ===== 第 1 页：循环 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage, s = { on: ["agent"], hot: s0.hot || [] };
+    setH(root, 430);
+    if (st === 1 || st === 2) {
+      A.chip(root, 40, 40, "任务：把深色模式打开", "found");
+      screen(A, root, 40, 90, 300, 200, false, false);
+      T(A, root, 40, 314, "第 1 步的截图", { size: 12, bold: true });
+      A.arrow(root, "M344 190 H390");
+      A.box(root, s, "agent", 400, 160, 180, 60, "模型", "Qwen2-VL 训出来的", { proc: true, cn: true });
+      A.arrow(root, "M584 190 H620");
+      A.chip(root, 630, 150, "想法：深色模式的开关在第二行右边", "found");
+      A.chip(root, 630, 190, "动作：Click(x, y)", "new");
+      if (st === 2) {
+        A.arrow(root, "M720 222 V350 H190 V300", "warm");
+        T(A, root, 420, 372, "程序在电脑上执行这个动作，拍下新的截图，进入下一步", { size: 13, bold: true, color: "var(--warm)" });
+      }
+    }
+    if (st === 3) {
+      screen(A, root, 40, 60, 300, 200, false, false);
+      T(A, root, 40, 290, "模型能看到的：只有这张截图", { bold: true, color: "var(--warm)" });
+      A.mk("rect", { x: 420, y: 60, width: 440, height: 200, rx: 8, fill: "var(--panel)", stroke: "var(--line)", "stroke-dasharray": "5 4" }, root);
+      T(A, root, 440, 90, "<window title=\"设置\">", { size: 12 }); T(A, root, 460, 114, "<switch name=\"深色模式\" value=\"off\"/>", { size: 12 }); T(A, root, 440, 138, "</window>", { size: 12 });
+      T(A, root, 420, 290, "看不到的：网页源码、无障碍树这类文字描述", { bold: true });
+    }
+    if (st === 4) {
+      A.grid(root, 160, 40, [["Click(x, y)、Drag(x1, y1, x2, y2)、Scroll(x, y, direction)"], ["Type(content)、Wait()、Finished()、CallUser()"], ["Hotkey(key)、LeftDouble(x, y)、RightSingle(x, y)"], ["LongPress(x, y)、PressBack()、PressHome()、PressEnter()"]], { rows: ["电脑和手机都有", "电脑和手机都有", "只有电脑", "只有手机"], cw: 520 });
+      T(A, root, 160, 220, "论文表 1：统一的动作空间", { size: 13 });
+    }
+    if (st === 5) {
+      screen(A, root, 40, 60, 300, 200, false, true);
+      T(A, root, 400, 100, "坐标按屏幕尺寸归一化：", { bold: true });
+      T(A, root, 400, 126, "不同大小的屏幕，同一个位置写成同一组数", { size: 13 });
+      T(A, root, 400, 166, "Qwen2.5-VL 做定位用的是实际像素坐标，两者不一样", { size: 13, color: "var(--warm)", bold: true });
+    }
+    if (st === 6) {
+      A.chip(root, 40, 60, "想法：任务要打开深色模式。上一步点了“外观”，现在已经在外观页，开关在第二行右边，现在是关着的。", "found");
+      A.chip(root, 40, 100, "动作：Click(x, y)", "new");
+      T(A, root, 40, 170, "想法里会出现：把任务拆成小步、认出已经完成到哪一步、发现做错后反思", { size: 13, bold: true });
+    }
+  }
+  var NOTES = { agent: n("模型", [["输入", "任务、当前截图和前几步的记录。"], ["输出", "一段想法和一个动作。"], ["UI-TARS 用的", "从 Qwen2-VL 7B 和 72B 训练出来。"]]) };
+  var STEPS = [
+    { stage: 1, hot: ["agent"], say: "GUI Agent 是让模型像人一样操作电脑或手机界面。每一步，模型拿到任务和当前屏幕的截图，写出一段想法和一个动作，比如 Click$(x, y)$ 表示点击屏幕上 $(x, y)$ 这个位置。UI-TARS 是字节的 GUI Agent，从 Qwen2-VL 训练出来。",
+      code: "UI-TARS 论文 §1、§4.1：输入截图，输出想法和动作" },
+    { stage: 2, say: "模型只写出动作，真正去点的是一段程序：程序在电脑上执行这个动作，再拍一张新的截图交回给模型，模型接着写下一步。这样一步一步循环，直到模型写出 Finished()，表示任务完成。",
+      code: "循环：截图 → 想法 + 动作 → 执行 → 新截图" },
+    { stage: 3, say: "UI-TARS 只看截图，不读网页源码，也不读无障碍树（系统给界面元素生成的一份文字清单）。论文摘要说它只把截图当输入，像人一样操作。好处是不依赖每个软件有没有提供这些文字描述，看得见的界面都能操作。",
+      code: "UI-TARS 论文摘要：只以截图作为输入，执行像人一样的操作" },
+    { stage: 4, say: "UI-TARS 把电脑和手机上的动作统一成一张表。两边都有的是点击、拖动、滚动、输入文字、等待、完成、请用户接手；电脑多了快捷键、左键双击、右键单击；手机多了长按、返回、回到主屏、回车。每个动作写成函数调用的样子，坐标写在括号里。",
+      code: "UI-TARS 论文 §4.3 表 1：统一的动作空间" },
+    { stage: 5, say: "动作里的坐标按屏幕尺寸归一化：屏幕不管多大，同一个相对位置写成同一组数。这和 Qwen2.5-VL 做视觉定位时用实际像素坐标不一样，两篇论文的选择不同。坐标对不对，靠的是模型能不能在截图里准确找到这个元素，所以 UI-TARS 专门做了定位数据。",
+      code: "UI-TARS 论文 §4.3：坐标按屏幕尺寸归一化" },
+    { stage: 6, say: "UI-TARS 每个动作前都先写一段想法，论文把这叫 System-2 推理。想法里会把任务拆成小步，认出已经完成到哪一步，发现做错了就反思。训练数据里的想法是补标出来的：已有的操作记录只有动作没有想法，论文用 ActRe 等方法给每个动作补上想法。",
+      code: "UI-TARS 论文 §4.4：动作前先生成想法；用 ActRe 等方法标注想法" }
+  ];
+  makeView({ P: "a-", key: "loop", steps: STEPS, notes: NOTES, draw: draw, legend: [["hot", "这一步讲到的部分"], ["new", "模型写出的动作"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 第 2 页：训练 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage;
+    setH(root, 430);
+    if (st === 1) {
+      screen(A, root, 40, 60, 300, 200, false, false);
+      [["元素描述", "这个开关是什么、在哪、什么状态"], ["密集描述", "把整个界面一处不漏地描述出来"], ["状态变化描述", "前后两张截图哪里变了"], ["问答", "关于界面的问题和回答"], ["set-of-mark", "给元素标上号，按编号问答"]].forEach(function (r, k) {
+        T(A, root, 400, 80 + k * 40, r[0], { bold: true }); T(A, root, 520, 80 + k * 40, r[1], { size: 13 });
+      });
+      T(A, root, 400, 300, "论文 §4.2：先学看懂界面", { size: 12 });
+    }
+    if (st === 2) {
+      screen(A, root, 40, 60, 300, 200, false, true);
+      A.chip(root, 400, 120, "“深色模式”的开关", "found");
+      A.arrow(root, "M560 133 H600");
+      A.chip(root, 610, 120, "坐标 (x, y)", "new");
+      T(A, root, 400, 190, "元素描述配上坐标：学会按描述找到元素的位置", { bold: true });
+    }
+    if (st === 3) {
+      for (var k = 0; k < 8; k++) A.mk("rect", { x: 40 + k * 60, y: 70, width: 50, height: 36, rx: 4, fill: "var(--proc)", stroke: "var(--accent)" }, root);
+      T(A, root, 40, 60, "几百台虚拟电脑同时跑任务", { bold: true });
+      A.arrow(root, "M280 112 V150");
+      T(A, root, 40, 180, "过滤：规则 → VLM 打分 → 人工检查，留下好的操作记录", { bold: true });
+      A.arrow(root, "M280 190 V226");
+      T(A, root, 40, 250, "用留下的记录继续训练，新模型再去跑", { bold: true });
+      A.arrow(root, "M500 245 H560 V90 H524", "warm");
+      T(A, root, 570, 170, "一轮一轮循环", { bold: true, color: "var(--warm)" });
+    }
+    if (st === 4) {
+      var w0 = A.chip(root, 40, 70, "做错的一步：点了“字体大小”", "found");
+      A.mk("rect", { x: 36, y: 66, width: w0 + 8, height: 34, rx: 7, fill: "none", stroke: "var(--bad)", "stroke-width": 2.5 }, root);
+      A.chip(root, 40, 130, "改正的一步：想法“点错了，应该点深色模式的开关” + 点开关", "new");
+      T(A, root, 40, 200, "反思调优：把这种“出错后改正”的数据加进训练", { bold: true });
+      T(A, root, 40, 226, "DPO：改正的那一步当 y_w，做错的那一步当 y_l", { bold: true, color: "var(--warm)" });
+    }
+    if (st === 5) {
+      A.grid(root, 260, 60, [["24.6", "22.7", "46.6"], ["22.0", "14.9", "—"], ["—", "—", "34.5"]], { cols: ["OSWorld 50 步", "OSWorld 15 步", "AndroidWorld"], rows: ["UI-TARS-72B", "Claude", "GPT-4o"], cw: 140, hiRow: 0 });
+      T(A, root, 260, 200, "数字是任务成功率（%）；“—”表示论文这一处没给这个对比", { size: 12 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "UI-TARS 先学看懂界面。论文做了几类感知数据：元素描述（一个元素是什么、在哪、什么状态），密集描述（把整个界面描述出来），状态变化描述（前后两张截图哪里变了），问答，以及 set-of-mark（先给界面元素标上编号，再按编号提问）。",
+      code: "UI-TARS 论文 §4.2：元素描述、密集描述、状态变化描述、问答、set-of-mark" },
+    { stage: 2, say: "动作要写坐标，模型就得能按描述找到元素在哪。UI-TARS 的定位数据把元素的描述和它的坐标配成对，来自解析界面得到的元数据和开源数据集。这和 Qwen2.5-VL 训练视觉定位用的数据是同一种任务，只是图换成了屏幕截图。",
+      code: "UI-TARS 论文 §4.3：元素描述配上空间坐标的定位数据" },
+    { stage: 3, say: "UI-TARS 再让模型真的去做任务：在几百台虚拟电脑上同时跑，得到大量操作记录。记录先用规则过滤，再让一个多模态模型打分，最后人工检查，留下好的记录继续训练。训练出的新模型再去跑，得到新的记录，一轮一轮循环。",
+      code: "UI-TARS 论文 §4.5：在数百台虚拟电脑上收集轨迹，规则、VLM 打分、人工审核三层过滤，迭代训练" },
+    { stage: 4, say: "光学好的记录，模型不知道做错以后怎么办。UI-TARS 把“做错的一步”和“改正的一步”配成对：改正的一步包括一段反思的想法和正确的动作。论文先把这种出错后改正的数据加进训练（反思调优），再用 DPO 训练，改正的那一步当 $y_w$，做错的那一步当 $y_l$。",
+      code: "UI-TARS 论文 §4.5、§4.6：反思调优，用纠错对做 DPO" },
+    { stage: 5, say: "UI-TARS 用 Qwen2-VL 的 7B 和 72B 训练，训练数据约 $50$B 个 token。在电脑上的 OSWorld 评测里，UI-TARS-72B 最多走 $50$ 步时成功率 $24.6\\%$，最多走 $15$ 步时 $22.7\\%$，论文对比的 Claude 是 $22.0\\%$ 和 $14.9\\%$；在手机上的 AndroidWorld 里是 $46.6\\%$，GPT-4o 是 $34.5\\%$。表里“—”表示论文这一处没给这个对比。",
+      code: "UI-TARS 论文 §1、§5：OSWorld 24.6（50 步）、22.7（15 步）；AndroidWorld 46.6" }
+  ];
+  makeView({ P: "b-", key: "train", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"], ["new", "正确的动作"]] });
+})();
+
+</script>
+<script>
+(function () {
+  document.querySelectorAll(".gist").forEach(renderTex);
+  var TABS = [{"key": "loop", "p": "a", "title": "GUI Agent 看截图、做动作"}, {"key": "train", "p": "b", "title": "GUI Agent 数据和训练"}];
+  var active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
