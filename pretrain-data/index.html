@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>预训练数据逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+
+
+  .tview .stage { overflow-x: auto; padding: 14px; }
+  .tview table { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+  .tview th { font-weight: 700; font-size: 14px; text-align: center; padding: 4px 2px 6px; vertical-align: bottom; }
+  .tview th .sub { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tview th.rowhead { width: 210px; }
+  .tview td.label { font-size: 14px; font-weight: 500; text-align: right; padding-right: 8px; line-height: 1.4; }
+  .tview td.label .sub { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .tview td.cell { border: 1px solid var(--line); border-radius: 8px; text-align: center; padding: 8px 6px; font-family: var(--font-code); font-size: 15px; line-height: 1.35; height: 58px; }
+  .tview td.cell.empty { border-style: dashed; }
+  .tview td.cell .sub { display: block; font-family: var(--font-body); font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tview td.cell.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  .tview td.cell.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); color: var(--bad); font-weight: 600; }
+  .tview td.cell.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .tview td.cell.cut .sub, .tview td.cell.ok .sub { color: inherit; font-weight: 500; }
+  .tview tr.new td { animation: fadein .45s; }
+  .tview .legend .sw.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border: 1px solid var(--warm); }
+  .tview .legend .sw.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); }
+  .tview .legend .sw.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); }
+  .tview .caption .say { font-size: 18px; line-height: 1.7; max-width: 44em; }
+  @media (prefers-reduced-motion: reduce) { .tview tr.new td { animation: none; } }
+  .caption .say .katex { font-size: 1.02em; }
+  .note dd .katex, .tview td .katex { font-size: 1em; }
+  .slot rect { stroke: var(--panel); stroke-width: 1.5; }
+  .slot.f rect { fill: var(--accent); } .slot.b rect { fill: var(--warm); } .slot.idle rect { fill: var(--bg); stroke: var(--line); stroke-dasharray: 3 3; }
+  .slot text { fill: #fff; font-family: var(--font-code); font-size: 11.5px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slot text { fill: #0f151b; } }
+  .sw.fwd { background: var(--accent); border-color: var(--accent); } .sw.bwd { background: var(--warm); border-color: var(--warm); } .sw.idle { background: var(--bg); border: 1.5px dashed var(--line); }
+  .mem { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); stroke-width: 1.5; }
+  .mem.hbm { fill: color-mix(in srgb, var(--warm) 10%, var(--panel)); stroke: var(--warm); }
+  .memlabel { fill: var(--muted); font-size: 13px; font-weight: 700; }
+  .sw.badline { background: var(--bad); border-color: var(--bad); }
+  .legend .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .legend .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .legend .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .legend .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 2px solid var(--accent); }
+  .legend .sw.fwd { background: var(--accent); border-color: var(--accent); } .legend .sw.bwd { background: var(--warm); border-color: var(--warm); }
+  .legend .sw.idle { background: var(--bg); border: 1.5px dashed var(--muted); } .legend .sw.badline { background: var(--bad); border-color: var(--bad); }
+
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">FineWeb 的处理流程</button>
+  <button class="tab" role="tab" id="tab-minhash" aria-selected="false">MinHash 去重</button>
+  <button class="tab" role="tab" id="tab-llama3" aria-selected="false">Llama 3 的处理和配比</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>预训练数据：从网页到能训的文本，FineWeb 怎么一步步筛</h1>
+  <p class="gist">本质上是，把爬下来的网页抽出正文，扔掉不是目标语言的、质量差的、重复的，最后留下约 15T 个能训的 token，再按内容价值挑出更小的一部分。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 560" role="group" aria-label="预训练数据：从网页到能训的文本，FineWeb 怎么一步步筛">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="s-view" hidden>
+  <h1>MinHash 去重：不比原文，比一串哈希值</h1>
+  <p class="gist">本质上是，把每篇文档切成几个词一组，用很多个哈希函数各取一个最小值，得到一串数；两篇文档这串数里有一段完全相同，就当成重复。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步讲到的</span></div>
+  <div class="stage"><table id="s-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="s-say"></p>
+    <p class="code" id="s-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="s-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="s-dots"></div>
+    <span class="count" id="s-count"></span>
+    <button class="arrow-btn next" id="s-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="m-view" hidden>
+  <h1>Llama 3：去重、过滤之后，再定各类数据占多少</h1>
+  <p class="gist">本质上是，过滤干净的数据还要按类别定比例，用小模型试几种配比、按 scaling law 外推选最好的，训练最后再多喂一点高质量数据。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步讲到的</span></div>
+  <div class="stage"><table id="m-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="m-say"></p>
+    <p class="code" id="m-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="m-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="m-dots"></div>
+    <span class="count" id="m-count"></span>
+    <button class="arrow-btn next" id="m-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+/* 把 $…$ 和 $$…$$ 渲染成公式 */
+function M(el) { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); }
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    M(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+
+/* 表格页：每一步多出几行，cells 里的数逐步填进去 */
+function makeTable(cfg) {
+  var P = cfg.P, cur = 0;
+  function $(id) { return document.getElementById(P + id); }
+  var grid = $("grid");
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur], prev = cur > 0 ? cfg.steps[cur - 1].rows : [];
+    var hi = s.hi || [];
+    var h = "<thead><tr><th class=\"rowhead\"></th>";
+    cfg.cols.forEach(function (c) { h += "<th>" + c[0] + (c[1] ? "<span class=\"sub\">" + c[1] + "</span>" : "") + "</th>"; });
+    h += "</tr></thead><tbody>";
+    s.rows.forEach(function (key) {
+      var R = cfg.rows[key], isNew = prev.indexOf(key) < 0;
+      h += "<tr" + (isNew ? " class=\"new\"" : "") + "><td class=\"label\">" + R.label + (R.sub ? "<span class=\"sub\">" + R.sub + "</span>" : "") + "</td>";
+      cfg.cols.forEach(function (c, j) {
+        var x = R.cell(c, j, s);
+        if (x === null) { h += "<td class=\"cell empty\"></td>"; return; }
+        var k = x.k || (hi.indexOf(key) >= 0 ? "hi" : "");
+        h += "<td class=\"cell " + k + "\">" + x.v + (x.s ? "<span class=\"sub\">" + x.s + "</span>" : "") + "</td>";
+      });
+      h += "</tr>";
+    });
+    grid.innerHTML = h + "</tbody>";
+    M(grid);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var d = $("dots").children;
+    for (var k = 0; k < d.length; k++) { d[k].classList.toggle("now", k === cur); d[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+
+</script>
+
+<script>
+/* ===== 第 1 页：FineWeb 的处理流程 ===== */
+(function () {
+  var B = [
+    ["cc", "Common Crawl", "96 个快照，网页原文 WARC"],
+    ["ex", "抽正文", "trafilatura 从 HTML 里抽"],
+    ["base", "基础过滤", "URL 黑名单、语言识别、质量和重复过滤"],
+    ["dd", "去重", "MinHash，每个快照各自去重"],
+    ["c4", "再过滤", "C4 的过滤规则 + 3 条自定的规则"],
+    ["edu", "FineWeb-Edu", "按“教育价值”打分，留 3 分以上"]
+  ];
+  var TOK = { base: "约 36T token", dd: "约 20T token", c4: "约 15T token（FineWeb）", edu: "约 1.3T token" };
+  function draw(A, root, s) {
+    B.forEach(function (b, i) {
+      var y = 30 + i * 82;
+      A.box(root, s, b[0], 60, y, 520, 62, b[1], b[2], { cn: true });
+      if (i < B.length - 1) A.arrow(root, "M320 " + (y + 62) + " V" + (y + 80));
+      if (TOK[b[0]] && s.on.indexOf(b[0]) >= 0) A.label(root, 600, y + 38, TOK[b[0]], "warm", "start");
+    });
+  }
+  var all = ["cc", "ex", "base", "dd", "c4", "edu"];
+  function upto(k) { return all.slice(0, all.indexOf(k) + 1); }
+  var STEPS = [
+    { on: upto("cc"), hot: ["cc"],
+      say: "预训练用的文本大部分来自网页。这一页按 FineWeb（Penedo 等，2024）的论文讲一条完整的处理流程。原料是 Common Crawl：一个公开的网页爬取项目，隔一段时间把爬到的网页存成一个快照，FineWeb 用了 96 个快照。每个快照里有两种文件：WARC 存网页的原始 HTML，WET 是 Common Crawl 已经抽好的纯文本。",
+      code: "# 原料：96 个 Common Crawl 快照" },
+    { on: upto("ex"), hot: ["ex"],
+      say: "第一步从 HTML 里抽出正文。FineWeb 没有用现成的 WET 文件，而是自己用 trafilatura 这个库从 WARC 里抽。论文给的理由是：WET 文件留下了太多页面模板和菜单文字，比如导航栏、页脚。",
+      code: "text = trafilatura.extract(html)" },
+    { on: upto("base"), hot: ["base"],
+      say: "第二步是基础过滤，一共三项：用 URL 黑名单去掉成人网站；用 fastText 语言识别模型给每个文档打“是英文”的分，留下 $\\geq 0.65$ 的；再用 MassiveText（Gopher 的数据集）论文里的质量过滤和重复过滤规则，阈值照原文。到这一步还剩约 36T 个 token。",
+      code: "keep = (url not in blocklist) and lang_score('en') >= 0.65 and gopher_quality(doc) and gopher_repetition(doc)" },
+    { on: upto("dd"), hot: ["dd"],
+      say: "第三步去重：网上同一篇文章会被转载很多次，同样的内容训多遍浪费算力。FineWeb 用 MinHash 找出相似度在 75% 以上的文档，一组里只留一篇，具体做法在下一区。论文比较了两种范围：把 96 个快照放在一起去重，只剩 4T token，训出来的模型明显差；每个快照各自去重，剩约 20T token，效果和 RefinedWeb 持平。论文的解释是，全局去重以后留下来的数据质量更差，广告和关键词列表更多。",
+      code: "# 每个快照各自去重：约 20T token" },
+    { on: upto("c4"), hot: ["c4"],
+      say: "第四步再过滤：用了 C4 数据集的过滤规则，但没用“每行要以标点结尾”那一条，因为它会去掉约 30% 的 token。另外自定了 3 条规则：以标点结尾的行占比 $\\leq 0.12$ 的去掉，重复行的字符占比 $\\geq 0.1$ 的去掉，短于 30 个字符的行占比 $\\geq 0.67$ 的去掉，3 条一共去掉约 22% 的 token。最后得到的 FineWeb 约 15T token。",
+      code: "drop = punct_end_ratio <= 0.12 or dup_line_char_frac >= 0.1 or short_line_frac >= 0.67" },
+    { on: upto("edu"), hot: ["edu"],
+      say: "第五步按内容价值挑一部分，叫 FineWeb-Edu。先让 Llama-3-70B-Instruct 给 46 万个网页打 0 到 5 分的“教育价值”分；再用这些分训一个小的回归模型（输入是网页的嵌入向量），给整个 FineWeb 打分；留下 3 分以上的，约 1.3T token。论文用 17.1 亿参数的模型训 3500 亿 token 做对比：MMLU 从 33% 升到 37%，ARC 从 46% 升到 57%（都是准确率）。",
+      code: "edu_score = regressor(embed(doc))   # 打分模型的标签来自 Llama-3-70B-Instruct\nkeep = edu_score >= 3" }
+  ];
+  var NOTES = {
+    cc: n("Common Crawl", [["是什么", "公开的网页爬取项目，定期发布快照。"], ["WARC / WET", "WARC 是原始 HTML，WET 是 Common Crawl 抽好的纯文本。"]]),
+    ex: n("抽正文", [["工具", "trafilatura，从 HTML 里去掉模板、只留正文。"]]),
+    base: n("基础过滤", [["URL", "黑名单去成人网站。"], ["语言", "fastText，英文分 ≥ 0.65。"], ["质量和重复", "MassiveText 的规则，阈值照原文。"]]),
+    dd: n("去重", [["方法", "MinHash，5-gram，112 个哈希函数分 14 组、每组 8 个，相似度约 75% 以上算重复。"], ["范围", "每个快照各自去重。"]]),
+    c4: n("再过滤", [["C4 规则", "除了“行要以标点结尾”那条都用了。"], ["自定 3 条", "一共去掉约 22% 的 token。"]]),
+    edu: n("FineWeb-Edu", [["打分", "Llama-3-70B-Instruct 给 46 万个网页打 0–5 分，再训回归模型给全部网页打分。"], ["阈值", "3 分以上，约 1.3T token。"]])
+  };
+  makeView({ P: "o-", key: "overview", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hot", "这一步做事的框"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 第 2 页：MinHash 去重 ===== */
+(function () {
+  var COLS = [["文档 A", ""], ["文档 B", ""]];
+  var ROWS = {
+    w: { label: "文档（已分好词）", cell: function (c, j) { return { v: j ? "我 今天 去 公园 跑步 了" : "我 今天 去 公园 散步 了" }; } },
+    g: { label: "相邻 2 个词一组", sub: "FineWeb 用 5 个词一组", cell: function (c, j) { return { v: j ? "我今天、今天去、去公园、公园跑步、跑步了" : "我今天、今天去、去公园、公园散步、散步了", s: "5 组" }; } },
+    jac: { label: "Jaccard 相似度", sub: "两边共有的组 ÷ 两边合起来的组", cell: function (c, j) { return { v: "$\\frac{3}{7} = 0.43$", s: "共有：我今天、今天去、去公园" }; } },
+    mh: { label: "一个哈希函数的 MinHash", sub: "每组算哈希，取最小的", cell: function (c, j) { return { v: "$\\min_{g} h(g)$", s: "两边相等的概率 = Jaccard 相似度" }; } }
+  };
+  var STEPS = [
+    { rows: ["w", "g"], hi: ["g"],
+      say: "去重要先回答“两篇文档有多像”。做法是把文档切成相邻 $n$ 个词一组（叫 $n$-gram），看两边有多少组相同。FineWeb 用 $n = 5$；例子为了短，用两篇 6 个词的文档、$n = 2$：A 是“我 今天 去 公园 散步 了”，B 只把“散步”换成“跑步”，各切出 5 组。",
+      code: "grams = {tuple(w[i:i+n]) for i in range(len(w) - n + 1)}" },
+    { rows: ["w", "g", "jac"], hi: ["jac"],
+      say: "相像程度用 Jaccard 相似度衡量：两边共有的组数，除以两边合起来一共有几种组。A、B 共有 3 组，合起来 7 种，相似度 $\\frac{3}{7} \\approx 0.43$。问题是 FineWeb 有几十亿个文档，两两都比一遍算不完。",
+      code: "J = len(A & B) / len(A | B)   # 3 / 7" },
+    { rows: ["w", "g", "jac", "mh"], hi: ["mh"],
+      say: "MinHash 的办法：取一个哈希函数 $h$，把一篇文档的每一组都算一个哈希值，只留最小的那个，叫这篇文档的 MinHash。两篇文档的 MinHash 相等，当且仅当两边合起来的所有组里、哈希值最小的那一组是两边共有的；哈希函数把每一组排成一个随机顺序，所以这件事的概率正好是 Jaccard 相似度。用很多个哈希函数，每篇文档就得到一串数，比这串数就能估相似度，不用再比原文。",
+      code: "sig = [min(h(g) for g in grams) for h in hash_funcs]   # FineWeb：112 个" },
+    { rows: ["w", "g", "jac", "mh"], hi: [],
+      say: "还要避免两两比。FineWeb 把 112 个 MinHash 分成 14 组、每组 8 个；只要有一组的 8 个数完全相同，两篇文档就算候选重复。相似度为 $J$ 时，被找出来的概率是 $1 - (1 - J^8)^{14}$：$J = 0.43$ 时 $0.016$，$J = 0.5$ 时 $0.053$，$J = 0.75$ 时 $0.77$，$J = 0.9$ 时 $0.9996$。所以相似度 75% 以上的基本都会被找出来，例子里的 A、B 基本不会。找出来以后，把能连成一串的重复文档归成一组，每组随机留一篇。",
+      code: "p = 1 - (1 - J**8) ** 14   # J = 0.75 → 0.77" }
+  ];
+  makeTable({ P: "s-", key: "minhash", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+/* ===== 第 3 页：Llama 3 的数据处理和配比 ===== */
+(function () {
+  var COLS = [["Llama 3 的做法", "论文第 3.1 节"]];
+  var V = {
+    dd: ["三层去重", "URL：同一网址只留最新一版；文档：全局 MinHash；行：每 3000 万个文档里出现超过 6 次的行去掉"],
+    heu: ["启发式过滤", "重复 n-gram 太多的（日志、报错信息）、脏词多的成人网站、token 分布和整个语料差太多的"],
+    mdl: ["模型打分过滤", "fastText 判断“会不会被维基百科引用”；DistilRoberta 给质量、代码、推理打分，标签来自 Llama 2"],
+    mix: ["最终配比", "约 50% 通用知识、25% 数学和推理、17% 代码、8% 多语言"],
+    how: ["配比怎么定", "先用知识分类器把占比过多的类别（如艺术娱乐）降采样；再用小模型在几种候选配比上训练，按 scaling law 预测大模型的效果来选"],
+    ann: ["最后退火", "训练最后在少量高质量代码和数学数据上加大比例；论文说 8B 模型提升明显，405B 模型几乎没有提升"]
+  };
+  function row(key) { return { label: V[key][0], cell: function () { return { v: V[key][1] }; } }; }
+  var ROWS = { dd: row("dd"), heu: row("heu"), mdl: row("mdl"), mix: row("mix"), how: row("how"), ann: row("ann") };
+  var STEPS = [
+    { rows: ["dd", "heu", "mdl"], hi: ["dd", "heu", "mdl"],
+      say: "再看一个大模型实际怎么做。Llama 3 论文第 3.1 节的网页数据处理和 FineWeb 是同一套思路：先去重，再用规则过滤，再用模型打分过滤。不同在于去重分了三层，最后一层按行去重；模型打分除了看质量，还专门给代码和推理内容打分。",
+      code: "# 去重 → 启发式过滤 → 模型打分过滤" },
+    { rows: ["dd", "heu", "mdl", "mix"], hi: ["mix"],
+      say: "过滤完的数据还要决定各类内容占多少，叫数据配比。Llama 3 最终的配比是：约 50% 通用知识、25% 数学和推理、17% 代码、8% 多语言。数学、代码在网页里本来占得很少，这里被大幅提高了比例。",
+      code: "mix = {'general': 0.50, 'math_reasoning': 0.25, 'code': 0.17, 'multilingual': 0.08}" },
+    { rows: ["dd", "heu", "mdl", "mix", "how"], hi: ["how"],
+      say: "配比的定法分两步：先用一个知识分类器给网页分类，把占比过多的类别降采样，论文举的例子是艺术和娱乐；再拿几种候选配比各训一个小模型，用 scaling law 预测换成大模型时的效果，选最好的那种。这就是基座大模型入口里 Scaling Law 那一页讲的关系的一个用法。",
+      code: "# 候选配比 → 小模型实验 → scaling law 外推 → 选配比" },
+    { rows: ["dd", "heu", "mdl", "mix", "how", "ann"], hi: ["ann"],
+      say: "训练快结束时还有一步退火：学习率降到很小的这段时间里，提高少量高质量代码和数学数据的比例。论文说这对 8B 模型的数学题成绩提升明显，对 405B 模型几乎没有提升。整个预训练数据的流程到这里就完整了：抽正文、过滤、去重、按价值挑选、定配比、最后退火。",
+      code: "# 退火：学习率降到很小时，加大高质量代码和数学数据的比例" }
+  ];
+  makeTable({ P: "m-", key: "llama3", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+</script>
+<script>
+(function () {
+  var TABS = [{"key": "overview", "p": "o", "title": "预训练数据：FineWeb 的处理流程"}, {"key": "minhash", "p": "s", "title": "预训练数据：MinHash 去重"}, {"key": "llama3", "p": "m", "title": "预训练数据：Llama 3 的处理和配比"}], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  document.querySelectorAll(".gist").forEach(M);
+  fromHash();
+})();
+</script>
+
+</body>
+</html>
