@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视频生成逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  /* 多模态页：图上的块、向量、频率 */
+  .pline { stroke: rgba(255,255,255,.95); stroke-width: 1.2; }
+  .mline { stroke: #16202b; stroke-width: 2.6; }
+  .phi { fill: rgba(11,110,138,.42); stroke: #0b6e8a; stroke-width: 2.5; }
+  .numbg { fill: rgba(255,255,255,.88); }
+  .numdot { fill: rgba(255,255,255,.92); stroke: #16202b; stroke-width: 1.5; }
+  .pnum { fill: #16202b; font-family: var(--font-code); font-size: 15px; font-weight: 600; }
+  .pnum.small { font-size: 12px; }
+  .win { fill: none; stroke: var(--warm); stroke-width: 3; stroke-dasharray: 8 5; }
+  .frame1 { fill: #e8d6ae; stroke: var(--muted); stroke-width: 1.5; }
+  .frame2 { fill: #cfe3ee; stroke: var(--muted); stroke-width: 1.5; }
+  .vec { fill: var(--accent); opacity: .7; }
+  .vec.on { fill: var(--warm); opacity: 1; }
+  .imgtok { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .imgtok.on { fill: var(--warm); stroke: var(--warm); stroke-dasharray: none; }
+  .freq.ft { fill: var(--accent); } .freq.fh { fill: var(--warm); } .freq.fw { fill: var(--purple); }
+  .masklab { fill: var(--bad); }
+  .sw.proc { background: var(--proc); }
+  .sw.phi { background: rgba(11,110,138,.42); border: 2px solid #0b6e8a; }
+  .sw.ft { background: var(--accent); border-color: var(--accent); }
+  .sw.fh { background: var(--warm); border-color: var(--warm); }
+  .sw.fw { background: var(--purple); border-color: var(--purple); }
+  .katex { font-size: 1.02em; }
+  svg.diagram text, .code, .sample { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  svg.diagram text tspan { font-variant-ligatures: none; }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-vae" aria-selected="true">视频怎么压小：Wan-VAE</button>
+  <button class="tab" role="tab" id="tab-dit" aria-selected="false">去噪网络和训练</button>
+  <button class="tab" role="tab" id="tab-image" aria-selected="false">图生视频</button>
+</nav>
+<div class="wrap">
+<div class="view" id="a-view">
+  <h1>视频生成：先把一段视频压成一小块</h1>
+  <p class="gist">本质上是，Wan-VAE 把一段视频在时间上每 4 帧压成 1 帧、每帧的宽和高各缩小 8 倍，第一帧单独留着，扩散就在这一小块上做。</p>
+  <div class="legend" id="a-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="a-diagram" viewBox="0 0 1000 600" role="group" aria-label="视频生成：先把一段视频压成一小块">
+      <defs><marker id="a-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="a-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="a-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="a-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="a-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="a-noteTitle"></h2>
+      <button class="note-close" id="a-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="a-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="a-say"></p>
+    <p class="code" id="a-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="a-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="a-dots"></div>
+    <span class="count" id="a-count"></span>
+    <button class="arrow-btn next" id="a-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="b-view" hidden>
+  <h1>视频生成：DiT 在整段视频的潜变量上去噪</h1>
+  <p class="gist">本质上是，Wan 把压小的视频切成一串 token，用 DiT 猜“从噪声走到视频的速度”，文字通过交叉注意力告诉网络要生成什么。</p>
+  <div class="legend" id="b-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="b-diagram" viewBox="0 0 1000 600" role="group" aria-label="视频生成：DiT 在整段视频的潜变量上去噪">
+      <defs><marker id="b-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="b-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="b-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="b-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="b-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="b-noteTitle"></h2>
+      <button class="note-close" id="b-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="b-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="b-say"></p>
+    <p class="code" id="b-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="b-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="b-dots"></div>
+    <span class="count" id="b-count"></span>
+    <button class="arrow-btn next" id="b-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="c-view" hidden>
+  <h1>图生视频：给定第一帧，生成后面的帧</h1>
+  <p class="gist">本质上是，Wan 把给定的图放在第一帧、后面补空帧，压成潜变量后和噪声叠在一起，再用一张掩码标出哪一帧是给定的，网络只需要生成其余的帧。</p>
+  <div class="legend" id="c-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="c-diagram" viewBox="0 0 1000 600" role="group" aria-label="图生视频：给定第一帧，生成后面的帧">
+      <defs><marker id="c-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="c-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="c-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="c-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="c-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="c-noteTitle"></h2>
+      <button class="note-close" id="c-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="c-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="c-say"></p>
+    <p class="code" id="c-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="c-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="c-dots"></div>
+    <span class="count" id="c-count"></span>
+    <button class="arrow-btn next" id="c-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+function renderTex(el) {
+  if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+}
+</script>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    renderTex(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say; renderTex($("say"));
+    $("code").textContent = s.code;
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks, kind) {
+  toks.forEach(function (t, j) { var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, kind === undefined ? "found" : kind); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function n(title, rows) { return { title: title, rows: rows }; }
+
+function setH(root, h) { root.ownerSVGElement.setAttribute("viewBox", "0 0 1000 " + h); }
+/* 例子里的图：宽 112、高 84 像素，两只猫；scene 按 s 倍画在 (x, y) */
+function cat(A, g, cx, cy, color) {
+  A.mk("path", { d: "M" + (cx + 11) + " " + (cy - 2) + " q 9 -2 7 -14", fill: "none", stroke: color, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+  A.mk("ellipse", { cx: cx, cy: cy, rx: 13, ry: 8, fill: color }, g);
+  A.mk("circle", { cx: cx - 11, cy: cy - 9, r: 7, fill: color }, g);
+  A.mk("path", { d: "M" + (cx - 18) + " " + (cy - 12) + " l 1 -9 l 5 6 z M" + (cx - 9) + " " + (cy - 15) + " l 4 -7 l 2 8 z", fill: color }, g);
+  A.mk("circle", { cx: cx - 14, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+  A.mk("circle", { cx: cx - 8.5, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+}
+function scene(A, root, x, y, s) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + s + ")" }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 84, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 58, width: 112, height: 26, fill: "#e8d6ae" }, g);
+  cat(A, g, 40, 62, "#d9893a"); cat(A, g, 88, 60, "#6b7280");
+  return g;
+}
+/* 块的线：每块 14 像素；o.merge 时再画相邻 2 × 2 的 4 块的粗框 */
+function patchGrid(A, root, x, y, s, o) {
+  o = o || {};
+  var c = 14 * s, i;
+  for (i = 0; i <= 8; i++) A.mk("line", { "class": "pline", x1: x + i * c, y1: y, x2: x + i * c, y2: y + 6 * c }, root);
+  for (i = 0; i <= 6; i++) A.mk("line", { "class": "pline", x1: x, y1: y + i * c, x2: x + 8 * c, y2: y + i * c }, root);
+  if (o.merge) {
+    for (i = 0; i <= 4; i++) A.mk("line", { "class": "mline", x1: x + i * 2 * c, y1: y, x2: x + i * 2 * c, y2: y + 6 * c }, root);
+    for (i = 0; i <= 3; i++) A.mk("line", { "class": "mline", x1: x, y1: y + i * 2 * c, x2: x + 8 * c, y2: y + i * 2 * c }, root);
+  }
+}
+function cellHi(A, root, x, y, s, r, c, cls) { var w = 14 * s; A.mk("rect", { "class": cls || "phi", x: x + c * w, y: y + r * w, width: w, height: w }, root); }
+/* 处理器排块的顺序：先按相邻 2 × 2 的 4 块分组，组按行从左到右，组里再按行从左到右 */
+function patchIdx(r, c) { return ((r >> 1) * 4 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1); }
+
+</script>
+<script>
+function T(A, root, x, y, text, o) {
+  o = o || {};
+  return A.mk("text", { "class": o.cls || "glabel", x: x, y: y, "text-anchor": o.anchor || "start", style: (o.size ? "font-size:" + o.size + "px;" : "") + (o.bold ? "font-weight:700;" : "") + (o.color ? "fill:" + o.color + ";" : "") }, root, text);
+}
+function frame(A, root, x, y, w, h, k, dim) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + (w / 112) + " " + (h / 63) + ")", opacity: dim ? 0.3 : 1 }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 63, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 44, width: 112, height: 19, fill: "#e8d6ae" }, g);
+  var h2 = A.mk("g", { transform: "scale(1 1.78) translate(0 -15)" }, g);
+  cat(A, g, 24 + k * 3, 50, "#d9893a");
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 63, fill: "none", stroke: "var(--line)", "stroke-width": 2 }, g);
+}
+function lat(A, root, x, y, s, cls) { A.mk("rect", { x: x, y: y, width: s, height: s * 0.56, rx: 3, fill: cls === "warm" ? "var(--warm)" : cls === "gray" ? "var(--line)" : "var(--proc)", stroke: "var(--accent)", "stroke-width": 1.5 }, root); }
+
+/* ===== 第 1 页：Wan-VAE ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage, s = { on: ["vae"], hot: s0.hot || [] };
+    setH(root, 420);
+    if (st === 1) {
+      for (var k = 0; k < 9; k++) frame(A, root, 40 + k * 100, 60, 90, 51, k * 2);
+      T(A, root, 40, 40, "81 帧、1280 × 720 的视频（图里画 9 帧）", { bold: true });
+      T(A, root, 40, 160, "81 × 720 × 1280 × 3 ≈ 2.24 亿个数", { bold: true, color: "var(--bad)" });
+      T(A, root, 40, 186, "生成视频：在压小的潜变量上对整段视频一起做扩散", { size: 13 });
+    }
+    if (st === 2 || st === 3) {
+      frame(A, root, 40, 70, 60, 34, 0);
+      for (var g = 0; g < 4; g++) for (var k = 0; k < 4; k++) frame(A, root, 120 + g * 190 + k * 42, 70, 38, 22, g * 4 + k + 1);
+      T(A, root, 40, 60, "第 1 帧", { size: 12, bold: true });
+      for (g = 0; g < 4; g++) { A.mk("rect", { x: 116 + g * 190, y: 64, width: 172, height: 34, rx: 6, fill: "none", stroke: "var(--warm)", "stroke-width": 2 }, root); T(A, root, 202 + g * 190, 58, "4 帧", { anchor: "middle", size: 12, bold: true, color: "var(--warm)" }); }
+      A.mk("path", { d: "M70 110 V150", "class": "link", "marker-end": "url(#a-head)" }, root);
+      for (g = 0; g < 4; g++) A.mk("path", { d: "M" + (202 + g * 190) + " 102 V150", "class": "link", "marker-end": "url(#a-head)" }, root);
+      lat(A, root, 50, 160, 40); for (g = 0; g < 4; g++) lat(A, root, 182 + g * 190, 160, 40);
+      T(A, root, 40, 220, "1 + 80 帧 → 1 + 80 ÷ 4 = 21 个潜变量帧；每个潜变量帧 90 × 160 × 16", { bold: true });
+      if (st === 3) {
+        T(A, root, 40, 270, "因果：算第 k 个潜变量帧时，只用到它自己和它前面的视频帧", { bold: true, color: "var(--warm)" });
+        T(A, root, 40, 296, "第 1 帧前面没有帧，只做空间压缩；一张图就像只有第 1 帧的视频", { size: 13 });
+      }
+    }
+    if (st === 4) {
+      for (var c = 0; c < 5; c++) {
+        A.mk("rect", { x: 60 + c * 170, y: 100, width: 150, height: 50, rx: 8, fill: "var(--proc)", stroke: "var(--accent)" }, root);
+        T(A, root, 135 + c * 170, 130, c === 0 ? "第 1 帧" : "第 " + (c * 4 - 2) + "–" + (c * 4 + 1) + " 帧", { anchor: "middle", size: 12, bold: true });
+        if (c < 4) A.arrow(root, "M" + (212 + c * 170) + " 125 H" + (228 + c * 170), "warm");
+      }
+      T(A, root, 60, 80, "按块编码：每块最多 4 帧，一块一块往后算", { bold: true });
+      T(A, root, 60, 190, "橙色箭头：特征缓存，把上一块末尾的中间结果带给下一块", { size: 13, color: "var(--warm)", bold: true });
+      T(A, root, 60, 216, "显存只和一块的大小有关，视频再长也能编码", { size: 13 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "视频生成要一次生成很多帧。Wan 生成 $1280 \\times 720$ 的视频一般是 $81$ 帧，按像素算是 $81 \\times 720 \\times 1280 \\times 3 \\approx 2.24 \\times 10^{8}$ 个数。和图片一样，Wan 先把视频压成潜变量，再在潜变量上对整段视频一起做扩散，最后解码回视频。",
+      code: "Wan 论文 §4.2.2：1280 × 720 的视频一般是 81 帧" },
+    { stage: 2, hot: ["vae"], say: "Wan-VAE 把视频在时间上压 $4$ 倍、宽和高各压 $8$ 倍，每个位置 $16$ 个通道。第一帧单独处理，只压宽和高：$1 + T$ 帧的视频压成 $1 + \\frac{T}{4}$ 个潜变量帧。$81 = 1 + 80$ 帧压成 $1 + 20 = 21$ 个潜变量帧，每个是 $\\frac{720}{8} \\times \\frac{1280}{8} \\times 16 = 90 \\times 160 \\times 16$。",
+      code: "Wan 论文 §4.1.1：(1+T) × H × W × 3 → (1 + T/4) × H/8 × W/8 × 16" },
+    { stage: 3, hot: ["vae"], say: "Wan-VAE 是因果的：算第 $k$ 个潜变量帧时，只用到它对应的视频帧和更前面的帧，不看后面的帧。第一帧前面没有帧，所以第一帧只做空间压缩，这个做法沿用了 MagViT-v2。这样一张图正好就是“只有第一帧”的视频，图和视频可以用同一个 VAE 编码。",
+      code: "Wan 论文 §4.1.1：3D 因果 VAE，第一帧只做空间压缩（沿用 MagViT-v2）" },
+    { stage: 4, say: "整段长视频一次编码显存放不下。Wan-VAE 把视频分成块，每块最多 $4$ 帧，一块一块往后编码；上一块末尾的中间结果存成特征缓存，交给下一块，所以每块编码时仍能用到前面的内容。因为是因果的，后面的块不需要回头改前面的结果，这样分块不影响结果。",
+      code: "Wan 论文 §4.1.3：每块最多 4 帧，用帧级特征缓存跨块传递上下文" }
+  ];
+  makeView({ P: "a-", key: "vae", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"]] });
+})();
+
+/* ===== 第 2 页：DiT 和训练 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage, s = { on: ["dit", "t5", "mlp"], hot: s0.hot || [] };
+    setH(root, 420);
+    if (st === 1) {
+      for (var k = 0; k < 5; k++) { lat(A, root, 60 + k * 30, 60 + k * 14, 120); }
+      T(A, root, 60, 200, "21 × 90 × 160 × 16", { bold: true });
+      A.arrow(root, "M320 120 H370");
+      T(A, root, 380, 100, "切块：时间 1、高 2、宽 2", { bold: true });
+      T(A, root, 380, 130, "token 数 L = 21 × (90 ÷ 2) × (160 ÷ 2)");
+      T(A, root, 380, 160, "= 21 × 45 × 80 = 75600 个 token", { bold: true, color: "var(--warm)" });
+      T(A, root, 380, 196, "一般地：L = (1 + T/4) × H/16 × W/16", { size: 13 });
+    }
+    if (st === 2) {
+      A.chip(root, 40, 70, "一只橘猫在沙地上跳起来", "found");
+      A.arrow(root, "M60 104 V140");
+      A.box(root, s, "t5", 40, 144, 160, 50, "umT5", "文字编码器", { cn: true });
+      A.arrow(root, "M204 169 H300");
+      A.box(root, s, "dit", 310, 120, 260, 100, "DiT 的每个块", "自注意力 → 交叉注意力 → MLP", { proc: true, cn: true });
+      T(A, root, 310, 250, "交叉注意力：Q 来自视频 token，K、V 来自文字 token", { size: 13, bold: true });
+    }
+    if (st === 3) {
+      A.chip(root, 40, 80, "t 的向量", "found");
+      A.arrow(root, "M60 112 V140");
+      A.box(root, s, "mlp", 40, 144, 200, 56, "共享的 MLP", "所有块共用一个", { proc: true, cn: true });
+      A.arrow(root, "M244 172 H300");
+      for (var b = 0; b < 4; b++) { A.mk("rect", { x: 310 + b * 130, y: 140, width: 110, height: 60, rx: 8, fill: "var(--proc)", stroke: "var(--accent)" }, root); T(A, root, 365 + b * 130, 166, b < 3 ? "第 " + (b + 1) + " 块" : "…", { anchor: "middle", size: 12, bold: true }); T(A, root, 365 + b * 130, 186, b < 3 ? "+ 自己的偏置" : "", { anchor: "middle", size: 11 }); }
+      T(A, root, 40, 260, "MLP 算出 6 个调制参数：两组（缩放 γ、平移 β、门控 α），用法和 DiT 的 adaLN-Zero 一样", { size: 13, bold: true });
+      T(A, root, 40, 286, "每个块不再各配一个 MLP，参数少了约 25%", { size: 13 });
+    }
+    if (st === 4) {
+      var X = 120, Y = 330, S = 240;
+      A.mk("line", { x1: X, y1: Y, x2: X + S, y2: Y - S, stroke: "var(--warm)", "stroke-width": 3 }, root);
+      A.mk("circle", { cx: X, cy: Y, r: 6, fill: "var(--warm)" }, root); T(A, root, X - 10, Y + 22, "x_0：噪声（t = 0）", { size: 12, bold: true });
+      A.mk("circle", { cx: X + S, cy: Y - S, r: 6, fill: "var(--accent)" }, root); T(A, root, X + S + 10, Y - S, "x_1：视频的潜变量（t = 1）", { size: 12, bold: true });
+      A.arrow(root, "M" + (X + S * 0.35) + " " + (Y - S * 0.35) + " L" + (X + S * 0.6) + " " + (Y - S * 0.6), "warm");
+      T(A, root, 480, 160, "x_t = t · x_1 + (1 − t) · x_0", { bold: true });
+      T(A, root, 480, 190, "速度 v_t = x_1 − x_0", { bold: true });
+      T(A, root, 480, 220, "损失：网络输出和 v_t 的均方误差", { bold: true, color: "var(--warm)" });
+      T(A, root, 480, 260, "注意：Wan 的记号和 SD3 反过来，t = 1 是数据", { size: 13 });
+    }
+    if (st === 5) {
+      [["文生图", "256px"], ["图 + 视频", "192px，5 秒，16 fps"], ["图 + 视频", "480px"], ["图 + 视频", "720px"]].forEach(function (r, k) {
+        A.mk("rect", { x: 40 + k * 230, y: 100, width: 200, height: 70, rx: 10, fill: "var(--proc)", stroke: "var(--accent)" }, root);
+        T(A, root, 140 + k * 230, 128, r[0], { anchor: "middle", bold: true }); T(A, root, 140 + k * 230, 152, r[1], { anchor: "middle", size: 12 });
+        if (k < 3) A.arrow(root, "M" + (244 + k * 230) + " 135 H" + (266 + k * 230));
+      });
+      T(A, root, 40, 70, "预训练按分辨率从低到高分阶段", { bold: true });
+    }
+  }
+  var NOTES = {
+    t5: n("umT5", [["做什么", "把文字变成一串向量，每个 token 一个。"]]),
+    dit: n("DiT 的块", [["Wan 的做法", "视频 token 做自注意力，再用交叉注意力读文字，最后过 MLP。"]]),
+    mlp: n("共享的 MLP", [["结构", "Linear + SiLU。"], ["输出", "6 个调制参数，所有块共用，每块再加自己的偏置。"]])
+  };
+  var STEPS = [
+    { stage: 1, say: "Wan 的去噪网络是 DiT。DiT 先把潜变量切块：时间方向 $1$、高和宽各 $2$，每块是一个 token。token 数是 $L = (1 + \\frac{T}{4}) \\times \\frac{H}{16} \\times \\frac{W}{16}$：宽和高先被 VAE 压 $8$ 倍、再被切块压 $2$ 倍，合起来是 $16$。$81$ 帧 $1280 \\times 720$ 的视频是 $21 \\times 45 \\times 80 = 75600$ 个 token，比一张图多得多。",
+      code: "Wan 论文 §4.2.1：3D 卷积切块，kernel (1, 2, 2)，L = (1 + T/4) × H/16 × W/16" },
+    { stage: 2, hot: ["t5", "dit"], say: "文字先用 umT5 编码成一串向量。DiT 的每个块里，视频 token 先做自注意力，再做交叉注意力：Q 来自视频 token，K 和 V 来自文字 token，视频 token 就从文字里取到“要生成什么”。这和 LDM 用交叉注意力接文字是同一个做法。",
+      code: "Wan 论文 §4.2.1：文字编码器 umT5，通过交叉注意力注入" },
+    { stage: 3, hot: ["mlp"], say: "步数 $t$ 的处理和 DiT 的 adaLN-Zero 一样，用缩放、平移和门控去调每个块：MLP 算出 $6$ 个调制参数，自注意力前后一组、MLP 前后一组，每组是缩放 $\\gamma$、平移 $\\beta$、门控 $\\alpha$。Wan 的不同之处是所有块共用一个 MLP，每块只加自己的一组偏置，论文说这样参数少了约 $25\\%$。",
+      code: "Wan 论文 §4.2.1：共享的 MLP（Linear + SiLU）预测 6 个调制参数，每块学自己的偏置" },
+    { stage: 4, say: "Wan 用 Rectified Flow 训练，和 SD3 一样走直线，只是记号反过来：$x_0 \\sim \\mathcal{N}(0, I)$ 是噪声，$x_1$ 是视频的潜变量，$$x_t = t\\, x_1 + (1 - t)\\, x_0$$ 沿直线的速度是 $v_t = x_1 - x_0$，网络输出和 $v_t$ 算均方误差。$t$ 也用 logit-normal 抽样。",
+      code: "Wan 论文式 (1)(2)(3)：x_t = t x_1 + (1 − t) x_0，v_t = x_1 − x_0，MSE 损失" },
+    { stage: 5, say: "Wan 预训练从低分辨率开始，分阶段往上加：先在 $256$px 上只训文生图；然后图和视频一起训，视频是 $192$px、$5$ 秒、每秒 $16$ 帧；再到 $480$px；最后到 $720$px。",
+      code: "Wan 论文 §4.2.2：256px 文生图 → 192px 图视频联合（5 秒，16 fps）→ 480px → 720px" }
+  ];
+  makeView({ P: "b-", key: "dit", steps: STEPS, notes: NOTES, draw: draw, legend: [["hot", "这一步讲到的部分"], ["proc", "有可训练参数的部分"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 第 3 页：图生视频 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage;
+    setH(root, 420);
+    T(A, root, 40, 40, "给定的第一帧 + 后面补全 0 的帧", { bold: true });
+    frame(A, root, 40, 60, 80, 45, 0);
+    for (var k = 1; k < 9; k++) A.mk("rect", { x: 40 + k * 90, y: 60, width: 80, height: 45, fill: "#000", opacity: 0.85 }, root);
+    T(A, root, 40, 128, "1 + 8 帧", { size: 12, bold: true });
+    A.arrow(root, "M400 112 V150");
+    for (k = 0; k < 3; k++) lat(A, root, 120 + k * 180, 160, 90, k === 0 ? "" : "gray");
+    T(A, root, 40, 230, "过 Wan-VAE：1 + 8 ÷ 4 = 3 个潜变量帧，就是条件潜变量 z_c", { size: 13 });
+    if (st >= 2) {
+      for (k = 0; k < 3; k++) { A.mk("rect", { x: 120 + k * 180, y: 245, width: 90, height: 30, rx: 4, fill: k === 0 ? "var(--accent)" : "var(--panel)", stroke: "var(--accent)" }, root); T(A, root, 165 + k * 180, 265, k === 0 ? "1" : "0", { anchor: "middle", bold: true, color: k === 0 ? "#fff" : "var(--ink)" }); }
+      T(A, root, 620, 265, "掩码：1 = 保留这一帧，0 = 要生成", { size: 13, bold: true });
+    }
+    if (st >= 3) {
+      T(A, root, 40, 310, "按通道叠在一起：噪声潜变量 16 通道 + z_c 16 通道 + 掩码", { bold: true, color: "var(--warm)" });
+      T(A, root, 40, 336, "多出来的通道用一个初始化为 0 的投影层接进 DiT", { size: 13 });
+      T(A, root, 40, 362, "另外，第一帧的 CLIP 图像特征过三层 MLP，再用单独的一组交叉注意力读进来", { size: 13 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "图生视频是给一张图当第一帧，让模型生成后面的帧。Wan 把这张图放在第一帧，后面的帧全部填 $0$，一起送进 Wan-VAE 编码，得到条件潜变量 $z_c$。",
+      code: "Wan 论文 §5.1.1：条件图后面补零帧，用 Wan-VAE 编码成条件潜变量 z_c" },
+    { stage: 2, say: "Wan 再做一张掩码，每个潜变量帧一个值：给定的帧是 $1$，表示保留；要生成的帧是 $0$。网络看掩码就知道哪些帧已经给了、哪些帧要自己生成。",
+      code: "Wan 论文 §5.1.1：二值掩码，1 表示保留的帧，0 表示要生成的帧" },
+    { stage: 3, say: "去噪时，Wan 把带噪声的潜变量、条件潜变量 $z_c$ 和掩码在通道方向叠在一起，作为 DiT 的输入。输入的通道比文生视频多了，Wan 加一个初始化为 $0$ 的投影层处理多出来的通道，所以刚开始训练时模型的行为和文生视频一样。另外，Wan 用 CLIP 的图片编码器读这张图，特征过一个三层 MLP，再通过单独的一组交叉注意力送进 DiT。",
+      code: "Wan 论文 §5.1.1：噪声潜变量、z_c、掩码按通道拼接，多出的通道用全 0 初始化的投影层；CLIP 特征经三层 MLP，用解耦的交叉注意力注入" }
+  ];
+  makeView({ P: "c-", key: "image", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"]] });
+})();
+
+</script>
+<script>
+(function () {
+  document.querySelectorAll(".gist").forEach(renderTex);
+  var TABS = [{"key": "vae", "p": "a", "title": "视频生成 视频怎么压小：Wan-VAE"}, {"key": "dit", "p": "b", "title": "视频生成 去噪网络和训练"}, {"key": "image", "p": "c", "title": "视频生成 图生视频"}];
+  var active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
