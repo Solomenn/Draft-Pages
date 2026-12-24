@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BPE 分词逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+
+
+  .tview .stage { overflow-x: auto; padding: 14px; }
+  .tview table { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+  .tview th { font-weight: 700; font-size: 14px; text-align: center; padding: 4px 2px 6px; vertical-align: bottom; }
+  .tview th .sub { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tview th.rowhead { width: 210px; }
+  .tview td.label { font-size: 14px; font-weight: 500; text-align: right; padding-right: 8px; line-height: 1.4; }
+  .tview td.label .sub { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .tview td.cell { border: 1px solid var(--line); border-radius: 8px; text-align: center; padding: 8px 6px; font-family: var(--font-code); font-size: 15px; line-height: 1.35; height: 58px; }
+  .tview td.cell.empty { border-style: dashed; }
+  .tview td.cell .sub { display: block; font-family: var(--font-body); font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tview td.cell.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  .tview td.cell.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); color: var(--bad); font-weight: 600; }
+  .tview td.cell.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .tview td.cell.cut .sub, .tview td.cell.ok .sub { color: inherit; font-weight: 500; }
+  .tview tr.new td { animation: fadein .45s; }
+  .tview .legend .sw.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border: 1px solid var(--warm); }
+  .tview .legend .sw.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); }
+  .tview .legend .sw.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); }
+  .tview .caption .say { font-size: 18px; line-height: 1.7; max-width: 44em; }
+  @media (prefers-reduced-motion: reduce) { .tview tr.new td { animation: none; } }
+  .caption .say .katex { font-size: 1.02em; }
+  .note dd .katex, .tview td .katex { font-size: 1em; }
+  .slot rect { stroke: var(--panel); stroke-width: 1.5; }
+  .slot.f rect { fill: var(--accent); } .slot.b rect { fill: var(--warm); } .slot.idle rect { fill: var(--bg); stroke: var(--line); stroke-dasharray: 3 3; }
+  .slot text { fill: #fff; font-family: var(--font-code); font-size: 11.5px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slot text { fill: #0f151b; } }
+  .sw.fwd { background: var(--accent); border-color: var(--accent); } .sw.bwd { background: var(--warm); border-color: var(--warm); } .sw.idle { background: var(--bg); border: 1.5px dashed var(--line); }
+  .mem { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); stroke-width: 1.5; }
+  .mem.hbm { fill: color-mix(in srgb, var(--warm) 10%, var(--panel)); stroke: var(--warm); }
+  .memlabel { fill: var(--muted); font-size: 13px; font-weight: 700; }
+  .sw.badline { background: var(--bad); border-color: var(--bad); }
+  .legend .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .legend .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .legend .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .legend .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 2px solid var(--accent); }
+  .legend .sw.fwd { background: var(--accent); border-color: var(--accent); } .legend .sw.bwd { background: var(--warm); border-color: var(--warm); }
+  .legend .sw.idle { background: var(--bg); border: 1.5px dashed var(--muted); } .legend .sw.badline { background: var(--bad); border-color: var(--bad); }
+
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">整体：训练合并表</button>
+  <button class="tab" role="tab" id="tab-encode" aria-selected="false">编码一个新词</button>
+  <button class="tab" role="tab" id="tab-byte" aria-selected="false">字节级 BPE</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>BPE 训练合并表：语料 low、lower、newest、widest</h1>
+  <p class="gist">本质上是，把语料里的每个词拆成单个字符，反复数一遍哪两块挨着出现得最多，就把这两块粘成一块，并把这次粘法记进合并表。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 600" role="group" aria-label="BPE 训练合并表：语料 low、lower、newest、widest">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="e-view" hidden>
+  <h1>编码一个新词：lowest 按合并表从第 1 条粘到最后一条</h1>
+  <p class="gist">本质上是，新词也先拆成单个字符，再按合并表的顺序一条一条试，能粘的就粘，最后剩下的每一块就是一个 token。</p>
+  <div class="legend" id="e-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="e-diagram" viewBox="0 0 1000 520" role="group" aria-label="编码一个新词：lowest 按合并表从第 1 条粘到最后一条">
+      <defs><marker id="e-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="e-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="e-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="e-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="e-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="e-noteTitle"></h2>
+      <button class="note-close" id="e-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="e-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="e-say"></p>
+    <p class="code" id="e-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="e-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="e-dots"></div>
+    <span class="count" id="e-count"></span>
+    <button class="arrow-btn next" id="e-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="b-view" hidden>
+  <h1>字节级 BPE：初始词表换成 256 个字节</h1>
+  <p class="gist">本质上是，先把文字变成 UTF-8 字节，初始词表就是 256 个字节，任何文字都能拆成它们，所以不会遇到词表里没有的东西。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步算出的数</span><span><i class="sw ok"></i>一定能编码</span><span><i class="sw cut"></i>编码不了</span></div>
+  <div class="stage"><table id="b-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="b-say"></p>
+    <p class="code" id="b-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="b-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="b-dots"></div>
+    <span class="count" id="b-count"></span>
+    <button class="arrow-btn next" id="b-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+/* 把 $…$ 和 $$…$$ 渲染成公式 */
+function M(el) { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); }
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    M(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+
+/* 表格页：每一步多出几行，cells 里的数逐步填进去 */
+function makeTable(cfg) {
+  var P = cfg.P, cur = 0;
+  function $(id) { return document.getElementById(P + id); }
+  var grid = $("grid");
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur], prev = cur > 0 ? cfg.steps[cur - 1].rows : [];
+    var hi = s.hi || [];
+    var h = "<thead><tr><th class=\"rowhead\"></th>";
+    cfg.cols.forEach(function (c) { h += "<th>" + c[0] + (c[1] ? "<span class=\"sub\">" + c[1] + "</span>" : "") + "</th>"; });
+    h += "</tr></thead><tbody>";
+    s.rows.forEach(function (key) {
+      var R = cfg.rows[key], isNew = prev.indexOf(key) < 0;
+      h += "<tr" + (isNew ? " class=\"new\"" : "") + "><td class=\"label\">" + R.label + (R.sub ? "<span class=\"sub\">" + R.sub + "</span>" : "") + "</td>";
+      cfg.cols.forEach(function (c, j) {
+        var x = R.cell(c, j, s);
+        if (x === null) { h += "<td class=\"cell empty\"></td>"; return; }
+        var k = x.k || (hi.indexOf(key) >= 0 ? "hi" : "");
+        h += "<td class=\"cell " + k + "\">" + x.v + (x.s ? "<span class=\"sub\">" + x.s + "</span>" : "") + "</td>";
+      });
+      h += "</tr>";
+    });
+    grid.innerHTML = h + "</tbody>";
+    M(grid);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var d = $("dots").children;
+    for (var k = 0; k < d.length; k++) { d[k].classList.toggle("now", k === cur); d[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+
+</script>
+<script>
+/* 语料：Sennrich 等人 2016 年 BPE 论文里的例子 */
+var CORPUS = [["low", 5], ["lower", 2], ["newest", 6], ["widest", 3]];
+var EOW = "</w>";
+function splitWord(w) { return w.split("").concat([EOW]); }
+function pairStats(words) {
+  var m = new Map();
+  words.forEach(function (w) {
+    for (var i = 0; i < w.seg.length - 1; i++) {
+      var k = w.seg[i] + " " + w.seg[i + 1];
+      m.set(k, (m.get(k) || 0) + w.f);
+    }
+  });
+  return m;
+}
+function best(m) { var bk = null, bv = -1; m.forEach(function (v, k) { if (v > bv) { bv = v; bk = k; } }); return [bk, bv]; }
+function applyMerge(seg, a, b) {
+  var out = [];
+  for (var i = 0; i < seg.length; i++) {
+    if (i < seg.length - 1 && seg[i] === a && seg[i + 1] === b) { out.push(a + b); i++; } else out.push(seg[i]);
+  }
+  return out;
+}
+/* 先把 8 次合并全部算好：STATE[k] 是合并了 k 次以后的样子 */
+var STATE = [], MERGES = [];
+(function () {
+  var words = CORPUS.map(function (c) { return { w: c[0], f: c[1], seg: splitWord(c[0]) }; });
+  for (var k = 0; k <= 8; k++) {
+    var st = pairStats(words);
+    STATE.push({ words: words.map(function (w) { return { w: w.w, f: w.f, seg: w.seg.slice() }; }), stats: st, best: best(st) });
+    if (k === 8) break;
+    var b = best(st), ab = b[0].split(" ");
+    MERGES.push({ a: ab[0], b: ab[1], n: b[1] });
+    words.forEach(function (w) { w.seg = applyMerge(w.seg, ab[0], ab[1]); });
+  }
+})();
+var BASE = ["l", "o", "w", EOW, "e", "r", "n", "s", "t", "i", "d"];
+function vocabList(k) { return BASE.concat(MERGES.slice(0, k).map(function (m) { return m.a + m.b; })); }
+
+/* ===== 第 1 页：训练合并表 ===== */
+(function () {
+  var WX = 150, WY = [70, 120, 170, 220], CW = 58, PX = 620, PY = 70;
+  function segRow(A, root, x, y, seg, hiPair, fresh) {
+    var mark = seg.map(function () { return false; });
+    if (hiPair) for (var i = 0; i < seg.length - 1; i++) if (seg[i] === hiPair[0] && seg[i + 1] === hiPair[1]) { mark[i] = mark[i + 1] = true; i++; }
+    var cx = x;
+    seg.forEach(function (t, j) {
+      var kind = mark[j] || (fresh && t === fresh) ? "new" : "found";
+      cx += A.chip(root, cx, y, t, kind) + 6;
+    });
+  }
+  function draw(A, root, s) {
+    var st = STATE[s.k];
+    var fresh = s.fresh ? MERGES[s.k - 1].a + MERGES[s.k - 1].b : null;
+    A.mk("text", { "class": "colhead", x: 20, y: 40 }, root, "语料里的词");
+    if (s.split) A.mk("text", { "class": "colhead", x: WX, y: 40 }, root, "现在的切分");
+    st.words.forEach(function (w, i) {
+      var y = WY[i];
+      A.mk("text", { "class": "title", x: 20, y: y + 18 }, root, w.w);
+      A.mk("text", { "class": "sub", x: 82, y: y + 18 }, root, "× " + w.f);
+      if (s.split) segRow(A, root, WX, y, w.seg, s.showPick ? st.best[0].split(" ") : null, fresh);
+    });
+    if (s.split) {
+      var vl = vocabList(s.k);
+      A.box(root, { on: ["vocab"], hot: [] }, "vocab", 12, 276, 556, 34, "词表：" + vl.length + " 个", null, { cn: true });
+      var cx = 20, cy = 320;
+      vl.forEach(function (t, j) { var w = chipW(t); if (cx + w > 560) { cx = 20; cy += 34; } A.chip(root, cx, cy, t, t === fresh && j === vl.length - 1 ? "new" : (j >= BASE.length ? "found" : "")); cx += w + 6; });
+    }
+    if (s.count) {
+      var arr = []; st.stats.forEach(function (v, k) { arr.push([k, v]); });
+      var order = arr.slice().sort(function (a, b) { return b[1] - a[1]; }).slice(0, 7);
+      A.mk("text", { "class": "colhead", x: PX, y: 40 }, root, "挨着的两块，一共出现几次（最多的 7 对）");
+      A.grid(root, PX + 150, PY, order.map(function (p) { return [p[1]]; }), { rows: order.map(function (p) { return p[0].replace(" ", " + "); }), cw: 70, dig: 0, hiCells: s.showPick ? [[0, 0]] : [], id: "pairs" });
+    }
+    A.box(root, { on: ["merges"], hot: s.fresh ? ["merges"] : [] }, "merges", 600, 276, 390, 34, "合并表（按记进去的顺序）", null, { cn: true });
+    for (var i = 0; i < 8; i++) {
+      var y = 320 + i * 34;
+      A.mk("text", { "class": "glabel", x: 630, y: y + 18, "text-anchor": "end" }, root, (i + 1) + ".");
+      if (i < s.k) {
+        var m = MERGES[i], kind = (i === s.k - 1 && s.fresh) ? "new" : "found";
+        var w1 = A.chip(root, 640, y, m.a, kind);
+        A.mk("text", { "class": "op", x: 640 + w1 + 5, y: y + 19, "font-size": 14 }, root, "+");
+        var w2 = A.chip(root, 640 + w1 + 20, y, m.b, kind);
+        A.mk("text", { "class": "glabel", x: 640 + w1 + w2 + 28, y: y + 18 }, root, "→ " + m.a + m.b + "（" + m.n + " 次）");
+      } else A.chip(root, 640, y, "      ", "empty");
+    }
+  }
+
+  var STEPS = [
+    { k: 0,
+      say: "这一页跟着一份很小的语料走一遍 BPE 训练。语料里有 4 个词：low 出现 5 次，lower 出现 2 次，newest 出现 6 次，widest 出现 3 次。BPE 要做的事是：从单个字符出发，学出一张“哪两块该粘成一块”的合并表。这份语料来自 Sennrich 等人 2016 年的 BPE 论文。",
+      code: "vocab = {\"l o w </w>\": 5, \"l o w e r </w>\": 2, \"n e w e s t </w>\": 6, \"w i d e s t </w>\": 3}" },
+    { k: 0, split: true,
+      say: "第一步：把每个词拆成单个字符，词的最后加一个 </w>，表示“词到这里结束”。有了 </w>，词尾的 est 和词中间的 est 就能分开。这时词表里是 4 个词用到的全部字符加上 </w>，一共 11 个。",
+      code: "# 每个词拆成字符，末尾加 </w>；初始词表 = 出现过的字符 + </w>，11 个" },
+    { k: 0, split: true, count: true,
+      say: "第二步：数每对挨着的两块，在整份语料里一共出现几次，每个词出现几次就算几次。比如 e + s：newest 里有 1 次、出现 6 次，widest 里有 1 次、出现 3 次，一共 $6 + 3 = 9$ 次。右边列出次数最多的 7 对。",
+      code: "pairs = get_stats(vocab)   # {('e','s'): 9, ('s','t'): 9, ('t','</w>'): 9, ('w','e'): 8, ...}" },
+    { k: 0, split: true, count: true, showPick: true,
+      say: "第三步：取次数最多的一对。e + s、s + t、t + </w> 都是 9 次，例子用 Python 的 max 取，几对一样多时取最先数到的那对，这里是 e + s。图里标橙的就是要粘的两块。",
+      code: "best = max(pairs, key=pairs.get)   # ('e', 's')" },
+    { k: 1, split: true, fresh: true,
+      say: "第四步：把语料里所有挨着的 e、s 粘成一块 es，并把“e + s → es”记成合并表第 1 条。newest 变成 n e w es t </w>，widest 变成 w i d es t </w>。词表多了 es，变成 12 个。",
+      code: "vocab = merge_vocab(best, vocab)   # 'n e w es t </w>', 'w i d es t </w>'\nmerges.append(best)" },
+    { k: 1, split: true, count: true, showPick: true,
+      say: "第五步：粘完以后重新数。es + t 出现 9 次，是最多的（t + </w> 也是 9 次，但 es + t 先数到）。下一次就粘它。",
+      code: "pairs = get_stats(vocab); best = max(pairs, key=pairs.get)   # ('es', 't')" },
+    { k: 2, split: true, fresh: true,
+      say: "粘成 est，记成合并表第 2 条。之后每一轮都一样：重新数、取最多的一对、粘起来、记一条。",
+      code: "vocab = merge_vocab(best, vocab); merges.append(best)" },
+    { k: 3, split: true, fresh: true,
+      say: "第 3 条：est + </w> 出现 9 次，粘成 est</w>。这块 token 表示“在词尾的 est”。",
+      code: "# 第 3 次：('est', '</w>')，9 次" },
+    { k: 5, split: true, fresh: true,
+      say: "第 4 条：l + o 出现 $5 + 2 = 7$ 次，粘成 lo。第 5 条：lo + w 出现 7 次，粘成 low。low 和 lower 现在都以 low 这一块开头。",
+      code: "# 第 4 次：('l', 'o')，7 次\n# 第 5 次：('lo', 'w')，7 次" },
+    { k: 8, split: true, fresh: true,
+      say: "第 6 到 8 条：n + e 粘成 ne，ne + w 粘成 new，new + est</w> 粘成 newest</w>，都是 6 次。合并到这里，词表有 $11 + 8 = 19$ 个。",
+      code: "# 第 6 次：('n', 'e')；第 7 次：('ne', 'w')；第 8 次：('new', 'est</w>')，都是 6 次" },
+    { k: 8, split: true, count: true,
+      say: "什么时候停：合并次数是事先定好的。例子定 8 次，停在这里。GPT-2 的合并表有 50000 条。合并次数越多，词表越大，常见的词越可能是一整块，一句话被切成的 token 越少。训练产出的只有两样东西：合并表（按顺序）和词表。",
+      code: "for i in range(num_merges):   # 例子 8 次，GPT-2 50000 次\n    pairs = get_stats(vocab); best = max(pairs, key=pairs.get)\n    vocab = merge_vocab(best, vocab); merges.append(best)" }
+  ];
+  var NOTES = {
+    pairs: n("挨着的两块，一共出现几次", [["是什么", "每个词里每对相邻的两块，在整份语料里出现的次数，按词出现的次数加权。代码里叫 pairs。"], ["例子", "e + s：newest 出现 6 次、widest 出现 3 次，一共 9 次。"]]),
+    vocab: n("词表", [["是什么", "所有 token 的清单。开始时是语料里出现过的单个字符加 </w>，每合并一次多 1 个。"], ["例子", "开始 11 个；合并 8 次后 19 个。"]]),
+    merges: n("合并表", [["是什么", "一条一条按顺序记下来的“哪两块粘成一块”。代码里叫 merges。"], ["用在哪", "编码新文字时，按这个顺序一条一条去粘。“编码一个新词”那一页逐步算。"]])
+  };
+  makeView({ P: "o-", key: "overview", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["new", "这一步要粘或刚粘成的块"], ["hi", "次数最多的一对"], ["info", "点框或表看说明"]] });
+})();
+
+/* ===== 第 2 页：编码一个新词 ===== */
+(function () {
+  var WORD = "lowest";
+  var SEGS = [splitWord(WORD)];
+  MERGES.forEach(function (m) { SEGS.push(applyMerge(SEGS[SEGS.length - 1], m.a, m.b)); });
+  var VOC = vocabList(8);
+  function draw(A, root, s) {
+    A.mk("text", { "class": "colhead", x: 20, y: 40 }, root, "合并表");
+    MERGES.forEach(function (m, i) {
+      var y = 56 + i * 40;
+      var used = i < s.k, now = i === s.k - 1;
+      var applied = SEGS[i + 1].length < SEGS[i].length;
+      var g = A.mk("g", { "class": "gridg" + (now ? " hot" : "") }, root);
+      A.mk("rect", { "class": "gframe", x: 22, y: y - 5, width: 420, height: 36, rx: 8 }, g);
+      A.mk("text", { "class": "glabel", x: 40, y: y + 18, "text-anchor": "end" }, g, (i + 1) + ".");
+      var w1 = A.chip(g, 50, y, m.a, "found");
+      A.mk("text", { "class": "op", x: 50 + w1 + 6, y: y + 19, "font-size": 14 }, g, "+");
+      var w2 = A.chip(g, 50 + w1 + 22, y, m.b, "found");
+      A.mk("text", { "class": "glabel", x: 50 + w1 + w2 + 32, y: y + 18 }, g, "→ " + m.a + m.b);
+      if (used) A.mk("text", { "class": "linklabel" + (applied ? "" : " muted"), x: 300, y: y + 18 }, g, applied ? "粘了" : "没有这一对，跳过");
+    });
+    var cur = SEGS[Math.min(s.k, 8)];
+    A.mk("text", { "class": "colhead", x: 480, y: 40 }, root, s.unk ? "新词 lowly" : "新词 " + WORD + " 现在的切分");
+    var seg = s.unk ? ["low", "l", "y", EOW] : cur;
+    var cx = 480;
+    seg.forEach(function (t) {
+      var kind = "found";
+      if (s.unk && t === "y") kind = "new";
+      if (!s.unk && s.k > 0 && s.k <= 8 && SEGS[s.k].length < SEGS[s.k - 1].length && t === MERGES[s.k - 1].a + MERGES[s.k - 1].b) kind = "new";
+      cx += A.chip(root, cx, 56, t, kind) + 8;
+    });
+    if (s.ids) {
+      A.mk("text", { "class": "colhead", x: 480, y: 130 }, root, "在词表里的编号");
+      var cx2 = 480;
+      cur.forEach(function (t) {
+        var id = VOC.indexOf(t);
+        var w = chipW(t) + 8;
+        A.grid(root, cx2, 142, [[id]], { cw: chipW(t), dig: 0, hiAll: true, id: "ids" });
+        cx2 += w;
+      });
+      A.mk("text", { "class": "sub", x: 480, y: 200 }, root, "词表：前 11 个是单个字符和 </w>（编号 0–10），后 8 个是合并出来的块（编号 11–18）");
+      var vx = 480, vy = 220;
+      VOC.forEach(function (t, j) {
+        var w = chipW(t);
+        if (vx + w + 30 > 990) { vx = 480; vy += 34; }
+        A.mk("text", { "class": "glabel", x: vx, y: vy + 18 }, root, j + "");
+        A.chip(root, vx + 18, vy, t, cur.indexOf(t) >= 0 ? "new" : "");
+        vx += w + 30;
+      });
+    }
+    if (s.unk) {
+      A.mk("text", { "class": "sub", x: 480, y: 110 }, root, "y 不在 19 个的词表里：这一块没有编号，只能换成 <unk>");
+    }
+  }
+  var STEPS = [
+    { k: 0,
+      say: "训练时语料里没有 lowest 这个词。编码时，先和训练一样，把它拆成单个字符，末尾加 </w>：l o w e s t </w>，7 块。",
+      code: "word = list(\"lowest\") + [\"</w>\"]   # ['l','o','w','e','s','t','</w>']" },
+    { k: 1,
+      say: "按合并表第 1 条试：有挨着的 e、s，粘成 es。现在是 l o w es t </w>。",
+      code: "for a, b in merges:   # 按合并表的顺序\n    word = merge(word, a, b)" },
+    { k: 2, say: "第 2 条：es + t，粘成 est。", code: "# ('es', 't') → est" },
+    { k: 3, say: "第 3 条：est + </w>，粘成 est</w>。现在是 l o w est</w>。", code: "# ('est', '</w>') → est</w>" },
+    { k: 4, say: "第 4 条：l + o，粘成 lo。", code: "# ('l', 'o') → lo" },
+    { k: 5, say: "第 5 条：lo + w，粘成 low。现在是 low est</w>，2 块。", code: "# ('lo', 'w') → low" },
+    { k: 8,
+      say: "第 6 到 8 条是 n + e、ne + w、new + est</w>。lowest 里没有这几对，全部跳过。合并表试完，lowest 最后是 low 和 est</w> 两个 token。训练时语料里没有 lowest，它也能用学过的两块拼出来。",
+      code: "# ('n','e')、('ne','w')、('new','est</w>')：没有这一对，不变" },
+    { k: 8, ids: true,
+      say: "最后把每一块换成它在词表里的编号：low 是 15 号，est</w> 是 13 号。模型读到的就是 $[15, 13]$ 这两个数。词表的编号顺序是例子定的：先排 11 个单个字符和 </w>，再按合并的顺序排 8 个合并出来的块。",
+      code: "ids = [vocab[t] for t in word]   # [15, 13]" },
+    { k: 0, unk: true,
+      say: "再试一个词 lowly：里面的 y 训练语料里从没出现过，不在词表里，合并表怎么粘都粘不出它，只能换成一个表示“不认识”的 <unk>。字节级 BPE 就是为了消掉这种情况，下一页讲。",
+      code: "# 'y' not in vocab → <unk>" }
+  ];
+  var NOTES = { ids: n("编号", [["是什么", "每个 token 在词表里的位置。模型的输入是这些编号，不是文字。"], ["例子", "low → 15，est</w> → 13。"]]) };
+  makeView({ P: "e-", key: "encode", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["new", "这一步粘出来的块"], ["hot", "这一步试的合并"], ["info", "点数看说明"]] });
+})();
+
+/* ===== 第 3 页：字节级 BPE ===== */
+(function () {
+  var COLS = [["low", "英文"], ["猫", "中文"], ["lowly", "带 y 的英文"]];
+  var BYTES = [["6C", "6F", "77"], ["E7", "8C", "AB"], ["6C", "6F", "77", "6C", "79"]];
+  var ROWS = {
+    txt: { label: "文字", cell: function (c) { return { v: c[0] }; } },
+    utf: { label: "UTF-8 字节", sub: "十六进制", cell: function (c, j) { return { v: BYTES[j].join(" "), s: BYTES[j].length + " 个字节" }; } },
+    init: { label: "初始 token 个数", sub: "一个字节一个 token", cell: function (c, j) { return { v: BYTES[j].length + "" }; } },
+    old: { label: "字符级初始词表", sub: "上一页那 11 个", cell: function (c, j) { return j === 0 ? { v: "能编码", k: "ok" } : { v: "编码不了", s: j === 1 ? "猫不在词表里" : "y 不在词表里", k: "cut" }; } },
+    byte: { label: "字节级初始词表", sub: "256 个字节", cell: function () { return { v: "能编码", s: "每个字节都在词表里", k: "ok" }; } },
+    after: { label: "合并以后", sub: "取决于学到的合并表", cell: function (c, j) { return [{ v: "1 到 3 个", s: "学到 6C+6F、再 +77 就是 1 个" }, { v: "1 到 3 个", s: "学到 E7+8C、再 +AB 就是 1 个" }, { v: "1 到 5 个", s: "看学到了哪些合并" }][j]; } }
+  };
+  var STEPS = [
+    { rows: ["txt", "utf"], hi: ["utf"],
+      say: "字节级 BPE 先把文字按 UTF-8 编成字节。英文字母一个字母 1 个字节：low 是 6C 6F 77，3 个字节。中文常用字一个字 3 个字节：猫是 E7 8C AB。",
+      code: "list(\"猫\".encode(\"utf-8\"))   # [231, 140, 171]，十六进制 E7 8C AB" },
+    { rows: ["txt", "utf", "init"], hi: ["init"],
+      say: "初始词表不再是“语料里出现过的字符”，而是全部 256 个字节值（0 到 255）。拆的时候一个字节一个 token：low 是 3 个，猫是 3 个，lowly 是 5 个。",
+      code: "base_vocab = [bytes([i]) for i in range(256)]   # 256 个" },
+    { rows: ["txt", "utf", "init", "old", "byte"], hi: [],
+      say: "对比两种初始词表：上一页的字符级初始词表只有语料里见过的 11 个字符，碰到猫、y 就编码不了，只能换成 <unk>。字节级初始词表包含所有 256 个字节值，任何文字编成 UTF-8 都只由这 256 个值组成，所以一定能编码，用不到 <unk>。",
+      code: "# 任何 str → .encode('utf-8') → 每个字节都在 0..255 里" },
+    { rows: ["txt", "utf", "init", "old", "byte", "after"], hi: ["after"],
+      say: "之后的训练和上一页完全一样：数挨着的两块出现几次，把最多的一对粘起来，记进合并表，只是最小的块从字符换成了字节。语料里猫常出现，就会先学到 E7 + 8C，再学到 E78C + AB，猫变成 1 个 token；不常出现，就留着 2 到 3 个 token。",
+      code: "# 训练：和字符级一样数对、粘对，只是从字节出发" },
+    { rows: ["txt", "utf", "init", "byte", "after"], hi: [],
+      say: "GPT-2 用的就是字节级 BPE：词表 50257 个 = 256 个字节 + 50000 条合并各产生的 1 个 + 1 个特殊 token <|endoftext|>。GPT-2 在数对之前，先用一个正则把文本切成单词、数字、标点几段，合并不跨段；空格算进后面那个词里，所以词表文件里很多 token 前面带一个表示空格的 Ġ。",
+      code: "len(tokenizer)   # GPT-2：50257 = 256 + 50000 + 1" }
+  ];
+  makeTable({ P: "b-", key: "byte", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+</script>
+<script>
+(function () {
+  var TABS = [{"key": "overview", "p": "o", "title": "BPE 整体：训练合并表"}, {"key": "encode", "p": "e", "title": "BPE 编码一个新词"}, {"key": "byte", "p": "b", "title": "字节级 BPE"}], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  document.querySelectorAll(".gist").forEach(M);
+  fromHash();
+})();
+</script>
+</body>
+</html>

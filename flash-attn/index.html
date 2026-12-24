@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlashAttention 逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+
+
+  .tview .stage { overflow-x: auto; padding: 14px; }
+  .tview table { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+  .tview th { font-weight: 700; font-size: 14px; text-align: center; padding: 4px 2px 6px; vertical-align: bottom; }
+  .tview th .sub { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tview th.rowhead { width: 210px; }
+  .tview td.label { font-size: 14px; font-weight: 500; text-align: right; padding-right: 8px; line-height: 1.4; }
+  .tview td.label .sub { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .tview td.cell { border: 1px solid var(--line); border-radius: 8px; text-align: center; padding: 8px 6px; font-family: var(--font-code); font-size: 15px; line-height: 1.35; height: 58px; }
+  .tview td.cell.empty { border-style: dashed; }
+  .tview td.cell .sub { display: block; font-family: var(--font-body); font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tview td.cell.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  .tview td.cell.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); color: var(--bad); font-weight: 600; }
+  .tview td.cell.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .tview td.cell.cut .sub, .tview td.cell.ok .sub { color: inherit; font-weight: 500; }
+  .tview tr.new td { animation: fadein .45s; }
+  .tview .legend .sw.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border: 1px solid var(--warm); }
+  .tview .legend .sw.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); }
+  .tview .legend .sw.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); }
+  .tview .caption .say { font-size: 18px; line-height: 1.7; max-width: 44em; }
+  @media (prefers-reduced-motion: reduce) { .tview tr.new td { animation: none; } }
+  .caption .say .katex { font-size: 1.02em; }
+  .note dd .katex, .tview td .katex { font-size: 1em; }
+  .slot rect { stroke: var(--panel); stroke-width: 1.5; }
+  .slot.f rect { fill: var(--accent); } .slot.b rect { fill: var(--warm); } .slot.idle rect { fill: var(--bg); stroke: var(--line); stroke-dasharray: 3 3; }
+  .slot text { fill: #fff; font-family: var(--font-code); font-size: 11.5px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slot text { fill: #0f151b; } }
+  .sw.fwd { background: var(--accent); border-color: var(--accent); } .sw.bwd { background: var(--warm); border-color: var(--warm); } .sw.idle { background: var(--bg); border: 1.5px dashed var(--line); }
+  .mem { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); stroke-width: 1.5; }
+  .mem.hbm { fill: color-mix(in srgb, var(--warm) 10%, var(--panel)); stroke: var(--warm); }
+  .memlabel { fill: var(--muted); font-size: 13px; font-weight: 700; }
+  .sw.badline { background: var(--bad); border-color: var(--bad); }
+  .legend .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .legend .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .legend .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .legend .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 2px solid var(--accent); }
+  .legend .sw.fwd { background: var(--accent); border-color: var(--accent); } .legend .sw.bwd { background: var(--warm); border-color: var(--warm); }
+  .legend .sw.idle { background: var(--bg); border: 1.5px dashed var(--muted); } .legend .sw.badline { background: var(--bad); border-color: var(--bad); }
+
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">整体：分块算注意力</button>
+  <button class="tab" role="tab" id="tab-online" aria-selected="false">online softmax 逐步算</button>
+  <button class="tab" role="tab" id="tab-mem" aria-selected="false">显存和读写</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>FlashAttention：4 个 token，每块 2 个，N×N 的矩阵不写回显存</h1>
+  <p class="gist">本质上是，把 Q、K、V 切成小块搬进片上的小内存里算，每算完一块就更新每一行的最大值、分母和输出，整张 N×N 的注意力矩阵从头到尾不写回显存。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 560" role="group" aria-label="FlashAttention：4 个 token，每块 2 个，N×N 的矩阵不写回显存">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="s-view" hidden>
+  <h1>online softmax：一行分数分两块来，结果和一次算完一样</h1>
+  <p class="gist">本质上是，先用第一块的最大值算出分母和输出，第二块来了发现更大的最大值，就把之前的分母和输出乘 $e^{\text{旧最大值} - \text{新最大值}}$ 缩回去，再加上第二块的部分。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步算出的数</span><span><i class="sw ok"></i>和一次算完的结果一样</span></div>
+  <div class="stage"><table id="s-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="s-say"></p>
+    <p class="code" id="s-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="s-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="s-dots"></div>
+    <span class="count" id="s-count"></span>
+    <button class="arrow-btn next" id="s-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="m-view" hidden>
+  <h1>显存和读写：序列 4096、头维度 64、FP16、一个头</h1>
+  <p class="gist">本质上是，标准注意力把 N×N 的分数矩阵写进显存再读出来，FlashAttention 只把 N×d 的输出和每行两个数写回去，反向时再把分数重新算一遍。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步讲到的数</span><span><i class="sw ok"></i>FlashAttention 省下的地方</span></div>
+  <div class="stage"><table id="m-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="m-say"></p>
+    <p class="code" id="m-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="m-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="m-dots"></div>
+    <span class="count" id="m-count"></span>
+    <button class="arrow-btn next" id="m-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+/* 把 $…$ 和 $$…$$ 渲染成公式 */
+function M(el) { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); }
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    M(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+
+/* 表格页：每一步多出几行，cells 里的数逐步填进去 */
+function makeTable(cfg) {
+  var P = cfg.P, cur = 0;
+  function $(id) { return document.getElementById(P + id); }
+  var grid = $("grid");
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur], prev = cur > 0 ? cfg.steps[cur - 1].rows : [];
+    var hi = s.hi || [];
+    var h = "<thead><tr><th class=\"rowhead\"></th>";
+    cfg.cols.forEach(function (c) { h += "<th>" + c[0] + (c[1] ? "<span class=\"sub\">" + c[1] + "</span>" : "") + "</th>"; });
+    h += "</tr></thead><tbody>";
+    s.rows.forEach(function (key) {
+      var R = cfg.rows[key], isNew = prev.indexOf(key) < 0;
+      h += "<tr" + (isNew ? " class=\"new\"" : "") + "><td class=\"label\">" + R.label + (R.sub ? "<span class=\"sub\">" + R.sub + "</span>" : "") + "</td>";
+      cfg.cols.forEach(function (c, j) {
+        var x = R.cell(c, j, s);
+        if (x === null) { h += "<td class=\"cell empty\"></td>"; return; }
+        var k = x.k || (hi.indexOf(key) >= 0 ? "hi" : "");
+        h += "<td class=\"cell " + k + "\">" + x.v + (x.s ? "<span class=\"sub\">" + x.s + "</span>" : "") + "</td>";
+      });
+      h += "</tr>";
+    });
+    grid.innerHTML = h + "</tbody>";
+    M(grid);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var d = $("dots").children;
+    for (var k = 0; k < d.length; k++) { d[k].classList.toggle("now", k === cur); d[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+
+</script>
+<script>
+/* ===== 第 1 页：分块算注意力 ===== */
+(function () {
+  var E = function (r, c) { var a = []; for (var i = 0; i < r; i++) { var row = []; for (var j = 0; j < c; j++) row.push(""); a.push(row); } return a; };
+  function draw(A, root, s) {
+    A.mk("rect", { "class": "mem hbm", x: 10, y: 20, width: 560, height: 480, rx: 14 }, root);
+    A.mk("text", { "class": "memlabel", x: 26, y: 46 }, root, "HBM（显存）：大、慢");
+    A.mk("rect", { "class": "mem", x: 600, y: 20, width: 390, height: 480, rx: 14 }, root);
+    A.mk("text", { "class": "memlabel", x: 616, y: 46 }, root, "SRAM（片上内存）：小、快");
+    var qi = s.q, kj = s.k;
+    function hr(b) { return b === undefined ? [] : [2 * b, 2 * b + 1]; }
+    A.grid(root, 40, 64, E(4, 2), { cw: 30, title: "Q", rows: ["1", "2", "3", "4"], hiRows: hr(qi), id: "q" });
+    A.grid(root, 150, 64, E(4, 2), { cw: 30, title: "K", hiRows: hr(kj), id: "k" });
+    A.grid(root, 240, 64, E(4, 2), { cw: 30, title: "V", hiRows: hr(kj), id: "v" });
+    A.grid(root, 330, 64, E(4, 2), { cw: 30, title: "O", hiRows: s.writeO ? hr(qi) : [], id: "o" });
+    if (s.flash) {
+      A.grid(root, 430, 64, [[""], [""], [""], [""]], { cw: 30, title: "m", hiRows: s.writeO ? hr(qi) : [], id: "ml" });
+      A.grid(root, 470, 64, [[""], [""], [""], [""]], { cw: 30, title: "l", hiRows: s.writeO ? hr(qi) : [] });
+    }
+    if (s.std) {
+      var hiS = s.std >= 1, hiP = s.std >= 2;
+      A.grid(root, 40, 260, E(4, 4), { cw: 40, title: "S = QKᵀ（4 × 4）", hiAll: s.std === 1, id: "S" });
+      A.grid(root, 260, 260, E(4, 4), { cw: 40, title: "P = softmax(S)（4 × 4）", hiAll: s.std === 2, id: "P" });
+      if (s.std >= 1) A.label(root, 40, 440, "S 写进 HBM → 读出来算 softmax → P 写进 HBM → 读出来乘 V", "warm");
+    }
+    if (s.flash) {
+      var tiles = [];
+      for (var i = 0; i < 4; i++) { var r = []; for (var j = 0; j < 4; j++) r.push(""); tiles.push(r); }
+      (s.done || []).forEach(function (t) { for (var a = 0; a < 2; a++) for (var b = 0; b < 2; b++) tiles[2 * t[0] + a][2 * t[1] + b] = "✓"; });
+      var hc = [];
+      if (qi !== undefined && kj !== undefined && s.tile) for (var a2 = 0; a2 < 2; a2++) for (var b2 = 0; b2 < 2; b2++) hc.push([2 * qi + a2, 2 * kj + b2]);
+      A.grid(root, 640, 300, tiles, { cw: 40, title: "S 的 2 × 2 块：算过的打勾（只在 SRAM 里）", hiCells: hc, id: "tiles" });
+      if (kj !== undefined) {
+        A.grid(root, 640, 70, E(2, 2), { cw: 30, title: "K" + (kj + 1), hiAll: true });
+        A.grid(root, 720, 70, E(2, 2), { cw: 30, title: "V" + (kj + 1), hiAll: true });
+      }
+      if (qi !== undefined) {
+        A.grid(root, 800, 70, E(2, 2), { cw: 30, title: "Q" + (qi + 1) + "，O" + (qi + 1), hiAll: true });
+        A.grid(root, 900, 70, [[""], [""]], { cw: 30, title: "m，l", hiAll: true });
+      }
+      if (s.arrow) { A.arrow(root, "M572 120 H636"); A.label(root, 576, 112, "搬进", "", "start"); }
+      if (s.writeO) { A.arrow(root, "M636 200 H560", "warm"); A.label(root, 580, 222, "写回", "warm"); }
+    }
+    if (s.note) A.label(root, 20, 530, s.note, "warm");
+  }
+  var STEPS = [
+    { std: 0,
+      say: "这一页用 4 个 token、每块 2 个的小例子，对比标准注意力和 FlashAttention（Dao 等，2022）。$Q$、$K$、$V$ 都是 $N \\times d$，这里 $N = 4$。GPU 上有两种内存：HBM（就是常说的显存，A100 上 40–80 GB，带宽 1.5–2.0 TB/s）和 SRAM（片上内存，每个 SM 只有 192 KB，108 个 SM，带宽约 19 TB/s）。计算在 SRAM 里做，数据平时放在 HBM。",
+      code: "# A100：HBM 40–80 GB，1.5–2.0 TB/s；SRAM 192 KB × 108 个 SM，约 19 TB/s" },
+    { std: 1,
+      say: "标准注意力第一步：$S = QK^\\top$，得到 $N \\times N$ 的分数矩阵，整个写回 HBM。$N = 4$ 时只有 16 个数；$N = 4096$ 时，一个头就是 $4096^2 \\approx 1678$ 万个数。",
+      code: "S = Q @ K.T   # (N, N)，写回 HBM" },
+    { std: 2, note: "两个 N × N 的矩阵各写一次、读一次：注意力的时间主要花在搬数据上",
+      say: "第二步：把 $S$ 从 HBM 读出来，每行做 softmax 得到 $P$，再写回 HBM。第三步：读出 $P$ 乘 $V$ 得到 $O$。$S$ 和 $P$ 各在 HBM 里写一次、读一次，读写量随 $N^2$ 增长。注意力里的计算本身不多，时间主要花在这些读写上。",
+      code: "P = softmax(S, dim=-1)   # 读 S，写 P\nO = P @ V                # 读 P" },
+    { flash: true, k: 0, arrow: true,
+      say: "FlashAttention 换一种做法：把 $K$、$V$ 按行切成块（例子每块 2 个 token：$K_1$、$K_2$），$Q$ 也切成 $Q_1$、$Q_2$。按论文的 Algorithm 1，外层循环走 $K$、$V$ 的块：先把 $K_1$、$V_1$ 搬进 SRAM。HBM 里 $O$ 先全设成 0，每行的最大值 $m$ 设成 $-\\infty$，每行的分母 $l$ 设成 0。",
+      code: "for j in range(T_c):          # 外层：K_j, V_j 搬进 SRAM\n    load(K[j], V[j])" },
+    { flash: true, k: 0, q: 0, tile: true, done: [[0, 0]], arrow: true, writeO: true,
+      say: "内层循环走 $Q$ 的块：把 $Q_1$ 和它对应的 $O_1$、$m_1$、$l_1$ 搬进 SRAM，算出 $2 \\times 2$ 的小块 $S_{11} = Q_1K_1^\\top$。在 SRAM 里就地求这块每行的最大值、做 $e^{x}$、求和，更新 $m_1$、$l_1$，再更新 $O_1$，然后把 $O_1$、$m_1$、$l_1$ 写回 HBM。$S_{11}$ 本身用完就扔，不写回。",
+      code: "    for i in range(T_r):      # 内层：Q_i, O_i, m_i, l_i 搬进 SRAM\n        S_ij = Q[i] @ K[j].T  # 只是 (B_r, B_c) 的小块\n        # 更新 m_i, l_i, O_i，写回 HBM" },
+    { flash: true, k: 0, q: 1, tile: true, done: [[0, 0], [1, 0]], arrow: true, writeO: true,
+      say: "接着 $Q_2$ 和 $K_1$：算 $S_{21}$，更新第 3、4 行的 $m$、$l$、$O$，写回。到这里，每行的 $O$ 只用到了前 2 个 key，是“只看前半”的结果。",
+      code: "# i = 2, j = 1" },
+    { flash: true, k: 1, q: 0, tile: true, done: [[0, 0], [1, 0], [0, 1]], arrow: true, writeO: true,
+      say: "外层走到 $K_2$、$V_2$。$Q_1$ 再搬进来，算 $S_{12}$。这一块里可能出现比之前更大的分数，第 1、2 行的最大值要更新，之前算好的 $l$、$O$ 都是按旧最大值算的，要先乘 $e^{\\text{旧} m - \\text{新} m}$ 缩回去再加新的部分。“online softmax 逐步算”那一页用一行具体的数算这一步。",
+      code: "m_new = max(m_i, rowmax(S_ij))\nl_new = exp(m_i - m_new) * l_i + exp(m_tilde - m_new) * rowsum(P_tilde)" },
+    { flash: true, k: 1, q: 1, tile: true, done: [[0, 0], [1, 0], [0, 1], [1, 1]], arrow: true, writeO: true, note: "4 个小块都算过了，但 S 和 P 从没完整地出现在 HBM 里",
+      say: "最后 $Q_2$ 和 $K_2$。4 个小块都算过，HBM 里的 $O$ 就是最终结果，和标准注意力算出的完全一样（不是近似）。整个过程里 $N \\times N$ 的 $S$、$P$ 从没写进 HBM。论文给的 HBM 读写量：标准注意力 $\\Theta(Nd + N^2)$，FlashAttention $\\Theta(N^2 d^2 M^{-1})$，$M$ 是 SRAM 的大小；常见的 $d$ 是 64 或 128，$d^2$ 比 $M$ 小很多，读写少很多。",
+      code: "# 标准：Θ(Nd + N²) 次 HBM 读写\n# FlashAttention：Θ(N² d² / M)" },
+    { flash: true, done: [[0, 0], [1, 0], [0, 1], [1, 1]], note: "反向：用 O、m、l 把 S、P 一块一块重新算出来",
+      say: "反向传播要用到 $P$。标准注意力直接从 HBM 读存下的 $P$；FlashAttention 没存 $P$，只存了 $O$ 和每行的 $m$、$l$，反向时把 $Q$、$K$、$V$ 再一块一块搬进 SRAM，重新算出 $S$ 和 $P$。多算了一遍，但省掉了读写 $N \\times N$ 矩阵，整体还是更快，显存也从随 $N^2$ 增长变成随 $N$ 增长。",
+      code: "# 前向存 O, m, l；反向分块重新算 S, P" }
+  ];
+  var NOTES = {
+    q: n("Q", [["形状", "$N \\times d$，例子 $N = 4$。FlashAttention 把它按行切成 $Q_1$（第 1–2 行）、$Q_2$（第 3–4 行）。"]]),
+    k: n("K", [["形状", "$N \\times d$。切成 $K_1$、$K_2$。"]]), v: n("V", [["形状", "$N \\times d$。和 $K$ 一样切。"]]),
+    o: n("O", [["是什么", "注意力的输出，$N \\times d$。FlashAttention 每处理完一块就更新、写回一次。"]]),
+    ml: n("m 和 l", [["m", "每行到目前为止见过的最大分数，一开始是 $-\\infty$。"], ["l", "每行 softmax 的分母（按当前的 $m$ 算），一开始是 0。"]]),
+    S: n("S", [["是什么", "$QK^\\top$，$N \\times N$ 的分数矩阵。标准注意力把它整个写进 HBM。"]]),
+    P: n("P", [["是什么", "$S$ 每行做 softmax，也是 $N \\times N$。标准注意力存下来给反向用。"]]),
+    tiles: n("S 的小块", [["是什么", "$S_{ij} = Q_iK_j^\\top$，$B_r \\times B_c$ 大小，只在 SRAM 里算，用完就扔。"]])
+  };
+  makeView({ P: "o-", key: "overview", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hi", "这一步搬进来或写回的块"], ["ok", "S 里已经算过的块"], ["info", "点矩阵看说明"]] });
+})();
+
+/* ===== 第 2 页：online softmax ===== */
+(function () {
+  var S = [2, 1, 3, 0], V = [1, 2, 3, 4];
+  function f(v, d) { return fmt(v, d === undefined ? 3 : d); }
+  /* 块 1 */
+  var mt1 = Math.max(S[0], S[1]), p1 = [Math.exp(S[0] - mt1), Math.exp(S[1] - mt1)], lt1 = p1[0] + p1[1], pv1 = p1[0] * V[0] + p1[1] * V[1];
+  var m1 = mt1, l1 = lt1, O1 = pv1 / l1;
+  /* 块 2 */
+  var mt2 = Math.max(S[2], S[3]), p2 = [Math.exp(S[2] - mt2), Math.exp(S[3] - mt2)], lt2 = p2[0] + p2[1], pv2 = p2[0] * V[2] + p2[1] * V[3];
+  var m2 = Math.max(m1, mt2), a = Math.exp(m1 - m2), b = Math.exp(mt2 - m2), l2 = a * l1 + b * lt2, O2 = (l1 * a * O1 + b * pv2) / l2;
+  /* 一次算完 */
+  var md = Math.max.apply(null, S), pd = S.map(function (x) { return Math.exp(x - md); }), ld = pd.reduce(function (x, y) { return x + y; }, 0), Od = pd.reduce(function (acc, p, j) { return acc + p * V[j]; }, 0) / ld;
+  var COLS = [["块 1", "key 1、2"], ["块 2", "key 3、4"], ["一次算完", "4 个 key 一起"]];
+  function show(s, j) { return j <= s.col; }
+  var ROWS = {
+    s: { label: "分数 $s$ 和 $v$", sub: "$s = q \\cdot k$，例子 $d = 1$", cell: function (c, j, st) { return show(st, j) ? { v: ["$s = [2, 1]$", "$s = [3, 0]$", "$s = [2, 1, 3, 0]$"][j], s: ["$v = [1, 2]$", "$v = [3, 4]$", "$v = [1, 2, 3, 4]$"][j] } : null; } },
+    mt: { label: "这块的最大值 $\\tilde m$", cell: function (c, j, st) { return show(st, j) ? { v: f([mt1, mt2, md][j], 0) } : null; } },
+    pt: { label: "$e^{s - \\tilde m}$", cell: function (c, j, st) { return show(st, j) ? { v: "[" + ([p1, p2, pd][j]).map(function (x) { return f(x); }).join(", ") + "]" } : null; } },
+    lt: { label: "这块的和 $\\tilde l$", sub: "上一行加起来", cell: function (c, j, st) { return show(st, j) ? { v: f([lt1, lt2, ld][j]) } : null; } },
+    m: { label: "新的最大值 $m$", sub: "$\\max(\\text{旧} m, \\tilde m)$", cell: function (c, j, st) { return show(st, j) ? { v: f([m1, m2, md][j], 0), s: ["旧 $m = -\\infty$", "$\\max(2, 3)$", ""][j] } : null; } },
+    l: { label: "新的分母 $l$", sub: "$e^{\\text{旧}m - m}\\,\\text{旧}l + e^{\\tilde m - m}\\,\\tilde l$", cell: function (c, j, st) { return show(st, j) ? { v: f([l1, l2, ld][j]), s: ["$0 + 1 \\times " + f(lt1) + "$", "$" + f(a) + " \\times " + f(l1) + " + 1 \\times " + f(lt2) + "$", ""][j], k: j >= 1 && st.col >= 2 ? "ok" : "" } : null; } },
+    o: { label: "新的输出 $O$", sub: "旧的缩回去，加上这块的，再除以 $l$", cell: function (c, j, st) { return show(st, j) ? { v: f([O1, O2, Od][j]), s: ["$" + f(pv1) + " \\div " + f(l1) + "$", "$(" + f(l1) + " \\times " + f(a) + " \\times " + f(O1) + " + " + f(pv2) + ") \\div " + f(l2) + "$", "$" + f(Od * ld) + " \\div " + f(ld) + "$"][j], k: j >= 1 && st.col >= 2 ? "ok" : "" } : null; } }
+  };
+  var STEPS = [
+    { rows: ["s"], col: 1, hi: ["s"],
+      say: "看注意力里的一行：一个 query 对 4 个 key 的分数是 $s = [2, 1, 3, 0]$，4 个 value 是 $v = [1, 2, 3, 4]$（例子 $d = 1$，每个 value 是一个数）。FlashAttention 一次只拿 2 个 key：块 1 是分数 $[2, 1]$，块 2 是分数 $[3, 0]$。要算的输出是 $O = \\sum_j \\text{softmax}(s)_j \\, v_j$。",
+      code: "s = [2, 1, 3, 0]; v = [1, 2, 3, 4]   # 分成两块，每块 2 个" },
+    { rows: ["s", "mt", "pt", "lt"], col: 0, hi: ["mt", "pt", "lt"],
+      say: "块 1：这块的最大值 $\\tilde m = 2$。每个分数减去它再取 $e^x$：$[e^0, e^{-1}] = [1, 0.368]$，加起来 $\\tilde l = 1.368$。减最大值是为了 $e^x$ 不溢出，和“交叉熵怎么算”里的做法一样。",
+      code: "m_tilde = rowmax(S_ij); P_tilde = exp(S_ij - m_tilde); l_tilde = rowsum(P_tilde)" },
+    { rows: ["s", "mt", "pt", "lt", "m", "l", "o"], col: 0, hi: ["m", "l", "o"],
+      say: "块 1 结束时：$m = 2$，$l = 1.368$，$O = (1 \\times 1 + 0.368 \\times 2) \\div 1.368 = 1.736 \\div 1.368 = 1.269$。这是“只看前 2 个 key”时的正确输出，但还不是最终结果。",
+      code: "O_i = (P_tilde @ V_j) / l_new   # 块 1：1.736 / 1.368" },
+    { rows: ["s", "mt", "pt", "lt"], col: 1, hi: ["mt", "pt", "lt"],
+      say: "块 2：这块的最大值 $\\tilde m = 3$，$e^{s - 3} = [e^0, e^{-3}] = [1, 0.050]$，$\\tilde l = 1.050$。注意 $3$ 比块 1 的最大值 $2$ 大：块 1 的 $l$ 和 $O$ 是按最大值 2 算的，和块 2 的数“单位”不一样，不能直接相加。",
+      code: "# 块 2：m_tilde = 3 > 旧 m = 2" },
+    { rows: ["s", "mt", "pt", "lt", "m", "l"], col: 1, hi: ["m", "l"],
+      say: "新的最大值 $m = \\max(2, 3) = 3$。把旧分母换到新的最大值上：块 1 的每一项是 $e^{s - 2}$，乘 $e^{2 - 3}$ 就变成 $e^{s - 3}$，所以旧 $l$ 乘 $e^{2-3} = 0.368$。新分母 $l = 0.368 \\times 1.368 + 1 \\times 1.050 = 1.553$。",
+      code: "m_new = max(m_i, m_tilde)\nl_new = exp(m_i - m_new) * l_i + exp(m_tilde - m_new) * l_tilde" },
+    { rows: ["s", "mt", "pt", "lt", "m", "l", "o"], col: 1, hi: ["o"],
+      say: "输出也一样换：旧的 $O = 1.269$ 是除过旧 $l$ 的，先乘回旧 $l$ 得到分子 $1.736$，再乘 $0.368$ 换到新最大值上，得到 $0.639$；加上块 2 的分子 $1 \\times 3 + 0.050 \\times 4 = 3.199$；最后除以新的 $l$：$O = (0.639 + 3.199) \\div 1.553 = 2.471$。这一行就是论文 Algorithm 1 第 12 行的式子。",
+      code: "O_i = (l_i * exp(m_i - m_new) * O_i + exp(m_tilde - m_new) * P_tilde @ V_j) / l_new" },
+    { rows: ["s", "mt", "pt", "lt", "m", "l", "o"], col: 2, hi: [],
+      say: "对照一次算完 4 个 key：最大值 3，$e^{s-3} = [0.368, 0.135, 1, 0.050]$，分母 $1.553$，输出 $(0.368 + 0.271 + 3 + 0.199) \\div 1.553 = 2.471$。分两块算的 $l$ 和 $O$ 和一次算完的完全一样：online softmax 不是近似，只是换了计算顺序，代价是每来一块多做一次“乘 $e^{\\text{旧}m - \\text{新}m}$”。",
+      code: "# 分块结果 == 一次算完的结果" }
+  ];
+  makeTable({ P: "s-", key: "online", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+/* ===== 第 3 页：显存和读写 ===== */
+(function () {
+  var COLS = [["标准注意力", ""], ["FlashAttention", ""]];
+  var ROWS = {
+    w: { label: "写回 HBM 的中间结果", cell: function (c, j) { return j === 0 ? { v: "$S$ 和 $P$", s: "各 $N \\times N$" } : { v: "只有 $O$、$m$、$l$", s: "$N \\times d$ 和每行 2 个数", k: "ok" }; } },
+    size: { label: "这些中间结果多大", sub: "$N = 4096$，$d = 64$，一个头", cell: function (c, j) { return j === 0 ? { v: "各 32 MiB", s: "$S$、$P$ 各 $4096^2 \\times 2$ 字节（FP16）" } : { v: "0.53 MiB", s: "$O$：$4096 \\times 64 \\times 2$ 字节 = 0.5 MiB；$m$、$l$ 各 $4096 \\times 4$ 字节（FP32）", k: "ok" }; } },
+    io: { label: "HBM 读写量", sub: "论文给的量级", cell: function (c, j) { return j === 0 ? { v: "$\\Theta(Nd + N^2)$" } : { v: "$\\Theta(N^2 d^2 / M)$", s: "$M$：SRAM 大小", k: "ok" }; } },
+    grow: { label: "注意力的显存随 $N$", cell: function (c, j) { return j === 0 ? { v: "随 $N^2$ 增长" } : { v: "随 $N$ 增长", k: "ok" }; } },
+    bwd: { label: "反向怎么拿到 $P$", cell: function (c, j) { return j === 0 ? { v: "从 HBM 读存下的 $P$" } : { v: "分块重新算 $S$、$P$", s: "多算一遍，少读写很多" }; } },
+    res: { label: "结果", cell: function (c, j) { return { v: "精确", s: j === 1 ? "和标准注意力一样，不是近似" : "" }; } }
+  };
+  var STEPS = [
+    { rows: ["w", "size"], hi: ["size"],
+      say: "取一个常见的规模：序列长 $N = 4096$，头维度 $d = 64$，FP16。标准注意力存下的 $P$ 有 $4096^2 = 16{,}777{,}216$ 个数，每个 2 字节，$32$ MiB——这只是一个头、一条序列。32 个头、批大小 8 就是 $32 \\times 32 \\times 8 = 8192$ MiB = 8 GiB。FlashAttention 写回的 $O$ 是 $4096 \\times 64 \\times 2$ 字节 $= 0.5$ MiB，加上每行的 $m$、$l$。",
+      code: "4096 * 4096 * 2 / 2**20   # 32.0 MiB\n4096 * 64 * 2 / 2**20     # 0.5 MiB" },
+    { rows: ["w", "size", "io", "grow"], hi: ["io", "grow"],
+      say: "读写量：标准注意力 $\\Theta(Nd + N^2)$，$N^2$ 那一项来自写、读 $S$ 和 $P$；FlashAttention 是 $\\Theta(N^2 d^2 / M)$。论文的分析是：$d$ 在 64 到 128 之间、$M$ 约 100 KB 时，$d^2$ 比 $M$ 小很多倍，所以读写少很多倍。注意力这部分的显存也从随 $N^2$ 增长变成随 $N$ 增长，长序列才训得动。",
+      code: "# 标准：Θ(Nd + N²)\n# FlashAttention：Θ(N² d² M⁻¹)" },
+    { rows: ["w", "size", "io", "grow", "bwd", "res"], hi: ["bwd", "res"],
+      say: "代价是反向时多算一遍：$S$、$P$ 要用 $Q$、$K$、$V$ 和存下的 $m$、$l$ 分块重新算。计算多了，但 HBM 读写少了，而注意力的时间主要花在读写上，所以整体更快。结果和标准注意力完全一样。PyTorch 的 scaled_dot_product_attention 在条件满足时会自动用 FlashAttention 的实现。",
+      code: "out = torch.nn.functional.scaled_dot_product_attention(q, k, v, is_causal=True)" }
+  ];
+  makeTable({ P: "m-", key: "mem", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+</script>
+<script>
+(function () {
+  var TABS = [{"key": "overview", "p": "o", "title": "FlashAttention 整体：分块算注意力"}, {"key": "online", "p": "s", "title": "FlashAttention：online softmax"}, {"key": "mem", "p": "m", "title": "FlashAttention：显存和读写"}], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  document.querySelectorAll(".gist").forEach(M);
+  fromHash();
+})();
+</script>
+</body>
+</html>

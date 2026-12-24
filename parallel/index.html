@@ -1,0 +1,868 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>分布式训练逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+
+
+  .tview .stage { overflow-x: auto; padding: 14px; }
+  .tview table { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+  .tview th { font-weight: 700; font-size: 14px; text-align: center; padding: 4px 2px 6px; vertical-align: bottom; }
+  .tview th .sub { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tview th.rowhead { width: 210px; }
+  .tview td.label { font-size: 14px; font-weight: 500; text-align: right; padding-right: 8px; line-height: 1.4; }
+  .tview td.label .sub { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .tview td.cell { border: 1px solid var(--line); border-radius: 8px; text-align: center; padding: 8px 6px; font-family: var(--font-code); font-size: 15px; line-height: 1.35; height: 58px; }
+  .tview td.cell.empty { border-style: dashed; }
+  .tview td.cell .sub { display: block; font-family: var(--font-body); font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tview td.cell.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  .tview td.cell.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); color: var(--bad); font-weight: 600; }
+  .tview td.cell.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .tview td.cell.cut .sub, .tview td.cell.ok .sub { color: inherit; font-weight: 500; }
+  .tview tr.new td { animation: fadein .45s; }
+  .tview .legend .sw.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border: 1px solid var(--warm); }
+  .tview .legend .sw.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); }
+  .tview .legend .sw.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); }
+  .tview .caption .say { font-size: 18px; line-height: 1.7; max-width: 44em; }
+  @media (prefers-reduced-motion: reduce) { .tview tr.new td { animation: none; } }
+  .caption .say .katex { font-size: 1.02em; }
+  .note dd .katex, .tview td .katex { font-size: 1em; }
+  .slot rect { stroke: var(--panel); stroke-width: 1.5; }
+  .slot.f rect { fill: var(--accent); } .slot.b rect { fill: var(--warm); } .slot.idle rect { fill: var(--bg); stroke: var(--line); stroke-dasharray: 3 3; }
+  .slot text { fill: #fff; font-family: var(--font-code); font-size: 11.5px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slot text { fill: #0f151b; } }
+  .sw.fwd { background: var(--accent); border-color: var(--accent); } .sw.bwd { background: var(--warm); border-color: var(--warm); } .sw.idle { background: var(--bg); border: 1.5px dashed var(--line); }
+  .mem { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); stroke-width: 1.5; }
+  .mem.hbm { fill: color-mix(in srgb, var(--warm) 10%, var(--panel)); stroke: var(--warm); }
+  .memlabel { fill: var(--muted); font-size: 13px; font-weight: 700; }
+  .sw.badline { background: var(--bad); border-color: var(--bad); }
+  .legend .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .legend .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .legend .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .legend .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 2px solid var(--accent); }
+  .legend .sw.fwd { background: var(--accent); border-color: var(--accent); } .legend .sw.bwd { background: var(--warm); border-color: var(--warm); }
+  .legend .sw.idle { background: var(--bg); border: 1.5px dashed var(--muted); } .legend .sw.badline { background: var(--bad); border-color: var(--bad); }
+
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-dp" aria-selected="true">整体：数据并行</button>
+  <button class="tab" role="tab" id="tab-zero" aria-selected="false">ZeRO 省显存</button>
+  <button class="tab" role="tab" id="tab-tp" aria-selected="false">张量并行</button>
+  <button class="tab" role="tab" id="tab-pp" aria-selected="false">流水线并行</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>数据并行：4 张卡各算一份数据，梯度求平均</h1>
+  <p class="gist">本质上是，每张卡放一份完整的模型，把一批数据分成几份各算各的梯度，再把几张卡的梯度求平均，每张卡用同一个平均梯度更新，所以几份模型一直一模一样。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 560" role="group" aria-label="数据并行：4 张卡各算一份数据，梯度求平均">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="z-view" hidden>
+  <h1>ZeRO：把优化器状态、梯度、参数切成 64 份，每张卡只存一份</h1>
+  <p class="gist">本质上是，数据并行里 64 张卡存着 64 份一模一样的优化器状态、梯度和参数，ZeRO 把它们切成 64 份，每张卡只存自己那 1 份，要用别人那份时再临时传过来。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步切开的部分</span><span><i class="sw ok"></i>每张卡合计</span></div>
+  <div class="stage"><table id="z-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="z-say"></p>
+    <p class="code" id="z-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="z-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="z-dots"></div>
+    <span class="count" id="z-count"></span>
+    <button class="arrow-btn next" id="z-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="t-view" hidden>
+  <h1>张量并行：一个 MLP 的两个矩阵切给 2 张卡</h1>
+  <p class="gist">本质上是，把第一个矩阵按列切、第二个矩阵按行切，两张卡各算一半，最后把两张卡的结果加起来，就等于一张卡算整个 MLP 的结果。</p>
+  <div class="legend" id="t-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="t-diagram" viewBox="0 0 1000 680" role="group" aria-label="张量并行：一个 MLP 的两个矩阵切给 2 张卡">
+      <defs><marker id="t-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="t-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="t-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="t-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="t-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="t-noteTitle"></h2>
+      <button class="note-close" id="t-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="t-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="t-say"></p>
+    <p class="code" id="t-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="t-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="t-dots"></div>
+    <span class="count" id="t-count"></span>
+    <button class="arrow-btn next" id="t-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="p-view" hidden>
+  <h1>流水线并行：16 层切成 4 段，一批切成 8 个小批</h1>
+  <p class="gist">本质上是，把模型按层切成几段放在几张卡上，一批数据切成几个小批像流水线一样一个接一个往下传，卡在开头和结尾等上游、下游的时间就是空泡。</p>
+  <div class="legend" id="p-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="p-diagram" viewBox="0 0 1000 600" role="group" aria-label="流水线并行：16 层切成 4 段，一批切成 8 个小批">
+      <defs><marker id="p-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="p-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="p-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="p-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="p-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="p-noteTitle"></h2>
+      <button class="note-close" id="p-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="p-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="p-say"></p>
+    <p class="code" id="p-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="p-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="p-dots"></div>
+    <span class="count" id="p-count"></span>
+    <button class="arrow-btn next" id="p-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+/* 把 $…$ 和 $$…$$ 渲染成公式 */
+function M(el) { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); }
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    M(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+
+/* 表格页：每一步多出几行，cells 里的数逐步填进去 */
+function makeTable(cfg) {
+  var P = cfg.P, cur = 0;
+  function $(id) { return document.getElementById(P + id); }
+  var grid = $("grid");
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur], prev = cur > 0 ? cfg.steps[cur - 1].rows : [];
+    var hi = s.hi || [];
+    var h = "<thead><tr><th class=\"rowhead\"></th>";
+    cfg.cols.forEach(function (c) { h += "<th>" + c[0] + (c[1] ? "<span class=\"sub\">" + c[1] + "</span>" : "") + "</th>"; });
+    h += "</tr></thead><tbody>";
+    s.rows.forEach(function (key) {
+      var R = cfg.rows[key], isNew = prev.indexOf(key) < 0;
+      h += "<tr" + (isNew ? " class=\"new\"" : "") + "><td class=\"label\">" + R.label + (R.sub ? "<span class=\"sub\">" + R.sub + "</span>" : "") + "</td>";
+      cfg.cols.forEach(function (c, j) {
+        var x = R.cell(c, j, s);
+        if (x === null) { h += "<td class=\"cell empty\"></td>"; return; }
+        var k = x.k || (hi.indexOf(key) >= 0 ? "hi" : "");
+        h += "<td class=\"cell " + k + "\">" + x.v + (x.s ? "<span class=\"sub\">" + x.s + "</span>" : "") + "</td>";
+      });
+      h += "</tr>";
+    });
+    grid.innerHTML = h + "</tbody>";
+    M(grid);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var d = $("dots").children;
+    for (var k = 0; k < d.length; k++) { d[k].classList.toggle("now", k === cur); d[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+
+</script>
+<script>
+/* ===== 第 1 页：数据并行 ===== */
+(function () {
+  var GX = [30, 270, 510, 750], GW = 220, G = [0.4, 0.2, -0.2, 0.6], AVG = 0.25;
+  function draw(A, root, s) {
+    var st = s.stage;
+    var S = { on: ["g0", "g1", "g2", "g3"], hot: s.hot || [] };
+    if (st >= 1) {
+      A.mk("text", { "class": "colhead", x: 30, y: 30 }, root, "这一批：16 条样本（编号 1–16）");
+      for (var i = 0; i < 16; i++) A.chip(root, 30 + i * 58, 42, (i + 1) + "", st >= 3 ? "" : "found");
+    }
+    GX.forEach(function (x, k) {
+      A.box(root, S, "g" + k, x, 100, GW, 60, "卡 " + (k + 1), st >= 2 ? "完整模型 + 优化器状态" : "", { cn: true, proc: true });
+      if (st >= 3) {
+        for (var j = 0; j < 4; j++) A.chip(root, x + j * 55, 176, (k * 4 + j + 1) + "", "found");
+      }
+      if (st >= 4) numRow(A, root, x + 80, 222, 90, "梯度", [G[k]], { dig: 2, hi: st === 4, id: "grad" });
+      if (st >= 5) {
+        A.arrow(root, "M" + (x + 125) + " 254 V292");
+        numRow(A, root, x + 80, 352, 90, "平均梯度", [AVG], { dig: 2, hi: st === 5, id: "avg" });
+        A.arrow(root, "M" + (x + 125) + " 330 V348");
+      }
+      if (st >= 7) numRow(A, root, x + 80, 420, 90, "w 更新后", [0.9975], { dig: 4, hi: true, id: "upd" });
+    });
+    if (st >= 5) A.box(root, { on: ["ar"], hot: st === 5 || st === 6 ? ["ar"] : [] }, "ar", 30, 294, 940, 36, "all-reduce：4 张卡的梯度加起来除以 4，每张卡都拿到结果", null, { cn: true });
+    if (st >= 8) A.label(root, 30, 500, "问题：每张卡都存着一整份模型和优化器状态，7.5B 参数要 120 GB，一张 80 GB 的卡放不下", "warm");
+  }
+  var STEPS = [
+    { stage: 1, say: "这一页跟着一批 16 条样本、4 张卡走一遍数据并行（DP）的一步训练。数据并行要解决的问题是：一张卡一步只能算有限的样本，想一步多算，就多加几张卡。",
+      code: "torchrun --nproc_per_node=4 train.py   # 4 个进程，每个进程用一张卡" },
+    { stage: 2, hot: ["g0", "g1", "g2", "g3"],
+      say: "每张卡上放一份完整的模型和一份完整的优化器状态。开始训练时 4 份参数一模一样（从同一个初始化、同一个检查点加载）。",
+      code: "model = DDP(model.to(rank), device_ids=[rank])   # 每个进程一份完整模型" },
+    { stage: 3,
+      say: "这一批 16 条样本分成 4 份：卡 1 拿样本 1–4，卡 2 拿样本 5–8，卡 3 拿样本 9–12，卡 4 拿样本 13–16。4 张卡同时各算各的。",
+      code: "sampler = DistributedSampler(dataset)   # 每张卡拿到不同的样本" },
+    { stage: 4,
+      say: "每张卡用自己的 4 条样本前向、反向，得到自己的梯度。看同一个参数 $w$：卡 1 算出的梯度是 $0.4$，卡 2 是 $0.2$，卡 3 是 $-0.2$，卡 4 是 $0.6$。4 张卡的数据不一样，梯度也不一样。",
+      code: "loss = model(batch).loss; loss.backward()   # 各自算梯度" },
+    { stage: 5, hot: [],
+      say: "all-reduce 把 4 张卡的梯度加起来再除以 4，每张卡都拿到同一个结果：$(0.4 + 0.2 - 0.2 + 0.6) \\div 4 = 0.25$。每张卡的损失是 4 条样本的平均、4 张卡样本数一样，所以这个平均梯度等于一张卡直接算 16 条样本得到的梯度。",
+      code: "# DDP 在 backward 里自动做：dist.all_reduce(grad); grad /= world_size" },
+    { stage: 6,
+      say: "all-reduce 常用环形（ring）实现，分两半：先做 reduce-scatter，梯度切成 4 段，每张卡负责把其中 1 段在 4 张卡上加起来；再做 all-gather，每张卡把自己那段的结果发给其他卡。模型有 $\\Psi$ 个参数时，每张卡发出和收到的数据量都约是 $2\\Psi$ 个数，和卡数几乎无关。",
+      code: "# all-reduce = reduce-scatter（Ψ 个数）+ all-gather（Ψ 个数）" },
+    { stage: 7,
+      say: "每张卡的优化器用同一个平均梯度更新自己那份参数。比如设 $w = 1.0$、学习率 $0.01$、用 SGD：$w = 1.0 - 0.01 \\times 0.25 = 0.9975$，4 张卡算出同一个数。4 份参数更新前一样、用的梯度一样，更新后还是一样，不用再同步参数。",
+      code: "optimizer.step()   # 每张卡各自更新，结果相同" },
+    { stage: 8,
+      say: "数据并行的问题：每张卡都存一整份参数、梯度、优化器状态。混合精度加 Adam，每个参数 16 字节，7.5B 参数就是 $7.5\\times10^9 \\times 16 = 120$ GB，放不进一张 80 GB 的卡。ZeRO 那一页讲怎么把它们切开。",
+      code: "# 每张卡：2Ψ（参数）+ 2Ψ（梯度）+ 12Ψ（优化器状态）= 16Ψ 字节" }
+  ];
+  var NOTES = {
+    g0: n("卡", [["存什么", "一份完整的模型参数、梯度和优化器状态。"], ["算什么", "自己那份样本的前向和反向。"]]),
+    g1: n("卡", [["存什么", "一份完整的模型参数、梯度和优化器状态。"]]), g2: n("卡", [["存什么", "一份完整的模型参数、梯度和优化器状态。"]]), g3: n("卡", [["存什么", "一份完整的模型参数、梯度和优化器状态。"]]),
+    grad: n("各卡的梯度", [["是什么", "这张卡只用自己 4 条样本算出的梯度。例子只看一个参数 $w$。"]]),
+    ar: n("all-reduce", [["做什么", "所有卡的同一块数据加起来（DDP 里再除以卡数），结果发回每张卡。"], ["通信量", "环形实现时每张卡约 $2\\Psi$ 个数：reduce-scatter $\\Psi$ + all-gather $\\Psi$。"]]),
+    avg: n("平均梯度", [["是什么", "4 张卡梯度的平均，等于 16 条样本一起算的梯度。"], ["例子", "$(0.4 + 0.2 - 0.2 + 0.6) \\div 4 = 0.25$。"]]),
+    upd: n("更新后的参数", [["例子", "SGD、学习率 0.01：$1.0 - 0.01 \\times 0.25 = 0.9975$。实际多用 AdamW，4 张卡的结果同样一样。"]])
+  };
+  makeView({ P: "o-", key: "dp", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hot", "这一步讲到的部分"], ["hi", "这一步算出的数"], ["info", "点框或数看说明"]] });
+})();
+
+/* ===== 第 2 页：ZeRO ===== */
+(function () {
+  var PSI = 7.5, N = 64;   /* 7.5B 参数，64 张卡；1B 个 × 1 字节 = 1 GB */
+  var COLS = [["普通数据并行", "不切"], ["ZeRO-1", "切优化器状态"], ["ZeRO-2", "再切梯度"], ["ZeRO-3", "再切参数"]];
+  function gb(v) { return v >= 100 ? v.toFixed(0) : v >= 10 ? v.toFixed(1) : v.toFixed(2); }
+  var PARAM = [2 * PSI, 2 * PSI, 2 * PSI, 2 * PSI / N], GRAD = [2 * PSI, 2 * PSI, 2 * PSI / N, 2 * PSI / N], OPT = [12 * PSI, 12 * PSI / N, 12 * PSI / N, 12 * PSI / N];
+  var FORM = { p: ["$2\\Psi$", "$2\\Psi$", "$2\\Psi$", "$2\\Psi / 64$"], g: ["$2\\Psi$", "$2\\Psi$", "$2\\Psi / 64$", "$2\\Psi / 64$"], o: ["$12\\Psi$", "$12\\Psi / 64$", "$12\\Psi / 64$", "$12\\Psi / 64$"] };
+  function cut(j, from) { return j >= from; }
+  var ROWS = {
+    p: { label: "FP16 参数", sub: "每个参数 2 字节", cell: function (c, j, s) { return j > s.col ? null : { v: gb(PARAM[j]) + " GB", s: FORM.p[j], k: s.hiCut === "p" && j === 3 ? "hi" : "" }; } },
+    g: { label: "FP16 梯度", sub: "每个参数 2 字节", cell: function (c, j, s) { return j > s.col ? null : { v: gb(GRAD[j]) + " GB", s: FORM.g[j], k: s.hiCut === "g" && j === 2 ? "hi" : "" }; } },
+    o: { label: "优化器状态", sub: "FP32 参数 + m + v，各 4 字节", cell: function (c, j, s) { return j > s.col ? null : { v: gb(OPT[j]) + " GB", s: FORM.o[j], k: s.hiCut === "o" && j === 1 ? "hi" : "" }; } },
+    t: { label: "每张卡合计", cell: function (c, j, s) { return j > s.col ? null : { v: gb(PARAM[j] + GRAD[j] + OPT[j]) + " GB", s: ["$16\\Psi$", "$4\\Psi + 12\\Psi/64$", "$2\\Psi + 14\\Psi/64$", "$16\\Psi/64$"][j], k: "ok" }; } },
+    c: { label: "每步通信量", sub: "和普通数据并行比", cell: function (c, j, s) { return j > s.col ? null : { v: ["$2\\Psi$", "$2\\Psi$", "$2\\Psi$", "$3\\Psi$"][j], s: ["all-reduce", "一样", "一样", "1.5 倍"][j] }; } }
+  };
+  var STEPS = [
+    { rows: ["p", "g", "o", "t"], col: 0,
+      say: "例子用 ZeRO 论文（Rajbhandari 等，2020）里的设定：模型有 $\\Psi = 7.5$B 个参数，64 张卡做数据并行，混合精度加 Adam。每张卡存：FP16 参数 $2\\Psi$ 字节，FP16 梯度 $2\\Psi$ 字节，优化器状态 $12\\Psi$ 字节（FP32 参数、一阶动量 $m$、二阶动量 $v$ 各 $4\\Psi$）。合计 $16\\Psi = 120$ GB。64 张卡存了 64 份一模一样的东西。",
+      code: "# 2Ψ + 2Ψ + 12Ψ = 16Ψ 字节，Ψ = 7.5e9 → 120 GB" },
+    { rows: ["p", "g", "o", "t"], col: 1, hiCut: "o",
+      say: "ZeRO-1：把优化器状态切成 64 份，卡 $i$ 只存第 $i$ 份参数对应的 FP32 参数、$m$、$v$，也只负责更新这 $1/64$ 的参数；更新完，用 all-gather 把新参数发给所有卡。优化器状态从 90 GB 变成 $90 / 64 = 1.41$ GB，合计 31.4 GB。",
+      code: "# 每张卡：4Ψ + 12Ψ/64 = 30 + 1.41 = 31.4 GB" },
+    { rows: ["p", "g", "o", "t"], col: 2, hiCut: "g",
+      say: "ZeRO-2：梯度也切。普通数据并行用 all-reduce 让每张卡拿到全部平均梯度；但卡 $i$ 只更新第 $i$ 份参数，只需要第 $i$ 份梯度。所以换成 reduce-scatter：加起来以后每张卡只留自己那份，别的扔掉。梯度从 15 GB 变成 0.23 GB，合计 16.6 GB。",
+      code: "# 每张卡：2Ψ + 14Ψ/64 = 15 + 1.64 = 16.6 GB" },
+    { rows: ["p", "g", "o", "t"], col: 3, hiCut: "p",
+      say: "ZeRO-3：参数也切，每张卡平时只存 $1/64$ 的参数。算到某一层的前向或反向时，先用 all-gather 把这一层的完整参数从 64 张卡收齐，算完就扔掉。合计 $120 / 64 = 1.88$ GB。论文图 1 和表 1 里，这四列是 120 GB、31.4 GB、16.6 GB、1.88 GB。",
+      code: "# 每张卡：16Ψ/64 = 1.88 GB" },
+    { rows: ["p", "g", "o", "t", "c"], col: 3,
+      say: "代价是通信。普通数据并行每步一次 all-reduce，每张卡约 $2\\Psi$ 个数。ZeRO-1 和 ZeRO-2 把 all-reduce 拆成 reduce-scatter（$\\Psi$）和更新后参数的 all-gather（$\\Psi$），一共还是 $2\\Psi$，不多花。ZeRO-3 前向、反向各要 all-gather 一遍参数，再加 reduce-scatter 梯度，一共 $3\\Psi$，是 1.5 倍。显存里还有激活值，这张表没算。",
+      code: "# DeepSpeed：\"zero_optimization\": {\"stage\": 1 / 2 / 3}\n# PyTorch FSDP 的 FULL_SHARD 对应 ZeRO-3" }
+  ];
+  makeTable({ P: "z-", key: "zero", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+/* ===== 第 3 页：张量并行 ===== */
+(function () {
+  var X = [[1, 2]];
+  var AM = [[1, -1, 1, 0], [1, 1, -1, 1]];
+  var BM = [[1, 0], [0, 1], [1, 1], [-1, 2]];
+  function mm(a, b) { return a.map(function (r) { return b[0].map(function (_, j) { return r.reduce(function (s, v, k) { return s + v * b[k][j]; }, 0); }); }); }
+  function relu(a) { return a.map(function (r) { return r.map(function (v) { return Math.max(0, v); }); }); }
+  function cols(a, i, j) { return a.map(function (r) { return r.slice(i, j); }); }
+  var XA = mm(X, AM), Y = relu(XA), Z = mm(Y, BM);
+  var A1 = cols(AM, 0, 2), A2 = cols(AM, 2, 4), B1 = BM.slice(0, 2), B2 = BM.slice(2, 4);
+  var Y1 = relu(mm(X, A1)), Y2 = relu(mm(X, A2)), Z1 = mm(Y1, B1), Z2 = mm(Y2, B2);
+  var CW = 44;
+  function g(A, root, x, y, M, title, o) { o = o || {}; o.cw = CW; o.dig = 0; o.title = title; return A.grid(root, x, y, M, o); }
+  function draw(A, root, s) {
+    A.mk("text", { "class": "colhead", x: 20, y: 22 }, root, "一张卡算整个 MLP（例子把 GeLU 换成 ReLU）");
+    g(A, root, 20, 34, X, "X");
+    var ag = g(A, root, 150, 34, AM, "A");
+    if (s.split >= 1 && !s.wrong) {
+      A.mk("rect", { "class": "region src", x: 150, y: 56, width: 2 * CW, height: 56, rx: 4 }, root);
+      A.mk("rect", { "class": "region tgt", x: 150 + 2 * CW, y: 56, width: 2 * CW, height: 56, rx: 4 }, root);
+    }
+    if (s.wrong) {
+      A.mk("rect", { "class": "region src", x: 150, y: 56, width: 4 * CW, height: 28, rx: 4 }, root);
+      A.mk("rect", { "class": "region tgt", x: 150, y: 84, width: 4 * CW, height: 28, rx: 4 }, root);
+    }
+    g(A, root, 380, 34, XA, "XA");
+    g(A, root, 600, 34, Y, "Y = ReLU(XA)", { hiRow: s.wrong ? 0 : undefined });
+    var bg = g(A, root, 150, 140, BM, "B");
+    if (s.split >= 2 && !s.wrong) {
+      A.mk("rect", { "class": "region src", x: 150, y: 162, width: 2 * CW, height: 56, rx: 4 }, root);
+      A.mk("rect", { "class": "region tgt", x: 150, y: 218, width: 2 * CW, height: 56, rx: 4 }, root);
+    }
+    g(A, root, 380, 140, Z, "Z = YB", { hiRow: s.split >= 4 && !s.wrong ? 0 : undefined });
+    if (s.split >= 1 && !s.wrong) {
+      [[20, "卡 1", A1, Y1, B1, Z1, "src"], [520, "卡 2", A2, Y2, B2, Z2, "tgt"]].forEach(function (c, k) {
+        var x = c[0];
+        A.box(root, { on: ["card" + k], hot: [] }, "card" + k, x, 320, 460, 34, c[1] + (k === 0 ? "：A 的第 1–2 列，B 的第 1–2 行" : "：A 的第 3–4 列，B 的第 3–4 行"), null, { cn: true });
+        g(A, root, x + 10, 370, X, "X");
+        g(A, root, x + 110, 370, c[2], "A" + (k + 1));
+        g(A, root, x + 230, 370, c[3], "Y" + (k + 1) + " = ReLU(XA" + (k + 1) + ")", { hiRow: s.split === 1 ? 0 : undefined });
+        if (s.split >= 2) {
+          g(A, root, x + 110, 470, c[4], "B" + (k + 1));
+          g(A, root, x + 230, 470, c[5], "Y" + (k + 1) + "B" + (k + 1), { hiRow: s.split === 2 ? 0 : undefined, id: "part" });
+        }
+      });
+      if (s.split >= 3) {
+        A.box(root, { on: ["ar"], hot: s.split === 3 ? ["ar"] : [] }, "ar", 20, 580, 960, 36, "all-reduce：两张卡的 Y1B1、Y2B2 加起来，每张卡都拿到 Z", null, { cn: true });
+        numRow(A, root, 700, 630, CW, "Z = Y1B1 + Y2B2", Z[0], { dig: 0, hi: true });
+      }
+    }
+    if (s.wrong) {
+      var r1 = relu([AM[0].map(function (v) { return v * X[0][0]; })]), r2 = relu([AM[1].map(function (v) { return v * X[0][1]; })]);
+      var sum = [r1[0].map(function (v, j) { return v + r2[0][j]; })];
+      A.box(root, { on: ["w"], hot: [] }, "w", 20, 320, 960, 34, "换一种切法：A 按行切，X 也跟着切（卡 1 拿 X 的第 1 个数和 A 的第 1 行）", null, { cn: true });
+      g(A, root, 30, 370, [[X[0][0] * AM[0][0], X[0][0] * AM[0][1], X[0][0] * AM[0][2], X[0][0] * AM[0][3]]], "卡 1：1 × A 第 1 行");
+      g(A, root, 260, 370, r1, "卡 1 先 ReLU");
+      g(A, root, 30, 460, [AM[1].map(function (v) { return v * X[0][1]; })], "卡 2：2 × A 第 2 行");
+      g(A, root, 260, 460, r2, "卡 2 先 ReLU");
+      g(A, root, 520, 410, sum, "两张卡相加", { cut: [[0, 1], [0, 2]] });
+      g(A, root, 760, 410, Y, "正确的 Y");
+      A.label(root, 520, 540, "对不上：ReLU 要在加起来以后才能做，两张卡得先通信一次", "warm");
+    }
+  }
+  var STEPS = [
+    { split: 0,
+      say: "Transformer 一层里的 MLP 是两个矩阵：$Y = \\text{GeLU}(XA)$，$Z = YB$。例子把维度缩到最小：$X$ 是 $1\\times2$，$A$ 是 $2\\times4$，$B$ 是 $4\\times2$；为了好算，把 GeLU 换成 ReLU（同样是对每个数单独做的非线性）。一张卡算：$XA = [3, 1, -1, 2]$，$Y = [3, 1, 0, 2]$，$Z = YB = [1, 5]$。张量并行要做的是：一个矩阵太大，一张卡放不下或算得太慢时，把它切给几张卡。",
+      code: "Y = act(X @ A)   # A: (h, 4h)\nZ = Y @ B        # B: (4h, h)" },
+    { split: 1,
+      say: "第一步：$A$ 按列切。卡 1 拿第 1–2 列（绿框），卡 2 拿第 3–4 列（紫框），两张卡都拿完整的 $X$。卡 1 算出 $XA$ 的前两个数 $[3, 1]$，卡 2 算出后两个数 $[-1, 2]$。ReLU 是对每个数单独做的，卡 1 对 $[3, 1]$ 做、卡 2 对 $[-1, 2]$ 做，不用互相看对方的数：$Y_1 = [3, 1]$，$Y_2 = [0, 2]$。到这里两张卡没有通信。",
+      code: "Y_i = act(X @ A[:, cols_i])   # 每张卡一半的列，不通信" },
+    { split: 2,
+      say: "第二步：$B$ 按行切。卡 1 拿第 1–2 行，正好对上它手里 $Y_1$ 的两个数；卡 2 拿第 3–4 行，对上 $Y_2$。卡 1 算 $Y_1B_1 = [3, 1]$，卡 2 算 $Y_2B_2 = [-2, 4]$。矩阵乘法 $YB$ 本来就是“$Y$ 的每个数乘 $B$ 的对应行再加起来”，所以按行切以后，每张卡算出的是总和的一部分。",
+      code: "Z_i = Y_i @ B[rows_i, :]   # 部分和" },
+    { split: 3,
+      say: "第三步：all-reduce 把两张卡的部分和加起来：$[3, 1] + [-2, 4] = [1, 5]$，和一张卡算的 $Z$ 完全一样，每张卡都拿到它，接着算下一个模块。整个 MLP 前向只通信这一次。注意力层同样按头切给几张卡，也只在输出那里 all-reduce 一次。Megatron-LM 论文（Narayanan 等，2021）写明：每个 Transformer 层前向 2 次 all-reduce，反向 2 次。",
+      code: "dist.all_reduce(Z_i)   # Z = Z_1 + Z_2" },
+    { wrong: true,
+      say: "为什么第一个矩阵要按列切，不能按行切：按行切时，卡 1 只有 $X$ 的第 1 个数和 $A$ 的第 1 行，算出 $[1, -1, 1, 0]$；卡 2 算出 $[2, 2, -2, 2]$。真正的 $XA$ 是这两行加起来 $[3, 1, -1, 2]$。如果两张卡各自先做 ReLU 再加，得到 $[3, 2, 1, 2]$，不是正确的 $[3, 1, 0, 2]$：ReLU 不能拆开做。所以按行切必须在 ReLU 之前先通信一次，按列切就不用。",
+      code: "# act(a + b) != act(a) + act(b)：非线性不能拆" },
+    { split: 3,
+      say: "张量并行的特点：每层都要 all-reduce，通信又多又频繁，所以一般只在一台机器里的几张卡之间用（卡之间有 NVLink 这种很快的连接），切成 2、4、8 份。跨机器的切分常交给流水线并行和数据并行。每张卡只存 $1/t$ 的 $A$ 和 $B$（$t$ 是切的份数），参数、梯度、优化器状态都跟着变成 $1/t$。",
+      code: "# Megatron-LM: --tensor-model-parallel-size 8" }
+  ];
+  var NOTES = {
+    card0: n("卡 1", [["存什么", "$A$ 的第 1–2 列和 $B$ 的第 1–2 行。"]]), card1: n("卡 2", [["存什么", "$A$ 的第 3–4 列和 $B$ 的第 3–4 行。"]]),
+    part: n("部分和", [["是什么", "$Y_iB_i$，只是 $Z$ 的一部分，两张卡的加起来才是 $Z$。"]]),
+    ar: n("all-reduce", [["做什么", "两张卡的部分和相加，结果发回两张卡。"]]),
+    w: n("按行切", [["结果", "两张卡各自 ReLU 再相加，对不上正确的 $Y$。"]])
+  };
+  makeView({ P: "t-", key: "tp", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["src", "卡 1 的那一份"], ["tgt", "卡 2 的那一份"], ["hi", "这一步算出的数"], ["cut", "算错的数"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 第 4 页：流水线并行 ===== */
+(function () {
+  function sim(p, m, kind) {
+    var orders = [];
+    for (var s = 0; s < p; s++) {
+      var o = [];
+      if (kind === "gpipe") { for (var i = 1; i <= m; i++) o.push(["F", i]); for (i = 1; i <= m; i++) o.push(["B", i]); }
+      else { var w = Math.min(p - 1 - s, m), f = 1, b = 1; for (; f <= w; f++) o.push(["F", f]); while (b <= m) { if (f <= m) { o.push(["F", f]); f++; } o.push(["B", b]); b++; } }
+      orders.push(o);
+    }
+    var done = {}, idx = orders.map(function () { return 0; }), grid = orders.map(function () { return []; }), t = 0;
+    while (idx.some(function (k, s) { return k < orders[s].length; })) {
+      var now = [];
+      for (var s2 = 0; s2 < p; s2++) {
+        var op = orders[s2][idx[s2]];
+        if (!op) { grid[s2].push(null); continue; }
+        var ok = op[0] === "F" ? (s2 === 0 || done["F" + (s2 - 1) + "_" + op[1]] < t + 1) : (done["F" + s2 + "_" + op[1]] < t + 1 && (s2 === p - 1 || done["B" + (s2 + 1) + "_" + op[1]] < t + 1));
+        if (ok) { grid[s2].push(op); now.push([op[0] + s2 + "_" + op[1], t]); idx[s2]++; } else grid[s2].push(null);
+      }
+      now.forEach(function (x) { done[x[0]] = x[1]; });
+      t++;
+    }
+    var maxAct = grid.map(function (row) { var c = 0, mx = 0; row.forEach(function (op) { if (op) { c += op[0] === "F" ? 1 : -1; mx = Math.max(mx, c); } }); return mx; });
+    return { grid: grid, T: t, maxAct: maxAct };
+  }
+  var GP = sim(4, 8, "gpipe"), OF = sim(4, 8, "1f1b");
+  var SX = 110, SW = 36;
+  function timeline(A, root, y0, R, title, s, onlyF) {
+    A.mk("text", { "class": "gtitle", x: 20, y: y0 - 12 }, root, title);
+    for (var t = 0; t < R.T; t++) A.mk("text", { "class": "glabel", x: SX + t * SW + SW / 2, y: y0 + 4, "text-anchor": "middle" }, root, (t + 1) + "");
+    R.grid.forEach(function (row, st) {
+      var y = y0 + 12 + st * 32;
+      A.mk("text", { "class": "glabel", x: SX - 8, y: y + 19, "text-anchor": "end" }, root, "卡 " + (st + 1));
+      row.forEach(function (op, t) {
+        var show = op && !(onlyF && op[0] === "B");
+        var g = A.mk("g", { "class": "slot " + (show ? (op[0] === "F" ? "f" : "b") : "idle") }, root);
+        A.mk("rect", { x: SX + t * SW, y: y, width: SW, height: 28, rx: 4 }, g);
+        if (show) A.mk("text", { x: SX + t * SW + SW / 2, y: y + 19, "text-anchor": "middle" }, g, op[0] + op[1]);
+      });
+      if (s.act) A.mk("text", { "class": "sub", x: SX + R.T * SW + 10, y: y + 19 }, root, "最多存 " + R.maxAct[st] + " 份激活");
+    });
+  }
+  function draw(A, root, s) {
+    if (s.stage === 0) {
+      for (var k = 0; k < 4; k++) A.box(root, { on: ["st" + k], hot: [] }, "st" + k, 20 + k * 245, 40, 225, 60, "卡 " + (k + 1), "第 " + (4 * k + 1) + "–" + (4 * k + 4) + " 层", { cn: true, proc: true });
+      for (k = 0; k < 3; k++) A.arrow(root, "M" + (245 + k * 245) + " 70 H" + (265 + k * 245));
+      A.mk("text", { "class": "colhead", x: 20, y: 150 }, root, "一批数据切成 8 个小批");
+      for (k = 0; k < 8; k++) A.chip(root, 20 + k * 80, 162, "小批 " + (k + 1), "found");
+      A.mk("text", { "class": "sub", x: 20, y: 230 }, root, "F3 = 小批 3 的前向，B3 = 小批 3 的反向；例子设前向、反向各占 1 格时间");
+      return;
+    }
+    timeline(A, root, 40, GP, "GPipe：先做完 8 个小批的前向，再做 8 个反向", s, s.stage === 1);
+    if (s.stage >= 4) timeline(A, root, 240, OF, "1F1B：前向几个以后，一个前向、一个反向交替", s, false);
+    if (s.stage >= 3) A.label(root, 20, 460, "空泡：每张卡 22 格里空 6 格；空泡占比 = (p − 1) / m = 3 / 8", "warm");
+  }
+  var STEPS = [
+    { stage: 0,
+      say: "流水线并行（PP）把模型按层切开：例子 16 层切成 4 段，卡 1 放第 1–4 层，卡 2 放第 5–8 层，以此类推。前向时卡 1 算完把结果传给卡 2，反向时反过来传梯度。如果一批数据整个一起走，卡 2 要等卡 1 算完才能开始，大部分时间每张卡都在等。所以把一批切成 8 个小批（micro-batch），一个接一个送进流水线。",
+      code: "# Megatron-LM: --pipeline-model-parallel-size 4 --num-micro-batches 8（概念）" },
+    { stage: 1,
+      say: "GPipe 的做法：先把 8 个小批的前向全部做完。卡 1 第 1 格算 F1，第 2 格算 F2；卡 2 第 2 格才收到小批 1 的结果开始算 F1。卡 4 要等到第 4 格才开始，开头空着的格子就是等上游。",
+      code: "# 每张卡：F1, F2, ..., F8, 然后 B1, ..., B8" },
+    { stage: 2,
+      say: "前向做完再做反向：卡 4 在第 12 格开始 B1，反向的梯度一段一段往回传，卡 1 要等到第 15 格才开始 B1。结尾空着的格子是等下游。整批 8 个小批的梯度都攒齐以后，4 张卡一起更新参数，这一步训练才算结束。",
+      code: "# 8 个小批的梯度累加完，optimizer.step()" },
+    { stage: 3,
+      say: "数空格：每张卡一共 22 格，干活的 16 格（8 个前向 + 8 个反向），空 6 格，这些空格叫空泡（bubble）。设 $p$ 张卡、$m$ 个小批，每张卡空 $2(p - 1)$ 格、干活 $2m$ 格，空泡占干活时间的比例 $= (p - 1) / m = 3/8$。Megatron-LM 论文（Narayanan 等，2021）给的就是 $(p-1)/m$。前向和反向实际不一样长，这个比例不变。",
+      code: "bubble_fraction = (p - 1) / m   # 3 / 8" },
+    { stage: 4, act: true,
+      say: "GPipe 的另一个问题是显存：每个小批做完前向，要存下激活值留给反向用。卡 1 在第 15 格开始第一个反向之前，已经存了 8 个小批的激活。1F1B（PipeDream-Flush）换了顺序：卡 1 先做 4 个前向，之后做一个前向、做一个反向交替。总时间还是 22 格，空泡一样大，但卡 1 最多只存 4 份激活（$p$ 份），不随小批数 $m$ 增加。",
+      code: "# 1F1B：卡 i 先做 p - i 个前向，然后 1 个前向 1 个反向交替" },
+    { stage: 4, act: true,
+      say: "怎么让空泡变小：小批越多，$(p - 1)/m$ 越小。$m = 32$ 时空泡占比是 $3/32 \\approx 9\\%$。用 1F1B 时多切小批不多占激活显存，所以可以放心多切。实际训练常把三种并行合起来用：一台机器里用张量并行，几台机器之间用流水线并行，最外面一层用数据并行（常配 ZeRO-1）。",
+      code: "# 卡数 = 张量并行 × 流水线并行 × 数据并行，例如 8 × 4 × 32 = 1024" }
+  ];
+  makeView({ P: "p-", key: "pp", steps: STEPS, notes: { st0: n("卡 1", [["放什么", "第 1–4 层。"]]), st1: n("卡 2", [["放什么", "第 5–8 层。"]]), st2: n("卡 3", [["放什么", "第 9–12 层。"]]), st3: n("卡 4", [["放什么", "第 13–16 层。"]]) }, draw: draw,
+    legend: [["fwd", "前向"], ["bwd", "反向"], ["idle", "空泡：在等"]] });
+})();
+
+</script>
+<script>
+(function () {
+  var TABS = [{"key": "dp", "p": "o", "title": "分布式训练：数据并行"}, {"key": "zero", "p": "z", "title": "分布式训练：ZeRO"}, {"key": "tp", "p": "t", "title": "分布式训练：张量并行"}, {"key": "pp", "p": "p", "title": "分布式训练：流水线并行"}], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  document.querySelectorAll(".gist").forEach(M);
+  fromHash();
+})();
+</script>
+</body>
+</html>
