@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>扩散模型逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  /* 多模态页：图上的块、向量、频率 */
+  .pline { stroke: rgba(255,255,255,.95); stroke-width: 1.2; }
+  .mline { stroke: #16202b; stroke-width: 2.6; }
+  .phi { fill: rgba(11,110,138,.42); stroke: #0b6e8a; stroke-width: 2.5; }
+  .numbg { fill: rgba(255,255,255,.88); }
+  .numdot { fill: rgba(255,255,255,.92); stroke: #16202b; stroke-width: 1.5; }
+  .pnum { fill: #16202b; font-family: var(--font-code); font-size: 15px; font-weight: 600; }
+  .pnum.small { font-size: 12px; }
+  .win { fill: none; stroke: var(--warm); stroke-width: 3; stroke-dasharray: 8 5; }
+  .frame1 { fill: #e8d6ae; stroke: var(--muted); stroke-width: 1.5; }
+  .frame2 { fill: #cfe3ee; stroke: var(--muted); stroke-width: 1.5; }
+  .vec { fill: var(--accent); opacity: .7; }
+  .vec.on { fill: var(--warm); opacity: 1; }
+  .imgtok { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .imgtok.on { fill: var(--warm); stroke: var(--warm); stroke-dasharray: none; }
+  .freq.ft { fill: var(--accent); } .freq.fh { fill: var(--warm); } .freq.fw { fill: var(--purple); }
+  .masklab { fill: var(--bad); }
+  .sw.proc { background: var(--proc); }
+  .sw.phi { background: rgba(11,110,138,.42); border: 2px solid #0b6e8a; }
+  .sw.ft { background: var(--accent); border-color: var(--accent); }
+  .sw.fh { background: var(--warm); border-color: var(--warm); }
+  .sw.fw { background: var(--purple); border-color: var(--purple); }
+  .katex { font-size: 1.02em; }
+  svg.diagram text, .code, .sample { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  svg.diagram text tspan { font-variant-ligatures: none; }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-fwd" aria-selected="true">加噪：把图一步步变成噪声</button>
+  <button class="tab" role="tab" id="tab-train" aria-selected="false">训练：猜加了什么噪声</button>
+  <button class="tab" role="tab" id="tab-sample" aria-selected="false">生成：从噪声一步步去噪</button>
+</nav>
+<div class="wrap">
+<div class="view" id="a-view">
+  <h1>扩散模型：先把一张图一点点加噪声，加到看不出原样</h1>
+  <p class="gist">本质上是，扩散模型往一张图上一步步撒随机的噪点，撒 1000 步以后图就变成一片纯噪点；而第几步的样子可以从原图一步直接算出来。</p>
+  <div class="legend" id="a-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="a-diagram" viewBox="0 0 1000 600" role="group" aria-label="扩散模型：先把一张图一点点加噪声，加到看不出原样">
+      <defs><marker id="a-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="a-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="a-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="a-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="a-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="a-noteTitle"></h2>
+      <button class="note-close" id="a-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="a-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="a-say"></p>
+    <p class="code" id="a-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="a-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="a-dots"></div>
+    <span class="count" id="a-count"></span>
+    <button class="arrow-btn next" id="a-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="b-view" hidden>
+  <h1>扩散模型：训练网络从加噪的图里认出噪声</h1>
+  <p class="gist">本质上是，扩散模型拿一张图随便加到第 t 步的噪声，让网络看着加噪后的图和 t，猜出撒上去的噪声是什么，猜得越准越好。</p>
+  <div class="legend" id="b-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="b-diagram" viewBox="0 0 1000 600" role="group" aria-label="扩散模型：训练网络从加噪的图里认出噪声">
+      <defs><marker id="b-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="b-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="b-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="b-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="b-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="b-noteTitle"></h2>
+      <button class="note-close" id="b-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="b-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="b-say"></p>
+    <p class="code" id="b-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="b-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="b-dots"></div>
+    <span class="count" id="b-count"></span>
+    <button class="arrow-btn next" id="b-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="c-view" hidden>
+  <h1>扩散模型：从一片纯噪点一步步擦出一张图</h1>
+  <p class="gist">本质上是，扩散模型从一片纯噪点出发，每一步让网络猜出里面的噪声、减掉一点，1000 步以后就擦出一张新图。</p>
+  <div class="legend" id="c-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="c-diagram" viewBox="0 0 1000 600" role="group" aria-label="扩散模型：从一片纯噪点一步步擦出一张图">
+      <defs><marker id="c-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="c-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="c-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="c-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="c-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="c-noteTitle"></h2>
+      <button class="note-close" id="c-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="c-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="c-say"></p>
+    <p class="code" id="c-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="c-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="c-dots"></div>
+    <span class="count" id="c-count"></span>
+    <button class="arrow-btn next" id="c-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+function renderTex(el) {
+  if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+}
+</script>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    renderTex(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say; renderTex($("say"));
+    $("code").textContent = s.code;
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks, kind) {
+  toks.forEach(function (t, j) { var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, kind === undefined ? "found" : kind); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function n(title, rows) { return { title: title, rows: rows }; }
+
+function setH(root, h) { root.ownerSVGElement.setAttribute("viewBox", "0 0 1000 " + h); }
+/* 例子里的图：宽 112、高 84 像素，两只猫；scene 按 s 倍画在 (x, y) */
+function cat(A, g, cx, cy, color) {
+  A.mk("path", { d: "M" + (cx + 11) + " " + (cy - 2) + " q 9 -2 7 -14", fill: "none", stroke: color, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+  A.mk("ellipse", { cx: cx, cy: cy, rx: 13, ry: 8, fill: color }, g);
+  A.mk("circle", { cx: cx - 11, cy: cy - 9, r: 7, fill: color }, g);
+  A.mk("path", { d: "M" + (cx - 18) + " " + (cy - 12) + " l 1 -9 l 5 6 z M" + (cx - 9) + " " + (cy - 15) + " l 4 -7 l 2 8 z", fill: color }, g);
+  A.mk("circle", { cx: cx - 14, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+  A.mk("circle", { cx: cx - 8.5, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+}
+function scene(A, root, x, y, s) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + s + ")" }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 84, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 58, width: 112, height: 26, fill: "#e8d6ae" }, g);
+  cat(A, g, 40, 62, "#d9893a"); cat(A, g, 88, 60, "#6b7280");
+  return g;
+}
+/* 块的线：每块 14 像素；o.merge 时再画相邻 2 × 2 的 4 块的粗框 */
+function patchGrid(A, root, x, y, s, o) {
+  o = o || {};
+  var c = 14 * s, i;
+  for (i = 0; i <= 8; i++) A.mk("line", { "class": "pline", x1: x + i * c, y1: y, x2: x + i * c, y2: y + 6 * c }, root);
+  for (i = 0; i <= 6; i++) A.mk("line", { "class": "pline", x1: x, y1: y + i * c, x2: x + 8 * c, y2: y + i * c }, root);
+  if (o.merge) {
+    for (i = 0; i <= 4; i++) A.mk("line", { "class": "mline", x1: x + i * 2 * c, y1: y, x2: x + i * 2 * c, y2: y + 6 * c }, root);
+    for (i = 0; i <= 3; i++) A.mk("line", { "class": "mline", x1: x, y1: y + i * 2 * c, x2: x + 8 * c, y2: y + i * 2 * c }, root);
+  }
+}
+function cellHi(A, root, x, y, s, r, c, cls) { var w = 14 * s; A.mk("rect", { "class": cls || "phi", x: x + c * w, y: y + r * w, width: w, height: w }, root); }
+/* 处理器排块的顺序：先按相邻 2 × 2 的 4 块分组，组按行从左到右，组里再按行从左到右 */
+function patchIdx(r, c) { return ((r >> 1) * 4 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1); }
+
+</script>
+<script>
+function T(A, root, x, y, text, o) {
+  o = o || {};
+  return A.mk("text", { "class": o.cls || "glabel", x: x, y: y, "text-anchor": o.anchor || "start", style: (o.size ? "font-size:" + o.size + "px;" : "") + (o.bold ? "font-weight:700;" : "") + (o.color ? "fill:" + o.color + ";" : "") }, root, text);
+}
+/* 16 × 16 的例子图，值在 −1 到 1 之间：浅色背景、深色圆脸、两只白眼睛 */
+var N = 16, X0 = [];
+for (var i = 0; i < N; i++) for (var j = 0; j < N; j++) {
+  var d = Math.hypot(i - 8.5, j - 7.5), v = 0.7;
+  if (d < 6) v = -0.8;
+  if (Math.hypot(i - 6, j - 5.5) < 1.3 || Math.hypot(i - 6, j - 9.5) < 1.3) v = 1;
+  if (i === 10 && j >= 5 && j <= 10) v = 0.6;
+  X0.push(v);
+}
+/* 固定种子的高斯噪声 */
+function rng(seed) { return function () { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }; }
+function gauss(seed) { var r = rng(seed), out = []; for (var k = 0; k < N * N; k++) { var u = Math.max(1e-9, r()), v = r(); out.push(Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v)); } return out; }
+var EPS = gauss(7);
+var BETA = [], ABAR = [], acc = 1;
+for (var t = 1; t <= 1000; t++) { var b = 1e-4 + (0.02 - 1e-4) * (t - 1) / 999; BETA.push(b); acc *= 1 - b; ABAR.push(acc); }
+function noisy(t) { if (t === 0) return X0.slice(); var a = ABAR[t - 1]; return X0.map(function (v, k) { return Math.sqrt(a) * v + Math.sqrt(1 - a) * EPS[k]; }); }
+function img(A, root, x, y, c, arr, label) {
+  arr.forEach(function (v, k) {
+    var g = Math.round(255 * Math.max(0, Math.min(1, (v + 1) / 2)));
+    A.mk("rect", { x: x + (k % N) * c, y: y + Math.floor(k / N) * c, width: c, height: c, fill: "rgb(" + g + "," + g + "," + g + ")" }, root);
+  });
+  A.mk("rect", { x: x, y: y, width: N * c, height: N * c, fill: "none", stroke: "var(--line)" }, root);
+  if (label) T(A, root, x + N * c / 2, y + N * c + 18, label, { anchor: "middle", size: 12, bold: true });
+}
+var STRIP = [0, 50, 100, 250, 500, 750, 1000];
+function strip(A, root, y, hi, rev) {
+  STRIP.forEach(function (t, k) {
+    var tt = rev ? STRIP[STRIP.length - 1 - k] : t;
+    img(A, root, 40 + k * 135, y, 7, noisy(tt), (tt === 0 ? "x_0" : "x_" + tt));
+    if (hi !== undefined && tt === hi) A.mk("rect", { x: 36 + k * 135, y: y - 4, width: 120, height: 120, fill: "none", stroke: "var(--warm)", "stroke-width": 3, rx: 4 }, root);
+  });
+}
+
+/* ===== 第 1 页：加噪 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage;
+    setH(root, 420);
+    if (st === 1) {
+      strip(A, root, 60);
+      A.arrow(root, "M60 230 H920");
+      T(A, root, 40, 40, "加噪：从左往右，每一步撒一点噪点", { bold: true });
+      A.arrow(root, "M920 280 H60", "warm");
+      T(A, root, 40, 310, "生成：从右往左，每一步擦掉一点噪点（要训练一个网络来做）", { bold: true, color: "var(--warm)" });
+    }
+    if (st === 2) {
+      img(A, root, 60, 60, 14, X0, "x_0：16 × 16 的例子图");
+      [[-1, "0（黑）"], [0, "128"], [1, "255（白）"]].forEach(function (r, k) {
+        var g = Math.round(255 * (r[0] + 1) / 2);
+        A.mk("rect", { x: 420, y: 80 + k * 50, width: 36, height: 36, fill: "rgb(" + g + "," + g + "," + g + ")", stroke: "var(--line)" }, root);
+        T(A, root, 470, 104 + k * 50, "像素 " + r[1] + " → " + r[0], { bold: true });
+      });
+      T(A, root, 420, 260, "每个数从 0…255 线性缩放到 −1…1");
+    }
+    if (st === 3) {
+      img(A, root, 60, 60, 14, EPS, "ε：和图一样大，每格一个随机数");
+      var bins = new Array(12).fill(0); EPS.forEach(function (v) { var b = Math.floor((v + 3) / 0.5); if (b >= 0 && b < 12) bins[b]++; });
+      bins.forEach(function (c, k) { A.mk("rect", { "class": "bar win", x: 440 + k * 34, y: 300 - c * 2.2, width: 28, height: c * 2.2 }, root); });
+      [-3, -2, -1, 0, 1, 2, 3].forEach(function (v, k) { T(A, root, 440 + k * 68, 320, String(v), { anchor: "middle", size: 11 }); });
+      T(A, root, 440, 60, "256 个随机数的分布：中间多、两边少", { bold: true });
+      T(A, root, 440, 84, "平均值 0、方差 1 的正态分布 N(0, 1)", { size: 13 });
+    }
+    if (st === 4) {
+      img(A, root, 60, 80, 10, noisy(99), "x_99");
+      T(A, root, 240, 165, "× √(1 − β_100)  +  √β_100 ×", { bold: true });
+      img(A, root, 500, 80, 10, gauss(99), "新抽的 ε");
+      T(A, root, 680, 165, "=", { bold: true, size: 22 });
+      img(A, root, 720, 80, 10, noisy(100), "x_100（示意）");
+      A.grid(root, 160, 300, [["0.0001", "0.0100", "0.0200"]], { cols: ["t = 1", "t = 500", "t = 1000"], rows: ["β_t"], cw: 110, dig: 4 });
+    }
+    if (st === 5) {
+      T(A, root, 60, 60, "假设 x_{t−1} 的每个数方差是 1：", { bold: true });
+      T(A, root, 60, 100, "√(1 − β_t) · x_{t−1} 的方差 = 1 − β_t");
+      T(A, root, 60, 130, "√β_t · ε 的方差 = β_t");
+      T(A, root, 60, 160, "两个独立的随机量相加，方差相加：(1 − β_t) + β_t = 1", { bold: true, color: "var(--warm)" });
+      T(A, root, 60, 210, "所以每一步加完噪声，数的大小还在同一个范围里，不会越加越大", { size: 13 });
+    }
+    if (st === 6) {
+      strip(A, root, 50, 250);
+      A.grid(root, 160, 230, [["0.9999", "0.9710", "0.8970", "0.5241", "0.0786", "0.0034", "0.00004"]], { cols: ["t=1", "t=50", "t=100", "t=250", "t=500", "t=750", "t=1000"], rows: ["ᾱ_t"], cw: 100, dig: 4 });
+      T(A, root, 60, 330, "x_t = √ᾱ_t · x_0 + √(1 − ᾱ_t) · ε：t = 250 时，原图占 0.72，噪声占 0.69", { bold: true });
+      T(A, root, 60, 356, "t = 1000 时原图只占 0.006：几乎就是纯噪声", { size: 13 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "语言模型生成文字是一个 token 一个 token 往后写。扩散模型生成图用的是另一种做法：先定义一个加噪的过程，把一张真图一步步加噪声，加 $T = 1000$ 步以后变成一片纯噪点；再训练一个网络学会反过来，每一步擦掉一点噪声。生成新图时，从一片纯噪点出发，让网络擦 $1000$ 步。这一页讲 DDPM 这篇论文的做法。",
+      code: "DDPM 论文 §4：T = 1000" },
+    { stage: 2, say: "一张图在 DDPM 里是一堆数：每个像素的颜色值原本是 $0$ 到 $255$ 的整数，DDPM 把它线性缩放到 $-1$ 到 $1$ 之间，$0$ 变成 $-1$，$255$ 变成 $1$。整张图记作 $x_0$，下标 $0$ 表示还没加噪声。例子里用一张 $16 \\times 16$ 的黑白小图，一共 $256$ 个数。",
+      code: "DDPM 论文 §3.3：{0, …, 255} 线性缩放到 [−1, 1]" },
+    { stage: 3, say: "DDPM 加的噪声 $\\epsilon$ 和图一样大，每一格是一个独立的随机数，从平均值 $0$、方差 $1$ 的正态分布 $\\mathcal{N}(0, 1)$ 里抽。正态分布抽出来的数大多在 $0$ 附近，离 $0$ 越远越少，绝大多数在 $-3$ 到 $3$ 之间。整个噪声记作 $\\epsilon \\sim \\mathcal{N}(0, I)$。",
+      code: "ε ~ N(0, I)" },
+    { stage: 4, say: "加噪的第 $t$ 步，DDPM 把上一步的图 $x_{t-1}$ 缩小一点，再加上一点新抽的噪声：$$x_t = \\sqrt{1-\\beta_t}\\, x_{t-1} + \\sqrt{\\beta_t}\\, \\epsilon$$ $\\beta_t$ 是第 $t$ 步加多少噪声，是事先定好的常数，从 $\\beta_1 = 10^{-4}$ 线性涨到 $\\beta_{1000} = 0.02$：前面加得少，后面加得多。",
+      code: "DDPM 论文式 (2)：q(x_t | x_{t−1}) = N(√(1−β_t) x_{t−1}, β_t I)；§4：β 从 1e-4 线性涨到 0.02" },
+    { stage: 5, say: "为什么 $x_{t-1}$ 要乘 $\\sqrt{1-\\beta_t}$，不直接加噪声？假设 $x_{t-1}$ 的每个数方差是 $1$：$\\sqrt{1-\\beta_t}\\, x_{t-1}$ 的方差是 $1-\\beta_t$，$\\sqrt{\\beta_t}\\, \\epsilon$ 的方差是 $\\beta_t$，两个独立的随机量相加方差也相加，合起来还是 $1$。这样加多少步，数的大小都在同一个范围里。这一步是按式子推出来的，论文没有这样写。",
+      code: "推导：(1 − β_t) + β_t = 1" },
+    { stage: 6, say: "一步一步加要算 $t$ 次。DDPM 把 $t$ 步合起来，得到一个能从 $x_0$ 一步算出 $x_t$ 的式子：记 $\\alpha_t = 1 - \\beta_t$，$\\bar\\alpha_t = \\alpha_1 \\alpha_2 \\cdots \\alpha_t$，则 $$x_t = \\sqrt{\\bar\\alpha_t}\\, x_0 + \\sqrt{1-\\bar\\alpha_t}\\, \\epsilon$$ $\\bar\\alpha_t$ 随 $t$ 变小：$t = 250$ 时 $\\bar\\alpha_t \\approx 0.524$，原图的系数 $\\sqrt{0.524} \\approx 0.72$；$t = 1000$ 时 $\\bar\\alpha_t \\approx 0.00004$，几乎只剩噪声。图里的 $x_t$ 都是用这个式子算出来的。",
+      code: "DDPM 论文式 (4)：q(x_t | x_0) = N(√ᾱ_t x_0, (1 − ᾱ_t) I)" }
+  ];
+  makeView({ P: "a-", key: "fwd", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"]] });
+})();
+
+/* ===== 第 2 页：训练 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage, s = { on: ["net"], hot: s0.hot || [] };
+    setH(root, 420);
+    if (st === 1) {
+      img(A, root, 40, 70, 8, noisy(250), "x_t（t = 250）");
+      A.chip(root, 40, 230, "t = 250", "found");
+      A.arrow(root, "M176 134 H230"); A.arrow(root, "M110 243 H200 V160 H230");
+      A.box(root, s, "net", 240, 100, 220, 70, "ε_θ 网络（U-Net）", "输入 x_t 和 t", { proc: true });
+      A.arrow(root, "M464 134 H520");
+      img(A, root, 530, 70, 8, EPS, "猜出的噪声（和图一样大）");
+    }
+    if (st === 2) {
+      img(A, root, 40, 60, 6, X0, "取一张图 x_0");
+      A.chip(root, 170, 90, "随机取 t = 250", "found");
+      img(A, root, 330, 60, 6, EPS, "抽一份 ε");
+      img(A, root, 470, 60, 6, noisy(250), "算出 x_t");
+      A.arrow(root, "M572 108 H610");
+      A.box(root, s, "net", 620, 80, 160, 56, "ε_θ", null, { proc: true });
+      A.arrow(root, "M784 108 H820");
+      T(A, root, 830, 112, "猜的噪声", { bold: true });
+      T(A, root, 40, 260, "损失 = ‖ε − ε_θ(x_t, t)‖²：真噪声和猜的噪声逐格相减、平方、加起来", { bold: true, color: "var(--warm)" });
+    }
+    if (st === 3) {
+      [10, 100, 500, 900].forEach(function (t, k) { img(A, root, 60 + k * 200, 60, 7, noisy(t), "t = " + t); });
+      T(A, root, 60, 220, "每一步训练随机抽一个 t：有时噪声很少，有时几乎全是噪声", { bold: true });
+      T(A, root, 60, 248, "x_t 用 x_t = √ᾱ_t · x_0 + √(1 − ᾱ_t) · ε 一步算出，不用真的加 t 次", { size: 13 });
+    }
+  }
+  var NOTES = { net: n("ε_θ 网络", [["输入", "加噪的图 $x_t$ 和步数 $t$。"], ["输出", "和图一样大的一组数：网络猜的噪声。"], ["结构", "U-Net：先把图越缩越小、再放大回原尺寸的卷积网络，在 $16 \\times 16$ 分辨率上加了自注意力。"], ["怎么告诉它 t", "用 Transformer 的正弦位置编码把 $t$ 变成一个向量，加进网络。"]]) };
+  var STEPS = [
+    { stage: 1, hot: ["net"], say: "DDPM 训练一个网络 $\\epsilon_\\theta(x_t, t)$：输入加噪后的图 $x_t$ 和步数 $t$，输出一组和图一样大的数，表示网络猜的“这张图里加了什么噪声”。网络要知道 $t$，因为 $t$ 越大，图里的噪声越多。DDPM 用的网络是 U-Net，$t$ 用 Transformer 的正弦位置编码变成向量后送进网络。",
+      code: "DDPM 论文 §3.2：ε_θ 是预测 ε 的函数；§4、附录 B：U-Net，t 用 Transformer 的正弦位置编码" },
+    { stage: 2, hot: ["net"], say: "训练的一步是这样：从训练集里取一张图 $x_0$；从 $1$ 到 $1000$ 里随机取一个 $t$；抽一份噪声 $\\epsilon$；用 $x_t = \\sqrt{\\bar\\alpha_t}\\, x_0 + \\sqrt{1-\\bar\\alpha_t}\\, \\epsilon$ 算出 $x_t$；让网络猜噪声，损失是真噪声和猜的噪声之差的平方和：$$\\mathcal{L} = \\big\\lVert \\epsilon - \\epsilon_\\theta\\big(\\sqrt{\\bar\\alpha_t}\\, x_0 + \\sqrt{1-\\bar\\alpha_t}\\, \\epsilon,\\ t\\big) \\big\\rVert^2$$ 然后对网络参数做一步梯度下降。",
+      code: "DDPM 论文算法 1、式 (14)：L_simple = ‖ε − ε_θ(√ᾱ_t x_0 + √(1−ᾱ_t) ε, t)‖²" },
+    { stage: 3, say: "每一步训练都重新随机抽 $t$，所以网络见过各种噪声多少的图。因为 $x_t$ 能从 $x_0$ 一步算出，训练一步只要调用一次网络，不需要真的加 $t$ 次噪声。",
+      code: "DDPM 论文算法 1：t ~ Uniform({1, …, T})" }
+  ];
+  makeView({ P: "b-", key: "train", steps: STEPS, notes: NOTES, draw: draw, legend: [["hot", "这一步讲到的部分"], ["proc", "要训练的网络"], ["info", "点框看说明"]] });
+})();
+
+/* ===== 第 3 页：采样 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage, s = { on: ["net"], hot: s0.hot || [] };
+    setH(root, 420);
+    if (st === 1) {
+      img(A, root, 60, 60, 12, gauss(31), "x_1000：新抽的纯噪声");
+      T(A, root, 330, 140, "生成新图时没有原图，起点是一份全新的 ε", { bold: true });
+    }
+    if (st === 2) {
+      img(A, root, 40, 70, 8, noisy(500), "x_t");
+      A.arrow(root, "M176 134 H220");
+      A.box(root, s, "net", 230, 104, 150, 60, "ε_θ(x_t, t)", null, { proc: true });
+      A.arrow(root, "M384 134 H420");
+      T(A, root, 430, 110, "x_{t−1} = (x_t − 系数 × 猜的噪声) / √α_t", { bold: true });
+      T(A, root, 430, 140, "        + σ_t × 新抽的一点噪声 z");
+      T(A, root, 430, 180, "系数 = β_t / √(1 − ᾱ_t)，σ_t² = β_t；最后一步 z = 0", { size: 13 });
+    }
+    if (st === 3) {
+      strip(A, root, 60, undefined, true);
+      A.arrow(root, "M60 230 H920", "warm");
+      T(A, root, 40, 40, "示意：用加噪的图倒着排，表示去噪的方向（不是真的采样结果）", { size: 13 });
+      T(A, root, 40, 280, "1000 步，每步调用一次网络", { bold: true });
+      T(A, root, 40, 306, "DDPM 在 CIFAR10 上的 FID 是 3.17（论文表 1，越低越好）", { size: 13 });
+    }
+  }
+  var NOTES = { net: n("ε_θ 网络", [["这一步做什么", "看当前的 $x_t$ 和 $t$，猜出里面的噪声。"]]) };
+  var STEPS = [
+    { stage: 1, say: "生成新图时没有原图。DDPM 从一份新抽的纯噪声 $x_{1000} \\sim \\mathcal{N}(0, I)$ 出发：加噪到第 $1000$ 步的图几乎就是纯噪声，所以纯噪声可以当成“第 $1000$ 步的图”。",
+      code: "DDPM 论文算法 2：x_T ~ N(0, I)" },
+    { stage: 2, hot: ["net"], say: "从 $t = 1000$ 倒着走到 $t = 1$，每一步让网络猜出 $x_t$ 里的噪声，减掉一部分，再加回一点新的随机噪声 $z$：$$x_{t-1} = \\frac{1}{\\sqrt{\\alpha_t}}\\Big(x_t - \\frac{\\beta_t}{\\sqrt{1-\\bar\\alpha_t}}\\, \\epsilon_\\theta(x_t, t)\\Big) + \\sigma_t z$$ 论文试了 $\\sigma_t^2 = \\beta_t$ 和另一种取法，结果差不多。最后一步 $t = 1$ 时 $z = 0$，不再加噪声。",
+      code: "DDPM 论文算法 2：x_{t−1} = (1/√α_t)(x_t − (β_t/√(1−ᾱ_t)) ε_θ(x_t, t)) + σ_t z" },
+    { stage: 3, say: "走完 $1000$ 步得到 $x_0$，就是生成的图。生成一张图要调用 $1000$ 次网络，比训练一步慢得多。DDPM 在 CIFAR10 数据集上的 FID 是 $3.17$（论文表 1）。FID 衡量生成图和真图的分布差多远，越低越好。",
+      code: "DDPM 论文表 1：CIFAR10 无条件生成，FID 3.17" }
+  ];
+  makeView({ P: "c-", key: "sample", steps: STEPS, notes: NOTES, draw: draw, legend: [["hot", "这一步讲到的部分"], ["proc", "训练好的网络"], ["info", "点框看说明"]] });
+})();
+
+</script>
+<script>
+(function () {
+  document.querySelectorAll(".gist").forEach(renderTex);
+  var TABS = [{"key": "fwd", "p": "a", "title": "扩散模型 加噪：把图一步步变成噪声"}, {"key": "train", "p": "b", "title": "扩散模型 训练：猜加了什么噪声"}, {"key": "sample", "p": "c", "title": "扩散模型 生成：从噪声一步步去噪"}];
+  var active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
