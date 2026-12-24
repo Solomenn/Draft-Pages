@@ -58,6 +58,7 @@
   <button class="item" data-key="train-stability">训练稳定性原理</button>
   <button class="item" data-key="kv-cache">KV Cache 压缩原理</button>
   <button class="item" data-key="linear-attn">线性注意力与稀疏注意力原理</button>
+  <button class="item" data-key="long-context">长上下文扩展原理</button>
 </nav>
 <iframe class="page" id="page" title="基座大模型"></iframe>
 <script>
@@ -70,7 +71,8 @@
     "scaling-law": { src: "scaling-law/index.html", title: "Scaling Law 原理" },
     "train-stability": { src: "train-stability/index.html", title: "训练稳定性原理" },
     "kv-cache": { src: "kv-cache/index.html", title: "KV Cache 压缩原理" },
-    "linear-attn": { src: "linear-attn/index.html", title: "线性注意力与稀疏注意力原理" }
+    "linear-attn": { src: "linear-attn/index.html", title: "线性注意力与稀疏注意力原理" },
+    "long-context": { src: "long-context/index.html", title: "长上下文扩展原理" }
   };
   var page = document.getElementById("page"), toggle = document.getElementById("toggle");
   var narrow = window.matchMedia("(max-width: 699px)");
