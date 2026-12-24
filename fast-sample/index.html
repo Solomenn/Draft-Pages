@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>采样加速逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  /* 多模态页：图上的块、向量、频率 */
+  .pline { stroke: rgba(255,255,255,.95); stroke-width: 1.2; }
+  .mline { stroke: #16202b; stroke-width: 2.6; }
+  .phi { fill: rgba(11,110,138,.42); stroke: #0b6e8a; stroke-width: 2.5; }
+  .numbg { fill: rgba(255,255,255,.88); }
+  .numdot { fill: rgba(255,255,255,.92); stroke: #16202b; stroke-width: 1.5; }
+  .pnum { fill: #16202b; font-family: var(--font-code); font-size: 15px; font-weight: 600; }
+  .pnum.small { font-size: 12px; }
+  .win { fill: none; stroke: var(--warm); stroke-width: 3; stroke-dasharray: 8 5; }
+  .frame1 { fill: #e8d6ae; stroke: var(--muted); stroke-width: 1.5; }
+  .frame2 { fill: #cfe3ee; stroke: var(--muted); stroke-width: 1.5; }
+  .vec { fill: var(--accent); opacity: .7; }
+  .vec.on { fill: var(--warm); opacity: 1; }
+  .imgtok { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .imgtok.on { fill: var(--warm); stroke: var(--warm); stroke-dasharray: none; }
+  .freq.ft { fill: var(--accent); } .freq.fh { fill: var(--warm); } .freq.fw { fill: var(--purple); }
+  .masklab { fill: var(--bad); }
+  .sw.proc { background: var(--proc); }
+  .sw.phi { background: rgba(11,110,138,.42); border: 2px solid #0b6e8a; }
+  .sw.ft { background: var(--accent); border-color: var(--accent); }
+  .sw.fh { background: var(--warm); border-color: var(--warm); }
+  .sw.fw { background: var(--purple); border-color: var(--purple); }
+  .katex { font-size: 1.02em; }
+  svg.diagram text, .code, .sample { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  svg.diagram text tspan { font-variant-ligatures: none; }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-ddim" aria-selected="true">DDIM：跳着走</button>
+  <button class="tab" role="tab" id="tab-cm" aria-selected="false">一致性模型：一步到终点</button>
+</nav>
+<div class="wrap">
+<div class="view" id="a-view">
+  <h1>DDIM：同一个网络，只走 50 步</h1>
+  <p class="gist">本质上是，DDIM 每一步先用网络猜出原图长什么样，再按猜出的原图直接算出隔好几步以后的图，所以不用一步一步走完 1000 步，网络也不用重训。</p>
+  <div class="legend" id="a-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="a-diagram" viewBox="0 0 1000 600" role="group" aria-label="DDIM：同一个网络，只走 50 步">
+      <defs><marker id="a-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="a-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="a-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="a-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="a-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="a-noteTitle"></h2>
+      <button class="note-close" id="a-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="a-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="a-say"></p>
+    <p class="code" id="a-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="a-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="a-dots"></div>
+    <span class="count" id="a-count"></span>
+    <button class="arrow-btn next" id="a-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="b-view" hidden>
+  <h1>一致性模型：从路线上任一点一步跳到终点</h1>
+  <p class="gist">本质上是，一份噪声在确定的去噪路线上会走到一张固定的图，一致性模型学的是：不管站在这条路线的哪一点，都直接说出终点那张图，于是一步就能生成。</p>
+  <div class="legend" id="b-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="b-diagram" viewBox="0 0 1000 600" role="group" aria-label="一致性模型：从路线上任一点一步跳到终点">
+      <defs><marker id="b-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="b-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="b-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="b-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="b-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="b-noteTitle"></h2>
+      <button class="note-close" id="b-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="b-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="b-say"></p>
+    <p class="code" id="b-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="b-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="b-dots"></div>
+    <span class="count" id="b-count"></span>
+    <button class="arrow-btn next" id="b-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+function renderTex(el) {
+  if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+}
+</script>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    renderTex(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say; renderTex($("say"));
+    $("code").textContent = s.code;
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks, kind) {
+  toks.forEach(function (t, j) { var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, kind === undefined ? "found" : kind); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function n(title, rows) { return { title: title, rows: rows }; }
+
+function setH(root, h) { root.ownerSVGElement.setAttribute("viewBox", "0 0 1000 " + h); }
+/* 例子里的图：宽 112、高 84 像素，两只猫；scene 按 s 倍画在 (x, y) */
+function cat(A, g, cx, cy, color) {
+  A.mk("path", { d: "M" + (cx + 11) + " " + (cy - 2) + " q 9 -2 7 -14", fill: "none", stroke: color, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+  A.mk("ellipse", { cx: cx, cy: cy, rx: 13, ry: 8, fill: color }, g);
+  A.mk("circle", { cx: cx - 11, cy: cy - 9, r: 7, fill: color }, g);
+  A.mk("path", { d: "M" + (cx - 18) + " " + (cy - 12) + " l 1 -9 l 5 6 z M" + (cx - 9) + " " + (cy - 15) + " l 4 -7 l 2 8 z", fill: color }, g);
+  A.mk("circle", { cx: cx - 14, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+  A.mk("circle", { cx: cx - 8.5, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+}
+function scene(A, root, x, y, s) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + s + ")" }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 84, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 58, width: 112, height: 26, fill: "#e8d6ae" }, g);
+  cat(A, g, 40, 62, "#d9893a"); cat(A, g, 88, 60, "#6b7280");
+  return g;
+}
+/* 块的线：每块 14 像素；o.merge 时再画相邻 2 × 2 的 4 块的粗框 */
+function patchGrid(A, root, x, y, s, o) {
+  o = o || {};
+  var c = 14 * s, i;
+  for (i = 0; i <= 8; i++) A.mk("line", { "class": "pline", x1: x + i * c, y1: y, x2: x + i * c, y2: y + 6 * c }, root);
+  for (i = 0; i <= 6; i++) A.mk("line", { "class": "pline", x1: x, y1: y + i * c, x2: x + 8 * c, y2: y + i * c }, root);
+  if (o.merge) {
+    for (i = 0; i <= 4; i++) A.mk("line", { "class": "mline", x1: x + i * 2 * c, y1: y, x2: x + i * 2 * c, y2: y + 6 * c }, root);
+    for (i = 0; i <= 3; i++) A.mk("line", { "class": "mline", x1: x, y1: y + i * 2 * c, x2: x + 8 * c, y2: y + i * 2 * c }, root);
+  }
+}
+function cellHi(A, root, x, y, s, r, c, cls) { var w = 14 * s; A.mk("rect", { "class": cls || "phi", x: x + c * w, y: y + r * w, width: w, height: w }, root); }
+/* 处理器排块的顺序：先按相邻 2 × 2 的 4 块分组，组按行从左到右，组里再按行从左到右 */
+function patchIdx(r, c) { return ((r >> 1) * 4 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1); }
+
+</script>
+<script>
+function T(A, root, x, y, text, o) {
+  o = o || {};
+  return A.mk("text", { "class": o.cls || "glabel", x: x, y: y, "text-anchor": o.anchor || "start", style: (o.size ? "font-size:" + o.size + "px;" : "") + (o.bold ? "font-weight:700;" : "") + (o.color ? "fill:" + o.color + ";" : "") }, root, text);
+}
+/* 一条从噪声（右）到图（左）的弯路线，k 是 0..1 */
+var DY = 0;
+function route(t) { return [120 + 640 * t, DY + 300 - 200 * Math.sin(Math.PI * t * 0.9) * (1 - 0.3 * t)]; }
+function drawRoute(A, root, dash) {
+  var d = ""; for (var i = 0; i <= 50; i++) { var p = route(i / 50); d += (i ? " L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }
+  A.mk("path", { d: d, fill: "none", stroke: "var(--muted)", "stroke-width": 2, "stroke-dasharray": dash ? "6 4" : "none" }, root);
+  var a = route(0), b = route(1);
+  A.mk("circle", { cx: a[0], cy: a[1], r: 8, fill: "var(--accent)" }, root); T(A, root, a[0], a[1] + 28, "x_0：图", { anchor: "middle", bold: true });
+  A.mk("circle", { cx: b[0], cy: b[1], r: 8, fill: "var(--warm)" }, root); T(A, root, b[0], b[1] + 28, "x_1000：噪声", { anchor: "middle", bold: true });
+}
+
+/* ===== 第 1 页：DDIM ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage;
+    setH(root, 420); DY = 0;
+    if (st === 2 || st === 3) {
+      setH(root, 560); DY = 150;
+      drawRoute(A, root, true);
+      var pt = route(0.85), pg = route(0.1), pn = route(0.6);
+      A.mk("circle", { cx: pt[0], cy: pt[1], r: 7, fill: "var(--ink)" }, root); T(A, root, pt[0] + 12, pt[1] - 8, "x_t", { bold: true });
+      A.mk("circle", { cx: pg[0], cy: pg[1] + 30, r: 7, fill: "none", stroke: "var(--warm)", "stroke-width": 3 }, root); T(A, root, pg[0] + 14, pg[1] + 50, "x̂_0：猜的原图", { bold: true, color: "var(--warm)" });
+      A.arrow(root, "M" + pt[0] + " " + pt[1] + " L" + (pg[0] + 10) + " " + (pg[1] + 28), "warm");
+      if (st === 3) { A.mk("circle", { cx: pn[0], cy: pn[1], r: 7, fill: "var(--accent)" }, root); T(A, root, pn[0] - 12, pn[1] - 12, "x_{t−1}", { bold: true, anchor: "end" }); A.arrow(root, "M" + (pg[0] + 8) + " " + (pg[1] + 24) + " L" + (pn[0] - 6) + " " + (pn[1] + 4)); }
+    }
+    if (st === 1) {
+      T(A, root, 60, 60, "DDPM：从 x_1000 到 x_0，每步调用一次网络，1000 次", { bold: true });
+      for (var k = 0; k < 100; k++) A.mk("rect", { x: 60 + k * 8, y: 80, width: 6, height: 20, fill: "var(--line)" }, root);
+      T(A, root, 60, 150, "DDIM：网络和训练都不变，只换生成的走法", { bold: true, color: "var(--warm)" });
+      T(A, root, 60, 176, "理由：DDPM 的训练只用到 x_t = √ᾱ_t · x_0 + √(1 − ᾱ_t) · ε 这一个式子", { size: 13 });
+    }
+    if (st === 2) {
+      T(A, root, 60, 60, "x_t = √ᾱ_t · x_0 + √(1 − ᾱ_t) · ε", { bold: true });
+      T(A, root, 60, 96, "把 ε 换成网络猜的 ε_θ(x_t, t)，反过来解出 x_0：", { size: 13 });
+      T(A, root, 60, 132, "x̂_0 = (x_t − √(1 − ᾱ_t) · ε_θ) / √ᾱ_t", { bold: true, color: "var(--warm)" });
+      T(A, root, 60, 172, "x̂_0：站在第 t 步，网络猜的原图", { size: 13 });
+    }
+    if (st === 3) {
+      T(A, root, 60, 60, "x_{t−1} = √ᾱ_{t−1} · x̂_0 + √(1 − ᾱ_{t−1} − σ_t²) · ε_θ + σ_t · z", { bold: true });
+      A.grid(root, 160, 100, [["猜的原图，按第 t−1 步的比例放回去"], ["猜的噪声，按第 t−1 步的比例放回去"], ["新抽的随机噪声"]], { rows: ["第一项", "第二项", "第三项"], cw: 380 });
+      T(A, root, 60, 230, "σ_t = 0：没有第三项，同一份 x_1000 每次都走到同一张图（DDIM）", { bold: true, color: "var(--warm)" });
+      T(A, root, 60, 256, "论文用 η 调 σ：η = 0 是 DDIM，η = 1 就是 DDPM", { size: 13 });
+    }
+    if (st === 4) {
+      drawRoute(A, root, true);
+      for (var k = 0; k <= 5; k++) { var p = route(k / 5); A.mk("circle", { cx: p[0], cy: p[1], r: 6, fill: "var(--ink)" }, root); if (k > 0) { var q = route((k - 1) / 5); A.arrow(root, "M" + p[0] + " " + p[1] + " L" + (q[0] + 8) + " " + q[1], "warm"); } }
+      T(A, root, 60, 40, "只走 1000, 800, 600, 400, 200 这几步（图里 5 步）：上面的式子把 t−1 换成下一个要去的步数", { bold: true, size: 13 });
+    }
+    if (st === 5) {
+      A.grid(root, 160, 60, [["13.36", "6.84", "4.67", "4.16", "4.04"], ["41.07", "18.36", "8.01", "5.78", "4.73"]], { rows: ["η = 0（DDIM）", "η = 1（DDPM）"], cols: ["10 步", "20 步", "50 步", "100 步", "1000 步"], cw: 100, hiRow: 0 });
+      T(A, root, 160, 170, "CIFAR10 上的 FID，越低越好（论文表 1）", { size: 13 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "DDPM 生成一张图要从 $x_{1000}$ 一步步走到 $x_0$，调用 $1000$ 次网络，很慢。DDIM 不改网络、不重新训练，只换生成时的走法。能这样做的原因是：DDPM 训练时只用到“从 $x_0$ 一步算出 $x_t$”这个式子 $x_t = \\sqrt{\\bar\\alpha_t}\\, x_0 + \\sqrt{1-\\bar\\alpha_t}\\, \\epsilon$，只要生成方法和这个式子对得上，就能直接用训好的网络。",
+      code: "DDIM 论文 §3：训练目标只依赖 q(x_t | x_0)；§4.1：DDPM 训练的模型可直接用" },
+    { stage: 2, say: "DDIM 每一步先猜原图。把 $x_t = \\sqrt{\\bar\\alpha_t}\\, x_0 + \\sqrt{1-\\bar\\alpha_t}\\, \\epsilon$ 里的 $\\epsilon$ 换成网络猜的 $\\epsilon_\\theta(x_t, t)$，再解出 $x_0$：$$\\hat x_0 = \\frac{x_t - \\sqrt{1-\\bar\\alpha_t}\\, \\epsilon_\\theta(x_t, t)}{\\sqrt{\\bar\\alpha_t}}$$ $\\hat x_0$ 是站在第 $t$ 步时，网络猜的原图。DDIM 论文里的 $\\alpha_t$ 就是 DDPM 的 $\\bar\\alpha_t$，这里统一写成 $\\bar\\alpha_t$。",
+      code: "DDIM 论文式 (9)：由 x_t 和 ε_θ 预测 x_0" },
+    { stage: 3, say: "DDIM 再把猜的原图和猜的噪声，按第 $t-1$ 步应有的比例重新拼起来：$$x_{t-1} = \\sqrt{\\bar\\alpha_{t-1}}\\, \\hat x_0 + \\sqrt{1-\\bar\\alpha_{t-1}-\\sigma_t^2}\\, \\epsilon_\\theta(x_t, t) + \\sigma_t z$$ $z$ 是新抽的随机噪声。取 $\\sigma_t = 0$ 时第三项没有了，同一份 $x_{1000}$ 每次都走到同一张图，这就是 DDIM。论文用一个数 $\\eta$ 调 $\\sigma_t$：$\\eta = 0$ 是 DDIM，$\\eta = 1$ 就是 DDPM。",
+      code: "DDIM 论文式 (12)；§4.1：σ_t = 0 时确定性；式 (16)：η = 1 为 DDPM，η = 0 为 DDIM" },
+    { stage: 4, say: "上面的式子里，$t-1$ 可以换成任何更早的步数：先猜出原图，再按那一步的比例拼回去就行。所以 DDIM 只在 $1000$ 步里挑出一串步数来走，比如每隔 $20$ 步走一次，一共 $50$ 步，网络只调用 $50$ 次。论文摘要说生成快 $10$ 到 $50$ 倍。",
+      code: "DDIM 论文 §4.2：在 [1, …, T] 的子序列上生成；摘要：快 10 到 50 倍" },
+    { stage: 5, say: "在 CIFAR10 上，DDIM（$\\eta = 0$）走 $10$、$20$、$50$、$100$、$1000$ 步的 FID 是 $13.36$、$6.84$、$4.67$、$4.16$、$4.04$；同样的步数用 DDPM 的走法（$\\eta = 1$）是 $41.07$、$18.36$、$8.01$、$5.78$、$4.73$（论文表 1）。步数少时 DDIM 好得多，走满 $1000$ 步两者差不多。",
+      code: "DDIM 论文表 1：CIFAR10 FID" }
+  ];
+  makeView({ P: "a-", key: "ddim", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"]] });
+})();
+
+/* ===== 第 2 页：一致性模型 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage;
+    setH(root, 420); DY = 0;
+    drawRoute(A, root, false);
+    var pts = [0.25, 0.5, 0.75, 1];
+    if (st === 1) T(A, root, 60, 40, "σ = 0 时，从一份噪声出发，去噪的路线是固定的", { bold: true });
+    if (st >= 2 && st <= 3) {
+      pts.forEach(function (t) { var p = route(t), a = route(0); A.mk("circle", { cx: p[0], cy: p[1], r: 6, fill: "var(--ink)" }, root); A.mk("path", { d: "M" + p[0] + " " + p[1] + " Q" + ((p[0] + a[0]) / 2) + " " + (Math.min(p[1], a[1]) - 60) + " " + (a[0] + 10) + " " + (a[1] - 6), fill: "none", stroke: "var(--warm)", "stroke-width": 2, "marker-end": "url(#b-headw)" }, root); });
+      T(A, root, 60, 40, "f(x_t, t)：路线上任何一点，都直接输出路线的终点", { bold: true });
+      if (st === 3) T(A, root, 60, 400, "终点自己：f(x_ε, ε) = x_ε。做法：f = c_skip(t) · x + c_out(t) · F_θ(x, t)，t = ε 时 c_skip = 1、c_out = 0", { size: 12, bold: true });
+    }
+    if (st === 4) {
+      var p1 = route(0.6), p0 = route(0.5);
+      A.mk("circle", { cx: p1[0], cy: p1[1], r: 7, fill: "var(--ink)" }, root); T(A, root, p1[0] + 12, p1[1] - 10, "x_{t_{n+1}}", { bold: true });
+      A.arrow(root, "M" + p1[0] + " " + p1[1] + " L" + (p0[0] + 8) + " " + p0[1]);
+      A.mk("circle", { cx: p0[0], cy: p0[1], r: 7, fill: "var(--accent)" }, root); T(A, root, p0[0] - 10, p0[1] - 14, "x̂_{t_n}", { bold: true, anchor: "end" });
+      T(A, root, 60, 360, "预训练的扩散模型往前走一步得到相邻的点；两个点送进 f 的输出要一样", { bold: true });
+      T(A, root, 60, 386, "损失 = d( f_θ(x_{t_{n+1}}), f_θ⁻(x̂_{t_n}) )；θ⁻ 是 θ 的指数滑动平均，不回传梯度", { size: 13 });
+    }
+    if (st === 5) {
+      var b = route(1), a = route(0);
+      A.mk("path", { d: "M" + b[0] + " " + b[1] + " Q" + ((a[0] + b[0]) / 2) + " 60 " + (a[0] + 10) + " " + (a[1] - 6), fill: "none", stroke: "var(--warm)", "stroke-width": 3, "marker-end": "url(#b-headw)" }, root);
+      T(A, root, 60, 40, "一步生成：噪声直接送进 f，输出就是图", { bold: true, color: "var(--warm)" });
+      A.grid(root, 640, 340, [["3.55", "2.93"], ["6.20", "4.70"]], { rows: ["CIFAR-10", "ImageNet 64 × 64"], cols: ["1 步", "2 步"], cw: 80 });
+      T(A, root, 60, 360, "一致性蒸馏的 FID（论文表 1、表 2）", { size: 13 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "DDIM 取 $\\sigma_t = 0$ 时，从一份噪声 $x_{1000}$ 出发，每一步都没有随机性，走出的路线是固定的，终点是一张固定的图。路线上的每一个点，都对应同一个终点。DDIM 还是要沿着路线一步步走。",
+      code: "σ = 0：同一份噪声总走到同一张图" },
+    { stage: 2, say: "一致性模型学一个函数 $f(x_t, t)$：输入路线上的任何一点 $x_t$ 和它的时刻 $t$，直接输出这条路线的终点。同一条路线上的点，输出必须一样，这叫自洽性。",
+      code: "一致性模型论文 §3：一致性函数把 PF-ODE 轨迹上的任一点映射到轨迹起点" },
+    { stage: 3, say: "终点本身送进 $f$，应该原样输出：$f(x_\\epsilon, \\epsilon) = x_\\epsilon$，$\\epsilon$ 是一个很小的时刻，代表终点。论文用一个固定的写法保证这一点：$$f_\\theta(x, t) = c_{\\text{skip}}(t)\\, x + c_{\\text{out}}(t)\\, F_\\theta(x, t)$$ $F_\\theta$ 是神经网络，$c_{\\text{skip}}$ 和 $c_{\\text{out}}$ 是只和 $t$ 有关的系数，$t = \\epsilon$ 时 $c_{\\text{skip}} = 1$、$c_{\\text{out}} = 0$，$f$ 正好原样输出 $x$。",
+      code: "一致性模型论文 §3：边界条件 f(x_ε, ε) = x_ε，用 c_skip、c_out 的跳连写法满足" },
+    { stage: 4, say: "一致性蒸馏这样训练：在路线上取一点 $x_{t_{n+1}}$，用预训练好的扩散模型往终点方向走一小步，得到相邻的点 $\\hat x_{t_n}$；两个点送进 $f$，输出应该一样，所以损失是两个输出的距离 $d\\big(f_\\theta(x_{t_{n+1}}, t_{n+1}),\\ f_{\\theta^-}(\\hat x_{t_n}, t_n)\\big)$。$\\theta^-$ 是 $\\theta$ 的指数滑动平均，算出的输出当目标，不回传梯度。论文还给了不用预训练模型、直接从数据训练的做法，叫一致性训练。",
+      code: "一致性模型论文 §4：一致性蒸馏，目标网络是 EMA，停梯度；§5：一致性训练" },
+    { stage: 5, say: "训练好以后，一份噪声直接送进 $f$，一步就得到图；也可以多走几步，每步得到图后再加点噪声重新送进 $f$，用多一点计算换更好的质量。一致性蒸馏在 CIFAR-10 上一步的 FID 是 $3.55$、两步是 $2.93$；在 ImageNet $64 \\times 64$ 上一步是 $6.20$、两步是 $4.70$。",
+      code: "一致性模型论文 §6.2：CIFAR-10 3.55 / 2.93，ImageNet 64 6.20 / 4.70" }
+  ];
+  makeView({ P: "b-", key: "cm", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"]] });
+})();
+
+</script>
+<script>
+(function () {
+  document.querySelectorAll(".gist").forEach(renderTex);
+  var TABS = [{"key": "ddim", "p": "a", "title": "采样加速 DDIM：跳着走"}, {"key": "cm", "p": "b", "title": "采样加速 一致性模型：一步到终点"}];
+  var active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
