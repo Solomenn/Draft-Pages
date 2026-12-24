@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>细粒度 MoE 逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+
+
+  .tview .stage { overflow-x: auto; padding: 14px; }
+  .tview table { border-collapse: separate; border-spacing: 6px; width: 100%; min-width: 760px; table-layout: fixed; }
+  .tview th { font-weight: 700; font-size: 14px; text-align: center; padding: 4px 2px 6px; vertical-align: bottom; }
+  .tview th .sub { display: block; font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .tview th.rowhead { width: 210px; }
+  .tview td.label { font-size: 14px; font-weight: 500; text-align: right; padding-right: 8px; line-height: 1.4; }
+  .tview td.label .sub { display: block; font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .tview td.cell { border: 1px solid var(--line); border-radius: 8px; text-align: center; padding: 8px 6px; font-family: var(--font-code); font-size: 15px; line-height: 1.35; height: 58px; }
+  .tview td.cell.empty { border-style: dashed; }
+  .tview td.cell .sub { display: block; font-family: var(--font-body); font-size: 12.5px; color: var(--muted); margin-top: 2px; }
+  .tview td.cell.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border-color: var(--warm); }
+  .tview td.cell.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); color: var(--bad); font-weight: 600; }
+  .tview td.cell.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); color: var(--accent); font-weight: 600; }
+  .tview td.cell.cut .sub, .tview td.cell.ok .sub { color: inherit; font-weight: 500; }
+  .tview tr.new td { animation: fadein .45s; }
+  .tview .legend .sw.hi { background: color-mix(in srgb, var(--warm) 18%, var(--panel)); border: 1px solid var(--warm); }
+  .tview .legend .sw.cut { background: color-mix(in srgb, var(--bad) 12%, var(--panel)); border: 2px solid var(--bad); }
+  .tview .legend .sw.ok { background: color-mix(in srgb, var(--accent) 14%, var(--panel)); border: 2px solid var(--accent); }
+  .tview .caption .say { font-size: 18px; line-height: 1.7; max-width: 44em; }
+  @media (prefers-reduced-motion: reduce) { .tview tr.new td { animation: none; } }
+  .caption .say .katex { font-size: 1.02em; }
+  .note dd .katex, .tview td .katex { font-size: 1em; }
+  .slot rect { stroke: var(--panel); stroke-width: 1.5; }
+  .slot.f rect { fill: var(--accent); } .slot.b rect { fill: var(--warm); } .slot.idle rect { fill: var(--bg); stroke: var(--line); stroke-dasharray: 3 3; }
+  .slot text { fill: #fff; font-family: var(--font-code); font-size: 11.5px; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .slot text { fill: #0f151b; } }
+  .sw.fwd { background: var(--accent); border-color: var(--accent); } .sw.bwd { background: var(--warm); border-color: var(--warm); } .sw.idle { background: var(--bg); border: 1.5px dashed var(--line); }
+  .mem { fill: color-mix(in srgb, var(--accent) 10%, var(--panel)); stroke: var(--accent); stroke-width: 1.5; }
+  .mem.hbm { fill: color-mix(in srgb, var(--warm) 10%, var(--panel)); stroke: var(--warm); }
+  .memlabel { fill: var(--muted); font-size: 13px; font-weight: 700; }
+  .sw.badline { background: var(--bad); border-color: var(--bad); }
+  .legend .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .legend .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .legend .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .legend .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); border: 2px solid var(--accent); }
+  .legend .sw.fwd { background: var(--accent); border-color: var(--accent); } .legend .sw.bwd { background: var(--warm); border-color: var(--warm); }
+  .legend .sw.idle { background: var(--bg); border: 1.5px dashed var(--muted); } .legend .sw.badline { background: var(--bad); border-color: var(--bad); }
+
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-overview" aria-selected="true">切细专家和共享专家</button>
+  <button class="tab" role="tab" id="tab-bias" aria-selected="false">不加损失的负载均衡</button>
+</nav>
+<div class="wrap">
+<div class="view" id="o-view">
+  <h1>细粒度 MoE：专家切小、多选几个，再留几个人人都过的共享专家</h1>
+  <p class="gist">本质上是，把每个大专家切成几个小专家、每个 token 多选几个，总参数和计算都不变，能拼出的专家组合却多了很多；再固定几个每个 token 都过的共享专家，装大家都要用的知识。</p>
+  <div class="legend" id="o-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="o-diagram" viewBox="0 0 1000 420" role="group" aria-label="细粒度 MoE：专家切小、多选几个，再留几个人人都过的共享专家">
+      <defs><marker id="o-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="o-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="o-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="o-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="o-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="o-noteTitle"></h2>
+      <button class="note-close" id="o-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="o-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="o-say"></p>
+    <p class="code" id="o-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="o-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="o-dots"></div>
+    <span class="count" id="o-count"></span>
+    <button class="arrow-btn next" id="o-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view tview" id="s-view" hidden>
+  <h1>不加损失的负载均衡：给每个专家一个偏置，只在选专家时用</h1>
+  <p class="gist">本质上是，每一步训练完数一数每个专家分到多少 token，分多了就把它的偏置调低、分少了就调高，下一步选专家时按打分加偏置来选，乘输出时还用原来的打分。</p>
+  <div class="legend" aria-label="图例"><span><i class="sw hi"></i>这一步算出的数</span><span><i class="sw ok"></i>被选中的专家</span></div>
+  <div class="stage"><table id="s-grid" aria-live="polite"></table></div>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="s-say"></p>
+    <p class="code" id="s-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="s-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="s-dots"></div>
+    <span class="count" id="s-count"></span>
+    <button class="arrow-btn next" id="s-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+/* 把 $…$ 和 $$…$$ 渲染成公式 */
+function M(el) { if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false }); }
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    M(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+
+/* 表格页：每一步多出几行，cells 里的数逐步填进去 */
+function makeTable(cfg) {
+  var P = cfg.P, cur = 0;
+  function $(id) { return document.getElementById(P + id); }
+  var grid = $("grid");
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur], prev = cur > 0 ? cfg.steps[cur - 1].rows : [];
+    var hi = s.hi || [];
+    var h = "<thead><tr><th class=\"rowhead\"></th>";
+    cfg.cols.forEach(function (c) { h += "<th>" + c[0] + (c[1] ? "<span class=\"sub\">" + c[1] + "</span>" : "") + "</th>"; });
+    h += "</tr></thead><tbody>";
+    s.rows.forEach(function (key) {
+      var R = cfg.rows[key], isNew = prev.indexOf(key) < 0;
+      h += "<tr" + (isNew ? " class=\"new\"" : "") + "><td class=\"label\">" + R.label + (R.sub ? "<span class=\"sub\">" + R.sub + "</span>" : "") + "</td>";
+      cfg.cols.forEach(function (c, j) {
+        var x = R.cell(c, j, s);
+        if (x === null) { h += "<td class=\"cell empty\"></td>"; return; }
+        var k = x.k || (hi.indexOf(key) >= 0 ? "hi" : "");
+        h += "<td class=\"cell " + k + "\">" + x.v + (x.s ? "<span class=\"sub\">" + x.s + "</span>" : "") + "</td>";
+      });
+      h += "</tr>";
+    });
+    grid.innerHTML = h + "</tbody>";
+    M(grid);
+    $("say").textContent = s.say;
+    $("code").textContent = s.code;
+    M($("say"));
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var d = $("dots").children;
+    for (var k = 0; k < d.length; k++) { d[k].classList.toggle("now", k === cur); d[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+
+</script>
+
+<script>
+/* ===== 第 1 页：切细专家和共享专家 ===== */
+(function () {
+  function expert(A, root, x, y, w, label, cls) {
+    A.mk("rect", { "class": "mem" + (cls === "on" ? " hbm" : ""), x: x, y: y, width: w, height: 60, rx: 8, "stroke-dasharray": cls === "off" ? "5 4" : "none", opacity: cls === "off" ? 0.55 : 1 }, root);
+    A.mk("text", { "class": "titlecn", x: x + w / 2, y: y + 36, "text-anchor": "middle" }, root, label);
+  }
+  function draw(A, root, s) {
+    var y0 = 60;
+    A.mk("text", { "class": "colhead", x: 60, y: 40 }, root, s.title);
+    if (s.ph === "coarse") {
+      [0, 1, 2, 3].forEach(function (i) { expert(A, root, 60 + i * 220, y0, 200, "专家 " + (i + 1) + "（隐藏维 4）", i < 2 ? "on" : "off"); });
+      A.label(root, 60, 170, "选 2 个：一共 C(4, 2) = 6 种组合", "warm");
+    } else {
+      for (var i = 0; i < 8; i++) {
+        var lab = (s.ph === "shared" && i === 0) ? "共享" : "专家 " + (s.ph === "shared" ? i : i + 1);
+        var on = s.ph === "shared" ? (i === 0 || i === 2 || i === 4 || i === 7) : (i === 0 || i === 2 || i === 5 || i === 7);
+        expert(A, root, 60 + i * 110, y0, 100, lab, on ? "on" : "off");
+      }
+      if (s.ph === "fine") A.label(root, 60, 170, "每个专家隐藏维 2，选 4 个：一共 C(8, 4) = 70 种组合", "warm");
+      if (s.ph === "shared") {
+        A.mk("rect", { "class": "frame", x: 52, y: y0 - 8, width: 116, height: 76, rx: 10 }, root);
+        A.label(root, 60, 170, "共享专家每个 token 都过；剩下 7 个路由专家里选 3 个：C(7, 3) = 35 种组合", "warm");
+      }
+    }
+    if (s.tbl) A.grid(root, 260, 220, s.tbl.rows, { cw: 170, title: s.tbl.title, cols: s.tbl.cols, rows: s.tbl.rnames, hiRows: s.tbl.hi, id: s.tbl.id });
+  }
+  var STEPS = [
+    { ph: "coarse", title: "讲解页 MoE 页的设定：4 个专家，每个 token 选 2 个",
+      tbl: { id: "cnt", title: "参数和计算", cols: ["切细前"], rnames: ["专家个数", "每个专家隐藏维", "每个 token 过几个专家", "参数（隐藏维合计）", "计算（过的隐藏维）"], rows: [["4"], ["4"], ["2"], ["4 × 4 = 16"], ["2 × 4 = 8"]], hi: [3, 4] },
+      say: "先接上讲解页 MoE 页的设定：一层里有 $N = 4$ 个专家，每个专家是一个小 FFN，打分器给每个 token 选 $k = 2$ 个。专家的 FFN 先把向量升到一个更高的维度（隐藏维），再降回来；例子取隐藏维 4。参数量看所有专家的隐藏维加起来：$16$；每个 token 的计算量看它经过的隐藏维：$8$。",
+      code: "# N = 4，k = 2，每个专家隐藏维 4" },
+    { ph: "fine", title: "切细：每个专家切成 m = 2 个小专家，选 4 个",
+      tbl: { id: "cnt", title: "参数和计算", cols: ["切细前", "切细后"], rnames: ["专家个数", "每个专家隐藏维", "每个 token 过几个专家", "参数（隐藏维合计）", "计算（过的隐藏维）"], rows: [["4", "8"], ["4", "2"], ["2", "4"], ["16", "8 × 2 = 16"], ["8", "4 × 2 = 8"]], hi: [3, 4] },
+      say: "DeepSeekMoE（Dai 等，2024）第 3.1 节的第一招：把每个专家切成 $m$ 个小专家，每个小专家的隐藏维变成原来的 $\\frac{1}{m}$，同时每个 token 选的专家个数乘 $m$。例子取 $m = 2$：8 个专家、隐藏维各 2，每个 token 选 4 个。参数合计还是 $16$，每个 token 的计算还是 $8$，都没变。",
+      code: "# mN = 8 个专家，每个隐藏维 4 / m = 2，选 mk = 4 个" },
+    { ph: "fine", title: "切细以后，专家能组合的方式多了很多",
+      tbl: { id: "comb", title: "能选出的专家组合有几种", cols: ["切细前", "切细后"], rnames: ["这个例子", "论文的例子"], rows: [["C(4, 2) = 6", "C(8, 4) = 70"], ["C(16, 2) = 120", "C(64, 8) ≈ 44 亿"]], hi: [0, 1] },
+      say: "变的是组合方式。切细前，从 4 个里选 2 个，只有 $\\binom{4}{2} = 6$ 种组合；切细后从 8 个里选 4 个，有 $\\binom{8}{4} = 70$ 种。论文的例子：16 个专家选 2 个是 120 种，每个切成 4 份、64 个选 8 个就是 4,426,165,368 种。组合多了，每个 token 能拼出更贴合自己的一组专家，每个小专家也能只管一小块知识。",
+      code: "math.comb(16, 2), math.comb(64, 8)   # 120, 4426165368" },
+    { ph: "shared", title: "共享专家：第 1 个专家每个 token 都过",
+      tbl: { id: "sh", title: "加共享专家后", cols: ["个数"], rnames: ["共享专家（不经过打分器）", "路由专家", "路由专家里选几个", "每个 token 一共过几个"], rows: [["1"], ["7"], ["3"], ["1 + 3 = 4"]], hi: [0, 2] },
+      say: "第二招在第 3.2 节：拿出 $K_s$ 个专家做共享专家，每个 token 都经过它们，不经过打分器；为了计算量不变，从路由专家里选的个数相应减少 $K_s$ 个。例子取 $K_s = 1$：1 个共享专家，剩下 7 个路由专家里选 3 个，每个 token 还是一共过 4 个。论文摘要说，共享专家用来学各个 token 都要用到的共同知识，路由专家之间就少学重复的东西。这一层的输出是共享专家的输出、加上按打分加权的路由专家的输出、再加上这一层的输入。",
+      code: "y = x + sum(E_s(x) for E_s in shared) + sum(g_i * E_i(x) for i in topk(routed))" },
+    { ph: "shared", title: "DeepSeekMoE 16B 的实际设置",
+      tbl: { id: "cfg", title: "DeepSeekMoE 16B（论文第 5.1.2 节）", cols: [""], rnames: ["共享专家", "路由专家", "每个专家大小", "每个 token 选几个路由专家", "总参数 / 激活参数"], rows: [["2 个"], ["64 个"], ["标准 FFN 的 0.25 倍"], ["6 个"], ["约 164 亿 / 约 28 亿"]], hi: [4] },
+      say: "论文里 DeepSeekMoE 16B 的每个 MoE 层有 2 个共享专家和 64 个路由专家，每个专家是标准 FFN 的 0.25 倍大，每个 token 过 2 个共享专家、再从 64 个路由专家里选 6 个。整个模型约 164 亿参数，每个 token 只用到约 28 亿。",
+      code: "# 2 个共享 + 64 选 6，总参数约 16.4B，激活约 2.8B" }
+  ];
+  var NOTES = {
+    cnt: n("参数和计算", [["参数", "所有专家的隐藏维加起来，正比于 FFN 的参数量。"], ["计算", "一个 token 经过的专家的隐藏维加起来，正比于它的 FFN 计算量。"]]),
+    comb: n("组合数", [["C(n, k)", "从 $n$ 个里选 $k$ 个的方法数 $\\binom{n}{k}$。"]]),
+    sh: n("共享专家", [["共享", "不经过打分器，每个 token 都过。"], ["路由", "照常由打分器选。"]]),
+    cfg: n("DeepSeekMoE 16B", [["出处", "论文第 5.1.2 节。"]])
+  };
+  makeView({ P: "o-", key: "overview", steps: STEPS, notes: NOTES, draw: draw,
+    legend: [["hi", "这一步讲到的数"], ["info", "点表格看说明"]] });
+})();
+
+/* ===== 第 2 页：不加损失的负载均衡（DeepSeek-V3） ===== */
+(function () {
+  var COLS = [["专家 1", ""], ["专家 2", ""], ["专家 3", ""], ["专家 4", ""]];
+  var V = {
+    s: ["0.90", "0.80", "0.65", "0.20"], b0: ["0", "0", "0", "0"], sb0: ["0.90", "0.80", "0.65", "0.20"], pick0: ["选中", "选中", "", ""],
+    cnt: ["7", "5", "1", "3"], b1: ["−0.1", "−0.1", "+0.1", "+0.1"], sb1: ["0.80", "0.70", "0.75", "0.30"], pick1: ["选中", "", "选中", ""],
+    g: ["0.581", "0", "0.419", "0"]
+  };
+  var SUB = { cnt: ["超载", "超载", "不足", "不足"], g: ["$\\frac{0.90}{0.90 + 0.65}$", "", "$\\frac{0.65}{0.90 + 0.65}$", ""] };
+  function row(key, label, sub, okIf) { return { label: label, sub: sub, cell: function (c, j) { var v = V[key][j]; return { v: v === "" ? "" : v, s: SUB[key] ? SUB[key][j] : "", k: okIf && v === "选中" ? "ok" : "" }; } }; }
+  var ROWS = {
+    s: row("s", "打分 $s_{i}$", "sigmoid 后"), b0: row("b0", "偏置 $b_i$", "一开始"), sb0: row("sb0", "$s_i + b_i$"), pick0: row("pick0", "选 2 个", "按 $s_i + b_i$", true),
+    cnt: row("cnt", "这一步每个专家分到的次数", "一共 16 次，平均 4 次"), b1: row("b1", "更新后的 $b_i$", "超载 $-\\gamma$，不足 $+\\gamma$"), sb1: row("sb1", "下一步的 $s_i + b_i$", "同一个 token"), pick1: row("pick1", "下一步选 2 个", "按 $s_i + b_i$", true),
+    g: row("g", "门控权重", "用原来的 $s_i$，在选中的里归一化")
+  };
+  var STEPS = [
+    { rows: ["s", "b0", "sb0", "pick0"], hi: ["sb0"],
+      say: "讲解页 MoE 页讲过负载均衡损失 $\\sum_i f_i P_i$：把它加进总损失，专家分得越不均，损失越大。DeepSeek-V3 论文第 2.1.2 节指出，这一项太大会损害模型效果，于是换了一个不加损失的办法：给每个专家一个偏置 $b_i$，只在选专家时加到打分上。例子里一个 token 对 4 个专家的打分是 $[0.90, 0.80, 0.65, 0.20]$（DeepSeek-V3 的打分用 sigmoid，每个分在 0 到 1 之间），偏置一开始都是 0，按 $s_i + b_i$ 选前 2 个：专家 1 和专家 2。",
+      code: "topk_idx = (s + b).topk(2).indices   # 一开始 b = 0：选专家 1、2" },
+    { rows: ["s", "b0", "sb0", "pick0", "cnt", "b1"], hi: ["cnt", "b1"],
+      say: "每个训练步结束时，看这一步里每个专家被分到多少 token。例子：8 个 token、每个选 2 个，一共 16 次，平均每个专家 4 次；专家 1、2 分到 7 次和 5 次，超载；专家 3、4 只有 1 次和 3 次，不足。规则很简单：超载的专家偏置减 $\\gamma$，不足的加 $\\gamma$。例子取 $\\gamma = 0.1$ 好看清，论文实际用的是 $0.001$。",
+      code: "b[load > mean] -= gamma\nb[load < mean] += gamma" },
+    { rows: ["s", "b0", "sb0", "pick0", "cnt", "b1", "sb1", "pick1"], hi: ["sb1"],
+      say: "下一步同一个 token 再来，打分还是 $[0.90, 0.80, 0.65, 0.20]$，加上新偏置变成 $[0.80, 0.70, 0.75, 0.30]$，前 2 个换成了专家 1 和专家 3。超载的专家 2 让出了位置，不足的专家 3 接了过来。偏置一步步调，每个专家分到的 token 就慢慢变均。",
+      code: "topk_idx = (s + b).topk(2).indices   # 选专家 1、3" },
+    { rows: ["s", "b0", "sb0", "pick0", "cnt", "b1", "sb1", "pick1", "g"], hi: ["g"],
+      say: "选完以后，乘在专家输出上的门控权重还是用原来的 $s_i$，不加偏置：在选中的专家里归一化，专家 1 是 $\\frac{0.90}{0.90 + 0.65} = 0.581$，专家 3 是 $0.419$。论文说偏置只用来选专家。所以偏置不出现在损失里，也不产生梯度，不会像负载均衡损失那样去拉扯模型本来要学的东西。",
+      code: "g = s[topk_idx] / s[topk_idx].sum()   # 用原来的 s，不加 b" },
+    { rows: ["s", "b0", "sb0", "pick0", "cnt", "b1", "sb1", "pick1", "g"], hi: [],
+      say: "DeepSeek-V3 的实际设置（论文第 4.2 节）：每个 MoE 层 1 个共享专家、256 个路由专家，每个 token 选 8 个路由专家；前 14.3T token 用 $\\gamma = 0.001$，最后 500B token 用 $\\gamma = 0$。另外还留了一个按序列算的均衡损失防止单条序列里极端不均，权重 $\\alpha = 0.0001$，论文说这是一个极小的值。",
+      code: "# DeepSeek-V3：1 共享 + 256 选 8，γ = 0.001，α = 0.0001" }
+  ];
+  makeTable({ P: "s-", key: "bias", cols: COLS, rows: ROWS, steps: STEPS });
+})();
+
+</script>
+<script>
+(function () {
+  var TABS = [{"key": "overview", "p": "o", "title": "细粒度 MoE：切细专家和共享专家"}, {"key": "bias", "p": "s", "title": "细粒度 MoE：不加损失的负载均衡"}], active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z0-9]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  document.querySelectorAll(".gist").forEach(M);
+  fromHash();
+})();
+</script>
+
+</body>
+</html>
