@@ -61,7 +61,6 @@
   <button class="item" data-key="mla">MLA 原理</button>
   <button class="item" data-key="quant">量化原理</button>
   <button class="item" data-key="beam-search">Beam Search 原理</button>
-  <button class="item" data-key="vlm">多模态大模型原理</button>
   <button class="item" data-key="rl">强化学习全貌</button>
   <button class="item" data-key="ppo">PPO 原理</button>
   <button class="item" data-key="dpo">DPO 原理</button>
@@ -86,7 +85,6 @@
     mla: { src: "mla/index.html", title: "MLA 原理" },
     quant: { src: "quant/index.html", title: "量化原理" },
     "beam-search": { src: "beam-search/index.html", title: "Beam Search 原理" },
-    vlm: { src: "vlm/index.html", title: "多模态大模型原理" },
     rl: { src: "rl/index.html", title: "强化学习全貌" },
     ppo: { src: "ppo/index.html", title: "PPO 原理" },
     dpo: { src: "dpo/index.html", title: "DPO 原理" },
@@ -105,6 +103,7 @@
     toggle.setAttribute("aria-label", closed ? "展开目录" : "收起目录");
   }
   function open(key) {
+    if (key === "vlm") { location.replace("multimodal.html#vlm"); return; }
     if (!PAGES[key]) key = "popo";
     if (page.getAttribute("src") !== PAGES[key].src) page.setAttribute("src", PAGES[key].src);
     document.title = PAGES[key].title;
