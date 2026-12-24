@@ -50,12 +50,14 @@
   <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9.5 10 3.5l7 6"></path><path d="M5 8v8.5h10V8"></path></svg>
 </a>
 <nav class="sidebar" id="sidebar" aria-label="目录">
+  <button class="item" data-key="vit">ViT 原理</button>
   <button class="item" data-key="vlm">多模态大模型原理</button>
 </nav>
 <iframe class="page" id="page" title="多模态大模型"></iframe>
 <script>
 (function () {
   var PAGES = {
+    vit: { src: "vit/index.html", title: "ViT 原理" },
     vlm: { src: "vlm/index.html", title: "多模态大模型原理" }
   };
   var page = document.getElementById("page"), toggle = document.getElementById("toggle");
@@ -67,7 +69,7 @@
     toggle.setAttribute("aria-label", closed ? "展开目录" : "收起目录");
   }
   function open(key) {
-    if (!PAGES[key]) key = "vlm";
+    if (!PAGES[key]) key = "vit";
     if (page.getAttribute("src") !== PAGES[key].src) page.setAttribute("src", PAGES[key].src);
     document.title = PAGES[key].title;
     document.querySelectorAll(".item").forEach(function (b) {
