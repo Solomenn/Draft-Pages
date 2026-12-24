@@ -56,6 +56,7 @@
   <button class="item" data-key="flash-attn">FlashAttention 原理</button>
   <button class="item" data-key="scaling-law">Scaling Law 原理</button>
   <button class="item" data-key="train-stability">训练稳定性原理</button>
+  <button class="item" data-key="kv-cache">KV Cache 压缩原理</button>
 </nav>
 <iframe class="page" id="page" title="基座大模型"></iframe>
 <script>
@@ -66,7 +67,8 @@
     parallel: { src: "parallel/index.html", title: "分布式训练原理" },
     "flash-attn": { src: "flash-attn/index.html", title: "FlashAttention 原理" },
     "scaling-law": { src: "scaling-law/index.html", title: "Scaling Law 原理" },
-    "train-stability": { src: "train-stability/index.html", title: "训练稳定性原理" }
+    "train-stability": { src: "train-stability/index.html", title: "训练稳定性原理" },
+    "kv-cache": { src: "kv-cache/index.html", title: "KV Cache 压缩原理" }
   };
   var page = document.getElementById("page"), toggle = document.getElementById("toggle");
   var narrow = window.matchMedia("(max-width: 699px)");
