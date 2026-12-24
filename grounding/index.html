@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>视觉定位逐步讲解</title>
+<link rel="icon" href="../favicon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f5f7; --panel: #ffffff; --ink: #16202b; --muted: #5d6b7a; --line: #c9d1da;
+    --accent: #0b6e8a; --warm: #a8650c; --proc: #e3f1f5; --good: #2f8a4f; --bad: #b42318; --purple: #7b4fb3;
+    --font-body: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", monospace;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f151b; --panel: #161e26; --ink: #e6edf3; --muted: #93a1b0; --line: #2c3844;
+      --accent: #4cc0df; --warm: #f0b44c; --proc: #16303a; --good: #62d48a; --bad: #ff7b72; --purple: #b99bf0; color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+  .wrap { padding: 24px 16px 40px; }
+  .view { max-width: 1040px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+  .view[hidden] { display: none; }
+  h1 { font-size: 20px; font-weight: 700; margin: 0; text-wrap: balance; }
+  .gist { margin: -6px 0 0; font-size: 16px; line-height: 1.7; max-width: 48em; }
+
+  .stage { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
+  svg.diagram { display: block; width: 100%; height: auto; font-family: var(--font-body); }
+  .colhead { fill: var(--muted); font-size: 13px; font-weight: 500; }
+
+  .box { fill: var(--panel); stroke: var(--line); stroke-width: 1.5; }
+  .title { fill: var(--ink); font-family: var(--font-code); font-size: 13.5px; font-weight: 600; }
+  .titlecn { fill: var(--ink); font-size: 14px; font-weight: 700; }
+  .sub { fill: var(--muted); font-size: 12.5px; }
+  .node { opacity: 0.25; transition: opacity .45s; }
+  .node.on, .node.sel { opacity: 1; }
+  .node.hot .box { stroke: var(--accent); stroke-width: 3; }
+  .node.sel .box { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 7 4; }
+  .node.proc .box { fill: var(--proc); }
+  .clickable { cursor: pointer; outline: none; }
+  .clickable:hover .box { stroke: var(--ink); }
+  .clickable:focus-visible .box { stroke: var(--ink); stroke-width: 3; }
+  .node.ghost .box { fill: none; stroke-dasharray: 6 4; stroke: var(--muted); }
+  .node.ghost .titlecn { fill: var(--muted); }
+  .node.ghost.hot .box { stroke: var(--accent); stroke-width: 2.5; }
+  .sw.ghost { border: 1.5px dashed var(--muted); background: transparent; }
+  .stack { fill: var(--panel); stroke: var(--line); stroke-width: 1.2; }
+
+  .info circle { fill: var(--panel); stroke: var(--muted); stroke-width: 1.5; }
+  .info text { fill: var(--muted); font-family: var(--font-code); font-size: 12px; font-weight: 600; }
+  .clickable:hover .info circle, .sel .info circle { fill: var(--ink); stroke: var(--ink); }
+  .clickable:hover .info text, .sel .info text { fill: var(--panel); }
+
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .link { fill: none; stroke: var(--accent); stroke-width: 2.2; animation: fadein .45s; }
+  .link.back { stroke: var(--muted); stroke-dasharray: 5 4; }
+  .link.warm { stroke: var(--warm); }
+  .linklabel { fill: var(--accent); font-family: var(--font-code); font-size: 12px; font-weight: 600; animation: fadein .45s; }
+  .linklabel.muted { fill: var(--muted); font-family: var(--font-body); font-weight: 500; }
+  .linklabel.warm { fill: var(--warm); }
+
+  .chip rect { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .chip text { fill: var(--muted); font-family: var(--font-code); font-size: 13px; }
+  .chip.found rect { fill: var(--accent); stroke: var(--accent); }
+  .chip.found text { fill: #fff; font-weight: 600; }
+  .chip.new rect { fill: var(--warm); stroke: var(--warm); animation: fadein .45s; }
+  .chip.new text { fill: #fff; font-weight: 600; }
+  .chip.empty rect { fill: var(--panel); stroke-dasharray: 4 3; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .chip.found text, :root:not([data-theme="light"]) .chip.new text { fill: #0f151b; } }
+
+  .gtitle { fill: var(--ink); font-size: 13px; font-weight: 700; }
+  .gtitle .code { font-family: var(--font-code); }
+  .glabel { fill: var(--muted); font-size: 12.5px; font-family: var(--font-code); }
+  .cell rect { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  .cell .heat { stroke: none; fill: var(--accent); }
+  .cell text { font-family: var(--font-code); font-size: 12px; fill: var(--ink); }
+  .cell.hi rect.bg { fill: color-mix(in srgb, var(--warm) 22%, var(--panel)); stroke: var(--warm); }
+  .cell.dark text { fill: #fff; font-weight: 600; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cell.dark text { fill: #0f151b; } }
+  .cell.masked rect.bg { fill: var(--line); stroke: var(--line); }
+  .cell.masked text { fill: var(--muted); }
+  .cell.ok rect.bg { fill: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.ok text { fill: var(--accent); font-weight: 600; }
+  .sw.ok { background: color-mix(in srgb, var(--accent) 16%, var(--panel)); }
+  .cell.blank rect.bg { fill: var(--panel); stroke-dasharray: 3 3; }
+  .cell.cut rect.bg { fill: color-mix(in srgb, var(--bad) 14%, var(--panel)); stroke: var(--bad); stroke-width: 2; }
+  .cell.cut text { fill: var(--bad); font-weight: 600; }
+  .sw.cut { background: color-mix(in srgb, var(--bad) 14%, var(--panel)); border: 2px solid var(--bad); }
+  .formula { fill: var(--muted); font-size: 12.5px; }
+  .axis { stroke: var(--muted); stroke-width: 1.2; fill: none; }
+  .guide { stroke: var(--line); stroke-width: 1.2; stroke-dasharray: 4 4; }
+  .curve { fill: none; stroke: var(--accent); stroke-width: 3; }
+  .curve.flat { stroke: var(--bad); }
+  .dot { fill: var(--warm); }
+  .cell.zero text { fill: var(--muted); opacity: .55; }
+  .gridg { animation: fadein .45s; }
+  .gridg.clickable:hover .gframe { stroke: var(--ink); }
+  .gframe { fill: none; stroke: transparent; stroke-width: 2; }
+  .gridg.hot .gframe { stroke: var(--accent); stroke-width: 2.5; }
+  .region { fill: none; stroke-width: 3; }
+  .region.src { stroke: var(--good); }
+  .region.cross { stroke: var(--warm); }
+  .region.tgt { stroke: var(--purple); }
+  .sw.src { border: 2.5px solid var(--good); background: transparent; }
+  .sw.cross { border: 2.5px solid var(--warm); background: transparent; }
+  .sw.tgt { border: 2.5px solid var(--purple); background: transparent; }
+  .frame { fill: none; stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 2 3; }
+  .divider { stroke: var(--line); stroke-width: 1.5; }
+  .gridg.sel .gframe { stroke: var(--ink); stroke-dasharray: 7 4; }
+  .op { fill: var(--muted); font-family: var(--font-code); font-size: 18px; font-weight: 600; }
+  .bar { fill: var(--line); }
+  .bar.win { fill: var(--accent); }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; color: var(--muted); font-size: 13.5px; margin-top: -6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend .sw { width: 14px; height: 14px; border-radius: 3px; border: 1px solid var(--line); display: inline-block; }
+  .sw.hot { border: 3px solid var(--accent); background: var(--panel); }
+  .sw.hi { background: color-mix(in srgb, var(--warm) 22%, var(--panel)); border-color: var(--warm); }
+  .sw.heat { background: linear-gradient(90deg, var(--panel), var(--accent)); }
+  .sw.masked { background: var(--line); }
+  .sw.new { background: var(--warm); border-color: var(--warm); }
+  .legend .icon { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(--muted); display: inline-grid; place-items: center; font-family: var(--font-code); font-size: 11px; font-weight: 600; }
+
+  .note { background: var(--panel); border: 1px solid var(--line); border-left: 5px solid var(--ink); border-radius: 14px; padding: 16px 20px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .note[hidden] { display: none; }
+  .note-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .note-title { margin: 0; font-family: var(--font-code); font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .note-close { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .note-close:hover { border-color: var(--ink); }
+  .note dl { margin: 0; display: grid; grid-template-columns: 8.5em 1fr; gap: 10px 16px; }
+  .note dt { color: var(--muted); font-size: 14px; padding-top: 1px; }
+  .note dd { margin: 0; font-size: 15px; line-height: 1.7; min-width: 0; }
+  .note dd p { margin: 0; }
+  .sample { margin: 0; font-family: var(--font-code); font-size: 12.5px; line-height: 1.55; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 340px; overflow: auto; }
+  .sample-cap { color: var(--muted); font-size: 13.5px; margin-bottom: 4px !important; }
+
+  .caption { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-height: 140px; display: flex; flex-direction: column; gap: 12px; }
+  .caption .say { margin: 0; font-size: 19px; line-height: 1.65; font-weight: 500; max-width: 42em; text-wrap: pretty; white-space: pre-line; }
+  .caption .code { margin: 0; font-family: var(--font-code); font-size: 13px; line-height: 1.6; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+
+  .nav { display: flex; align-items: center; gap: 14px; }
+  .nav button.arrow-btn { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; display: grid; place-items: center; flex: none; }
+  .nav button.arrow-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  .nav button.arrow-btn:disabled { opacity: .35; cursor: default; }
+  button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; justify-content: center; }
+  .dots button { width: 14px; height: 14px; padding: 0; border-radius: 50%; border: 1.5px solid var(--line); background: var(--panel); cursor: pointer; }
+  .dots button.done { background: var(--line); }
+  .dots button.now { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+  .count { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 14px; min-width: 3.5em; text-align: right; flex: none; }
+
+  @media (min-width: 700px) {
+    .nav button.arrow-btn { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; z-index: 5; box-shadow: 0 2px 8px rgba(0,0,0,.14); }
+    .nav .prev { left: 8px; }
+    .nav .next { right: 8px; }
+    .view { padding-inline: 64px; }
+  }
+  @media (min-width: 1200px) {
+    .view { padding-inline: 0; }
+    .nav .prev { left: calc(50% - 592px); }
+    .nav .next { right: calc(50% - 592px); }
+  }
+  @media (max-width: 640px) { .note dl { grid-template-columns: 1fr; gap: 2px 0; } .note dd { margin-bottom: 8px; } }
+  @media (prefers-reduced-motion: reduce) { .node, .link, .linklabel, .gridg, .chip.new rect { transition: none; animation: none; } }
+
+  .tabs { position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 14px 16px 12px; background: var(--bg); border-bottom: 1px solid var(--line); }
+  .tab { font-family: var(--font-body); font-size: 14px; padding: 7px 18px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); cursor: pointer; }
+  .tab:hover { border-color: var(--accent); }
+  .tab[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #0f151b; } }
+  /* 多模态页：图上的块、向量、频率 */
+  .pline { stroke: rgba(255,255,255,.95); stroke-width: 1.2; }
+  .mline { stroke: #16202b; stroke-width: 2.6; }
+  .phi { fill: rgba(11,110,138,.42); stroke: #0b6e8a; stroke-width: 2.5; }
+  .numbg { fill: rgba(255,255,255,.88); }
+  .numdot { fill: rgba(255,255,255,.92); stroke: #16202b; stroke-width: 1.5; }
+  .pnum { fill: #16202b; font-family: var(--font-code); font-size: 15px; font-weight: 600; }
+  .pnum.small { font-size: 12px; }
+  .win { fill: none; stroke: var(--warm); stroke-width: 3; stroke-dasharray: 8 5; }
+  .frame1 { fill: #e8d6ae; stroke: var(--muted); stroke-width: 1.5; }
+  .frame2 { fill: #cfe3ee; stroke: var(--muted); stroke-width: 1.5; }
+  .vec { fill: var(--accent); opacity: .7; }
+  .vec.on { fill: var(--warm); opacity: 1; }
+  .imgtok { fill: var(--panel); stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 3 2; }
+  .imgtok.on { fill: var(--warm); stroke: var(--warm); stroke-dasharray: none; }
+  .freq.ft { fill: var(--accent); } .freq.fh { fill: var(--warm); } .freq.fw { fill: var(--purple); }
+  .masklab { fill: var(--bad); }
+  .sw.proc { background: var(--proc); }
+  .sw.phi { background: rgba(11,110,138,.42); border: 2px solid #0b6e8a; }
+  .sw.ft { background: var(--accent); border-color: var(--accent); }
+  .sw.fh { background: var(--warm); border-color: var(--warm); }
+  .sw.fw { background: var(--purple); border-color: var(--purple); }
+  .katex { font-size: 1.02em; }
+  svg.diagram text, .code, .sample { font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+  svg.diagram text tspan { font-variant-ligatures: none; }
+</style>
+</head>
+<body>
+<nav class="tabs" role="tablist" aria-label="切换页面">
+  <button class="tab" role="tab" id="tab-box" aria-selected="true">模型怎么写出框</button>
+  <button class="tab" role="tab" id="tab-data" aria-selected="false">数据和结果</button>
+</nav>
+<div class="wrap">
+<div class="view" id="a-view">
+  <h1>视觉定位：模型怎么说出“猫在哪”</h1>
+  <p class="gist">本质上是，模型把框的左上角和右下角坐标当成数字，一个 token 一个 token 写出来，Qwen2.5-VL 写的是这张图实际的像素坐标。</p>
+  <div class="legend" id="a-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="a-diagram" viewBox="0 0 1000 600" role="group" aria-label="视觉定位：模型怎么说出“猫在哪”">
+      <defs><marker id="a-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="a-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="a-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="a-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="a-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="a-noteTitle"></h2>
+      <button class="note-close" id="a-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="a-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="a-say"></p>
+    <p class="code" id="a-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="a-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="a-dots"></div>
+    <span class="count" id="a-count"></span>
+    <button class="arrow-btn next" id="a-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+<div class="view" id="b-view" hidden>
+  <h1>视觉定位：训练数据和评测</h1>
+  <p class="gist">本质上是，Qwen2.5-VL 用一万多类物体的框、图里没有的类别、一张图多个物体和指点数据来训练，让模型既会框、也会说“没有”。</p>
+  <div class="legend" id="b-legend" aria-label="图例"></div>
+  <div class="stage">
+    <svg class="diagram" id="b-diagram" viewBox="0 0 1000 600" role="group" aria-label="视觉定位：训练数据和评测">
+      <defs><marker id="b-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"></path></marker><marker id="b-headm" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"></path></marker><marker id="b-headw" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="var(--warm)"></path></marker></defs>
+      <g id="b-draw"></g>
+    </svg>
+  </div>
+  <section class="note" id="b-note" hidden aria-live="polite">
+    <div class="note-head">
+      <h2 class="note-title" id="b-noteTitle"></h2>
+      <button class="note-close" id="b-noteClose" aria-label="隐藏说明"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l10 10M12 2 2 12"></path></svg></button>
+    </div>
+    <dl id="b-noteRows"></dl>
+  </section>
+  <div class="caption" aria-live="polite">
+    <p class="say" id="b-say"></p>
+    <p class="code" id="b-code"></p>
+  </div>
+  <div class="nav">
+    <button class="arrow-btn prev" id="b-prev" aria-label="上一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.5 4 6.5 10l6 6"></path></svg></button>
+    <div class="dots" id="b-dots"></div>
+    <span class="count" id="b-count"></span>
+    <button class="arrow-btn next" id="b-next" aria-label="下一步"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4 6 6-6 6"></path></svg></button>
+  </div>
+</div>
+</div>
+<script>
+function renderTex(el) {
+  if (window.renderMathInElement) renderMathInElement(el, { delimiters: [{ left: "$$", right: "$$", display: true }, { left: "$", right: "$", display: false }], throwOnError: false });
+}
+</script>
+<script>
+var SVGNS = "http://www.w3.org/2000/svg";
+function fmt(v, d) {
+  if (typeof v === "string") return v;
+  if (v === null) return "−∞";
+  d = d === undefined ? 2 : d;
+  if (Math.abs(v) < 0.5 * Math.pow(10, -d)) return (0).toFixed(d);
+  return (v < 0 ? "−" : "") + Math.abs(v).toFixed(d);
+}
+function vec(row) { return "(" + row.map(fmt).join(", ") + ")"; }
+function col(M, a, b) { return M.map(function (r) { return r.slice(a, b); }); }
+
+/* 一个页面：顶部 h1 和一句话，中间 SVG，点框看说明，下面是这一步的说明和代码，最下面翻页 */
+function makeView(cfg) {
+  var P = cfg.P;
+  var $ = function (id) { return document.getElementById(P + id); };
+  var selected = null, cur = 0;
+
+  function mk(tag, attrs, parent, text) {
+    var el = document.createElementNS(SVGNS, tag);
+    for (var k in attrs) el.setAttribute(k, attrs[k]);
+    if (text !== undefined) el.textContent = text;
+    if (parent) parent.appendChild(el);
+    return el;
+  }
+  function clickable(g, id) {
+    g.classList.add("clickable");
+    g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
+    g.setAttribute("aria-label", cfg.notes[id].title + "，点击查看说明");
+    g.setAttribute("data-id", id);
+    if (id === selected) g.classList.add("sel");
+    g.addEventListener("click", function () { choose(id); });
+    g.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(id); } });
+  }
+  function info(g, cx, cy) {
+    var ic = mk("g", { "class": "info" }, g);
+    mk("circle", { cx: cx, cy: cy, r: 9 }, ic);
+    mk("text", { x: cx, y: cy + 4, "text-anchor": "middle" }, ic, "i");
+  }
+  /* 框：id、x、y、宽、高、标题、小字；s.on 里有它就亮，s.hot 里有它就描蓝边 */
+  function box(root, s, id, x, y, w, h, title, sub, opt) {
+    opt = opt || {};
+    var g = mk("g", { "class": "node" + (s.on.indexOf(id) >= 0 ? " on" : "") + (s.hot.indexOf(id) >= 0 ? " hot" : "") + (opt.proc ? " proc" : "") }, root);
+    if (opt.ghost) g.classList.add("ghost");
+    if (opt.stack) {
+      mk("rect", { "class": "stack", x: x + 10, y: y - 10, width: w, height: h, rx: 10 }, g);
+      mk("rect", { "class": "stack", x: x + 5, y: y - 5, width: w, height: h, rx: 10 }, g);
+    }
+    mk("rect", { "class": "box", x: x, y: y, width: w, height: h, rx: 10 }, g);
+    var oneLine = !sub;
+    mk("text", { "class": opt.cn ? "titlecn" : "title", x: x + 14, y: oneLine ? y + h / 2 + 5 : y + 24 }, g, title);
+    if (sub) mk("text", { "class": "sub", x: x + 14, y: y + 44 }, g, sub);
+    info(g, x + w - 18, oneLine ? y + h / 2 : y + 20);
+    clickable(g, id);
+    return g;
+  }
+  function chip(root, x, y, text, kind) {
+    var w = Math.max(34, text.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18);
+    var g = mk("g", { "class": "chip" + (kind ? " " + kind : "") }, root);
+    mk("rect", { x: x, y: y, width: w, height: 26, rx: 6 }, g);
+    mk("text", { x: x + w / 2, y: y + 18, "text-anchor": "middle" }, g, text);
+    return w;
+  }
+  /* 数字网格：o.rows 行名、o.cols 列名、o.hiRow 跟着看的那一行、o.heat 按数值深浅上色（0–1）、o.zero 把 0 变淡 */
+  function grid(root, x, y, M, o) {
+    o = o || {};
+    var cw = o.cw || 52, ch = 28;
+    var g = mk("g", { "class": "gridg" + (o.hot ? " hot" : "") }, root);
+    var top = y;
+    if (o.title) { mk("text", { "class": "gtitle", x: x, y: y + 13 }, g, o.title); top += 22; }
+    if (o.cols) {
+      o.cols.forEach(function (c, j) { mk("text", { "class": "glabel", x: x + j * cw + cw / 2, y: top + 12, "text-anchor": "middle" }, g, c); });
+      top += 18;
+    }
+    M.forEach(function (row, i) {
+      if (o.rows) mk("text", { "class": "glabel", x: x - 8, y: top + i * ch + 19, "text-anchor": "end" }, g, o.rows[i]);
+      row.forEach(function (v, j) {
+        var hiCell = (o.hiCells && o.hiCells.some(function (c) { return c[0] === i && c[1] === j; })) || (o.hiRow === i) || (o.hiRows && o.hiRows.indexOf(i) >= 0) || (o.hiCols && o.hiCols.indexOf(j) >= 0) || (o.hiAll);
+        var cls = "cell" + (hiCell ? " hi" : "") + (v === null ? " masked" : "") + (v === "✓" ? " ok" : "") + (v === "" ? " blank" : "") + (o.cut && o.cut.some(function (c) { return c[0] === i && c[1] === j; }) ? " cut" : "") + (o.zero && v === 0 ? " zero" : "") + (o.heat && v !== null && v > 0.55 ? " dark" : "");
+        var cg = mk("g", { "class": cls }, g);
+        mk("rect", { "class": "bg", x: x + j * cw, y: top + i * ch, width: cw, height: ch }, cg);
+        if (o.heat && v !== null) mk("rect", { "class": "heat", x: x + j * cw + 1, y: top + i * ch + 1, width: cw - 2, height: ch - 2, "fill-opacity": Math.min(1, v * 0.95) }, cg);
+        mk("text", { x: x + j * cw + cw / 2, y: top + i * ch + 18.5, "text-anchor": "middle" }, cg, fmt(v, o.digRows ? o.digRows[i] : o.dig));
+      });
+    });
+    var w = M[0].length * cw, hgt = top - y + M.length * ch;
+    if (o.id) {
+      mk("rect", { "class": "gframe", x: x - (o.rows ? 52 : 6), y: y - 6, width: w + (o.rows ? 58 : 12), height: hgt + 12, rx: 8 }, g);
+      g.insertBefore(g.lastChild, g.firstChild);
+      if (o.title) { var tw = o.title.replace(/[^\x00-\xff]/g, "xx").length * 6.6; info(g, Math.max(x + w - 6, x + tw + 14), y + 9); }
+      clickable(g, o.id);
+    }
+    return { w: w, h: hgt, bottom: y + hgt, right: x + w };
+  }
+  function arrow(root, d, cls) { return mk("path", { "class": "link" + (cls ? " " + cls : ""), d: d, "marker-end": "url(#" + P + (cls === "back" ? "headm" : cls === "warm" ? "headw" : "head") + ")" }, root); }
+  function label(root, x, y, text, cls, anchor) { return mk("text", { "class": "linklabel" + (cls ? " " + cls : ""), x: x, y: y, "text-anchor": anchor || "start" }, root, text); }
+  var api = { mk: mk, box: box, chip: chip, grid: grid, arrow: arrow, label: label };
+
+  function renderNote(id) {
+    var n = cfg.notes[id];
+    $("noteTitle").textContent = n.title;
+    var dl = $("noteRows"); dl.textContent = "";
+    n.rows.forEach(function (row) {
+      var dt = document.createElement("dt"); dt.textContent = row[0];
+      var dd = document.createElement("dd"); var v = row[1];
+      if (typeof v === "string") { var p = document.createElement("p"); p.textContent = v; dd.appendChild(p); }
+      else {
+        if (v.cap) { var pc = document.createElement("p"); pc.className = "sample-cap"; pc.textContent = v.cap; dd.appendChild(pc); }
+        var pre = document.createElement("pre"); pre.className = "sample"; pre.textContent = v.pre; dd.appendChild(pre);
+      }
+      dl.appendChild(dt); dl.appendChild(dd);
+    });
+    renderTex(dl);
+  }
+  function choose(id) {
+    selected = (selected === id) ? null : id;
+    document.querySelectorAll("#" + P + "diagram [data-id]").forEach(function (g) { g.classList.toggle("sel", g.getAttribute("data-id") === selected); });
+    if (selected) { renderNote(selected); $("note").hidden = false; } else { $("note").hidden = true; }
+  }
+  $("noteClose").addEventListener("click", function () { if (selected) choose(selected); });
+
+  function show(i) {
+    cur = Math.max(0, Math.min(cfg.steps.length - 1, i));
+    var s = cfg.steps[cur];
+    s.on = s.on || []; s.hot = s.hot || [];
+    var root = $("draw"); root.textContent = "";
+    cfg.draw(api, root, s);
+    $("say").textContent = s.say; renderTex($("say"));
+    $("code").textContent = s.code;
+    $("count").textContent = (cur + 1) + " / " + cfg.steps.length;
+    $("prev").disabled = cur === 0;
+    $("next").disabled = cur === cfg.steps.length - 1;
+    var dots = $("dots").children;
+    for (var k = 0; k < dots.length; k++) { dots[k].classList.toggle("now", k === cur); dots[k].classList.toggle("done", k < cur); }
+    if (window.__setHash) window.__setHash(cfg.key, cur + 1);
+  }
+  cfg.steps.forEach(function (_, i) {
+    var b = document.createElement("button");
+    b.setAttribute("aria-label", "第 " + (i + 1) + " 步");
+    b.addEventListener("click", function () { show(i); });
+    $("dots").appendChild(b);
+  });
+  $("prev").addEventListener("click", function () { show(cur - 1); });
+  $("next").addEventListener("click", function () { show(cur + 1); });
+  document.addEventListener("keydown", function (e) {
+    if ($("view").hidden) return;
+    if (e.key === "ArrowRight") show(cur + 1);
+    if (e.key === "ArrowLeft") show(cur - 1);
+    if (e.key === "Escape" && selected) choose(selected);
+  });
+  var lg = $("legend");
+  cfg.legend.forEach(function (it) {
+    var s = document.createElement("span");
+    var sw = document.createElement("i");
+    if (it[0] === "info") { sw.className = "icon"; sw.textContent = "i"; } else sw.className = "sw " + it[0];
+    s.appendChild(sw); s.appendChild(document.createTextNode(it[1])); lg.appendChild(s);
+  });
+  show(0);
+  window.__v = window.__v || {};
+  window.__v[cfg.key] = { show: show, cur: function () { return cur; } };
+}
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks) {
+  toks.forEach(function (t, j) { t = t.trim(); var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, "found"); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function blanks(n) { var a = []; for (var i = 0; i < n; i++) a.push(""); return a; }
+function n(title, rows) { return { title: title, rows: rows }; }
+</script>
+<script>
+/* 每页共用 */
+function chipW(t) { return Math.max(34, t.replace(/[^\x00-\xff]/g, "xx").length * 8 + 18); }
+function tokRow(A, root, x0, y, cw, toks, kind) {
+  toks.forEach(function (t, j) { var cx = x0 + j * cw + cw / 2; A.chip(root, cx - chipW(t) / 2, y, t, kind === undefined ? "found" : kind); });
+}
+/* 一行数字：label 是行名（null 不写行名），vals 里 "" 是空格子 */
+function numRow(A, root, x0, y, cw, label, vals, o) {
+  o = o || {};
+  return A.grid(root, x0, y, [vals], { rows: label === null ? undefined : [label], cw: cw, dig: o.dig === undefined ? 3 : o.dig, hiRow: o.hi ? 0 : undefined, hiCells: (o.hiCols || []).map(function (j) { return [0, j]; }), cut: (o.cut || []).map(function (j) { return [0, j]; }), id: o.id });
+}
+function n(title, rows) { return { title: title, rows: rows }; }
+
+function setH(root, h) { root.ownerSVGElement.setAttribute("viewBox", "0 0 1000 " + h); }
+/* 例子里的图：宽 112、高 84 像素，两只猫；scene 按 s 倍画在 (x, y) */
+function cat(A, g, cx, cy, color) {
+  A.mk("path", { d: "M" + (cx + 11) + " " + (cy - 2) + " q 9 -2 7 -14", fill: "none", stroke: color, "stroke-width": 2.6, "stroke-linecap": "round" }, g);
+  A.mk("ellipse", { cx: cx, cy: cy, rx: 13, ry: 8, fill: color }, g);
+  A.mk("circle", { cx: cx - 11, cy: cy - 9, r: 7, fill: color }, g);
+  A.mk("path", { d: "M" + (cx - 18) + " " + (cy - 12) + " l 1 -9 l 5 6 z M" + (cx - 9) + " " + (cy - 15) + " l 4 -7 l 2 8 z", fill: color }, g);
+  A.mk("circle", { cx: cx - 14, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+  A.mk("circle", { cx: cx - 8.5, cy: cy - 10, r: 1.2, fill: "#1b1b1b" }, g);
+}
+function scene(A, root, x, y, s) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + s + ")" }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 84, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 58, width: 112, height: 26, fill: "#e8d6ae" }, g);
+  cat(A, g, 40, 62, "#d9893a"); cat(A, g, 88, 60, "#6b7280");
+  return g;
+}
+/* 块的线：每块 14 像素；o.merge 时再画相邻 2 × 2 的 4 块的粗框 */
+function patchGrid(A, root, x, y, s, o) {
+  o = o || {};
+  var c = 14 * s, i;
+  for (i = 0; i <= 8; i++) A.mk("line", { "class": "pline", x1: x + i * c, y1: y, x2: x + i * c, y2: y + 6 * c }, root);
+  for (i = 0; i <= 6; i++) A.mk("line", { "class": "pline", x1: x, y1: y + i * c, x2: x + 8 * c, y2: y + i * c }, root);
+  if (o.merge) {
+    for (i = 0; i <= 4; i++) A.mk("line", { "class": "mline", x1: x + i * 2 * c, y1: y, x2: x + i * 2 * c, y2: y + 6 * c }, root);
+    for (i = 0; i <= 3; i++) A.mk("line", { "class": "mline", x1: x, y1: y + i * 2 * c, x2: x + 8 * c, y2: y + i * 2 * c }, root);
+  }
+}
+function cellHi(A, root, x, y, s, r, c, cls) { var w = 14 * s; A.mk("rect", { "class": cls || "phi", x: x + c * w, y: y + r * w, width: w, height: w }, root); }
+/* 处理器排块的顺序：先按相邻 2 × 2 的 4 块分组，组按行从左到右，组里再按行从左到右 */
+function patchIdx(r, c) { return ((r >> 1) * 4 + (c >> 1)) * 4 + (r & 1) * 2 + (c & 1); }
+
+</script>
+<script>
+function T(A, root, x, y, text, o) {
+  o = o || {};
+  return A.mk("text", { "class": o.cls || "glabel", x: x, y: y, "text-anchor": o.anchor || "start", style: (o.size ? "font-size:" + o.size + "px;" : "") + (o.bold ? "font-weight:700;" : "") + (o.color ? "fill:" + o.color + ";" : "") }, root, text);
+}
+function sqPic(A, root, x, y, size) {
+  var g = A.mk("g", { transform: "translate(" + x + " " + y + ") scale(" + (size / 112) + ")" }, root);
+  A.mk("rect", { x: 0, y: 0, width: 112, height: 112, fill: "#cfe3ee" }, g);
+  A.mk("rect", { x: 0, y: 76, width: 112, height: 36, fill: "#e8d6ae" }, g);
+  cat(A, g, 40, 82, "#d9893a"); cat(A, g, 88, 80, "#6b7280");
+  return g;
+}
+function chips(A, root, x, y, list, kind) { list.forEach(function (t) { x += A.chip(root, x, y, t, kind) + 6; }); return x; }
+/* 448 × 448 的图里橘猫的框（例子）：(84, 252) 到 (196, 364) */
+var BOX = [84, 252, 196, 364];
+function boxOn(A, root, x, y, size, scale) {
+  var k = size / 448;
+  A.mk("rect", { x: x + BOX[0] * k, y: y + BOX[1] * k, width: (BOX[2] - BOX[0]) * k, height: (BOX[3] - BOX[1]) * k, fill: "none", stroke: "var(--warm)", "stroke-width": 3 }, root);
+}
+
+/* ===== 第 1 页：写出框 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage;
+    setH(root, 430);
+    if (st <= 2) {
+      sqPic(A, root, 60, 50, 280); boxOn(A, root, 60, 50, 280);
+      A.mk("circle", { cx: 60 + BOX[0] * 280 / 448, cy: 50 + BOX[1] * 280 / 448, r: 5, fill: "var(--warm)" }, root);
+      A.mk("circle", { cx: 60 + BOX[2] * 280 / 448, cy: 50 + BOX[3] * 280 / 448, r: 5, fill: "var(--warm)" }, root);
+      T(A, root, 60, 40, "448 × 448 的图，原点在左上角，x 往右、y 往下", { size: 12, bold: true });
+      T(A, root, 70 + BOX[0] * 280 / 448 - 60, 50 + BOX[1] * 280 / 448 - 10, "(84, 252)", { size: 12, bold: true, color: "var(--warm)" });
+      T(A, root, 60 + BOX[2] * 280 / 448 + 8, 50 + BOX[3] * 280 / 448 + 4, "(196, 364)", { size: 12, bold: true, color: "var(--warm)" });
+      A.chip(root, 400, 70, "问：框出橘色的猫", "found");
+      if (st === 1) T(A, root, 400, 140, "框 = 左上角 (x1, y1) + 右下角 (x2, y2)", { bold: true });
+      if (st === 2) {
+        T(A, root, 400, 130, "模型写出的回答（例子）：", { size: 13 });
+        chips(A, root, 400, 146, ["8", "4", ",", "2", "5", "2", ",", "1", "9", "6", ",", "3", "6", "4"], "new");
+        T(A, root, 400, 210, "坐标就是数字 token，和写别的回答一样一个个预测", { bold: true, color: "var(--warm)" });
+        T(A, root, 400, 236, "数字怎么切成 token 取决于分词器，图里是示意", { size: 12 });
+      }
+    }
+    if (st === 3) {
+      sqPic(A, root, 60, 60, 180); boxOn(A, root, 60, 60, 180);
+      T(A, root, 60, 270, "图 448 × 448：框 (84, 252, 196, 364)", { size: 12, bold: true });
+      sqPic(A, root, 320, 60, 300); A.mk("rect", { x: 320 + 168 * 300 / 896, y: 60 + 504 * 300 / 896, width: 224 * 300 / 896, height: 224 * 300 / 896, fill: "none", stroke: "var(--warm)", "stroke-width": 3 }, root);
+      T(A, root, 320, 390, "同一张图放大到 896 × 896：框 (168, 504, 392, 728)", { size: 12, bold: true });
+      T(A, root, 660, 120, "Qwen2.5-VL：用图实际的像素坐标", { bold: true });
+      T(A, root, 660, 146, "同一只猫，图大了坐标也大", { size: 13 });
+      T(A, root, 660, 186, "论文的理由：相对坐标表示不出", { size: 13 });
+      T(A, root, 660, 208, "物体原来的大小和位置", { size: 13 });
+    }
+    if (st === 4) {
+      sqPic(A, root, 60, 50, 320);
+      for (var i = 0; i <= 16; i++) { A.mk("line", { x1: 60 + i * 20, y1: 50, x2: 60 + i * 20, y2: 370, stroke: "#fff", "stroke-width": 1 }, root); A.mk("line", { x1: 60, y1: 50 + i * 20, x2: 380, y2: 50 + i * 20, stroke: "#fff", "stroke-width": 1 }, root); }
+      boxOn(A, root, 60, 50, 320);
+      A.mk("rect", { x: 60 + 3 * 20, y: 50 + 9 * 20, width: 20, height: 20, fill: "var(--warm)", "fill-opacity": 0.5, stroke: "var(--bad)", "stroke-width": 3 }, root);
+      T(A, root, 420, 100, "合并以后，一个图片 token 管 28 × 28 像素", { bold: true });
+      T(A, root, 420, 126, "448 ÷ 28 = 16：16 × 16 个图片 token");
+      T(A, root, 420, 166, "x1 = 84 → 84 ÷ 28 = 3：第 3 列", { size: 13 });
+      T(A, root, 420, 192, "y1 = 252 → 252 ÷ 28 = 9：第 9 行", { size: 13 });
+      T(A, root, 420, 232, "这个 token 在图里是第 9 行、第 3 列（从 0 数）", { size: 13, bold: true, color: "var(--warm)" });
+      T(A, root, 420, 258, "M-RoPE 的行号、列号 = 9、3 再加上前面文字带来的同一个起始数（推出来的）", { size: 12 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "视觉定位是给一句描述，让模型说出这个东西在图里的位置。最常用的写法是框：一个矩形，用左上角 $(x_1, y_1)$ 和右下角 $(x_2, y_2)$ 四个数表示。坐标的原点在图的左上角，$x$ 往右变大，$y$ 往下变大。例子里 $448 \\times 448$ 的图上，橘猫的框是 $(84, 252)$ 到 $(196, 364)$，这几个数是编的。",
+      code: "框 = (x1, y1, x2, y2)" },
+    { stage: 2, say: "多模态大模型没有专门输出框的部件，框的四个数就写在回答里：模型把数字和逗号一个 token 一个 token 写出来，和写别的文字回答一样，训练也是普通的“预测下一个 token”。数字具体切成几个 token 取决于分词器，图里一个数字一个 token 只是示意。",
+      code: "坐标作为文字输出，训练仍是下一个 token 预测" },
+    { stage: 3, say: "坐标有两种写法：相对坐标把宽和高都当成同一个固定范围，不管图多大，框的数都一样；绝对坐标用图实际的像素。Qwen2.5-VL 用绝对坐标：同一张图放大到 $896 \\times 896$，橘猫的框就变成 $(168, 504)$ 到 $(392, 728)$。论文的理由是相对坐标表示不出物体原来的大小和位置。",
+      code: "Qwen2.5-VL 论文 §2.1.2、§2.2.1：框和点用输入图实际尺寸的坐标" },
+    { stage: 4, say: "绝对坐标和 Qwen2.5-VL 切图的方式能对上：图的宽和高调成 $28$ 的倍数，合并以后一个图片 token 管 $28 \\times 28$ 像素，M-RoPE 给它的行号和列号，是它在图里第几行、第几列，再加上前面文字 token 带来的同一个起始数。框的左上角 $(84, 252)$ 落在第 $84 \\div 28 = 3$ 列、第 $252 \\div 28 = 9$ 行（从 $0$ 数）的那个图片 token 上，像素坐标除以 $28$ 就是它在图里的行和列。这一步是我根据这两件事推出来的，论文没有这样讲。",
+      code: "推导：像素坐标 ÷ 28 = 图片 token 的行号或列号" }
+  ];
+  makeView({ P: "a-", key: "box", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"], ["new", "模型写出的 token"]] });
+})();
+
+/* ===== 第 2 页：数据和结果 ===== */
+(function () {
+  function draw(A, root, s0) {
+    var st = s0.stage;
+    setH(root, 420);
+    if (st === 1) {
+      sqPic(A, root, 60, 60, 200);
+      A.chip(root, 300, 70, "问：框出图里的狗", "found");
+      A.chip(root, 300, 110, "答：图里没有狗", "new");
+      T(A, root, 300, 170, "开放词表检测：一万多类物体", { bold: true });
+      T(A, root, 300, 196, "问题里故意放进图里没有的类别", { size: 13 });
+      T(A, root, 300, 222, "一张图里有多个同类物体时，每个都要框出来", { size: 13 });
+    }
+    if (st === 2) {
+      sqPic(A, root, 60, 60, 200);
+      [[40, 82], [88, 80]].forEach(function (p) { A.mk("circle", { cx: 60 + p[0] * 200 / 112 - 15, cy: 60 + p[1] * 200 / 112 - 10, r: 7, fill: "var(--warm)", stroke: "#fff", "stroke-width": 2 }, root); });
+      A.chip(root, 300, 70, "问：数一数有几只猫，并指出来", "found");
+      T(A, root, 300, 140, "点：只给一个坐标 (x, y)，不画框", { bold: true });
+      T(A, root, 300, 166, "数据：PixMo 的指点和计数数据、公开的检测和分割数据，", { size: 13 });
+      T(A, root, 300, 190, "再加一条自动生成细节指点数据的流程", { size: 13 });
+    }
+    if (st === 3) {
+      A.grid(root, 160, 60, [["92.7", "94.6", "89.7", "88.9", "92.2", "83.7", "89.9", "90.3"]], { cols: ["val", "testA", "testB", "val", "testA", "testB", "val", "test"], rows: ["72B"], cw: 80 });
+      T(A, root, 200 + 80 * 1.5, 52, "RefCOCO", { anchor: "middle", bold: true }); T(A, root, 200 + 80 * 4.5, 52, "RefCOCO+", { anchor: "middle", bold: true }); T(A, root, 200 + 80 * 7, 52, "RefCOCOg", { anchor: "middle", bold: true });
+      T(A, root, 160, 170, "Qwen2.5-VL-72B，论文表 6", { size: 13 });
+    }
+  }
+  var STEPS = [
+    { stage: 1, say: "Qwen2.5-VL 把开放词表检测的训练数据扩到一万多类物体。为了让模型在图里没有这个东西时会说“没有”，问题里故意放进图里不存在的类别；还专门做了一张图里有多个同类物体的数据，让模型把每一个都框出来。",
+      code: "Qwen2.5-VL 论文 §2.2.1：一万多类物体；加入不存在的类别；构造多实例图片" },
+    { stage: 2, say: "除了框，Qwen2.5-VL 还训练模型输出点：只给一个坐标 $(x, y)$，指出物体在哪，也能用来数数。点的数据来自 PixMo 的指点和计数数据、公开的检测和实例分割数据，再加一条自动生成“指出图里细节”数据的流程。",
+      code: "Qwen2.5-VL 论文 §2.2.1：PixMo 指点和计数数据、公开定位数据、自动合成的细节指点数据" },
+    { stage: 3, say: "RefCOCO、RefCOCO+、RefCOCOg 是三个按一句描述找物体的评测，每个分好几个子集。Qwen2.5-VL-72B 在 RefCOCO 的 val、testA、testB 上是 $92.7$、$94.6$、$89.7$，RefCOCO+ 是 $88.9$、$92.2$、$83.7$，RefCOCOg 的 val、test 是 $89.9$、$90.3$（论文表 6）。",
+      code: "Qwen2.5-VL 论文表 6：RefCOCO / RefCOCO+ / RefCOCOg" }
+  ];
+  makeView({ P: "b-", key: "data", steps: STEPS, notes: {}, draw: draw, legend: [["hi", "这一步讲到的部分"], ["new", "模型写出的回答"]] });
+})();
+
+</script>
+<script>
+(function () {
+  document.querySelectorAll(".gist").forEach(renderTex);
+  var TABS = [{"key": "box", "p": "a", "title": "视觉定位 模型怎么写出框"}, {"key": "data", "p": "b", "title": "视觉定位 数据和结果"}];
+  var active = TABS[0].key;
+  window.__setHash = function (key, n) {
+    if (key !== active) return;
+    try { history.replaceState(null, "", "#" + key + "-" + n); } catch (e) {}
+  };
+  function activate(key, step) {
+    active = key;
+    TABS.forEach(function (t) {
+      document.getElementById(t.p + "-view").hidden = (t.key !== key);
+      document.getElementById("tab-" + t.key).setAttribute("aria-selected", t.key === key ? "true" : "false");
+      if (t.key === key) document.title = t.title;
+    });
+    var v = window.__v[key];
+    v.show(step === undefined ? v.cur() : step - 1);
+  }
+  TABS.forEach(function (t) {
+    document.getElementById("tab-" + t.key).addEventListener("click", function () { activate(t.key); window.scrollTo(0, 0); });
+  });
+  function fromHash() {
+    var m = /^#([a-z]+)(?:-(\d+))?$/.exec(location.hash);
+    if (m && window.__v[m[1]]) activate(m[1], m[2] ? parseInt(m[2], 10) : undefined);
+    else activate(active);
+  }
+  window.addEventListener("hashchange", fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
